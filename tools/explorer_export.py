@@ -5,6 +5,10 @@
 #                              the interactive NN explorer (explorer/index.html)
 #   frozen/mnist-project.npz   everything mnist-project.qmd displays from MNIST
 #                              or from the trained network
+#   data/digit_model.npz       the trained parameters, as the student code of
+#                              mnist-project.qmd saves them (read by digit-app.qmd)
+#   explorer/digit-app.html    data/digit-app-template.html with the parameters
+#                              written in, as the student code of digit-app.qmd does
 #
 #   moons : nn-backprop.qmd    2-16-1, data/moons.csv, full batch, lr 0.5,
 #                              4000 epochs, default_rng(0), weights N(0, 1)
@@ -37,6 +41,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "explorer" / "data_ai.js"
 FROZEN = ROOT / "frozen" / "mnist-project.npz"
+MODEL = ROOT / "data" / "digit_model.npz"
+TEMPLATE = ROOT / "data" / "digit-app-template.html"
+APP = ROOT / "explorer" / "digit-app.html"
 MOONS = ROOT / "data" / "moons.csv"
 MNIST = ROOT / "data" / "mnist.npz"
 MNIST_URL = "https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz"
@@ -298,6 +305,16 @@ def export_mnist():
         W_init8=W1_init[:, :8].T, W_trained8=W1[:, :8].T,
     )
     print(f"[mnist] wrote {FROZEN.relative_to(ROOT)} ({FROZEN.stat().st_size:,} bytes)")
+
+    np.savez(MODEL, W1=W1, b1=b1, W2=W2, b2=b2)
+    model = {"W1": W1.round(2).tolist(), "b1": b1.round(2).tolist(),
+             "W2": W2.round(2).tolist(), "b2": b2.round(2).tolist()}
+    template = TEMPLATE.read_text(encoding="utf-8")
+    if template.count("__MODEL__") != 1:
+        raise RuntimeError(f"{TEMPLATE} must contain __MODEL__ exactly once")
+    APP.write_text(template.replace("__MODEL__", json.dumps(model)), encoding="utf-8", newline="\n")
+    print(f"[mnist] wrote {MODEL.relative_to(ROOT)} ({MODEL.stat().st_size / 1024:.0f} KB) "
+          f"and {APP.relative_to(ROOT)} ({APP.stat().st_size / 1024:.0f} KB)")
 
     # rounded weights (what the explorer ships): verify that rounding is free
     W1_r, b1_r, W2_r, b2_r = W1.round(ND), b1.round(ND), W2.round(ND), b2.round(ND)

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>手書き数字アプリ</title>
+<style>
+  body { font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; color: #2c3e50;
+    margin: 0; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  main { display: flex; flex-wrap: wrap; gap: 24px; }
+  #pad { border: 2px solid #2980b9; border-radius: 8px; touch-action: none; cursor: crosshair; display: block; }
+  button { font-size: 15px; margin-top: 8px; padding: 4px 20px; }
+  #answer { font-size: 64px; font-weight: bold; height: 84px; line-height: 84px; }
+  .row { display: flex; align-items: center; gap: 8px; font-size: 14px; height: 22px; }
+  .row b { width: 14px; }
+  .bar { height: 14px; background: #aed6f1; border-radius: 3px; }
+  .row.top .bar { background: #e74c3c; }
+</style>
+</head>
+<body>
+<h1>数字を書いてください</h1>
+<main>
+  <div>
+    <canvas id="pad" width="280" height="280"></canvas>
+    <button id="clear">消す</button>
+  </div>
+  <div>
+    <div id="answer"></div>
+    <div id="probs"></div>
+  </div>
+</main>
+<script>
+// 学習したパラメータ（Python が書き込む）
+const MODEL = __MODEL__;
+
+// NumPy の forward と同じ計算
+function forward(x) {
+  const { W1, b1, W2, b2 } = MODEL;
+  const H = [], Z2 = [];
+  for (let j = 0; j < b1.length; j++) {        // 隠れ層
+    let z = b1[j];
+    for (let i = 0; i < x.length; i++)
+      z += x[i] * W1[i][j];
+    H.push(Math.max(0, z));                    // ReLU
+  }
+  for (let k = 0; k < b2.length; k++) {        // 出力層
+    let z = b2[k];
+    for (let j = 0; j < H.length; j++)
+      z += H[j] * W2[j][k];
+    Z2.push(z);
+  }
+  const E = Z2.map(z => Math.exp(z));          // ソフトマックス
+  const sum = E.reduce((a, e) => a + e, 0);
+  return E.map(e => e / sum);
+}
+
+const pad = document.getElementById("pad");
+const ctx = pad.getContext("2d", { willReadFrequently: true });
+ctx.lineWidth = 18;
+ctx.lineCap = ctx.lineJoin = "round";
+
+// 書いた字を MNIST と同じ形にそろえ、784個の数（0〜1）にする
+function readPad() {
+  const d = ctx.getImageData(0, 0, 280, 280).data;
+  let top = 280, bottom = -1, left = 280, right = -1;
+  for (let r = 0; r < 280; r++) {
+    for (let c = 0; c < 280; c++) {
+      if (d[(r * 280 + c) * 4 + 3] > 76) {
+        top = Math.min(top, r); bottom = Math.max(bottom, r);
+        left = Math.min(left, c); right = Math.max(right, c);
+      }
+    }
+  }
+  if (bottom < 0) return null;                 // 何も書かれていない
+  const h = bottom - top + 1, w = right - left + 1, s = 20 / Math.max(h, w);
+  const sh = Math.max(1, Math.round(h * s)), sw = Math.max(1, Math.round(w * s));
+
+  const small = document.createElement("canvas");
+  small.width = small.height = 28;
+  const g = small.getContext("2d");
+  g.drawImage(pad, left, top, w, h, Math.floor((28 - sw) / 2), Math.floor((28 - sh) / 2), sw, sh);
+  const a = g.getImageData(0, 0, 28, 28).data;
+
+  let sum = 0, cy = 0, cx = 0;                 // 重心
+  for (let r = 0; r < 28; r++) {
+    for (let c = 0; c < 28; c++) {
+      const v = a[(r * 28 + c) * 4 + 3] / 255;
+      sum += v; cy += v * r; cx += v * c;
+    }
+  }
+  const dy = Math.round(14 - cy / sum), dx = Math.round(14 - cx / sum);
+  const x = new Array(784).fill(0);
+  for (let r = 0; r < 28; r++) {
+    for (let c = 0; c < 28; c++) {
+      const nr = (r + dy + 28) % 28, nc = (c + dx + 28) % 28;
+      x[nr * 28 + nc] = a[(r * 28 + c) * 4 + 3] / 255;
+    }
+  }
+  return x;
+}
+
+function show() {
+  const x = readPad();
+  const answer = document.getElementById("answer"), probs = document.getElementById("probs");
+  answer.textContent = "";
+  probs.innerHTML = "";
+  if (x === null) return;
+  const P = forward(x);
+  const best = P.indexOf(Math.max(...P));
+  answer.textContent = best;
+  P.forEach((p, k) => {
+    probs.innerHTML += `<div class="row ${k === best ? "top" : ""}"><b>${k}</b>` +
+      `<div class="bar" style="width:${p * 160}px"></div>${(p * 100).toFixed(1)}%</div>`;
+  });
+}
+
+let last = null;
+function position(e) {
+  const box = pad.getBoundingClientRect();
+  return [(e.clientX - box.left) * 280 / box.width, (e.clientY - box.top) * 280 / box.height];
+}
+pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); last = position(e); };
+pad.onpointermove = e => {
+  if (last === null) return;
+  const p = position(e);
+  ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke();
+  last = p;
+};
+pad.onpointerup = pad.onpointercancel = () => { last = null; show(); };
+document.getElementById("clear").onclick = () => { ctx.clearRect(0, 0, 280, 280); show(); };
+</script>
+</body>
+</html>
