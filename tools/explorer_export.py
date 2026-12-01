@@ -10,7 +10,7 @@
 #                              4000 epochs, default_rng(0), weights N(0, 1)
 #   mnist : mnist-project.qmd  784-128-10, data/mnist.npz, softmax + cross
 #                              entropy, batch 128, lr 0.5, 5 epochs,
-#                              default_rng(0), weights N(0, 0.1)
+#                              default_rng(0), weights N(0, 0.01)
 #
 # The functions repeat the decks' student code line for line. The deck's data
 # and training cells are `eval: false` and its hidden cells read the npz, so
@@ -201,7 +201,7 @@ def export_mnist():
 
     # 重みの初期値：weighted sums and Loss before training, for two scales
     init_lines = []
-    for scale in [1.0, 0.1]:
+    for scale in [1.0, 0.01]:
         rng = np.random.default_rng(0)
         W1 = rng.normal(0, scale, (784, 128))
         b1 = np.zeros(128)
@@ -211,14 +211,14 @@ def export_mnist():
         Xb, Yb = X_train[:128], Y_train[:128]
         Z1, H, P = forward(Xb, W1, b1, W2, b2)
         Z2 = H @ W2 + b2
-        init_lines.append(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.1f} "
+        init_lines.append(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} "
                           f"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}")
 
     # ミニバッチで学習する
     rng = np.random.default_rng(0)
-    W1 = rng.normal(0, 0.1, (784, 128))
+    W1 = rng.normal(0, 0.01, (784, 128))
     b1 = np.zeros(128)
-    W2 = rng.normal(0, 0.1, (128, 10))
+    W2 = rng.normal(0, 0.01, (128, 10))
     b2 = np.zeros(10)
     W1_init = W1.copy()
     lr = 0.5

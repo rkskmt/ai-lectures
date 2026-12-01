@@ -35,16 +35,19 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
 ### MNIST in NumPy (mnist-project)
 
-Recipe: 784-128-10, ReLU, softmax + cross entropy, weights N(0, 0.1), biases 0, lr 0.5, batch 128, 5 epochs, `np.random.default_rng(0)` for the weights and then for `rng.shuffle(idx)` once per epoch. Data: `data/mnist.npz` (not committed; its four arrays equal the original idx files).
+Recipe: 784-128-10, ReLU, softmax + cross entropy, weights N(0, 0.01), biases 0, lr 0.5, batch 128, 5 epochs, `np.random.default_rng(0)` for the weights and then for `rng.shuffle(idx)` once per epoch. Data: `data/mnist.npz` (not committed; its four arrays equal the original idx files).
 
-The deck's display (`frozen/mnist-project.npz`) and the explorer's weights (`explorer/data_ai.js`) are written by one run of `tools/explorer_export.py`. Two runs on the same machine write identical files; on another machine the last digits may differ (see the header of the tool).
+The weight scale is 0.01 rather than 0.1 because of the weight images: both scales reach the same accuracy, but with 0.1 the initial noise stays as large as what is learned and hides the patterns.
 
-- Per epoch (train Loss / test accuracy): 0.3005 / 94.65%, 0.1340 / 96.37%, 0.0961 / 97.33%, 0.0754 / 97.23%, 0.0612 / **97.34%** (266 mistakes in 10,000). Train accuracy after 5 epochs 98.58%. Weights rounded to 4 decimals give the same 97.34%.
-- Largest |Z2| during training 26.9, so `np.exp` in the plain softmax stays far from overflow (near 709).
-- Before training, first 128 training images, seed 0: weights N(0, 1) → max |Z2| 245.0, Loss 21.41; N(0, 0.1) → max |Z2| 2.5, Loss 2.59 (ln 10 = 2.3026).
-- Confusion pairs (true → predicted, of 10,000): **7→2 15**, **9→4 14**, 3→2 12, 5→3 11, 5→6 9, 4→9 9. The heat map prints counts of 8 or more.
-- Accuracy per digit: 0 99.1%, 1 98.5%, 2 97.8%, 3 96.5%, 4 97.3%, 5 95.9%, 6 97.9%, 7 97.3%, 8 97.2%, 9 **95.7%** (lowest; most often read as 4, 14 images). This is the 解答例 of the 練習問題.
-- Most confident mistakes (probability of the wrong class, true → predicted, test index): 0.998 7→2 (9009), 0.998 7→2 (9024), 0.998 5→0 (3558), 0.994 6→0 (445), 0.994 6→4 (3520), 0.992 1→2 (2182).
+The deck's display (`frozen/mnist-project.npz`) and the explorer's weights (`explorer/data_ai.js`) are written by one run of `tools/explorer_export.py`. Two runs on the same machine write identical files, also with 1, 4 and 14 threads; on another machine the last digits may differ (see the header of the tool).
+
+- Per epoch (train Loss / test accuracy): 0.3846 / 94.91%, 0.1467 / 96.46%, 0.1033 / 97.17%, 0.0811 / 97.02%, 0.0668 / **97.44%** (256 mistakes in 10,000). Train accuracy after 5 epochs 98.48%. Weights rounded to 4 decimals give the same 97.44%.
+- Largest |Z2| during training 25.6, so `np.exp` in the plain softmax stays far from overflow (near 709).
+- Before training, first 128 training images, seed 0: weights N(0, 1) → max |Z2| 245.04, Loss 21.41; N(0, 0.01) → max |Z2| 0.02, Loss 2.3034 (ln 10 = 2.3026).
+- Confusion pairs (true → predicted, of 10,000): **9→4 15**, **7→2 14**, 5→3 10, 4→9 10, 3→2 9, 7→9 7. The heat map prints counts of 8 or more.
+- Accuracy per digit: 0 99.3%, 1 98.6%, 2 97.6%, 3 96.9%, 4 97.4%, 5 96.7%, 6 97.9%, 7 96.8%, 8 97.3%, 9 **95.7%** (lowest; most often read as 4, 15 images). This is the 解答例 of the 練習問題.
+- Most confident mistakes (probability of the wrong class, true → predicted, test index): 0.996 6→1 (2654), 0.995 7→2 (9009), 0.995 9→4 (9587), 0.992 6→0 (3422), 0.991 5→0 (9770), 0.991 5→6 (9729).
+- Of the first 8 hidden neurons, two keep the look of their initial noise after training (the 5th and the 7th in the figure); the other six show a pattern.
 - The numerical-derivative check on the 3-4-3 network of the deck prints 1.0193 for both values.
 - `explorer/data_ai.js` is 776 KB (9 moons snapshots, all MNIST weights rounded to 4 decimals, 16 sample images).
 
@@ -52,20 +55,20 @@ Measured by `tools/measure_mnist.py` (same code; seed 0 unless stated; 5 epochs)
 
 | change | train Loss per epoch | test accuracy per epoch |
 |---|---|---|
-| recipe | 0.3005 0.1340 0.0961 0.0754 0.0612 | 94.65 96.37 97.33 97.23 97.34 |
+| recipe | 0.3846 0.1467 0.1033 0.0811 0.0668 | 94.91 96.46 97.17 97.02 **97.44** |
 | weights N(0, 1), seed 0 | 1.4706 0.5897 0.4440 0.3712 0.3234 | 82.19 86.77 86.97 89.62 **90.69** |
 | weights N(0, 1), seed 1 | 1.3685 0.4991 0.3840 0.3240 0.2881 | 84.55 87.66 89.72 90.61 91.07 |
-| weights N(0, 1), seed 2 | nan from the first epoch (overflow in `np.exp`) | 9.80 |
-| weights N(0, 0.1), seeds 1 / 2 | 0.0598 / 0.0643 after 5 epochs | 97.29 / 97.31 after 5 epochs |
-| weights N(0, 0.01), seeds 0 / 1 / 2 | 0.0668 / 0.0643 / 0.0660 after 5 epochs | 97.44 / 97.43 / 97.40 after 5 epochs |
-| full batch (`batch_size = 60000`, 5 updates) | 2.5460 2.2362 1.8064 1.5124 1.3053 | 25.85 46.79 60.52 67.85 **69.49** |
-| lr 2.0 | 2.2443 1.9429 1.9870 2.0348 1.9921 | 11.35 21.28 22.21 20.82 21.42 |
-| width 8 | 0.5274 0.3208 0.2939 0.2751 0.2667 | 87.40 90.65 92.27 92.48 **92.79** |
-| width 32 | 0.3694 0.1812 0.1413 0.1215 0.1059 | 93.37 95.53 95.10 95.78 96.39 |
-| width 512 | 0.2645 0.1053 0.0716 0.0534 0.0401 | 96.19 97.18 97.55 97.66 **97.60** |
+| weights N(0, 1), seed 2 | nan from the first epoch | 9.80 |
+| weights N(0, 0.1), seeds 0 / 1 / 2 | 0.0612 / 0.0598 / 0.0643 after 5 epochs | 97.34 / 97.29 / 97.31 after 5 epochs |
+| weights N(0, 0.01), seeds 1 / 2 | 0.0643 / 0.0660 after 5 epochs | 97.43 / 97.40 after 5 epochs |
+| full batch (`batch_size = 60000`, 5 updates) | 2.3028 2.2977 2.2922 2.2850 2.2751 | 23.28 41.07 47.86 48.62 **47.19** |
+| lr 2.0 | 1.8845 1.9317 1.9899 1.9919 1.9846 | 30.44 21.82 21.04 20.82 21.01 |
+| width 8 | 0.5901 0.3357 0.3178 0.3017 0.2829 | 86.29 91.58 91.73 91.99 **92.00** |
+| width 32 | 0.4373 0.1875 0.1435 0.1189 0.1041 | 92.53 95.56 95.44 96.50 96.27 |
+| width 512 | 0.3485 0.1322 0.0900 0.0691 0.0548 | 95.18 96.99 97.33 97.65 **97.55** |
 | without `/ 255` | nan from the first epoch | 9.80 |
 
-- 20 epochs with the recipe (epochs 1, 5, 10, 15, 20): train Loss 0.3005, 0.0612, 0.0263, 0.0122, 0.0056; test accuracy 94.65%, 97.34%, **97.95%, 98.05%, 97.95%**; train accuracy 99.96%. The Tweak slide states that test accuracy stops rising after 10 epochs while the train Loss keeps falling.
+- 20 epochs with the recipe (epochs 1, 5, 10, 15, 20): train Loss 0.3846, 0.0668, 0.0298, 0.0135, 0.0064; test accuracy 94.91%, 97.44%, **97.93%, 98.13%, 98.08%**; train accuracy 99.94%. The Tweak slide states that the train Loss keeps falling while the test accuracy almost stops rising.
 - The Tweak slide uses the rows N(0, 1) seed 0, full batch, widths 8 and 512, and 20 epochs. Slides state none of the rows that depend on another seed.
 - Take-home code (photo of a digit): checked with test image 3 (a 0) saved as a PNG, enlarged and placed off-centre on a white sheet; it prints 予測: 0.
 

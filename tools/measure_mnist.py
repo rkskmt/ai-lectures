@@ -5,8 +5,8 @@
 # ReLU, softmax + cross entropy, mini-batch gradient descent with
 # np.random.default_rng(seed), weights N(0, scale), biases 0.
 #
-#   recipe   the deck's run (scale 0.1, lr 0.5, batch 128, 5 epochs, seed 0)
-#   init     weighted sums and Loss before training for scale 1.0 and 0.1,
+#   recipe   the deck's run (scale 0.01, lr 0.5, batch 128, 5 epochs, seed 0)
+#   init     weighted sums and Loss before training for scale 1.0 and 0.01,
 #            and 5 epochs with scale 1.0 / 0.1 / 0.01 for seeds 0-2
 #   tweak    the Tweak slide: full batch, lr 2.0, widths, 20 epochs, no / 255
 #
@@ -84,7 +84,7 @@ def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
 Y_train = one_hot(y_train)
 
 
-def run(scale=0.1, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=255, label=""):
+def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=255, label=""):
     X_train = x_train.reshape(-1, 784) / divide
     X_test = x_test.reshape(-1, 784) / divide
     rng = np.random.default_rng(seed)
@@ -136,7 +136,7 @@ def arm_recipe():
 
 
 def arm_init():
-    for scale in (1.0, 0.1):
+    for scale in (1.0, 0.01):
         before_training(scale)
     for scale in (1.0, 0.1, 0.01):
         for seed in range(3):

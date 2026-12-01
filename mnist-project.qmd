@@ -79,7 +79,8 @@ _show("load_lines")
 import matplotlib.pyplot as plt
 import japanize_matplotlib
 
-plt.imshow(x_train[0], cmap="gray_r")    # 2次元の array を画像として表示（値が大きいほど黒い）
+# 2次元の array を画像として表示（値が大きいほど黒い）
+plt.imshow(x_train[0], cmap="gray_r")
 plt.title(f"y = {y_train[0]}")
 plt.show()
 ```
@@ -388,12 +389,12 @@ print(np.mean(pred == y))      # 正答率
 
 ## 重みの初期値：標準偏差 1 では重み付き和が大きすぎる {#peek-mnist-init}
 
-- [2クラスの点のNN](nn-backprop.qmd#peek-numpy-nn-train){.peek}と同じ標準偏差 1 の乱数と、標準偏差 0.1 の乱数で初期化し、学習前の Forward を比べる
+- [2クラスの点のNN](nn-backprop.qmd#peek-numpy-nn-train){.peek}と同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる
 
 ```{python}
 #| echo: true
 #| eval: false
-for scale in [1.0, 0.1]:
+for scale in [1.0, 0.01]:
     rng = np.random.default_rng(0)
     W1 = rng.normal(0, scale, (784, 128))    # 入力784個 → 隠れ層128個
     b1 = np.zeros(128)
@@ -403,7 +404,7 @@ for scale in [1.0, 0.1]:
     Xb, Yb = X_train[:128], Y_train[:128]
     Z1, H, P = forward(Xb, W1, b1, W2, b2)
     Z2 = H @ W2 + b2
-    print(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.1f} "
+    print(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} "
           f"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}")
 ```
 
@@ -415,7 +416,7 @@ _show("init_lines")
 ::: {.callout-note title="結果"}
 - 標準偏差 1：ニューロン1個が数百個の入力を足すので、重み付き和が大きくなる
    - ソフトマックスが 0 か 1 に近い確率を出し、外れたデータの Loss が大きい
-- 標準偏差 0.1：Loss は $\log 10 \approx 2.30$（10クラスに同じ確率を出したときの値）に近い
+- 標準偏差 0.01：Loss は $\log 10 \approx 2.30$（10クラスに同じ確率を出したときの値）とほぼ同じ
 :::
 
 ::: {.takeaway}
@@ -432,9 +433,9 @@ _show("init_lines")
 #| echo: true
 #| eval: false
 rng = np.random.default_rng(0)
-W1 = rng.normal(0, 0.1, (784, 128))
+W1 = rng.normal(0, 0.01, (784, 128))
 b1 = np.zeros(128)
-W2 = rng.normal(0, 0.1, (128, 10))
+W2 = rng.normal(0, 0.01, (128, 10))
 b2 = np.zeros(10)
 lr = 0.5
 batch_size = 128
@@ -474,7 +475,7 @@ _show("epoch_lines")
 ::: {.tweak}
 | やりたいこと | コード |
 |--|--|
-| 重みの初期値を標準偏差 1 にする | `W1` と `W2` の `0.1` を `1.0` に |
+| 重みの初期値を標準偏差 1 にする | `W1` と `W2` の `0.01` を `1.0` に |
 | フルバッチにする | `batch_size = 60000` |
 | 隠れ層の幅を変える | `128` を3か所とも `8` に、次に `512` に |
 | 長く学習する | `range(5)` を `range(20)` に |
@@ -484,7 +485,7 @@ _show("epoch_lines")
 - 標準偏差 1：テスト正答率が下がる
 - フルバッチ：5エポックで更新は5回だけになり、正答率は低いまま
 - 幅 8 でも9割を超えるか？ 幅 512 でどれだけ上がるか？
-- 20エポック：10エポックを過ぎると、訓練 Loss は下がり続けるのに、テスト正答率は上がらなくなる（[汎化ギャップ](classification-evaluation.qmd#peek-generalization-gap){.peek}）
+- 20エポック：訓練 Loss は下がり続けるのに、テスト正答率は途中からほとんど上がらなくなる（[汎化ギャップ](classification-evaluation.qmd#peek-generalization-gap){.peek}）
 :::
 
 
@@ -647,7 +648,7 @@ plt.show()
 
 ::: {.callout-note title="結果"}
 - 赤い場所に筆跡があると重み付き和が増え、青い場所にあると減る
-- 学習前は乱数のままで、学習後は画像の中央に模様ができている
+- 学習前は乱数のままで、学習後は多くのニューロンで画像の中央に模様ができている
 :::
 
 
