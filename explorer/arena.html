@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>先生の字を読む</title>
+<style>
+  :root { --blue: #2980b9; --red: #e74c3c; --green: #27ae60; --border: #d5dbdb; --ink: #2c3e50; --gray: #7f8c8d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; color: var(--ink); background: #fdfefe;
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; font-size: 14px; }
+  #app { display: flex; height: 100vh; gap: 16px; padding: 12px; }
+  #left { flex: none; width: 300px; display: flex; flex-direction: column; gap: 8px; }
+  #right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  #pad { border: 2px solid var(--blue); border-radius: 8px; background: white; touch-action: none; cursor: crosshair; display: block; }
+  button { font-size: 14px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px; background: white; cursor: pointer; }
+  button:hover:enabled { border-color: var(--blue); }
+  button:disabled { color: #bdc3c7; cursor: default; }
+  #digits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  #digits button { font-size: 20px; font-weight: bold; padding: 4px 0; }
+  #digits button.truth { background: var(--green); color: white; border-color: var(--green); }
+  #status { font-size: 22px; font-weight: bold; min-height: 32px; }
+  .note { color: var(--gray); font-size: 12px; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+  #log figure { margin: 0; text-align: center; font-size: 11px; color: var(--gray); }
+  #log img { width: 52px; height: 52px; border: 1px solid var(--border); border-radius: 4px; display: block; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #cards { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 8px; align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .card { border: 2px solid var(--border); border-radius: 8px; background: white; padding: 6px 8px; }
+  .card .name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .answer { font-size: 40px; font-weight: bold; line-height: 48px; text-align: center; }
+  .card .p { height: 6px; border-radius: 3px; background: #aed6f1; }
+  .card .foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray); margin-top: 3px; }
+  .card .foot b { color: var(--ink); font-size: 15px; }
+  .card.ok { border-color: var(--green); background: #eafaf1; }
+  .card.ng { border-color: var(--red); background: #fdedec; }
+  #errors { color: var(--red); font-size: 12px; white-space: pre-line; }
+  body.drop #right { outline: 3px dashed var(--blue); outline-offset: -3px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="left">
+    <canvas id="pad" width="300" height="300"></canvas>
+    <div><button id="clear">消す</button>
+      <label class="note"><input type="checkbox" id="live"> 書いたらすぐ答えを見せる</label></div>
+    <div class="note">書いた数字を押すと、全員の答えを採点します</div>
+    <div id="digits"></div>
+    <div id="status"></div>
+    <div id="log"></div>
+  </div>
+  <div id="right">
+    <div id="bar">
+      <button id="pick">アプリのファイルを選ぶ</button>
+      <input type="file" id="files" accept=".html" multiple hidden>
+      <button id="sample">見本を加える</button>
+      <button id="reset">得点を 0 に戻す</button>
+      <span class="note" id="count"></span>
+    </div>
+    <div id="errors"></div>
+    <div id="cards"></div>
+  </div>
+</div>
+<script>
+"use strict";
+// Every entrant is a digit-app.html built by the students' Python code. Only the NAME and
+// MODEL lines are read, with JSON.parse: nothing in the file is executed, nothing is uploaded.
+const players = [];      // {name, m, W1, b1, W2, b2, score, rounds, P}
+let input = null;        // the 784 values of the digit on the pad
+let judged = false;      // the digit on the pad has been scored
+const $ = id => document.getElementById(id);
+
+function constantLine(text, name) {
+  const key = `const ${name} = `, start = text.indexOf(key);
+  if (start < 0) throw new Error(`const ${name} がない`);
+  const end = text.indexOf("\n", start);
+  return JSON.parse(text.slice(start + key.length, end < 0 ? undefined : end).trim().replace(/;$/, ""));
+}
+
+function flat(rows, n, width, name) {
+  if (!Array.isArray(rows) || rows.length !== n) throw new Error(`${name} の行数が ${n} でない`);
+  const out = new Float32Array(n * width);
+  rows.forEach((row, i) => {
+    if (!Array.isArray(row) || row.length !== width) throw new Error(`${name} の列数がそろっていない`);
+    row.forEach((v, j) => {
+      if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`${name} に数でない値がある`);
+      out[i * width + j] = v;
+    });
+  });
+  return out;
+}
+
+function addPlayer(text, fileName) {
+  const M = constantLine(text, "MODEL"), m = Array.isArray(M.b1) ? M.b1.length : 0;
+  if (m === 0) throw new Error("b1 がない");
+  const name = String(constantLine(text, "NAME")) || fileName;
+  players.push({ name, m, W1: flat(M.W1, 784, m, "W1"), b1: flat([M.b1], 1, m, "b1"),
+    W2: flat(M.W2, m, 10, "W2"), b2: flat([M.b2], 1, 10, "b2"), score: 0, rounds: 0, P: null });
+}
+
+function forward(p, x) {
+  const H = Float32Array.from(p.b1), Z = Float32Array.from(p.b2);
+  for (let i = 0; i < 784; i++) {
+    if (x[i] === 0) continue;
+    const off = i * p.m;
+    for (let j = 0; j < p.m; j++) H[j] += x[i] * p.W1[off + j];
+  }
+  for (let j = 0; j < p.m; j++) {
+    if (H[j] <= 0) continue;
+    for (let k = 0; k < 10; k++) Z[k] += H[j] * p.W2[j * 10 + k];
+  }
+  const top = Math.max(...Z), E = Array.from(Z, z => Math.exp(z - top));
+  const sum = E.reduce((a, e) => a + e, 0);
+  return E.map(e => e / sum);
+}
+
+async function readFiles(list) {
+  const errors = [];
+  for (const f of list) {
+    try { addPlayer(await f.text(), f.name.replace(/\.html?$/i, "")); }
+    catch (e) { errors.push(`${f.name}：読み込めません（${e.message}）`); }
+  }
+  $("errors").textContent = errors.join("\n");
+  if (judged) clearPad(); else { think(); draw(); }
+}
+
+// ---- pad: the same preprocessing as the app ----
+const pad = $("pad"), ctx = pad.getContext("2d", { willReadFrequently: true });
+const N = pad.width;
+ctx.lineWidth = N * 18 / 280; ctx.lineCap = ctx.lineJoin = "round";
+
+function readPad() {
+  const d = ctx.getImageData(0, 0, N, N).data;
+  let top = N, bottom = -1, left = N, right = -1;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (d[(r * N + c) * 4 + 3] > 76) {
+    top = Math.min(top, r); bottom = Math.max(bottom, r); left = Math.min(left, c); right = Math.max(right, c);
+  }
+  if (bottom < 0) return null;
+  const h = bottom - top + 1, w = right - left + 1, s = 20 / Math.max(h, w);
+  const sh = Math.max(1, Math.round(h * s)), sw = Math.max(1, Math.round(w * s));
+  const small = document.createElement("canvas"); small.width = small.height = 28;
+  const g = small.getContext("2d");
+  g.drawImage(pad, left, top, w, h, Math.floor((28 - sw) / 2), Math.floor((28 - sh) / 2), sw, sh);
+  const a = g.getImageData(0, 0, 28, 28).data;
+  let sum = 0, cy = 0, cx = 0;
+  for (let i = 0; i < 784; i++) { const v = a[i * 4 + 3]; sum += v; cy += v * Math.floor(i / 28); cx += v * (i % 28); }
+  const dy = Math.round(14 - cy / sum), dx = Math.round(14 - cx / sum), x = new Float32Array(784);
+  for (let r = 0; r < 28; r++) for (let c = 0; c < 28; c++)
+    x[((r + dy + 28) % 28) * 28 + (c + dx + 28) % 28] = a[(r * 28 + c) * 4 + 3] / 255;
+  return x;
+}
+
+function think() {
+  for (const p of players) p.P = input === null ? null : forward(p, input);
+}
+
+function draw(truth = null) {
+  const open = judged || ($("live").checked && input !== null);
+  players.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "ja"));
+  const cards = $("cards");
+  cards.textContent = "";
+  for (const p of players) {
+    const best = p.P === null ? null : p.P.indexOf(Math.max(...p.P));
+    const card = document.createElement("div");
+    card.className = "card" + (judged ? (best === truth ? " ok" : " ng") : "");
+    const name = document.createElement("div"); name.className = "name"; name.textContent = p.name; name.title = p.name;
+    const answer = document.createElement("div"); answer.className = "answer";
+    answer.textContent = best === null ? "" : open ? best : "？";
+    const bar = document.createElement("div"); bar.className = "p";
+    bar.style.width = open && best !== null ? `${p.P[best] * 100}%` : "0";
+    const foot = document.createElement("div"); foot.className = "foot";
+    const prob = document.createElement("span"); prob.textContent = open && best !== null ? `${(p.P[best] * 100).toFixed(0)}%` : "";
+    const score = document.createElement("span"); const b = document.createElement("b"); b.textContent = p.score;
+    score.append(b, ` / ${p.rounds}`);
+    foot.append(prob, score);
+    card.append(name, answer, bar, foot);
+    cards.append(card);
+  }
+  $("count").textContent = players.length ? `${players.length} 人` : "提出された digit-app.html を、まとめてここへ";
+  document.querySelectorAll("#digits button").forEach((b, k) => {
+    b.disabled = input === null || judged || players.length === 0;
+    b.classList.toggle("truth", judged && k === truth);
+  });
+}
+
+function judge(truth) {
+  let ok = 0;
+  for (const p of players) {
+    const hit = p.P.indexOf(Math.max(...p.P)) === truth;
+    p.rounds += 1; p.score += hit ? 1 : 0; ok += hit ? 1 : 0;
+  }
+  judged = true;
+  $("status").textContent = `${players.length} 人中 ${ok} 人が正解`;
+  const fig = document.createElement("figure"), img = document.createElement("img"), cap = document.createElement("figcaption");
+  const shot = document.createElement("canvas"); shot.width = shot.height = 104;
+  const g = shot.getContext("2d"); g.fillStyle = "white"; g.fillRect(0, 0, 104, 104); g.drawImage(pad, 0, 0, 104, 104);
+  img.src = shot.toDataURL(); img.alt = `書いた ${truth}`;
+  cap.textContent = `${truth}（${ok}/${players.length}）`;
+  fig.append(img, cap); $("log").prepend(fig);
+  draw(truth);
+}
+
+function clearPad() {
+  ctx.clearRect(0, 0, N, N); input = null; judged = false; $("status").textContent = ""; think(); draw();
+}
+
+let last = null;
+const at = e => { const b = pad.getBoundingClientRect(); return [(e.clientX - b.left) * N / b.width, (e.clientY - b.top) * N / b.height]; };
+pad.onpointerdown = e => { if (judged) clearPad(); pad.setPointerCapture(e.pointerId); last = at(e); };
+pad.onpointermove = e => {
+  if (last === null) return;
+  const p = at(e);
+  ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke();
+  last = p;
+};
+pad.onpointerup = pad.onpointercancel = () => { if (last === null) return; last = null; input = readPad(); think(); draw(); };
+
+for (let k = 0; k < 10; k++) {
+  const b = document.createElement("button");
+  b.textContent = k; b.onclick = () => judge(k);
+  $("digits").append(b);
+}
+$("clear").onclick = clearPad;
+$("live").onchange = () => { if (!judged) draw(); };
+$("pick").onclick = () => $("files").click();
+$("files").onchange = e => readFiles(e.target.files).then(() => { e.target.value = ""; });
+$("sample").onclick = async () => {
+  for (const f of ["digit-app.html", "digit-app-more.html"]) {
+    const r = await fetch(f);
+    if (!r.ok) throw new Error(`${f}: ${r.status}`);
+    addPlayer(await r.text(), f);
+  }
+  if (judged) clearPad(); else { think(); draw(); }
+};
+$("reset").onclick = () => { for (const p of players) { p.score = 0; p.rounds = 0; } $("log").textContent = ""; clearPad(); };
+document.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
+document.addEventListener("dragleave", e => { if (e.relatedTarget === null) document.body.classList.remove("drop"); });
+document.addEventListener("drop", e => {
+  e.preventDefault(); document.body.classList.remove("drop");
+  readFiles([...e.dataTransfer.files].filter(f => /\.html?$/i.test(f.name)));
+});
+draw();
+</script>
+</body>
+</html>

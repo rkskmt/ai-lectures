@@ -1,0 +1,476 @@
+---
+title: "先生の字を読む"
+subtitle: "作ったNNを確かめる"
+---
+
+## ここまで
+
+```{python}
+#| echo: false
+# Shared setup of the hidden figure cells
+import numpy as np
+import matplotlib.pyplot as plt
+import japanize_matplotlib
+plt.rcParams["font.size"] = 11
+plt.rcParams["figure.dpi"] = 100
+```
+
+```{python}
+#| echo: false
+# frozen display: cells that need data/mnist.npz are run once by tools/freeze_cells.py
+import json
+frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
+```
+
+- 手書きの数字を読むNNを学習し、[アプリ](digit-app.qmd#peek-app){.peek}にした
+- [回した字](digit-app.qmd#peek-augment){.peek}や[自分の字](digit-app.qmd#peek-own-data){.peek}を訓練データに足して、読める字を増やした
+
+::: {.callout-note title="今回の主題"}
+- 全員のNNに、同じ字を読ませる
+- 読めなかった字を調べ、NNが何を手がかりに答えているかを考える
+:::
+
+
+## 先生の字を読む {#peek-arena}
+
+<iframe src="explorer/arena.html" width="100%" height="640" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
+
+[別タブで開く](explorer/arena.html){target="_blank"}
+
+1. 全員の `digit-app.html` を「アプリのファイルを選ぶ」で読み込む
+2. 枠に数字を書き、書いた数字のボタンを押す
+3. 正しく読んだNNに1点が入り、得点の高い順に並ぶ
+
+::: {.callout-tip title="チェックポイント"}
+- 字を書いた時点で、何人のNNが正しく読むかを予想せよ
+- 正解した人数の少なかった字は、訓練データの字とどこが違うか？
+:::
+
+
+## 読めなかった字を調べる
+
+::: {.callout-important title="質問"}
+自分のNNが読めなかった字を1つ選び、次の順に原因を調べよ
+:::
+
+1. 入力：28×28 の画像にした時点で、人が読める形になっているか
+2. 前処理：位置と大きさはそろっているか
+3. 訓練データ：似た字（傾き、太さ、書き方）が入っているか
+4. 予測：何の数字と、どれくらいの確率で答えたか
+
+
+## 調べるためのコード {#peek-arena-code}
+
+- [digit_model.npz](data/digit_model.npz)（または自分のパラメータ）と [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置く
+
+```{python}
+#| echo: true
+import numpy as np
+
+model = np.load("data/digit_model.npz")
+W1, b1, W2, b2 = model["W1"], model["b1"], model["W2"], model["b2"]
+
+def relu(Z):
+    return np.maximum(0, Z)
+
+def softmax(Z):
+    E = np.exp(Z)
+    return E / np.sum(E, axis=1, keepdims=True)
+
+def predict(x, W1, b1, W2, b2):
+    """0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""
+    X = x.reshape(-1, 784) / 255
+    H = relu(X @ W1 + b1)
+    return softmax(H @ W2 + b2)
+```
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-load
+import matplotlib.pyplot as plt
+import japanize_matplotlib
+
+data = np.load("data/mnist.npz")
+x_test, y_test = data["x_test"], data["y_test"]
+```
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+予測の手がかりを調べる
+:::
+
+
+## 画像の一部を消す
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-erase
+# For each case: the first correctly read image of that digit whose answer changes to the given digit
+_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
+_cases = [(8, 3, "左半分", np.s_[:, :, :14]), (9, 7, "下半分", np.s_[:, 14:, :]),
+          (3, 5, "右上", np.s_[:, :14, 14:]), (0, 6, "右上", np.s_[:, :14, 14:])]
+fig, axes = plt.subplots(2, 4, figsize=(10.5, 5.4))
+for k, (d, to, name, region) in enumerate(_cases):
+    _e = x_test.copy()
+    _e[region] = 0
+    _pe = predict(_e, W1, b1, W2, b2)
+    i = int(np.where((y_test == d) & (_pred == d) & (np.argmax(_pe, axis=1) == to))[0][0])
+    axes[0, k].imshow(x_test[i], cmap="gray_r"); axes[0, k].set_title(f"予測 {_pred[i]}", fontsize=13)
+    axes[1, k].imshow(_e[i], cmap="gray_r")
+    axes[1, k].set_title(f"{name}を消す　予測 {to}", fontsize=13, color="red")
+for ax in axes.flat:
+    ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/digit-arena-frz-erase-1.png){fig-align="center"}
+
+::: {.callout-important title="質問"}
+8 を 8 と答えるために、NNは画像のどこを見ているか？
+:::
+
+
+## 消した場所と確率の関係 {#peek-occlusion}
+
+- 7×7 画素を消した画像を読ませ、「8」の確率を記録する
+- 消す場所を1画素ずつ動かして繰り返し、確率の地図を作る
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-occlusion
+x = x_test[61]    # 8 の画像
+prob_map = np.zeros((28, 28))
+for r in range(28):
+    for c in range(28):
+        # (r, c) のまわり 7×7 画素を消す
+        hidden = x.copy()
+        hidden[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
+        P = predict(hidden, W1, b1, W2, b2)
+        prob_map[r, c] = P[0, 8]
+
+plt.figure(figsize=(8.5, 3.6))
+plt.subplot(1, 2, 1)
+plt.imshow(x, cmap="gray_r")
+plt.title("入力した画像")
+plt.subplot(1, 2, 2)
+plt.imshow(prob_map, vmin=0, vmax=1)
+plt.title("まわりを消したときの「8」の確率")
+plt.colorbar()
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/digit-arena-frz-occlusion-1.png){fig-align="center"}
+
+::: {.callout-note title="結果"}
+暗い場所を消すと「8」の確率が下がるので、NNは暗い場所の筆跡を手がかりにしている
+:::
+
+
+## 数字ごとの手がかり
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-occlusion-all
+# First correctly read test image of each digit; the same 7x7 erasure as the student cell
+_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
+fig, axes = plt.subplots(2, 10, figsize=(15, 3.4))
+for d in range(10):
+    i = int(np.where((y_test == d) & (_pred == d))[0][0])
+    _b = np.repeat(x_test[i][None], 784, axis=0)
+    for k in range(784):
+        r, c = divmod(k, 28)
+        _b[k, max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
+    axes[0, d].imshow(x_test[i], cmap="gray_r")
+    axes[1, d].imshow(predict(_b, W1, b1, W2, b2)[:, d].reshape(28, 28), vmin=0, vmax=1)
+for ax in axes.flat:
+    ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/digit-arena-frz-occlusion-all-1.png){fig-align="center"}
+
+::: {.caption-note}
+上：入力した画像、下：まわり 7×7 画素を消したときの、正解の数字の確率（暗いほど低い）
+:::
+
+::: {.callout-note title="結果"}
+- 2 は左下、9 は上の輪を消すと、正解の確率が大きく下がる
+- 7 のこの画像では、どこを 7×7 画素消しても 7 と読める
+:::
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+読めない画像への対処
+:::
+
+
+## 数字ではない画像を入れる {#peek-not-digit}
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-not-digit
+from PIL import Image, ImageDraw, ImageFont
+
+def _center(a):
+    ys, xs = np.mgrid[0:28, 0:28]
+    t = a.sum()
+    return np.roll(a, (round(14 - (a * ys).sum() / t), round(14 - (a * xs).sum() / t)), axis=(0, 1))
+
+def _letter(ch):
+    im = Image.new("L", (28, 28), 0)
+    ImageDraw.Draw(im).text((14, 14), ch, fill=255, font=ImageFont.load_default(22), anchor="mm", stroke_width=1)
+    return np.array(im)
+
+_noise = np.random.default_rng(0).integers(0, 256, (28, 28)).astype(np.uint8)
+_items = [("雑音", _noise), ("全部黒", np.full((28, 28), 255, np.uint8)), ("白黒を反転した 7", 255 - x_test[0]),
+          ("文字 A", _center(_letter("A"))), ("文字 K", _center(_letter("K")))]
+fig, axes = plt.subplots(1, 5, figsize=(12.5, 3.3))
+for ax, (name, img) in zip(axes, _items):
+    p = predict(img, W1, b1, W2, b2)[0]
+    ax.imshow(img, cmap="gray_r", vmin=0, vmax=255)
+    ax.set_title(f"{name}\n予測 {p.argmax()}（確率 {p.max():.1%}）", fontsize=13)
+    ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/digit-arena-frz-not-digit-1.png){fig-align="center"}
+
+- ソフトマックスは10個の確率の合計を 1 にするので、どんな画像にも 0〜9 のどれかを答える
+   - 「数字ではない」という答えは用意されていない
+- 訓練データにない画像に、高い確率を出すことがある
+
+
+## 確率が低いときは答えない {#peek-reject}
+
+- 最大の確率が閾値（[threshold]{.en}）に届かない画像には答えず、人に確認を任せる
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-reject
+P = predict(x_test, W1, b1, W2, b2)
+correct = np.argmax(P, axis=1) == y_test
+top = np.max(P, axis=1)            # 画像ごとの、最大の確率
+for t in [0.5, 0.7, 0.9, 0.99]:
+    answered = top >= t
+    print(f"閾値 {t} | 答えた割合: {np.mean(answered):.1%} "
+          f"| 答えた画像の正答率: {np.mean(correct[answered]):.2%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-reject"], end="")
+```
+
+::: {.callout-note title="結果"}
+- 閾値を上げるほど、答えた画像の正答率は上がり、答える割合は下がる
+   - どこで止めるかは、[間違いの損失と人手のコスト](classification-basics-1d.qmd#peek-cost){.peek}で決まる
+- 上の雑音のように高い確率で間違える画像は、閾値では防げない
+:::
+
+
+## 画像だけでは決められない字 {#peek-ambiguous}
+
+```{python}
+#| echo: false
+#| fig-align: center
+from PIL import Image
+_six = Image.open("data/lying-six.png")
+fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.6))
+for ax, deg, name in zip(axes, [-60, 0, 120], ["時計回りに起こす", "書いたまま", "反時計回りに起こす"]):
+    big = _six.resize((280, 280), Image.BICUBIC).rotate(deg, resample=Image.BICUBIC)
+    a = np.array(big); rows, cols = np.where(a > 76)
+    a = a[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
+    s = 20 / max(a.shape)
+    small = np.array(Image.fromarray(a).resize((round(a.shape[1] * s), round(a.shape[0] * s)), Image.BILINEAR))
+    x = np.zeros((28, 28)); h, w = small.shape
+    x[(28 - h) // 2:(28 - h) // 2 + h, (28 - w) // 2:(28 - w) // 2 + w] = small
+    ys, xs = np.mgrid[0:28, 0:28]; t = x.sum()
+    x = np.roll(x, (round(14 - (x * ys).sum() / t), round(14 - (x * xs).sum() / t)), axis=(0, 1))
+    if deg == 0:
+        x = np.array(_six)
+    p = predict(x, W1, b1, W2, b2)[0]
+    ax.imshow(x, cmap="gray_r")
+    ax.set_title(f"{name}\n予測 {p.argmax()}（確率 {p.max():.1%}）", fontsize=13)
+    ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+- [寝た 6](digit-app.qmd#peek-lying-six){.peek} は、起こす向きによって 6 にも 9 にもなる
+   - 6 と 9 は、互いに180度回した形
+- 6 か 9 かを決める情報は、書き終わった画像には残っていない
+
+::: {.callout-important title="質問"}
+この字を 6 と決めるには、画像のほかに何が必要か？
+:::
+
+
+## 軌跡：書いた順番の情報 {#peek-trajectory}
+
+| | 書き始め | 書き終わり |
+|---|---|---|
+| 6 | しっぽの先 | 輪の閉じるところ |
+| 9 | 輪 | しっぽの先 |
+
+- 字が倒れていても、「しっぽから輪へ」か「輪からしっぽへ」かは変わらない
+- **オフライン認識**：書き終わった画像から読む（MNIST、紙の写真）
+- **オンライン認識**：ペンの動きから読む（タブレットやスマートフォンの手書き入力）
+
+::: {.takeaway}
+入力に答えの手がかりがなければ、モデルや訓練データを改良しても読めない
+:::
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+パラメータを軽くする
+:::
+
+
+## パラメータの桁を減らす {#peek-round}
+
+- パラメータは 101,770 個あり、1個ごとに十数桁の小数が保存されている
+
+::: {.callout-important title="質問"}
+小数点以下を何桁まで減らしても、数字を読めるか？
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-round
+for d in [4, 3, 2, 1, 0]:
+    P = predict(x_test, W1.round(d), b1.round(d), W2.round(d), b2.round(d))
+    acc = np.mean(np.argmax(P, axis=1) == y_test)
+    print(f"小数点以下 {d} 桁 | テスト正答率: {acc:.2%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-round"], end="")
+```
+
+::: {.callout-note title="結果"}
+- 小数点以下1桁まで減らしても、正答率はほとんど変わらない
+- 整数にすると読めなくなる
+:::
+
+
+## 桁を減らした重み
+
+```{python}
+#| echo: false
+#| fig-align: center
+w = W1[:, 7].reshape(28, 28)
+v = np.abs(w).max()
+fig, axes = plt.subplots(1, 5, figsize=(12.5, 3.0))
+for ax in axes:
+    ax.set_xticks([]); ax.set_yticks([])
+axes[0].imshow(w, cmap="RdBu_r", vmin=-v, vmax=v); axes[0].set_title("もとの値")
+for ax, d in zip(axes[1:4], [2, 1, 0]):
+    ax.imshow(w.round(d), cmap="RdBu_r", vmin=-v, vmax=v)
+    ax.set_title(f"小数点以下 {d} 桁")
+axes[4].hist(W1.reshape(-1), bins=np.arange(-0.65, 0.66, 0.1), color="#5dade2", edgecolor="white")
+axes[4].set_xticks([-0.5, 0, 0.5]); axes[4].set_title("W1 全体の値の分布")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+隠れ層のニューロン1個の重み（赤が正、青が負、白が 0）
+:::
+
+- 小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る
+- `W1` の重みの大半は −0.5 と 0.5 の間にあり、整数に丸めると 0 になる
+- **量子化（[quantization]{.en}）**：パラメータを少ない桁で表し、モデルを軽くすること
+
+
+## JavaScript の Forward {#peek-js-forward}
+
+- [アプリ](digit-app.qmd#peek-app){.peek}の中で、ブラウザが計算している Forward
+
+:::: {.columns}
+
+::: {.column width="42%"}
+### Python（NumPy）
+
+```python
+H = relu(X @ W1 + b1)
+
+P = softmax(H @ W2 + b2)
+```
+:::
+
+::: {.column width="58%"}
+### JavaScript
+
+```js
+for (let j = 0; j < b1.length; j++) {
+  let z = b1[j];
+  for (let i = 0; i < x.length; i++)
+    z += x[i] * W1[i][j];
+  H.push(Math.max(0, z));
+}
+for (let k = 0; k < b2.length; k++) {
+  let z = b2[k];
+  for (let j = 0; j < H.length; j++)
+    z += H[j] * W2[j][k];
+  Z2.push(z);
+}
+const E = Z2.map(z => Math.exp(z));
+const sum = E.reduce((a, e) => a + e, 0);
+return E.map(e => e / sum);
+```
+:::
+
+::::
+
+- 行列の積は、`for` を2重に回して「重み × 値」を足す計算
+- 言語が変わっても、パラメータと計算が同じなら予測も同じ
+
+
+## まとめ
+
+- 画像の一部を消して確率の変化を見ると、予測の手がかりになった場所が分かる
+- 確率が低いときに答えないことで、間違いを減らせる
+   - 訓練データにない画像には、高い確率で間違えることがある
+- 読めないときは、入力、前処理、訓練データ、モデルの順に原因を調べる
+   - 入力に手がかりがない字は、軌跡など別の情報がないと決められない
+- パラメータの桁を減らしても、正答率はすぐには下がらない（量子化）
+
+
+## この先
+
+- 層を増やすと、`backward` に層の数だけ式を書き足すことになる
+   - 勾配の計算を自動で行う道具がある（[PyTorch入門](pytorch-intro.qmd)）
+- 画像が大きく複雑なとき：近くの画素だけをつなぐ**畳み込みニューラルネットワーク（CNN、[Convolutional Neural Network]{.en}）**
+- 入力が文章のとき：単語どうしの関係に重みを付ける **Attention**、それを重ねた **Transformer**、**大規模言語モデル（LLM、[Large Language Model]{.en}）**
+
+
+## 講義全体のまとめ
+
+- 分類：特徴量からクラスを予測する
+   - 閾値、決定木、k-NN、ロジスティック回帰、ニューラルネットワーク
+- 学習：損失関数を決め、勾配降下法でパラメータを求める
+   - 回帰は MSE、分類は交差エントロピー
+- 評価：学習に使っていないデータで測る
+   - 訓練データだけでの満点は、過学習かもしれない
+- ニューラルネットワーク：重み付き和と活性化関数を層に重ね、バックプロパゲーションで勾配を求める
+- 推論：学習したパラメータと Forward で、新しいデータの予測を計算する

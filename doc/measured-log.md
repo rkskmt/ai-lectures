@@ -72,16 +72,23 @@ Measured by `tools/measure_mnist.py` (same code; seed 0 unless stated; 5 epochs)
 - The Tweak slide uses the rows N(0, 1) seed 0, full batch, widths 8 and 512, and 20 epochs. Slides state none of the rows that depend on another seed.
 - Take-home code (photo of a digit): checked with test image 3 (a 0) saved as a PNG, enlarged and placed off-centre on a white sheet; it prints 予測: 0.
 
-### Inference with the trained network (digit-app)
+### Using the trained network (digit-app, digit-arena)
 
-The network is the one of mnist-project (97.44%, parameters in `data/digit_model.npz`). Printed output of the deck's cells, saved by `tools/freeze_cells.py digit-app.qmd --write`:
+The network is the one of mnist-project (97.44%, parameters in `data/digit_model.npz`). Printed output of the decks' cells, saved by `tools/freeze_cells.py <deck>.qmd --write`:
 
-- **Parameters rounded to d decimals**: 4 → 97.44%, 3 → 97.44%, 2 → 97.45%, 1 → 97.12%, 0 → 9.80%. W1 ranges from -0.614 to 0.466 and W2 from -1.088 to 1.034; with 1 decimal 82.5% of the parameters are 0, with 0 decimals 99.9%.
-- **Test images moved to the right** (`np.roll`): 0 to 4 pixels → 97.44, 95.23, 79.47, 54.05, 32.57%. Moved by 4 and centred again by the centre of mass → 97.38%.
-- **Answers only when the largest probability reaches the threshold** (share answered / accuracy of the answered): 0.5 → 99.3% / 97.85%, 0.7 → 97.1% / 98.81%, 0.9 → 93.3% / 99.46%, 0.99 → 78.7% / 99.90%.
-- **Images turned by 180 degrees** (the 練習問題): 28.93%; most frequent answer per digit 0→0 54.4%, 1→1 79.9%, 2→0 31.5%, 3→8 68.5%, 4→4 29.3%, 5→5 47.5%, 6→9 54.7%, 7→6 73.5%, 8→8 44.9%, 9→6 78.7%.
-- **7x7 erasure** (test images 3, 2, 1, 18, 4, 15, 11, 0, 61, 7 for the digits 0 to 9): smallest probability of the true digit 0.016, 0.016, 0.002, 0.000, 0.053, 0.174, 0.519, 0.808, 0.001, 0.001; the answer of the 7 changes at no position.
-- The app (`explorer/digit-app.html`, parameters with 2 decimals, 632 KB) equals the file the student code writes.
+- **Test images moved to the right** (digit-app, `np.roll`): 0 to 4 pixels → 97.44, 95.23, 79.47, 54.05, 32.57%. Moved by 4 and centred again by the centre of mass → 97.38%.
+- **Test images turned counter-clockwise** by 0, 15, 30, 45 degrees (digit-app): 97.44, 94.42, 75.97, 47.24%. After training on the original images plus one copy each turned within ±30 degrees: 97.70, 96.80, 92.41, 77.14%.
+- **How far the copies are turned** (digit-app; accuracy on the test images / 6 read as 9 / answer to the lying 6): ±15 → 98.07% / 0.00% / 7, ±30 → 97.70% / 0.00% / 7, ±45 → 97.48% / 0.00% / 7, ±90 → 96.45% / 0.00% / 6, ±180 → 95.74% / 2.71% / 9. One training run each (seed 0, angles from `default_rng(1)`); slides state none of the answers to the lying 6.
+- **The lying 6** (`data/lying-six.png`, written in the app): 2 with 71.1%, 4 with 9.3%, 6 with 8.8%. Turned clockwise by 60 degrees → 6 with 96.9%; turned counter-clockwise by 120 degrees → 9 with 98.4% (digit-arena).
+- **Images turned by 180 degrees** (the 練習問題 of digit-app): 28.93%; most frequent answer per digit 0→0 54.4%, 1→1 79.9%, 2→0 31.5%, 3→8 68.5%, 4→4 29.3%, 5→5 47.5%, 6→9 54.7%, 7→6 73.5%, 8→8 44.9%, 9→6 78.7%.
+- **Parameters rounded to d decimals** (digit-arena): 4 → 97.44%, 3 → 97.44%, 2 → 97.45%, 1 → 97.12%, 0 → 9.80%. W1 ranges from -0.614 to 0.466 and W2 from -1.088 to 1.034; with 1 decimal 82.5% of the parameters are 0, with 0 decimals 99.9%.
+- **Answers only when the largest probability reaches the threshold** (digit-arena; share answered / accuracy of the answered): 0.5 → 99.3% / 97.85%, 0.7 → 97.1% / 98.81%, 0.9 → 93.3% / 99.46%, 0.99 → 78.7% / 99.90%.
+- **7x7 erasure** (digit-arena; test images 3, 2, 1, 18, 4, 15, 11, 0, 61, 7 for the digits 0 to 9): smallest probability of the true digit 0.016, 0.016, 0.002, 0.000, 0.053, 0.174, 0.519, 0.808, 0.001, 0.001; the answer of the 7 changes at no position.
+- The app (`explorer/digit-app.html`, parameters with 2 decimals, 633 KB) equals the file the student code writes. `explorer/arena.html` computes the same probabilities as the app (largest difference 4e-7).
+
+Measured by `tools/measure_augment.py` (accuracy on the test images / turned +30 / turned -30 / thicker strokes): baseline 97.44 / 75.97 / 64.22 / 84.14%; + turned within ±15 98.07 / 85.61 / 81.70 / 90.07%; ±30 97.70 / 92.41 / 92.67 / 86.14%; + thinner or thicker copies 97.86 / 77.11 / 65.53 / 95.53%; + turned within ±30 and thinner or thicker 98.21 / 92.32 / 92.62 / 96.66% (the second sample entrant `explorer/digit-app-more.html`); starting from the saved parameters, 1 epoch of ±30 97.42 / 90.38 / 89.10 / 89.90%, 2 epochs 97.82 / 91.97 / 90.90 / 89.94%.
+
+Not measured: the effect of adding a student's own digits (no real handwriting available). The slide states no effect.
 
 Measured by `tools/measure_inference.py`, not on slides: averaging the probabilities of 5 networks from different seeds 97.83% (single networks 96.72 to 97.63%), averaging their parameters instead 75.88%; 32 of 128 hidden neurons removed 92.70%; images averaged over 2x2 blocks 97.22%; black and white inverted 6.50%; 1,000 images of uniform noise all read as 8, 77.6% of them with a probability above 0.9.
 

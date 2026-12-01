@@ -310,9 +310,10 @@ def export_mnist():
     model = {"W1": W1.round(2).tolist(), "b1": b1.round(2).tolist(),
              "W2": W2.round(2).tolist(), "b2": b2.round(2).tolist()}
     template = TEMPLATE.read_text(encoding="utf-8")
-    if template.count("__MODEL__") != 1:
-        raise RuntimeError(f"{TEMPLATE} must contain __MODEL__ exactly once")
-    APP.write_text(template.replace("__MODEL__", json.dumps(model)), encoding="utf-8", newline="\n")
+    if template.count("__NAME__") != 1 or template.count("__MODEL__") != 1:
+        raise RuntimeError(f"{TEMPLATE} must contain __NAME__ and __MODEL__ exactly once each")
+    html = template.replace("__NAME__", json.dumps("見本")).replace("__MODEL__", json.dumps(model))
+    APP.write_text(html, encoding="utf-8", newline="\n")
     print(f"[mnist] wrote {MODEL.relative_to(ROOT)} ({MODEL.stat().st_size / 1024:.0f} KB) "
           f"and {APP.relative_to(ROOT)} ({APP.stat().st_size / 1024:.0f} KB)")
 
