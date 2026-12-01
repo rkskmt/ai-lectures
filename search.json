@@ -4120,14 +4120,14 @@
     "href": "mnist-project.html#隠れ層の128個のニューロンの重み",
     "title": "手書き文字分類",
     "section": "隠れ層の128個のニューロンの重み",
-    "text": "隠れ層の128個のニューロンの重み\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n1マスが、隠れ層のニューロン1個の重み（クリックで拡大）\n右の棒：選んだニューロンから出力層へ向かう重み W2（10個）\n\n赤い棒の数字は、選んだニューロンの出力が大きいほど確率が上がる\n\n1個選び、どんな筆跡で出力が大きくなるニューロンかを、隣の人に説明せよ"
+    "text": "隠れ層の128個のニューロンの重み\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nmodel.json をドロップすると、自分で学習したNNの重みに替わる\n1マスが、隠れ層のニューロン1個の重み（クリックで拡大）\n右の棒：選んだニューロンから出力層へ向かう重み W2（10個）\n\n赤い棒の数字は、選んだニューロンの出力が大きいほど確率が上がる\n\n1個選び、どんな筆跡で出力が大きくなるニューロンかを、隣の人に説明せよ"
   },
   {
     "objectID": "mnist-project.html#数字を書いて読ませる",
     "href": "mnist-project.html#数字を書いて読ませる",
     "title": "手書き文字分類",
     "section": "数字を書いて読ませる",
-    "text": "数字を書いて読ませる\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n学習した W1、b1、W2、b2 で、ブラウザが Forward を計算している\n赤い枠の6枚は、高い確率を出して間違えた画像"
+    "text": "数字を書いて読ませる\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nmodel.json をドロップすると、自分で学習したNNが答える\n学習した W1、b1、W2、b2 で、ブラウザが Forward を計算している\n赤い枠は、NNが読み間違える画像（見本では、高い確率を出して間違えた画像）"
   },
   {
     "objectID": "mnist-project.html#使った部品",
@@ -4253,7 +4253,7 @@
     "href": "digit-app.html#peek-inference-code",
     "title": "手書き数字アプリ",
     "section": "推論のコード",
-    "text": "推論のコード\n\n\nパラメータを保存した digit_model.npz を、新しい Python ファイルから読み込む\n\n保存していない場合は、digit_model.npz を data フォルダに置く\n\n\n\nimport numpy as np\n\nmodel = np.load(\"data/digit_model.npz\")\nW1, b1, W2, b2 = model[\"W1\"], model[\"b1\"], model[\"W2\"], model[\"b2\"]\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\nprint(W1.shape, b1.shape, W2.shape, b2.shape)\n\n(784, 128) (128,) (128, 10) (10,)"
+    "text": "推論のコード\n\n\nパラメータを保存した model.json を、新しい Python ファイルから読み込む\n\n保存していない場合は、model.json を data フォルダに置く\n\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\nprint(W1.shape, b1.shape, W2.shape, b2.shape)\n\n(784, 128) (128,) (128, 10) (10,)"
   },
   {
     "objectID": "digit-app.html#テストデータの正答率",
@@ -4288,7 +4288,7 @@
     "href": "digit-app.html#peek-shift",
     "title": "手書き数字アプリ",
     "section": "ずらした画像の正答率",
-    "text": "ずらした画像の正答率\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nshifts = [0, 1, 2, 3, 4]\naccs = []\nfor s in shifts:\n    x_moved = np.roll(x_test, s, axis=2)    # 全部の画像を右へ s 画素ずらす\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=1) == y_test))\n    print(f\"{s} 画素 | テスト正答率: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"右へずらした画素数\")\nplt.ylabel(\"テスト正答率\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 画素 | テスト正答率: 97.44%\n1 画素 | テスト正答率: 95.23%\n2 画素 | テスト正答率: 79.47%\n3 画素 | テスト正答率: 54.05%\n4 画素 | テスト正答率: 32.57%\n\n\n\n\n\n\n\n\n\n\nnp.roll(x, s, axis=2)：array の値を、列の方向へ s 個ずらす"
+    "text": "ずらした画像の正答率\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nshifts = [0, 1, 2, 3, 4]\naccs = []\nfor s in shifts:\n    x_moved = np.roll(x_test, s, axis=2)    # 全部の画像を右へ s 画素ずらす\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=1) == y_test))\n    print(f\"{s} 画素 | テスト正答率: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"右へずらした画素数\")\nplt.ylabel(\"テスト正答率\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 画素 | テスト正答率: 97.44%\n1 画素 | テスト正答率: 95.22%\n2 画素 | テスト正答率: 79.47%\n3 画素 | テスト正答率: 54.04%\n4 画素 | テスト正答率: 32.60%\n\n\n\n\n\n\n\n\n\n\nnp.roll(x, s, axis=2)：array の値を、列の方向へ s 個ずらす"
   },
   {
     "objectID": "digit-app.html#重みは画素の場所ごとに決まっている",
@@ -4302,7 +4302,7 @@
     "href": "digit-app.html#peek-center",
     "title": "手書き数字アプリ",
     "section": "重心をそろえてから読ませる",
-    "text": "重心をそろえてから読ませる\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = np.roll(x_test, 4, axis=2)\nfor name, x in [(\"ずらしたまま\", x_moved), (\"重心をそろえる\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}\")\n\n\n\nずらしたまま | テスト正答率: 32.57%\n重心をそろえる | テスト正答率: 97.38%\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\n\n\n前処理（preprocessing）：入力するデータを、訓練データと同じ形にそろえること"
+    "text": "重心をそろえてから読ませる\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = np.roll(x_test, 4, axis=2)\nfor name, x in [(\"ずらしたまま\", x_moved), (\"重心をそろえる\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}\")\n\n\n\nずらしたまま | テスト正答率: 32.60%\n重心をそろえる | テスト正答率: 97.38%\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\n\n\n前処理（preprocessing）：入力するデータを、訓練データと同じ形にそろえること"
   },
   {
     "objectID": "digit-app.html#peek-own-digit",
@@ -4319,18 +4319,11 @@
     "text": "アプリにする"
   },
   {
-    "objectID": "digit-app.html#peek-app-code",
-    "href": "digit-app.html#peek-app-code",
-    "title": "手書き数字アプリ",
-    "section": "パラメータを HTML に書き込む",
-    "text": "パラメータを HTML に書き込む\n\n\ndigit-app-template.html を data フォルダに置く\n\n字を書く枠と、JavaScript で書いた前処理と Forward が入った HTML ファイル\n\n__NAME__ と __MODEL__ の場所を、自分の名前とパラメータに置き換える\n\n\nimport json\n\nname = \"見本\"    # アプリに表示する名前（ニックネーム）\nparams = {\"W1\": W1.round(2).tolist(), \"b1\": b1.round(2).tolist(),\n          \"W2\": W2.round(2).tolist(), \"b2\": b2.round(2).tolist()}\n\ntemplate = open(\"data/digit-app-template.html\", encoding=\"utf-8\").read()\nhtml = template.replace(\"__NAME__\", json.dumps(name))\nhtml = html.replace(\"__MODEL__\", json.dumps(params))\nwith open(\"digit-app.html\", \"w\", encoding=\"utf-8\") as f:\n    f.write(html)\n\n\n\nround(2)：小数点以下2桁に丸める（ファイルを小さくするため）\ntolist()：array を、Python のリストに変える\njson.dumps(params)：辞書やリストを、JavaScript でも読める文字列にする\n\n\n\nできた digit-app.html をブラウザで開く"
-  },
-  {
     "objectID": "digit-app.html#まとめ",
     "href": "digit-app.html#まとめ",
     "title": "手書き数字アプリ",
     "section": "まとめ",
-    "text": "まとめ\n\n\n推論：学習したパラメータを使って、新しいデータの予測を計算すること\n\n必要なのは、パラメータと forward\n\n前処理：入力するデータを、訓練データと同じ形にそろえること\nデータ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと\n\n変えすぎると、区別していた字（6 と 9）が区別できなくなる\n\n自分の字を訓練データに足すときは、足さなかった字で正答率を測る"
+    "text": "まとめ\n\n\n推論：学習したパラメータを使って、新しいデータの予測を計算すること\n\n必要なのは、パラメータ（model.json）と forward\n\n前処理：入力するデータを、訓練データと同じ形にそろえること\nデータ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと\n\n変えすぎると、区別していた字（6 と 9）が区別できなくなる\n\n自分の字を訓練データに足すときは、足さなかった字で正答率を測る"
   },
   {
     "objectID": "digit-app.html#練習問題180度回した画像を読ませる",
@@ -4351,7 +4344,7 @@
     "href": "mnist-project.html#peek-save-model",
     "title": "手書き文字分類",
     "section": "学習したパラメータを保存する",
-    "text": "学習したパラメータを保存する\n\n\nnp.savez(\"data/digit_model.npz\", W1=W1, b1=b1, W2=W2, b2=b2)\n\n\nnp.savez：複数の array に名前を付けて、1つのファイルに保存する関数\n\n\n保存したファイルを読み込めば、学習し直さずに予測を計算できる"
+    "text": "学習したパラメータを保存する\n\n\nimport json\n\ndef save_model(path, name, W1, b1, W2, b2):\n    \"\"\"名前とパラメータを、JSON ファイルに保存する\"\"\"\n    model = {\"name\": name,\n             \"W1\": W1.round(4).tolist(), \"b1\": b1.round(4).tolist(),\n             \"W2\": W2.round(4).tolist(), \"b2\": b2.round(4).tolist()}\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(model, f)\n\nsave_model(\"data/model.json\", \"見本\", W1, b1, W2, b2)\n\n\n\nround(4)：小数点以下4桁に丸める\ntolist()：array を、Python のリストに変える\njson.dump(model, f)：辞書を、JSON 形式でファイルに書き込む\n\"見本\" の場所には、アプリに表示する名前（ニックネームでよい）を書く\n\n\n\n保存した model.json を読み込めば、学習し直さずに予測を計算できる\n\nPython からも、Web のアプリからも読み込める"
   },
   {
     "objectID": "digit-app.html#peek-lying-six",
@@ -4365,7 +4358,7 @@
     "href": "digit-app.html#peek-turn",
     "title": "手書き数字アプリ",
     "section": "回した画像の正答率",
-    "text": "回した画像の正答率\n\n\n訓練データには、大きく傾いた字がほとんどない\nテスト画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_test, np.full(len(x_test), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} 度 | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}\")\n\n\n\n0 度 | テスト正答率: 97.44%\n15 度 | テスト正答率: 94.42%\n30 度 | テスト正答率: 75.97%\n45 度 | テスト正答率: 47.24%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array"
+    "text": "回した画像の正答率\n\n\n訓練データには、大きく傾いた字がほとんどない\nテスト画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_test, np.full(len(x_test), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} 度 | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}\")\n\n\n\n0 度 | テスト正答率: 97.44%\n15 度 | テスト正答率: 94.42%\n30 度 | テスト正答率: 75.97%\n45 度 | テスト正答率: 47.23%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array"
   },
   {
     "objectID": "digit-app.html#peek-augment",
@@ -4393,28 +4386,28 @@
     "href": "digit-app.html#peek-app",
     "title": "手書き数字アプリ",
     "section": "手書き数字アプリ",
-    "text": "手書き数字アプリ\n\n\n\nアプリを別タブで開く\n\nPython もサーバーも使わず、HTML ファイルだけで動く\n\nファイルを渡せば、ほかの人のパソコンでも使える\n\n「学習用に保存」を押すと、書いた字を 28×28 の画像として保存できる"
+    "text": "手書き数字アプリ\n\n\n\nアプリを別タブで開く\n\nmy_model.json を、アプリの画面にドロップする（または「model.json を読み込む」から選ぶ）\n名前が変わったことを確かめ、枠に数字を書く\n読めなかった字を「学習用に保存」で保存する（28×28 の画像になる）\n\n\n読み込んだファイルはブラウザの中だけで使われ、どこにも送られない"
   },
   {
     "objectID": "digit-app.html#tweak-読める字を増やす",
     "href": "digit-app.html#tweak-読める字を増やす",
     "title": "手書き数字アプリ",
     "section": "Tweak 読める字を増やす",
-    "text": "Tweak 読める字を増やす\n\n\n回した字を足すコードを書き換えて実行し、新しいパラメータでアプリを作り直す\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n回す範囲を変える\n-30, 30 を -15, 15 に\n\n\n線を太くした画像も足す\nimg.filter(ImageFilter.MaxFilter(3))\n\n\n隠れ層の幅を増やす\ntrain の W1、b1、W2 の 128 を 256 に\n\n\n\n\n\n\nimg：turn の中で Image.fromarray(x[i]) から作った画像（rotate の代わりに使う）\nImageFilter：from PIL import ImageFilter で読み込む（MaxFilter(3) は、まわり 3×3 画素の最大値に置き換える）\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n太くした画像を足すと、太い字だけでなく、もとの画像の正答率はどう変わるか？\n隣の人のアプリに字を書き、読めない書き方を探せ\n\n読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？"
+    "text": "Tweak 読める字を増やす\n\n\n回した字を足すコードを書き換えて実行し、保存したパラメータをアプリにドロップする\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n回す範囲を変える\n-30, 30 を -15, 15 に\n\n\n線を太くした画像も足す\nimg.filter(ImageFilter.MaxFilter(3))\n\n\n隠れ層の幅を増やす\ntrain の W1、b1、W2 の 128 を 256 に\n\n\n\n\n\n\nimg：turn の中で Image.fromarray(x[i]) から作った画像（rotate の代わりに使う）\nImageFilter：from PIL import ImageFilter で読み込む（MaxFilter(3) は、まわり 3×3 画素の最大値に置き換える）\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n太くした画像を足すと、太い字だけでなく、もとの画像の正答率はどう変わるか？\n隣の人の my_model.json を読み込んで字を書き、読めない書き方を探せ\n\n読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？"
   },
   {
     "objectID": "digit-arena.html#ここまで",
     "href": "digit-arena.html#ここまで",
     "title": "先生の字を読む",
     "section": "ここまで",
-    "text": "ここまで\n\n\n手書きの数字を読むNNを学習し、アプリにした\n回した字や自分の字を訓練データに足して、読める字を増やした\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\n全員のNNに、同じ字を読ませる\n読めなかった字を調べ、NNが何を手がかりに答えているかを考える"
+    "text": "ここまで\n\n\n手書きの数字を読むNNを学習し、アプリで動かした\n回した字や自分の字を訓練データに足して、読める字を増やした\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\n全員のNNに、同じ字を読ませる\n読めなかった字を調べ、NNが何を手がかりに答えているかを考える"
   },
   {
     "objectID": "digit-arena.html#peek-arena",
     "href": "digit-arena.html#peek-arena",
     "title": "先生の字を読む",
     "section": "先生の字を読む",
-    "text": "先生の字を読む\n\n\n\n別タブで開く\n\n全員の digit-app.html を「アプリのファイルを選ぶ」で読み込む\n枠に数字を書き、書いた数字のボタンを押す\n正しく読んだNNに1点が入り、得点の高い順に並ぶ\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n字を書いた時点で、何人のNNが正しく読むかを予想せよ\n正解した人数の少なかった字は、訓練データの字とどこが違うか？"
+    "text": "先生の字を読む\n\n\n\n別タブで開く\n\n全員の my_model.json を、まとめて画面にドロップする\n枠に数字を書き、書いた数字のボタンを押す\n正しく読んだNNに1点が入り、得点の高い順に並ぶ\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n字を書いた時点で、何人のNNが正しく読むかを予想せよ\n正解した人数の少なかった字は、訓練データの字とどこが違うか？"
   },
   {
     "objectID": "digit-arena.html#読めなかった字を調べる",
@@ -4428,7 +4421,7 @@
     "href": "digit-arena.html#peek-arena-code",
     "title": "先生の字を読む",
     "section": "調べるためのコード",
-    "text": "調べるためのコード\n\n\ndigit_model.npz（または自分のパラメータ）と mnist.npz を data フォルダに置く\n\n\nimport numpy as np\n\nmodel = np.load(\"data/digit_model.npz\")\nW1, b1, W2, b2 = model[\"W1\"], model[\"b1\"], model[\"W2\"], model[\"b2\"]\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]"
+    "text": "調べるためのコード\n\n\nmodel.json（または自分の my_model.json）と mnist.npz を data フォルダに置く\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]"
   },
   {
     "objectID": "digit-arena.html#section",
@@ -4505,7 +4498,7 @@
     "href": "digit-arena.html#peek-round",
     "title": "先生の字を読む",
     "section": "パラメータの桁を減らす",
-    "text": "パラメータの桁を減らす\n\n\nパラメータは 101,770 個あり、1個ごとに十数桁の小数が保存されている\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_test, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=1) == y_test)\n    print(f\"小数点以下 {d} 桁 | テスト正答率: {acc:.2%}\")\n\n\n\n小数点以下 4 桁 | テスト正答率: 97.44%\n小数点以下 3 桁 | テスト正答率: 97.44%\n小数点以下 2 桁 | テスト正答率: 97.45%\n小数点以下 1 桁 | テスト正答率: 97.12%\n小数点以下 0 桁 | テスト正答率: 9.80%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下1桁まで減らしても、正答率はほとんど変わらない\n整数にすると読めなくなる"
+    "text": "パラメータの桁を減らす\n\n\nパラメータは 101,770 個あり、model.json には小数点以下4桁で保存してある\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_test, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=1) == y_test)\n    print(f\"小数点以下 {d} 桁 | テスト正答率: {acc:.2%}\")\n\n\n\n小数点以下 4 桁 | テスト正答率: 97.44%\n小数点以下 3 桁 | テスト正答率: 97.45%\n小数点以下 2 桁 | テスト正答率: 97.45%\n小数点以下 1 桁 | テスト正答率: 97.11%\n小数点以下 0 桁 | テスト正答率: 9.80%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下1桁まで減らしても、正答率はほとんど変わらない\n整数にすると読めなくなる"
   },
   {
     "objectID": "digit-arena.html#桁を減らした重み",
@@ -4519,7 +4512,7 @@
     "href": "digit-arena.html#peek-js-forward",
     "title": "先生の字を読む",
     "section": "JavaScript の Forward",
-    "text": "JavaScript の Forward\n\n\nアプリの中で、ブラウザが計算している Forward\n\n\n\nPython（NumPy）\nH = relu(X @ W1 + b1)\n\nP = softmax(H @ W2 + b2)\n\nJavaScript\nfor (let j = 0; j &lt; b1.length; j++) {\n  let z = b1[j];\n  for (let i = 0; i &lt; x.length; i++)\n    z += x[i] * W1[i][j];\n  H.push(Math.max(0, z));\n}\nfor (let k = 0; k &lt; b2.length; k++) {\n  let z = b2[k];\n  for (let j = 0; j &lt; H.length; j++)\n    z += H[j] * W2[j][k];\n  Z2.push(z);\n}\nconst E = Z2.map(z =&gt; Math.exp(z));\nconst sum = E.reduce((a, e) =&gt; a + e, 0);\nreturn E.map(e =&gt; e / sum);\n\n\n行列の積は、for を2重に回して「重み × 値」を足す計算\n言語が変わっても、パラメータと計算が同じなら予測も同じ"
+    "text": "JavaScript の Forward\n\n\nアプリの中で、ブラウザが計算している Forward\n\n\n\nPython（NumPy）\nH = relu(X @ W1 + b1)\n\nP = softmax(H @ W2 + b2)\n\nJavaScript\nfor (let j = 0; j &lt; b1.length; j++) {\n  let z = b1[j];\n  for (let i = 0; i &lt; x.length; i++)\n    z += x[i] * W1[i][j];\n  H.push(Math.max(0, z));\n}\nfor (let k = 0; k &lt; b2.length; k++) {\n  let z = b2[k];\n  for (let j = 0; j &lt; H.length; j++)\n    z += H[j] * W2[j][k];\n  Z2.push(z);\n}\nconst top = Math.max(...Z2);\nconst E = Z2.map(z =&gt; Math.exp(z - top));\nconst sum = E.reduce((a, e) =&gt; a + e, 0);\nreturn E.map(e =&gt; e / sum);\n\n\n行列の積は、for を2重に回して「重み × 値」を足す計算\ntop を引くのは、exp の値が大きくなりすぎるのを防ぐため（確率は変わらない）\n言語が変わっても、パラメータと計算が同じなら予測も同じ"
   },
   {
     "objectID": "digit-arena.html#まとめ",
@@ -4541,5 +4534,12 @@
     "title": "先生の字を読む",
     "section": "講義全体のまとめ",
     "text": "講義全体のまとめ\n\n\n分類：特徴量からクラスを予測する\n\n閾値、決定木、k-NN、ロジスティック回帰、ニューラルネットワーク\n\n学習：損失関数を決め、勾配降下法でパラメータを求める\n\n回帰は MSE、分類は交差エントロピー\n\n評価：学習に使っていないデータで測る\n\n訓練データだけでの満点は、過学習かもしれない\n\nニューラルネットワーク：重み付き和と活性化関数を層に重ね、バックプロパゲーションで勾配を求める\n推論：学習したパラメータと Forward で、新しいデータの予測を計算する"
+  },
+  {
+    "objectID": "digit-app.html#peek-save-again",
+    "href": "digit-app.html#peek-save-again",
+    "title": "手書き数字アプリ",
+    "section": "学習し直したパラメータを保存する",
+    "text": "学習し直したパラメータを保存する\n\n\n学習し直したら、パラメータを別の名前で保存する\n\n\n\n保存する関数（手書き文字分類で作ったもの）\ndef save_model(path, name, W1, b1, W2, b2):\n    \"\"\"名前とパラメータを、JSON ファイルに保存する\"\"\"\n    model = {\"name\": name,\n             \"W1\": W1.round(4).tolist(), \"b1\": b1.round(4).tolist(),\n             \"W2\": W2.round(4).tolist(), \"b2\": b2.round(4).tolist()}\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(model, f)\n\n\n\nsave_model(\"my_model.json\", \"ニックネーム\", *params)\n\n\nparams：最後に学習したパラメータ（別のものを保存するときは、params = (W1_more, b1_more, W2_more, b2_more) のように入れ替える）\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n学習し直すたびに保存し直さないと、アプリで動くのは前のNNのまま"
   }
 ]

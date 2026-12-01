@@ -258,7 +258,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="f6e6613fb0e610b8a856ee71d755c6be459ebe3e">
+  <meta name="qmd-web-source" content="a6fb246af0af3d8a153d7167053de1e093795b2a">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -314,31 +314,34 @@ rkskmt
 <h2>推論のコード</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./mnist-project.html#peek-save-model" class="peek">パラメータを保存した</a> <code>digit_model.npz</code> を、新しい Python ファイルから読み込む
+<li><a href="./mnist-project.html#peek-save-model" class="peek">パラメータを保存した</a> <code>model.json</code> を、新しい Python ファイルから読み込む
 <ul>
-<li>保存していない場合は、<a href="data/digit_model.npz">digit_model.npz</a> を <code>data</code> フォルダに置く</li>
+<li>保存していない場合は、<a href="data/model.json">model.json</a> を <code>data</code> フォルダに置く</li>
 </ul></li>
 </ul>
-<div id="1e6f4329" class="cell" data-execution_count="3">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb1-2"><a aria-label="2"></a></span>
-<span id="cb1-3"><a aria-label="3"></a>model <span class="op">=</span> np.load(<span class="st">"data/digit_model.npz"</span>)</span>
-<span id="cb1-4"><a aria-label="4"></a>W1, b1, W2, b2 <span class="op">=</span> model[<span class="st">"W1"</span>], model[<span class="st">"b1"</span>], model[<span class="st">"W2"</span>], model[<span class="st">"b2"</span>]</span>
-<span id="cb1-5"><a aria-label="5"></a></span>
-<span id="cb1-6"><a aria-label="6"></a><span class="kw">def</span> relu(Z):</span>
-<span id="cb1-7"><a aria-label="7"></a>    <span class="cf">return</span> np.maximum(<span class="dv">0</span>, Z)</span>
+<div id="1f772b8f" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> json</span>
+<span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a aria-label="3"></a></span>
+<span id="cb1-4"><a aria-label="4"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"data/model.json"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb1-5"><a aria-label="5"></a>    model <span class="op">=</span> json.load(f)</span>
+<span id="cb1-6"><a aria-label="6"></a>W1, b1 <span class="op">=</span> np.array(model[<span class="st">"W1"</span>]), np.array(model[<span class="st">"b1"</span>])</span>
+<span id="cb1-7"><a aria-label="7"></a>W2, b2 <span class="op">=</span> np.array(model[<span class="st">"W2"</span>]), np.array(model[<span class="st">"b2"</span>])</span>
 <span id="cb1-8"><a aria-label="8"></a></span>
-<span id="cb1-9"><a aria-label="9"></a><span class="kw">def</span> softmax(Z):</span>
-<span id="cb1-10"><a aria-label="10"></a>    E <span class="op">=</span> np.exp(Z)</span>
-<span id="cb1-11"><a aria-label="11"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb1-12"><a aria-label="12"></a></span>
-<span id="cb1-13"><a aria-label="13"></a><span class="kw">def</span> predict(x, W1, b1, W2, b2):</span>
-<span id="cb1-14"><a aria-label="14"></a>    <span class="co">"""0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""</span></span>
-<span id="cb1-15"><a aria-label="15"></a>    X <span class="op">=</span> x.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
-<span id="cb1-16"><a aria-label="16"></a>    H <span class="op">=</span> relu(X <span class="op">@</span> W1 <span class="op">+</span> b1)</span>
-<span id="cb1-17"><a aria-label="17"></a>    <span class="cf">return</span> softmax(H <span class="op">@</span> W2 <span class="op">+</span> b2)</span>
-<span id="cb1-18"><a aria-label="18"></a></span>
-<span id="cb1-19"><a aria-label="19"></a><span class="bu">print</span>(W1.shape, b1.shape, W2.shape, b2.shape)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-9"><a aria-label="9"></a><span class="kw">def</span> relu(Z):</span>
+<span id="cb1-10"><a aria-label="10"></a>    <span class="cf">return</span> np.maximum(<span class="dv">0</span>, Z)</span>
+<span id="cb1-11"><a aria-label="11"></a></span>
+<span id="cb1-12"><a aria-label="12"></a><span class="kw">def</span> softmax(Z):</span>
+<span id="cb1-13"><a aria-label="13"></a>    E <span class="op">=</span> np.exp(Z)</span>
+<span id="cb1-14"><a aria-label="14"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-15"><a aria-label="15"></a></span>
+<span id="cb1-16"><a aria-label="16"></a><span class="kw">def</span> predict(x, W1, b1, W2, b2):</span>
+<span id="cb1-17"><a aria-label="17"></a>    <span class="co">"""0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""</span></span>
+<span id="cb1-18"><a aria-label="18"></a>    X <span class="op">=</span> x.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
+<span id="cb1-19"><a aria-label="19"></a>    H <span class="op">=</span> relu(X <span class="op">@</span> W1 <span class="op">+</span> b1)</span>
+<span id="cb1-20"><a aria-label="20"></a>    <span class="cf">return</span> softmax(H <span class="op">@</span> W2 <span class="op">+</span> b2)</span>
+<span id="cb1-21"><a aria-label="21"></a></span>
+<span id="cb1-22"><a aria-label="22"></a><span class="bu">print</span>(W1.shape, b1.shape, W2.shape, b2.shape)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>(784, 128) (128,) (128, 10) (10,)</code></pre>
 </div>
@@ -359,7 +362,7 @@ rkskmt
 <span id="cb3-5"><a aria-label="5"></a>pred <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>)</span>
 <span id="cb3-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="ss">f"テスト正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(pred <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="6da09989" class="cell" data-execution_count="5">
+<div id="fdc7cb69" class="cell" data-execution_count="5">
 <div class="cell-output cell-output-stdout">
 <pre><code>テスト正答率: 97.44%</code></pre>
 </div>
@@ -437,13 +440,13 @@ rkskmt
 <span id="cb5-19"><a aria-label="19"></a>plt.tight_layout()</span>
 <span id="cb5-20"><a aria-label="20"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="97086852" class="cell" data-execution_count="8">
+<div id="067e7f82" class="cell" data-execution_count="8">
 <div class="cell-output cell-output-stdout">
 <pre><code>0 画素 | テスト正答率: 97.44%
-1 画素 | テスト正答率: 95.23%
+1 画素 | テスト正答率: 95.22%
 2 画素 | テスト正答率: 79.47%
-3 画素 | テスト正答率: 54.05%
-4 画素 | テスト正答率: 32.57%</code></pre>
+3 画素 | テスト正答率: 54.04%
+4 画素 | テスト正答率: 32.60%</code></pre>
 </div>
 </div>
 <div class="fig-medium">
@@ -501,9 +504,9 @@ rkskmt
 <span id="cb7-14"><a aria-label="14"></a>    P <span class="op">=</span> predict(x, W1, b1, W2, b2)</span>
 <span id="cb7-15"><a aria-label="15"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> | テスト正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="fbbd3b2f" class="cell" data-execution_count="11">
+<div id="914232fe" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-stdout">
-<pre><code>ずらしたまま | テスト正答率: 32.57%
+<pre><code>ずらしたまま | テスト正答率: 32.60%
 重心をそろえる | テスト正答率: 97.38%</code></pre>
 </div>
 </div>
@@ -522,7 +525,7 @@ rkskmt
 <li>紙に数字を書いて撮影し、<code>my_digit.png</code> として保存する</li>
 <li>MNIST と同じ形（背景が 0、大きさ 20×20、重心が中央）にそろえてから読ませる</li>
 </ul>
-<div id="6b2e68b8" class="cell" data-execution_count="12">
+<div id="14817a38" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a aria-label="1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
 <span id="cb9-2"><a aria-label="2"></a></span>
 <span id="cb9-3"><a aria-label="3"></a><span class="kw">def</span> load_digit(path):</span>
@@ -583,7 +586,7 @@ rkskmt
 <ul>
 <li>アプリで書いた字 <a href="data/lying-six.png">lying-six.png</a> を <code>data</code> フォルダに置いて読ませる</li>
 </ul>
-<div id="f2959464" class="cell" data-execution_count="13">
+<div id="8124f15e" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
 <span id="cb10-2"><a aria-label="2"></a></span>
 <span id="cb10-3"><a aria-label="3"></a>six <span class="op">=</span> np.array(Image.<span class="bu">open</span>(<span class="st">"data/lying-six.png"</span>))    <span class="co"># 重心はそろえてある</span></span>
@@ -593,7 +596,7 @@ rkskmt
 <pre><code>予測: 2  確率: 0.711</code></pre>
 </div>
 </div>
-<div id="274036f7" class="cell fig-small" data-execution_count="14">
+<div id="38bc943c" class="cell fig-small" data-execution_count="14">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -640,12 +643,12 @@ rkskmt
 <span id="cb12-11"><a aria-label="11"></a>    P <span class="op">=</span> predict(x, W1, b1, W2, b2)</span>
 <span id="cb12-12"><a aria-label="12"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>deg<span class="sc">}</span><span class="ss"> 度 | テスト正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="149eca72" class="cell" data-execution_count="16">
+<div id="cef8b9bb" class="cell" data-execution_count="16">
 <div class="cell-output cell-output-stdout">
 <pre><code>0 度 | テスト正答率: 97.44%
 15 度 | テスト正答率: 94.42%
 30 度 | テスト正答率: 75.97%
-45 度 | テスト正答率: 47.24%</code></pre>
+45 度 | テスト正答率: 47.23%</code></pre>
 </div>
 </div>
 <div class="caption-note left">
@@ -714,7 +717,7 @@ rkskmt
 <span id="cb15-10"><a aria-label="10"></a>    P <span class="op">=</span> predict(x, W1_more, b1_more, W2_more, b2_more)</span>
 <span id="cb15-11"><a aria-label="11"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>deg<span class="sc">}</span><span class="ss"> 度 | テスト正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="ea956af1" class="cell" data-execution_count="19">
+<div id="488273e6" class="cell" data-execution_count="19">
 <div class="cell-output cell-output-stdout">
 <pre><code>0 度 | テスト正答率: 97.70%
 15 度 | テスト正答率: 96.80%
@@ -763,7 +766,7 @@ rkskmt
 <span id="cb17-9"><a aria-label="9"></a>    <span class="bu">print</span>(<span class="ss">f"±</span><span class="sc">{</span>limit<span class="sc">}</span><span class="ss"> 度 | テスト正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(pred <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss"> "</span></span>
 <span id="cb17-10"><a aria-label="10"></a>          <span class="ss">f"| 6 を 9 と読む割合: </span><span class="sc">{</span>six_to_nine<span class="sc">:.2%}</span><span class="ss"> | 寝た 6 の予測: </span><span class="sc">{</span>answer<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="7b08fcaf" class="cell" data-execution_count="21">
+<div id="838ed065" class="cell" data-execution_count="21">
 <div class="cell-output cell-output-stdout">
 <pre><code>±15 度 | テスト正答率: 98.07% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7
 ±30 度 | テスト正答率: 97.70% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7
@@ -808,7 +811,7 @@ rkskmt
 <li>アプリの「学習用に保存」で保存した画像も使える</li>
 </ul></li>
 </ul>
-<div id="c0ea418a" class="cell" data-execution_count="22">
+<div id="7fa52df6" class="cell" data-execution_count="22">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a aria-label="1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb19-2"><a aria-label="2"></a></span>
 <span id="cb19-3"><a aria-label="3"></a>x_mine, y_mine <span class="op">=</span> [], []</span>
@@ -859,61 +862,68 @@ rkskmt
 <p>アプリにする</p>
 </div>
 </section>
-<section id="peek-app-code" class="slide level2">
-<h2>パラメータを HTML に書き込む</h2>
+<section id="peek-save-again" class="slide level2">
+<h2>学習し直したパラメータを保存する</h2>
 <div class="slide-body">
 <ul>
-<li><a href="data/digit-app-template.html">digit-app-template.html</a> を <code>data</code> フォルダに置く
-<ul>
-<li>字を書く枠と、JavaScript で書いた前処理と Forward が入った HTML ファイル</li>
-</ul></li>
-<li><code>__NAME__</code> と <code>__MODEL__</code> の場所を、自分の名前とパラメータに置き換える</li>
+<li>学習し直したら、パラメータを別の名前で保存する</li>
 </ul>
-<div id="d7bcc598" class="cell" data-execution_count="23">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a aria-label="1"></a><span class="im">import</span> json</span>
-<span id="cb20-2"><a aria-label="2"></a></span>
-<span id="cb20-3"><a aria-label="3"></a>name <span class="op">=</span> <span class="st">"見本"</span>    <span class="co"># アプリに表示する名前（ニックネーム）</span></span>
-<span id="cb20-4"><a aria-label="4"></a>params <span class="op">=</span> {<span class="st">"W1"</span>: W1.<span class="bu">round</span>(<span class="dv">2</span>).tolist(), <span class="st">"b1"</span>: b1.<span class="bu">round</span>(<span class="dv">2</span>).tolist(),</span>
-<span id="cb20-5"><a aria-label="5"></a>          <span class="st">"W2"</span>: W2.<span class="bu">round</span>(<span class="dv">2</span>).tolist(), <span class="st">"b2"</span>: b2.<span class="bu">round</span>(<span class="dv">2</span>).tolist()}</span>
-<span id="cb20-6"><a aria-label="6"></a></span>
-<span id="cb20-7"><a aria-label="7"></a>template <span class="op">=</span> <span class="bu">open</span>(<span class="st">"data/digit-app-template.html"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>).read()</span>
-<span id="cb20-8"><a aria-label="8"></a>html <span class="op">=</span> template.replace(<span class="st">"__NAME__"</span>, json.dumps(name))</span>
-<span id="cb20-9"><a aria-label="9"></a>html <span class="op">=</span> html.replace(<span class="st">"__MODEL__"</span>, json.dumps(params))</span>
-<span id="cb20-10"><a aria-label="10"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"digit-app.html"</span>, <span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
-<span id="cb20-11"><a aria-label="11"></a>    f.write(html)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="74af728d" class="cell" data-execution_count="23">
+<details class="code-fold">
+<summary>保存する関数（手書き文字分類で作ったもの）</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a aria-label="1"></a><span class="kw">def</span> save_model(path, name, W1, b1, W2, b2):</span>
+<span id="cb20-2"><a aria-label="2"></a>    <span class="co">"""名前とパラメータを、JSON ファイルに保存する"""</span></span>
+<span id="cb20-3"><a aria-label="3"></a>    model <span class="op">=</span> {<span class="st">"name"</span>: name,</span>
+<span id="cb20-4"><a aria-label="4"></a>             <span class="st">"W1"</span>: W1.<span class="bu">round</span>(<span class="dv">4</span>).tolist(), <span class="st">"b1"</span>: b1.<span class="bu">round</span>(<span class="dv">4</span>).tolist(),</span>
+<span id="cb20-5"><a aria-label="5"></a>             <span class="st">"W2"</span>: W2.<span class="bu">round</span>(<span class="dv">4</span>).tolist(), <span class="st">"b2"</span>: b2.<span class="bu">round</span>(<span class="dv">4</span>).tolist()}</span>
+<span id="cb20-6"><a aria-label="6"></a>    <span class="cf">with</span> <span class="bu">open</span>(path, <span class="st">"w"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb20-7"><a aria-label="7"></a>        json.dump(model, f)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div id="8e4e4515" class="cell" data-execution_count="24">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a aria-label="1"></a>save_model(<span class="st">"my_model.json"</span>, <span class="st">"ニックネーム"</span>, <span class="op">*</span>params)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="caption-note left">
-<ul>
-<li><code>round(2)</code>：小数点以下2桁に丸める（ファイルを小さくするため）</li>
-<li><code>tolist()</code>：array を、Python のリストに変える</li>
-<li><code>json.dumps(params)</code>：辞書やリストを、JavaScript でも読める文字列にする</li>
-</ul>
+<p><code>params</code>：最後に学習したパラメータ（別のものを保存するときは、<code>params = (W1_more, b1_more, W2_more, b2_more)</code> のように入れ替える）</p>
 </div>
-<ul>
-<li>できた <code>digit-app.html</code> をブラウザで開く</li>
-</ul>
+<div title="重要ポイント">
+<div class="callout callout-important callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>重要ポイント</strong></p>
+</div>
+<div class="callout-content">
+<p>学習し直すたびに保存し直さないと、アプリで動くのは前のNNのまま</p>
+</div>
+</div>
+</div>
+</div>
 </div>
 </section>
-<section id="peek-app" class="slide level2">
+<section id="peek-app" class="slide level2 scrollable">
 <h2>手書き数字アプリ</h2>
 <div class="slide-body">
 <iframe src="explorer/digit-app.html" width="100%" height="470" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;">
 </iframe>
 <p><a href="explorer/digit-app.html" target="_blank">アプリを別タブで開く</a></p>
-<ul>
-<li>Python もサーバーも使わず、HTML ファイルだけで動く
-<ul>
-<li>ファイルを渡せば、ほかの人のパソコンでも使える</li>
-</ul></li>
-<li>「学習用に保存」を押すと、書いた字を 28×28 の画像として保存できる</li>
-</ul>
+<ol>
+<li><code>my_model.json</code> を、アプリの画面にドロップする（または「model.json を読み込む」から選ぶ）</li>
+<li>名前が変わったことを確かめ、枠に数字を書く</li>
+<li>読めなかった字を「学習用に保存」で保存する（28×28 の画像になる）</li>
+</ol>
+<div class="caption-note left">
+<p>読み込んだファイルはブラウザの中だけで使われ、どこにも送られない</p>
+</div>
 </div>
 </section>
 <section id="tweak-読める字を増やす" class="slide level2 badge-practice">
 <h2><strong>Tweak</strong> 読める字を増やす</h2>
 <div class="slide-body">
 <ul>
-<li><a href="#/peek-augment" class="peek">回した字を足すコード</a>を<strong>書き換えて実行</strong>し、新しいパラメータで<a href="#/peek-app-code" class="peek">アプリを作り直す</a></li>
+<li><a href="#/peek-augment" class="peek">回した字を足すコード</a>を<strong>書き換えて実行</strong>し、<a href="#/peek-save-again" class="peek">保存したパラメータ</a>を<a href="#/peek-app" class="peek">アプリ</a>にドロップする</li>
 </ul>
 <div class="tweak">
 <table class="caption-top">
@@ -961,7 +971,7 @@ rkskmt
 <div class="callout-content">
 <ul>
 <li>太くした画像を足すと、太い字だけでなく、もとの画像の正答率はどう変わるか？</li>
-<li>隣の人のアプリに字を書き、読めない書き方を探せ
+<li>隣の人の <code>my_model.json</code> を読み込んで字を書き、読めない書き方を探せ
 <ul>
 <li>読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？</li>
 </ul></li>
@@ -978,7 +988,7 @@ rkskmt
 <ul>
 <li>推論：学習したパラメータを使って、新しいデータの予測を計算すること
 <ul>
-<li>必要なのは、パラメータと <code>forward</code></li>
+<li>必要なのは、パラメータ（<code>model.json</code>）と <code>forward</code></li>
 </ul></li>
 <li>前処理：入力するデータを、訓練データと同じ形にそろえること</li>
 <li>データ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと
@@ -1004,23 +1014,23 @@ rkskmt
 <section id="解答例180度回した画像を読ませる" class="slide level2">
 <h2>解答例：180度回した画像を読ませる</h2>
 <div class="slide-body">
-<div id="frz-turn" class="cell" data-execution_count="24">
+<div id="frz-turn" class="cell" data-execution_count="25">
 <details class="code-fold">
 <summary>解答例を見る</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a aria-label="1"></a>x_turned <span class="op">=</span> x_test[:, ::<span class="op">-</span><span class="dv">1</span>, ::<span class="op">-</span><span class="dv">1</span>]</span>
-<span id="cb21-2"><a aria-label="2"></a>P <span class="op">=</span> predict(x_turned, W1, b1, W2, b2)</span>
-<span id="cb21-3"><a aria-label="3"></a>pred <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb21-4"><a aria-label="4"></a><span class="bu">print</span>(<span class="ss">f"正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(pred <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss">"</span>)</span>
-<span id="cb21-5"><a aria-label="5"></a></span>
-<span id="cb21-6"><a aria-label="6"></a><span class="cf">for</span> d <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">10</span>):</span>
-<span id="cb21-7"><a aria-label="7"></a>    mask <span class="op">=</span> y_test <span class="op">==</span> d                         <span class="co"># 正解が d の画像だけを選ぶ</span></span>
-<span id="cb21-8"><a aria-label="8"></a>    shares <span class="op">=</span> []</span>
-<span id="cb21-9"><a aria-label="9"></a>    <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">10</span>):</span>
-<span id="cb21-10"><a aria-label="10"></a>        shares.append(np.mean(pred[mask] <span class="op">==</span> k))    <span class="co"># k と予測された割合</span></span>
-<span id="cb21-11"><a aria-label="11"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>d<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>np<span class="sc">.</span>argmax(shares)<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>np<span class="sc">.</span><span class="bu">max</span>(shares)<span class="sc">:.1%}</span><span class="ss">)"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a aria-label="1"></a>x_turned <span class="op">=</span> x_test[:, ::<span class="op">-</span><span class="dv">1</span>, ::<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb22-2"><a aria-label="2"></a>P <span class="op">=</span> predict(x_turned, W1, b1, W2, b2)</span>
+<span id="cb22-3"><a aria-label="3"></a>pred <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb22-4"><a aria-label="4"></a><span class="bu">print</span>(<span class="ss">f"正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(pred <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss">"</span>)</span>
+<span id="cb22-5"><a aria-label="5"></a></span>
+<span id="cb22-6"><a aria-label="6"></a><span class="cf">for</span> d <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">10</span>):</span>
+<span id="cb22-7"><a aria-label="7"></a>    mask <span class="op">=</span> y_test <span class="op">==</span> d                         <span class="co"># 正解が d の画像だけを選ぶ</span></span>
+<span id="cb22-8"><a aria-label="8"></a>    shares <span class="op">=</span> []</span>
+<span id="cb22-9"><a aria-label="9"></a>    <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">10</span>):</span>
+<span id="cb22-10"><a aria-label="10"></a>        shares.append(np.mean(pred[mask] <span class="op">==</span> k))    <span class="co"># k と予測された割合</span></span>
+<span id="cb22-11"><a aria-label="11"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>d<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>np<span class="sc">.</span>argmax(shares)<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>np<span class="sc">.</span><span class="bu">max</span>(shares)<span class="sc">:.1%}</span><span class="ss">)"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="100aba50" class="cell" data-execution_count="25">
+<div id="9ca2cbe3" class="cell" data-execution_count="26">
 <div class="cell-output cell-output-stdout">
 <pre><code>正答率: 28.93%
 0: 0 (54.4%)

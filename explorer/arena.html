@@ -53,8 +53,7 @@
   </div>
   <div id="right">
     <div id="bar">
-      <button id="pick">アプリのファイルを選ぶ</button>
-      <input type="file" id="files" accept=".html" multiple hidden>
+      <button id="pick">model.json を選ぶ</button>
       <button id="sample">見本を加える</button>
       <button id="reset">得点を 0 に戻す</button>
       <span class="note" id="count"></span>
@@ -63,97 +62,27 @@
     <div id="cards"></div>
   </div>
 </div>
+<script src="data_ai.js"></script>
+<script src="data_more.js"></script>
+<script src="digit-model.js"></script>
 <script>
 "use strict";
-// Every entrant is a digit-app.html built by the students' Python code. Only the NAME and
-// MODEL lines are read, with JSON.parse: nothing in the file is executed, nothing is uploaded.
-const players = [];      // {name, m, W1, b1, W2, b2, score, rounds, P}
+// Every entrant is a model.json saved by the students' Python code (see digit-model.js).
+const players = [];      // a parsed model plus {score, rounds, P}
 let input = null;        // the 784 values of the digit on the pad
 let judged = false;      // the digit on the pad has been scored
 const $ = id => document.getElementById(id);
-
-function constantLine(text, name) {
-  const key = `const ${name} = `, start = text.indexOf(key);
-  if (start < 0) throw new Error(`const ${name} がない`);
-  const end = text.indexOf("\n", start);
-  return JSON.parse(text.slice(start + key.length, end < 0 ? undefined : end).trim().replace(/;$/, ""));
-}
-
-function flat(rows, n, width, name) {
-  if (!Array.isArray(rows) || rows.length !== n) throw new Error(`${name} の行数が ${n} でない`);
-  const out = new Float32Array(n * width);
-  rows.forEach((row, i) => {
-    if (!Array.isArray(row) || row.length !== width) throw new Error(`${name} の列数がそろっていない`);
-    row.forEach((v, j) => {
-      if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`${name} に数でない値がある`);
-      out[i * width + j] = v;
-    });
-  });
-  return out;
-}
-
-function addPlayer(text, fileName) {
-  const M = constantLine(text, "MODEL"), m = Array.isArray(M.b1) ? M.b1.length : 0;
-  if (m === 0) throw new Error("b1 がない");
-  const name = String(constantLine(text, "NAME")) || fileName;
-  players.push({ name, m, W1: flat(M.W1, 784, m, "W1"), b1: flat([M.b1], 1, m, "b1"),
-    W2: flat(M.W2, m, 10, "W2"), b2: flat([M.b2], 1, 10, "b2"), score: 0, rounds: 0, P: null });
-}
-
-function forward(p, x) {
-  const H = Float32Array.from(p.b1), Z = Float32Array.from(p.b2);
-  for (let i = 0; i < 784; i++) {
-    if (x[i] === 0) continue;
-    const off = i * p.m;
-    for (let j = 0; j < p.m; j++) H[j] += x[i] * p.W1[off + j];
-  }
-  for (let j = 0; j < p.m; j++) {
-    if (H[j] <= 0) continue;
-    for (let k = 0; k < 10; k++) Z[k] += H[j] * p.W2[j * 10 + k];
-  }
-  const top = Math.max(...Z), E = Array.from(Z, z => Math.exp(z - top));
-  const sum = E.reduce((a, e) => a + e, 0);
-  return E.map(e => e / sum);
-}
-
-async function readFiles(list) {
-  const errors = [];
-  for (const f of list) {
-    try { addPlayer(await f.text(), f.name.replace(/\.html?$/i, "")); }
-    catch (e) { errors.push(`${f.name}：読み込めません（${e.message}）`); }
-  }
-  $("errors").textContent = errors.join("\n");
-  if (judged) clearPad(); else { think(); draw(); }
-}
-
-// ---- pad: the same preprocessing as the app ----
 const pad = $("pad"), ctx = pad.getContext("2d", { willReadFrequently: true });
 const N = pad.width;
 ctx.lineWidth = N * 18 / 280; ctx.lineCap = ctx.lineJoin = "round";
 
-function readPad() {
-  const d = ctx.getImageData(0, 0, N, N).data;
-  let top = N, bottom = -1, left = N, right = -1;
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (d[(r * N + c) * 4 + 3] > 76) {
-    top = Math.min(top, r); bottom = Math.max(bottom, r); left = Math.min(left, c); right = Math.max(right, c);
-  }
-  if (bottom < 0) return null;
-  const h = bottom - top + 1, w = right - left + 1, s = 20 / Math.max(h, w);
-  const sh = Math.max(1, Math.round(h * s)), sw = Math.max(1, Math.round(w * s));
-  const small = document.createElement("canvas"); small.width = small.height = 28;
-  const g = small.getContext("2d");
-  g.drawImage(pad, left, top, w, h, Math.floor((28 - sw) / 2), Math.floor((28 - sh) / 2), sw, sh);
-  const a = g.getImageData(0, 0, 28, 28).data;
-  let sum = 0, cy = 0, cx = 0;
-  for (let i = 0; i < 784; i++) { const v = a[i * 4 + 3]; sum += v; cy += v * Math.floor(i / 28); cx += v * (i % 28); }
-  const dy = Math.round(14 - cy / sum), dx = Math.round(14 - cx / sum), x = new Float32Array(784);
-  for (let r = 0; r < 28; r++) for (let c = 0; c < 28; c++)
-    x[((r + dy + 28) % 28) * 28 + (c + dx + 28) % 28] = a[(r * 28 + c) * 4 + 3] / 255;
-  return x;
+function addPlayers(models) {
+  for (const m of models) players.push({ ...m, score: 0, rounds: 0, P: null });
+  if (judged) clearPad(); else { think(); draw(); }
 }
 
 function think() {
-  for (const p of players) p.P = input === null ? null : forward(p, input);
+  for (const p of players) p.P = input === null ? null : DigitModel.forward(p, input);
 }
 
 function draw(truth = null) {
@@ -178,7 +107,7 @@ function draw(truth = null) {
     card.append(name, answer, bar, foot);
     cards.append(card);
   }
-  $("count").textContent = players.length ? `${players.length} 人` : "提出された digit-app.html を、まとめてここへ";
+  $("count").textContent = players.length ? `${players.length} 人` : "提出された model.json を、まとめてここへ";
   document.querySelectorAll("#digits button").forEach((b, k) => {
     b.disabled = input === null || judged || players.length === 0;
     b.classList.toggle("truth", judged && k === truth);
@@ -215,7 +144,7 @@ pad.onpointermove = e => {
   ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke();
   last = p;
 };
-pad.onpointerup = pad.onpointercancel = () => { if (last === null) return; last = null; input = readPad(); think(); draw(); };
+pad.onpointerup = pad.onpointercancel = () => { if (last === null) return; last = null; input = DigitModel.read(pad); think(); draw(); };
 
 for (let k = 0; k < 10; k++) {
   const b = document.createElement("button");
@@ -224,22 +153,11 @@ for (let k = 0; k < 10; k++) {
 }
 $("clear").onclick = clearPad;
 $("live").onchange = () => { if (!judged) draw(); };
-$("pick").onclick = () => $("files").click();
-$("files").onchange = e => readFiles(e.target.files).then(() => { e.target.value = ""; });
-$("sample").onclick = async () => {
-  for (const f of ["digit-app.html", "digit-app-more.html"]) {
-    const r = await fetch(f);
-    if (!r.ok) throw new Error(`${f}: ${r.status}`);
-    addPlayer(await r.text(), f);
-  }
-  if (judged) clearPad(); else { think(); draw(); }
-};
+$("sample").onclick = () => addPlayers([EXPLORER_DATA.mnist.model, MORE_MODEL]);
 $("reset").onclick = () => { for (const p of players) { p.score = 0; p.rounds = 0; } $("log").textContent = ""; clearPad(); };
-document.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
-document.addEventListener("dragleave", e => { if (e.relatedTarget === null) document.body.classList.remove("drop"); });
-document.addEventListener("drop", e => {
-  e.preventDefault(); document.body.classList.remove("drop");
-  readFiles([...e.dataTransfer.files].filter(f => /\.html?$/i.test(f.name)));
+DigitModel.acceptFiles({
+  button: $("pick"), multiple: true, onModels: addPlayers,
+  showErrors: text => { $("errors").textContent = text; },
 });
 draw();
 </script>

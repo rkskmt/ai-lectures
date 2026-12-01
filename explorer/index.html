@@ -17,6 +17,11 @@
   header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   header h1 { font-size: 14px; margin: 0; }
   header .hint { color: #7f8c8d; font-size: 11px; }
+  #mnist-model { margin-left: auto; }
+  #model-name { color: var(--blue); margin-right: 6px; }
+  #errors { color: var(--red); font-size: 12px; width: 100%; white-space: pre-line; }
+  #errors:empty { display: none; }
+  body.drop #app { outline: 3px dashed var(--blue); outline-offset: -3px; }
   .tabs { display: flex; gap: 4px; }
   .tab { border: 1px solid var(--border); border-radius: 5px; background: white;
     padding: 3px 10px; cursor: pointer; font-size: 12px; }
@@ -84,10 +89,14 @@
       <button class="tab" data-view="weights">重み（MNIST）</button>
     </nav>
     <span class="hint" id="hint"></span>
+    <span id="mnist-model"><b id="model-name"></b>
+      <button id="load">model.json を読み込む</button> <button id="sample">見本に戻す</button></span>
+    <div id="errors"></div>
   </header>
   <div id="main"></div>
 </div>
 <script src="data_ai.js"></script>
+<script src="digit-model.js"></script>
 <script>
 "use strict";
 const DATA = window.EXPLORER_DATA;
@@ -118,6 +127,9 @@ function setTabs() {
     b.onclick = () => { S.view = b.dataset.view; location.hash = "view=" + S.view; };
   });
   document.getElementById("hint").textContent = HINTS[S.view];
+  document.getElementById("mnist-model").hidden = S.view === "boundary";
+  document.getElementById("model-name").textContent = MODEL.name;
+  document.getElementById("sample").hidden = MODEL === MN.model;
 }
 
 // =================================================================
@@ -332,43 +344,20 @@ function renderBoundary() {
 }
 
 // =================================================================
-// shared MNIST forward (trained weights; W1 is stored as 128 rows x 784, W2 as 10 rows x 128)
+// MNIST: the sample model, or the model.json the viewer dropped (digit-model.js)
 // =================================================================
 const MN = DATA.mnist;
-function mnistForward(x) {
-  const h = new Float32Array(128);
-  for (let j = 0; j < 128; j++) {
-    let s = MN.b1[j];
-    const off = j * 784;
-    for (let i = 0; i < 784; i++) s += MN.W1[off + i] * x[i];
-    h[j] = s > 0 ? s : 0;
-  }
-  const u = new Float32Array(10);
-  for (let k = 0; k < 10; k++) {
-    let s = MN.b2[k];
-    const off = k * 128;
-    for (let j = 0; j < 128; j++) s += MN.W2[off + j] * h[j];
-    u[k] = s;
-  }
-  const m = Math.max(...u);
-  let Z = 0;
-  const p = new Float32Array(10);
-  for (let k = 0; k < 10; k++) { p[k] = Math.exp(u[k] - m); Z += p[k]; }
-  for (let k = 0; k < 10; k++) p[k] /= Z;
-  return { h, u, p };
-}
+let MODEL = MN.model;
+DigitModel.acceptFiles({
+  button: document.getElementById("load"), multiple: false,
+  onModels: models => { MODEL = models[0]; S.wunit = 0; renderAll(); },
+  showErrors: text => { document.getElementById("errors").textContent = text; },
+});
+document.getElementById("sample").onclick = () => { MODEL = MN.model; S.wunit = 0; renderAll(); };
 
 function paint28(canvas, x, scale) {
-  canvas.width = 28; canvas.height = 28;
+  DigitModel.paint(canvas, x);
   canvas.style.width = canvas.style.height = (scale || 140) + "px";
-  const g = canvas.getContext("2d");
-  const im = g.createImageData(28, 28);
-  for (let i = 0; i < 784; i++) {
-    const v = 255 - Math.round(x[i] * 255);   // ink=1 -> black
-    im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v;
-    im.data[i * 4 + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
 }
 
 // =================================================================
@@ -399,7 +388,7 @@ function renderDraw() {
         <h2>数字ごとの確率</h2>
         <div id="dr-big"></div>
         <div class="bars" id="dr-bars"></div>
-        <div class="note">テストデータの正答率 ${(MN.test_acc * 100).toFixed(1)}%</div>
+        <div class="note">${MODEL === MN.model ? `テストデータの正答率 ${(MN.test_acc * 100).toFixed(1)}%` : ""}</div>
       </div>
     </div>`;
 
@@ -436,50 +425,6 @@ function renderDraw() {
     ctx.clearRect(0, 0, 280, 280); showResult(null);
   };
 
-  // preprocessing = the take-home demo code from mnist-project.qmd, in JS
-  function preprocess() {
-    const d = ctx.getImageData(0, 0, 280, 280).data;
-    const a = new Float32Array(280 * 280);
-    let ink = 0;
-    for (let i = 0; i < a.length; i++) { a[i] = d[i * 4 + 3] / 255; ink += a[i]; }
-    if (ink < 20) return null;
-    let rmin = 280, rmax = -1, cmin = 280, cmax = -1;
-    for (let r = 0; r < 280; r++)
-      for (let c = 0; c < 280; c++)
-        if (a[r * 280 + c] > 0.3) {
-          if (r < rmin) rmin = r; if (r > rmax) rmax = r;
-          if (c < cmin) cmin = c; if (c > cmax) cmax = c;
-        }
-    const h = rmax - rmin + 1, w = cmax - cmin + 1;
-    const s = 20 / Math.max(h, w);
-    const sw = Math.max(1, Math.round(w * s)), sh = Math.max(1, Math.round(h * s));
-    const off = document.createElement("canvas");
-    off.width = 28; off.height = 28;
-    const octx = off.getContext("2d");
-    octx.drawImage(cv, cmin, rmin, w, h,
-      Math.floor((28 - sw) / 2), Math.floor((28 - sh) / 2), sw, sh);
-    const dd = octx.getImageData(0, 0, 28, 28).data;
-    let x = new Float32Array(784);
-    for (let i = 0; i < 784; i++) x[i] = dd[i * 4 + 3] / 255;
-    // centre of mass -> middle (np.roll equivalent, wrap-around)
-    let sum = 0, cy = 0, cx = 0;
-    for (let r = 0; r < 28; r++)
-      for (let c = 0; c < 28; c++) {
-        const v = x[r * 28 + c]; sum += v; cy += v * r; cx += v * c;
-      }
-    if (sum > 0) {
-      const dy = Math.round(14 - cy / sum), dx = Math.round(14 - cx / sum);
-      const x2 = new Float32Array(784);
-      for (let r = 0; r < 28; r++)
-        for (let c = 0; c < 28; c++) {
-          const nr = ((r + dy) % 28 + 28) % 28, nc = ((c + dx) % 28 + 28) % 28;
-          x2[nr * 28 + nc] = x[r * 28 + c];
-        }
-      x = x2;
-    }
-    return x;
-  }
-
   function showResult(x) {
     const prev = document.getElementById("dr-prev");
     const bars = document.getElementById("dr-bars");
@@ -490,7 +435,7 @@ function renderDraw() {
       return;
     }
     paint28(prev, x);
-    const { p } = mnistForward(x);
+    const p = DigitModel.forward(MODEL, x);
     const top = p.indexOf(Math.max(...p));
     big.textContent = String(top);
     bars.innerHTML = "";
@@ -504,22 +449,20 @@ function renderDraw() {
     }
   }
 
-  function predictFromCanvas() { showResult(preprocess()); }
+  function predictFromCanvas() { showResult(DigitModel.read(cv)); }
 
   // sample strip: real test images (already MNIST-aligned -> no preprocessing)
   const strip = document.getElementById("dr-strip");
   MN.samples.forEach(smp => {
     const chip = document.createElement("div");
-    const bad = smp.pred !== smp.label;
-    chip.className = "chip" + (bad ? " bad" : "");
     const c = document.createElement("canvas");
     chip.appendChild(c);
     const lab = document.createElement("div");
     lab.className = "cl";
     lab.textContent = String(smp.label);
     chip.appendChild(lab);
-    const x = new Float32Array(784);
-    for (let i = 0; i < 784; i++) x[i] = smp.px[i] / 255;
+    const x = smp.px.map(v => v / 255), P = DigitModel.forward(MODEL, x);
+    chip.className = "chip" + (P.indexOf(Math.max(...P)) !== smp.label ? " bad" : "");
     paint28(c, x, 40);
     chip.onclick = () => { ctx.clearRect(0, 0, 280, 280); showResult(x); };
     strip.appendChild(chip);
@@ -536,11 +479,10 @@ function weightImage(canvas, j, scale) {
   if (scale) canvas.style.width = canvas.style.height = scale + "px";
   const g = canvas.getContext("2d");
   const im = g.createImageData(28, 28);
-  const off = j * 784;
   let vmax = 1e-9;
-  for (let i = 0; i < 784; i++) vmax = Math.max(vmax, Math.abs(MN.W1[off + i]));
+  for (let i = 0; i < 784; i++) vmax = Math.max(vmax, Math.abs(MODEL.W1[i][j]));
   for (let i = 0; i < 784; i++) {
-    const t = MN.W1[off + i] / vmax;   // -1 .. 1
+    const t = MODEL.W1[i][j] / vmax;   // -1 .. 1
     const k = i * 4;
     if (t >= 0) {  // white -> red (#e74c3c)
       im.data[k] = 255 - Math.round((255 - 231) * t);
@@ -578,7 +520,7 @@ function renderWeights() {
 
   const grid = document.getElementById("wt-grid");
   const chips = [];
-  for (let j = 0; j < 128; j++) {
+  for (let j = 0; j < MODEL.b1.length; j++) {
     const chip = document.createElement("div");
     chip.className = "chip" + (j === S.wunit ? " sel" : "");
     const c = document.createElement("canvas");
@@ -600,9 +542,9 @@ function renderWeights() {
     const votes = document.getElementById("wt-votes");
     votes.innerHTML = "";
     let vmax = 1e-9;
-    for (let k = 0; k < 10; k++) vmax = Math.max(vmax, Math.abs(MN.W2[k * 128 + j]));
+    for (let k = 0; k < 10; k++) vmax = Math.max(vmax, Math.abs(MODEL.W2[j][k]));
     for (let k = 0; k < 10; k++) {
-      const v = MN.W2[k * 128 + j];
+      const v = MODEL.W2[j][k];
       const row = document.createElement("div");
       row.className = "bar";
       row.innerHTML = `<span class="ch">${k}</span>

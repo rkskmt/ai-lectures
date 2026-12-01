@@ -258,7 +258,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="7f3f028d86da5e3360ecb356b723429c940e3327">
+  <meta name="qmd-web-source" content="408bd01b6575f99d16ec3a2a1abd3c06c2259809">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -281,7 +281,7 @@ rkskmt
 <h2>ここまで</h2>
 <div class="slide-body">
 <ul>
-<li>手書きの数字を読むNNを学習し、<a href="./digit-app.html#peek-app" class="peek">アプリ</a>にした</li>
+<li>手書きの数字を読むNNを学習し、<a href="./digit-app.html#peek-app" class="peek">アプリ</a>で動かした</li>
 <li><a href="./digit-app.html#peek-augment" class="peek">回した字</a>や<a href="./digit-app.html#peek-own-data" class="peek">自分の字</a>を訓練データに足して、読める字を増やした</li>
 </ul>
 <div title="今回の主題">
@@ -311,7 +311,7 @@ rkskmt
 </iframe>
 <p><a href="explorer/arena.html" target="_blank">別タブで開く</a></p>
 <ol>
-<li>全員の <code>digit-app.html</code> を「アプリのファイルを選ぶ」で読み込む</li>
+<li>全員の <code>my_model.json</code> を、まとめて画面にドロップする</li>
 <li>枠に数字を書き、書いた数字のボタンを押す</li>
 <li>正しく読んだNNに1点が入り、得点の高い順に並ぶ</li>
 </ol>
@@ -365,26 +365,29 @@ rkskmt
 <h2>調べるためのコード</h2>
 <div class="slide-body">
 <ul>
-<li><a href="data/digit_model.npz">digit_model.npz</a>（または自分のパラメータ）と <a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> を <code>data</code> フォルダに置く</li>
+<li><a href="data/model.json">model.json</a>（または自分の <code>my_model.json</code>）と <a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> を <code>data</code> フォルダに置く</li>
 </ul>
-<div id="39d19806" class="cell" data-execution_count="3">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb1-2"><a aria-label="2"></a></span>
-<span id="cb1-3"><a aria-label="3"></a>model <span class="op">=</span> np.load(<span class="st">"data/digit_model.npz"</span>)</span>
-<span id="cb1-4"><a aria-label="4"></a>W1, b1, W2, b2 <span class="op">=</span> model[<span class="st">"W1"</span>], model[<span class="st">"b1"</span>], model[<span class="st">"W2"</span>], model[<span class="st">"b2"</span>]</span>
-<span id="cb1-5"><a aria-label="5"></a></span>
-<span id="cb1-6"><a aria-label="6"></a><span class="kw">def</span> relu(Z):</span>
-<span id="cb1-7"><a aria-label="7"></a>    <span class="cf">return</span> np.maximum(<span class="dv">0</span>, Z)</span>
+<div id="ba7f7fc3" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> json</span>
+<span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a aria-label="3"></a></span>
+<span id="cb1-4"><a aria-label="4"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">"data/model.json"</span>, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb1-5"><a aria-label="5"></a>    model <span class="op">=</span> json.load(f)</span>
+<span id="cb1-6"><a aria-label="6"></a>W1, b1 <span class="op">=</span> np.array(model[<span class="st">"W1"</span>]), np.array(model[<span class="st">"b1"</span>])</span>
+<span id="cb1-7"><a aria-label="7"></a>W2, b2 <span class="op">=</span> np.array(model[<span class="st">"W2"</span>]), np.array(model[<span class="st">"b2"</span>])</span>
 <span id="cb1-8"><a aria-label="8"></a></span>
-<span id="cb1-9"><a aria-label="9"></a><span class="kw">def</span> softmax(Z):</span>
-<span id="cb1-10"><a aria-label="10"></a>    E <span class="op">=</span> np.exp(Z)</span>
-<span id="cb1-11"><a aria-label="11"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb1-12"><a aria-label="12"></a></span>
-<span id="cb1-13"><a aria-label="13"></a><span class="kw">def</span> predict(x, W1, b1, W2, b2):</span>
-<span id="cb1-14"><a aria-label="14"></a>    <span class="co">"""0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""</span></span>
-<span id="cb1-15"><a aria-label="15"></a>    X <span class="op">=</span> x.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
-<span id="cb1-16"><a aria-label="16"></a>    H <span class="op">=</span> relu(X <span class="op">@</span> W1 <span class="op">+</span> b1)</span>
-<span id="cb1-17"><a aria-label="17"></a>    <span class="cf">return</span> softmax(H <span class="op">@</span> W2 <span class="op">+</span> b2)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-9"><a aria-label="9"></a><span class="kw">def</span> relu(Z):</span>
+<span id="cb1-10"><a aria-label="10"></a>    <span class="cf">return</span> np.maximum(<span class="dv">0</span>, Z)</span>
+<span id="cb1-11"><a aria-label="11"></a></span>
+<span id="cb1-12"><a aria-label="12"></a><span class="kw">def</span> softmax(Z):</span>
+<span id="cb1-13"><a aria-label="13"></a>    E <span class="op">=</span> np.exp(Z)</span>
+<span id="cb1-14"><a aria-label="14"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-15"><a aria-label="15"></a></span>
+<span id="cb1-16"><a aria-label="16"></a><span class="kw">def</span> predict(x, W1, b1, W2, b2):</span>
+<span id="cb1-17"><a aria-label="17"></a>    <span class="co">"""0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""</span></span>
+<span id="cb1-18"><a aria-label="18"></a>    X <span class="op">=</span> x.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
+<span id="cb1-19"><a aria-label="19"></a>    H <span class="op">=</span> relu(X <span class="op">@</span> W1 <span class="op">+</span> b1)</span>
+<span id="cb1-20"><a aria-label="20"></a>    <span class="cf">return</span> softmax(H <span class="op">@</span> W2 <span class="op">+</span> b2)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div id="frz-load" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
@@ -546,7 +549,7 @@ rkskmt
 <span id="cb4-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"閾値 </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss"> | 答えた割合: </span><span class="sc">{</span>np<span class="sc">.</span>mean(answered)<span class="sc">:.1%}</span><span class="ss"> "</span></span>
 <span id="cb4-7"><a aria-label="7"></a>          <span class="ss">f"| 答えた画像の正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(correct[answered])<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="f2ac9a62" class="cell" data-execution_count="10">
+<div id="f869248e" class="cell" data-execution_count="10">
 <div class="cell-output cell-output-stdout">
 <pre><code>閾値 0.5 | 答えた割合: 99.3% | 答えた画像の正答率: 97.85%
 閾値 0.7 | 答えた割合: 97.1% | 答えた画像の正答率: 98.81%
@@ -580,7 +583,7 @@ rkskmt
 <section id="peek-ambiguous" class="slide level2">
 <h2>画像だけでは決められない字</h2>
 <div class="slide-body">
-<div id="cae797c5" class="cell" data-execution_count="11">
+<div id="113e8d71" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -657,7 +660,7 @@ rkskmt
 <h2>パラメータの桁を減らす</h2>
 <div class="slide-body">
 <ul>
-<li>パラメータは 101,770 個あり、1個ごとに十数桁の小数が保存されている</li>
+<li>パラメータは 101,770 個あり、<code>model.json</code> には小数点以下4桁で保存してある</li>
 </ul>
 <div title="質問">
 <div class="callout callout-important callout-titled callout-style-default">
@@ -680,12 +683,12 @@ rkskmt
 <span id="cb6-3"><a aria-label="3"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_test)</span>
 <span id="cb6-4"><a aria-label="4"></a>    <span class="bu">print</span>(<span class="ss">f"小数点以下 </span><span class="sc">{</span>d<span class="sc">}</span><span class="ss"> 桁 | テスト正答率: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="1e06a05c" class="cell" data-execution_count="13">
+<div id="4827d8ee" class="cell" data-execution_count="13">
 <div class="cell-output cell-output-stdout">
 <pre><code>小数点以下 4 桁 | テスト正答率: 97.44%
-小数点以下 3 桁 | テスト正答率: 97.44%
+小数点以下 3 桁 | テスト正答率: 97.45%
 小数点以下 2 桁 | テスト正答率: 97.45%
-小数点以下 1 桁 | テスト正答率: 97.12%
+小数点以下 1 桁 | テスト正答率: 97.11%
 小数点以下 0 桁 | テスト正答率: 9.80%</code></pre>
 </div>
 </div>
@@ -712,7 +715,7 @@ rkskmt
 <section id="桁を減らした重み" class="slide level2">
 <h2>桁を減らした重み</h2>
 <div class="slide-body">
-<div id="16554f7d" class="cell" data-execution_count="14">
+<div id="4b06208a" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -757,12 +760,14 @@ rkskmt
 <span id="cb9-10"><a aria-label="10"></a>    z <span class="op">+=</span> H[j] <span class="op">*</span> W2[j][k]<span class="op">;</span></span>
 <span id="cb9-11"><a aria-label="11"></a>  Z2<span class="op">.</span><span class="fu">push</span>(z)<span class="op">;</span></span>
 <span id="cb9-12"><a aria-label="12"></a>}</span>
-<span id="cb9-13"><a aria-label="13"></a><span class="kw">const</span> <span class="cn">E</span> <span class="op">=</span> Z2<span class="op">.</span><span class="fu">map</span>(z <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(z))<span class="op">;</span></span>
-<span id="cb9-14"><a aria-label="14"></a><span class="kw">const</span> sum <span class="op">=</span> <span class="cn">E</span><span class="op">.</span><span class="fu">reduce</span>((a<span class="op">,</span> e) <span class="kw">=&gt;</span> a <span class="op">+</span> e<span class="op">,</span> <span class="dv">0</span>)<span class="op">;</span></span>
-<span id="cb9-15"><a aria-label="15"></a><span class="cf">return</span> <span class="cn">E</span><span class="op">.</span><span class="fu">map</span>(e <span class="kw">=&gt;</span> e <span class="op">/</span> sum)<span class="op">;</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-13"><a aria-label="13"></a><span class="kw">const</span> top <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">...</span>Z2)<span class="op">;</span></span>
+<span id="cb9-14"><a aria-label="14"></a><span class="kw">const</span> <span class="cn">E</span> <span class="op">=</span> Z2<span class="op">.</span><span class="fu">map</span>(z <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(z <span class="op">-</span> top))<span class="op">;</span></span>
+<span id="cb9-15"><a aria-label="15"></a><span class="kw">const</span> sum <span class="op">=</span> <span class="cn">E</span><span class="op">.</span><span class="fu">reduce</span>((a<span class="op">,</span> e) <span class="kw">=&gt;</span> a <span class="op">+</span> e<span class="op">,</span> <span class="dv">0</span>)<span class="op">;</span></span>
+<span id="cb9-16"><a aria-label="16"></a><span class="cf">return</span> <span class="cn">E</span><span class="op">.</span><span class="fu">map</span>(e <span class="kw">=&gt;</span> e <span class="op">/</span> sum)<span class="op">;</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
 <ul>
 <li>行列の積は、<code>for</code> を2重に回して「重み × 値」を足す計算</li>
+<li><code>top</code> を引くのは、<code>exp</code> の値が大きくなりすぎるのを防ぐため（確率は変わらない）</li>
 <li>言語が変わっても、パラメータと計算が同じなら予測も同じ</li>
 </ul>
 </div>
