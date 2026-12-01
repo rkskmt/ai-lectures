@@ -1,680 +1,342 @@
 ---
 title: "PyTorch入門"
-subtitle: "NumPy の計算を PyTorch に任せる"
+subtitle: "自分で書いた backward を自動で計算する"
 ---
 
-## ここまでの実装
+## 隠れ層を増やすと、`backward` を書き直すことになる
 
-- NumPyで [`forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek} と [`backward`](nn-backprop.qmd#peek-matrix-backward){.peek} を実装した
-- 2つを[学習ループへ接続](nn-backprop.qmd#peek-numpy-nn-train){.peek}し、NumPyだけで曲がる境界を学習した
-- ただし `backward` は**自分で導出して書いた**
-
-::: {.callout-important title="質問"}
-層の数や活性化関数（[activation function]{.en}）を変えるたびに、backward を**書き直す**ことになる。
-100層のネットで、1ヶ所も間違えずに書ける？
-:::
-
-::: {.fragment}
-- 書けるかもしれないが、**人間がやるべき仕事ではない**
-- 連鎖律（[chain rule]{.en}）の適用は機械的な作業なので、機械に任せる
-:::
-
-
-## NumPy版のどこをPyTorchへ任せるのか
-
-| NumPy版で自分で書いたもの | PyTorchで担当するもの |
-|---|---|
-| パラメータ配列と初期化 | `nn.Linear` |
-| `forward(...)` | `model(X)` |
-| `backward(...)` | `loss.backward()` |
-| `parameter -= lr * gradient` | `optimizer.step()` |
-| 勾配（[gradient]{.en}）配列の管理 | 各パラメータの `.grad` |
-
-- モデルの計算内容は変わらない
-- 定型処理を、検証済みの部品へ任せる
-
-::: {.takeaway}
-PyTorchは別の学習原理ではなく、NumPyで書いた**同じ計算を管理してくれる道具**
-:::
-
-
-## PyTorch とは
-
-- ディープラーニング（[deep learning]{.en}）で広く使われるライブラリのひとつ
-- 中心となる機能は2つ
-  - **autograd**：backward を自動で計算する機能（自動微分、[automatic differentiation]{.en}）
-  - **nn**：層と損失の部品セット（最適化の部品は `torch.optim`）
-
-::: {.callout-note}
-この講義の環境にはインストール済み（`environment.yml` の pytorch-cpu / torchvision）。
-自分のPCなら `pip install torch` 等で入る。
-:::
-
-
-## tensor：NumPy 配列の親戚
+- [手書きの数字を読むNN](mnist-project.qmd#peek-mnist-train){.peek}の隠れ層を2つに増やすと、[`backward`](nn-backprop.qmd#peek-matrix-backward){.peek} は次のようになる
 
 ```{python}
 #| echo: true
-import torch
 import numpy as np
 
-t = torch.tensor([1.0, 2.0, 3.0])
-print(t * 2)          # 演算は NumPy とほぼ同じ感覚
-print(t.numpy())      # NumPy 配列との相互変換も簡単
+def backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):
+    delta3 = P - Y                             # 出力層の delta
+    d_W3 = H2.T @ delta3 / len(X)
+    d_b3 = np.sum(delta3, axis=0) / len(X)
+
+    delta2 = (delta3 @ W3.T) * (Z2 > 0)        # 2つ目の隠れ層の delta
+    d_W2 = H1.T @ delta2 / len(X)
+    d_b2 = np.sum(delta2, axis=0) / len(X)
+
+    delta1 = (delta2 @ W2.T) * (Z1 > 0)        # 1つ目の隠れ層の delta
+    d_W1 = X.T @ delta1 / len(X)
+    d_b1 = np.sum(delta1, axis=0) / len(X)
+    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3
 ```
 
-::: {.callout-note}
-- NumPy 配列との違いは2つ
-   - **GPU に載せられる**
-   - **勾配を覚えられる**
-:::
-
-
-## tensor は形・型・置き場所を持つ
-
-```{python}
-#| echo: true
-import torch
-
-x = torch.tensor([[1.0, 2.0], [3.0, 4.0]], dtype=torch.float32)
-print("shape :", x.shape)
-print("dtype :", x.dtype)
-print("device:", x.device)
-```
-
-| 属性 | この例 | 意味 |
-|---|---|---|
-| `shape` | `(2,2)` | 配列の形 |
-| `dtype` | `float32` | 数値の型 |
-| `device` | `cpu` | 計算する装置 |
-
-::: {.callout-important title="重要ポイント"}
-- モデルの重みと入力は、原則として同じ `dtype`・同じ `device` に置く
-- ニューラルネットワーク（[neural network]{.en}）の入力と重みには通常 `float32` を使う
-:::
-
-
-## requires_grad：勾配を覚える印
-
-- **いちばん小さな例**で挙動を見る
-   - $y = x^2$ の $x = 3$ での微分は、高校数学なら $2x = 6$
-
-```{python}
-#| echo: true
-import torch
-
-x = torch.tensor(3.0, requires_grad=True)   # 「勾配を追跡せよ」の印
-y = x ** 2
-y.backward()                                # ← この行で微分する
-print(x.grad)
-```
-
-::: {.callout-note}
-- `requires_grad=True` を付けた tensor は、**自分が関わった計算をすべて記録**する
-- `backward()` を呼ぶと、記録を逆にたどって微分が計算され、`x.grad` に入る
-- $x^2$ では簡単すぎるので、後で[1往復ぶん手計算したネットワーク](nn-backprop.qmd#peek-handcalc){.peek}でも照合する
-:::
-
-
-## forward中に計算グラフ（[Computational Graph]{.en}）が作られる
-
-```{.d2 sketch="true" width="92%"}
-direction: right
-X: "x\nrequires_grad" { style.fill: "#e1f5ff" }
-M: "× 3" { style.fill: "#fff4e1" }
-A: "+ 1" { style.fill: "#fff4e1" }
-S: "2乗" { style.fill: "#fdebd0" }
-Y: "y" { style.fill: "#d5f5e3" }
-X -> M -> A -> S -> Y
-```
-
-::: {.callout-note}
-- `y = ((x * 3) + 1) ** 2` を実行すると、演算のつながりも記録される
-- `y.backward()` は「掛け算 → 足し算 → 2乗」の逆順に局所微分を適用する
-- Pythonで書いた実際のforwardに応じて、その場でグラフが作られる
-   - 層を組み替えても、PyTorchが新しい計算グラフを記録するため、backwardを書き直さなくてよい
-:::
-
-
-## autograd を手計算と照合する
-
-- [手計算したネットワークと数値](nn-backprop.qmd#peek-handcalc){.peek}をそのまま使う
-
-```{python}
-#| echo: true
-w = torch.tensor([0.3, -0.2], requires_grad=True)   # w1, w2
-b = torch.tensor(0.1,  requires_grad=True)
-v = torch.tensor(0.5,  requires_grad=True)
-c = torch.tensor(-0.1, requires_grad=True)
-x = torch.tensor([1.0, 0.5])                        # 入力（正解 y=1）
-
-z = w @ x + b          # 線形変換
-h = torch.relu(z)      # ReLU
-u = v * h + c          # 出力層
-p = torch.sigmoid(u)   # シグモイド
-L = -torch.log(p)      # 交差エントロピー（正解1）
-
-L.backward()           # ← この行で復路を計算する
-
-print(f"L = {L.item():.4f}")
-print(f"∂L/∂w = {w.grad.numpy().round(4)}")
-print(f"∂L/∂b = {b.grad.item():.4f}")
-print(f"∂L/∂v = {v.grad.item():.4f}")
-print(f"∂L/∂c = {c.grad.item():.4f}")
-```
-
-::: {.callout-note title="結果"}
-- 手計算（とNumPy検算）の答え：$w$: $(-0.2438, -0.1219)$、$b$: $-0.2438$、$v$: $-0.1463$、$c$: $-0.4875$
-- **表示した小数第4位まで一致**
-- `loss.backward()` の中身は、手計算で適用した連鎖律の自動化
-:::
-
-
-## `.grad` に入るのは学習したい値
-
-- `w, b, v, c`：人が用意したパラメータで `requires_grad=True`
-- `z, h, u, p, L`：forward中に作られた途中の値
-- `L.backward()` の後、学習に使う勾配は `w.grad`, `b.grad`, `v.grad`, `c.grad` に保存される
-
-| 種類 | 例 | 通常 `.grad` を残すか |
-|---|---|---|
-| 葉（[leaf tensor]{.en}） | `w`, `b`, `v`, `c` | 残す |
-| 中間結果 | `z`, `h`, `u`, `p` | 計算には使うが通常は残さない |
+- `forward` と `update` も、層の数に合わせて書き直す
+- 活性化関数や損失を変えると、微分の式を導くところからやり直す
 
 ::: {.takeaway}
-計算グラフで途中の勾配まで計算し、optimizerが使うパラメータの `.grad` だけを残す
+[連鎖律を出力側から順に使う](nn-backprop.qmd#peek-backprop-idea){.peek}作業は決まった手順なので、プログラムに任せられる
 :::
 
 
-## なぜ自動でできるのか
-
-- forward の間、PyTorch は**計算の履歴（計算グラフ）**を記録している
-- `backward()` は、その履歴を**逆順にたどって連鎖律を適用**するだけ
-- やっていることは[手計算の1往復](nn-backprop.qmd#peek-handcalc){.peek}と同じ
-  - 往路の途中の値を保存（そのぶんメモリを使う）
-  - $\delta$ を出力側から掛けて貯める
-
-::: {.callout-tip}
-ブラックボックスとして使うのと、中身を知って使うのは別物。
-われわれは**中身を自分で再現済み**なので、堂々と楽をしてよい。
-:::
-
-
-## `BCEWithLogitsLoss` は2部品をまとめる
-
-- **logit（ロジット）** $u$：シグモイド（[sigmoid]{.en}）へ入れる前の、範囲制限のないスコア
-- `BCEWithLogitsLoss`：シグモイドと2クラス交差エントロピー（[binary cross entropy]{.en}）を1つにした損失関数（[loss function]{.en}）
-
-$$u \xrightarrow{\;\sigma\;} p
-\xrightarrow{\;\text{交差エントロピー}\;} L$$
-
-```{python}
-#| echo: true
-import torch
-import torch.nn as nn
-
-logits = torch.tensor([-2.0, 0.0, 2.0])
-targets = torch.tensor([0.0, 1.0, 1.0])
-loss_each = nn.BCEWithLogitsLoss(reduction="none")
-
-print("確率:", torch.sigmoid(logits))
-print("損失:", loss_each(logits, targets))
-```
-
-::: {.callout-note}
-- モデルの出力 $u$ をそのまま損失関数へ渡す
-- 確率を表示・判定するときだけ `torch.sigmoid(u)` を使う
-:::
-
-
-## なぜ確率ではなくlogitを直接渡すのか
-
-数式上は、次の2通りは同じ
-
-```text
-u → sigmoid → BCELoss
-u ─────────→ BCEWithLogitsLoss
-```
-
-- $|u|$ が大きいと、シグモイドの結果は計算機上で0や1へ極端に近づく
-- その後に `log(p)` や `log(1-p)` を計算すると、丸め誤差や `log(0)` が起きやすい
-- `BCEWithLogitsLoss` は同じ式を、数値的に安定する形へまとめて計算する
-
-::: {.callout-important}
-- 学習時は **raw logits を損失へ渡す**
-- 確率が必要な表示・判定時だけ `torch.sigmoid` を使う
-:::
-
-
-## nn：部品と自作コードの対応
-
-```{python}
-#| echo: true
-import torch.nn as nn
-
-model = nn.Sequential(
-    nn.Linear(2, 16),   # 線形変換 X @ W1 + b1（パラメータは自動で用意・初期化）
-    nn.ReLU(),          # 折る
-    nn.Linear(16, 1),   # 出力層 H @ w2 + c2
-)
-print(model)
-```
-
-```{.d2 sketch="true" width="95%"}
-direction: right
-X: "入力 (2)" { style.fill: "#e1f5ff" }
-L1: "nn.Linear(2, 16)\n線形変換" { style.fill: "#fff4e1" }
-R: "nn.ReLU()\n折る" { shape: hexagon; style.fill: "#fdebd0" }
-L2: "nn.Linear(16, 1)\n出力層" { style.fill: "#fff4e1" }
-O: "スコア u\n（σ は損失の中）" { style.fill: "#d5f5e3" }
-X -> L1 -> R -> L2 -> O
-```
-
-| PyTorch の名前 | この講義で作った部品 |
-|---|---|
-| `nn.Linear` | 線形変換（`X @ W1 + b1`） |
-| `nn.ReLU` | $\max(0, z)$ |
-| `nn.BCEWithLogitsLoss` | シグモイド＋交差エントロピー（数値的に安定する形で計算） |
-| `torch.optim.SGD` | 勾配降下法（[gradient descent]{.en}、`θ -= lr * grad`） |
-| `loss.backward()` | バックプロパゲーション（[backpropagation]{.en}） |
-
-::: {.takeaway}
-どの部品も、NumPy のコードや手計算と対応する
-:::
-
-
-## `nn.Module` がパラメータを登録する
-
-- `nn.Linear` の `weight` と `bias` は、自動的に学習対象として登録される
-- `nn.ReLU` には学習する数字がないので、登録パラメータはない
-- `nn.Sequential` は、入れた順に部品を呼び出す1つのモデル
-
-```python
-for name, parameter in model.named_parameters():
-    print(name, parameter.shape)
-```
-
-```text
-0.weight  torch.Size([16, 2])
-0.bias    torch.Size([16])
-2.weight  torch.Size([1, 16])
-2.bias    torch.Size([1])
-```
-
-::: {.callout-note}
-- 名前の `0` と `2` は `Sequential` 内の位置
-   - 位置 `1` は、パラメータを持たない ReLU
-:::
-
-
-## nn.Linear の中身を覗く
-
-- `nn.Linear` を単体で作り、中身を確認する
-
-```{python}
-#| echo: true
-#| eval: false
-#| label: frz-linear
-import torch
-import torch.nn as nn
-
-torch.manual_seed(0)
-lin = nn.Linear(2, 3)          # 2次元 → 3個の変換
-print(lin.weight)              # W（3行2列） ランダム初期化済み
-print(lin.bias)                # b（3個）
-
-x = torch.tensor([[1.0, 2.0]])
-print(lin(x))                  # Linear に通す
-print(x @ lin.weight.T + lin.bias)   # 自分で計算しても、同じ
-```
+## PyTorch
 
 ```{python}
 #| echo: false
-# frozen display: output of the cell above, saved by tools/freeze_cells.py
+# frozen display: the training cells (eval: false) are run once by tools/freeze_cells.py
 import json
 frozen = json.load(open("frozen/pytorch-intro.json", encoding="utf-8"))
-print(frozen["frz-linear"], end="")
 ```
 
-::: {.callout-note title="結果"}
-- 中身は**ただの線形変換**
-   - 自作コードとの違いは、重みの持ち方が転置（`W.T`）なことだけ
-- `requires_grad=True` も最初から付いている（`nn` の部品は学習される前提）
-:::
+- ディープラーニング（[deep learning]{.en}）で広く使われているライブラリ
+   - `pip install torch` でインストールする
+
+| PyTorch の機能 | 中身 |
+|---|---|
+| tensor | NumPy の array に当たる、数値の入れ物 |
+| autograd | `forward` の計算を記録し、`backward` を自動で計算する（自動微分、[automatic differentiation]{.en}） |
+| `torch.nn` | 層や損失関数の部品 |
+| `torch.optim` | パラメータを更新する部品 |
 
 
-## このモデルの学習対象は65個
+## tensor は自分が使われた計算を記録する
 
-```text
-Linear(2 → 16) : 2×16 個の重み + 16 個のバイアス = 48
-Linear(16 → 1) : 16×1 個の重み +  1 個のバイアス = 17
-----------------------------------------------------------
-合計                                                  65
-```
-
-Pythonでも確認できる
-
-```python
-sum(p.numel() for p in model.parameters())  # 65
-```
-
-::: {.callout-note}
-- `model.parameters()` で、この65個をまとめてoptimizerへ渡せる
-- ネットワークを組み替えると、登録される数も自動で変わる
-:::
-
-
-## `optimizer.step()` が勾配降下の1歩
+- $y = x^2$ を $x = 3$ で微分すると $2x = 6$
 
 ```{python}
 #| echo: true
 import torch
 
-theta = torch.tensor(2.0, requires_grad=True)
-optimizer_demo = torch.optim.SGD([theta], lr=0.1)
+x = torch.tensor(3.0, requires_grad=True)    # 勾配を求めたい値に付ける印
+y = x ** 2
+y.backward()                                 # y を x で微分する
+print(x.grad)
 
-loss = theta ** 2
-loss.backward()
-print("勾配:", theta.grad)       # 2θ = 4
-
-optimizer_demo.step()
-print("更新後:", theta)          # 2 − 0.1 × 4 = 1.6
+a = torch.tensor([1.0, 2.0, 3.0])
+print(a * 2)                                 # 計算の書き方は NumPy の array と同じ
 ```
 
-$$\theta \leftarrow \theta-0.1\frac{dL}{d\theta}
-=2-0.1\times4=1.6$$
-
-::: {.callout-note}
-- `loss.backward()`：勾配を計算して `.grad` に入れる
-- `optimizer.step()`：その勾配を使ってパラメータを更新する
+::: {.caption-note .left}
+- `requires_grad=True`：この tensor を使った計算を記録する
+- `backward()`：記録を逆向きにたどって微分を計算し、結果を `.grad` に入れる
 :::
 
 
-## optimizerはパラメータへの参照を持つ
+## autograd の勾配は、自分で計算した勾配と一致する {#peek-autograd-check}
 
-```python
-optimizer = torch.optim.SGD(model.parameters(), lr=0.5)
+- [勾配を計算した例](nn-backprop.qmd#peek-handcalc){.peek}と同じNN、同じデータで、Forward だけを書く
+
+```{python}
+#| echo: true
+X = torch.tensor([[1.0, 0.5]])
+Y = torch.tensor([[1.0]])
+W1 = torch.tensor([[0.3, -0.4],
+                   [-0.2, 0.6]], requires_grad=True)
+b1 = torch.tensor([0.1, 0.0], requires_grad=True)
+W2 = torch.tensor([[0.5],
+                   [-0.3]], requires_grad=True)
+b2 = torch.tensor([-0.1], requires_grad=True)
+
+Z1 = X @ W1 + b1
+H = torch.relu(Z1)
+Z2 = H @ W2 + b2
+P = torch.sigmoid(Z2)
+L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))
+
+L.backward()        # backward は書いていない
+print(W1.grad)
+print(b1.grad)
+print(W2.grad)
+print(b2.grad)
 ```
 
-- `model.parameters()`：更新対象をoptimizerへ渡す
-- `lr=0.5`：学習率（[learning rate]{.en}）$\alpha$
-- `step()`：各パラメータについて `parameter -= lr * parameter.grad`
-
-| 呼び出し | パラメータ | `.grad` |
-|---|---|---|
-| `loss.backward()` | 変えない | 計算して足す |
-| `optimizer.step()` | 更新する | 読むだけ |
-| `optimizer.zero_grad()` | 変えない | 0に戻す |
-
-::: {.takeaway}
-微分・更新・リセットは別の仕事なので、3つの命令を順番に呼ぶ
+::: {.callout-note title="結果"}
+[行列で計算した勾配](nn-backprop.qmd#peek-all-gradients){.peek}、[`backward` の出力](nn-backprop.qmd#peek-matrix-backward){.peek}と一致する
 :::
 
 
-## 学習ループ：3拍子 {#peek-train-loop}
+## `backward()` は、記録した計算を逆向きにたどる
+
+```{.d2 sketch="true" width="100%"}
+direction: right
+X: "X" { style.fill: "#e1f5ff"; style.font-size: 28 }
+Z1: "Z₁ =\nXW₁ + b₁" { style.fill: "#fff4e1"; style.font-size: 28 }
+H: "H =\nReLU(Z₁)" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
+Z2: "Z₂ =\nHW₂ + b₂" { style.fill: "#fff4e1"; style.font-size: 28 }
+P: "P =\nσ(Z₂)" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
+L: "L" { style.fill: "#f5eef8"; style.font-size: 28 }
+X -> Z1 -> H -> Z2 -> P -> L
+L -> P: "" { style.stroke: "#c0392b"; style.stroke-width: 3 }
+P -> Z2: "" { style.stroke: "#c0392b"; style.stroke-width: 3 }
+Z2 -> H: "" { style.stroke: "#c0392b"; style.stroke-width: 3 }
+H -> Z1: "" { style.stroke: "#c0392b"; style.stroke-width: 3 }
+```
+
+- Forward の間、PyTorch はどの値からどの計算で次の値を作ったかを記録する
+- `backward()` は記録を出力側からたどり、計算ごとの微分を連鎖律で掛けていく
+   - 行っている計算は、自分で書いた `backward` と同じ
+- Forward の書き方を変えれば記録も変わるので、層を増やしても `backward` を書き直さなくてよい
+
+
+## `torch.nn` の部品は、自分で書いたコードに対応する {#peek-nn-parts}
+
+```{python}
+#| echo: true
+import torch.nn as nn
+
+torch.manual_seed(0)           # 乱数の種
+linear = nn.Linear(2, 3)       # 入力2個、ニューロン3個の層（重みは乱数で初期化される）
+x = torch.tensor([[1.0, 2.0]])
+
+print(linear(x))
+print(x @ linear.weight.T + linear.bias)    # 中身は重み付き和
+```
+
+| PyTorch | 自分で書いたコード |
+|---|---|
+| `nn.Linear(2, 16)` | `W1`、`b1` と `X @ W1 + b1` |
+| `nn.ReLU()` | `relu` |
+| `nn.Sequential(…)` | `forward`（部品を順に適用する） |
+| `nn.BCEWithLogitsLoss()` | `sigmoid` と `binary_cross_entropy` の平均 |
+| `nn.CrossEntropyLoss()` | `softmax` と `cross_entropy` の平均 |
+| `L.backward()` | `backward` |
+| `optimizer.step()` | `update` |
+
+::: {.caption-note}
+`nn.Linear` は重みを（ニューロンの数, 入力の数）の形で持つので、式では `.T` で行と列を入れ替える
+:::
+
+
+## 学習ループ：Forward、`backward()`、`step()` {#peek-train-loop}
+
+- [moons.csv](data/moons.csv) を `data` フォルダに置き、[NumPy で学習したNN](nn-backprop.qmd#peek-numpy-nn-train){.peek}と同じ構成で学習する
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-train
-from sklearn.datasets import make_moons
-
-X, y = make_moons(n_samples=200, noise=0.1, random_state=42)
-X_t = torch.tensor(X, dtype=torch.float32)
-y_t = torch.tensor(y, dtype=torch.float32).unsqueeze(1)   # (200,) → (200,1)
+data = np.loadtxt("data/moons.csv", delimiter=",", skiprows=1)
+X = torch.tensor(data[:, :2], dtype=torch.float32)
+Y = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)
 
 torch.manual_seed(0)
-model = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))
-loss_fn   = nn.BCEWithLogitsLoss()
-optimizer = torch.optim.SGD(model.parameters(), lr=0.5)
+model = nn.Sequential(
+    nn.Linear(2, 16),     # 隠れ層の重み付き和
+    nn.ReLU(),
+    nn.Linear(16, 1),     # 出力層の重み付き和
+)
+loss_fn = nn.BCEWithLogitsLoss()                           # sigmoid と損失をまとめて計算
+optimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法
 
-for i in range(1, 4001):
-    optimizer.zero_grad()        # ① 前回の勾配をリセット
-    logits = model(X_t)
-    loss = loss_fn(logits, y_t)
-    loss.backward()              # ② backprop（自動）
-    optimizer.step()             # ③ 勾配降下で1歩
+for epoch in range(4000):
+    Z2 = model(X)              # Forward
+    L = loss_fn(Z2, Y)
+    optimizer.zero_grad()      # 残っている勾配を 0 に戻す
+    L.backward()               # 勾配を計算する
+    optimizer.step()           # パラメータを更新する
 
-    if i in (1, 100, 500, 2000, 4000):
-        with torch.no_grad():
-            logits_log = model(X_t)
-            loss_log = loss_fn(logits_log, y_t)
-            acc = ((torch.sigmoid(logits_log) >= 0.5).float() == y_t).float().mean()
-        print(f"更新 {i:5d}回 | Loss: {loss_log.item():.4f} | 正答率: {acc.item():.1%}")
+    if epoch + 1 in [1, 10, 100, 1000, 4000]:
+        acc = torch.mean(((Z2 >= 0) == (Y == 1)).float())
+        print(f"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {acc:.1%}")
 ```
 
 ```{python}
 #| echo: false
-# frozen display: output of the cell above, saved by tools/freeze_cells.py
+# frozen display: output of the cell above
 print(frozen["frz-train"], end="")
 ```
 
-::: {.callout-note title="結果"}
-- NumPy 版と同じ正答率まで学習できる（初期値が違うので Loss は完全には一致しない）
-- `zero_grad → backward → step` の3拍子はどんなネットでも同じ
+::: {.caption-note .left}
+- モデルの出力は $\sigma$ に通す前の `Z2`（`Z2 >= 0` は $P \geq 0.5$ と同じ判定）
+- `backward()` は勾配を `.grad` に足していくので、毎回 `zero_grad()` で 0 に戻す
+- 重みの初期値が NumPy のコードと違うので、Loss の値は一致しない
 :::
 
 
-## 入力・出力・正解の形をそろえる
+## 手書きの数字を読むNNを PyTorch で書く {#peek-torch-mnist}
 
-| tensor | 形 | 意味 |
-|---|---|---|
-| `X_t` | `(200,2)` | 200件 × 2特徴量 |
-| `logits` | `(200,1)` | 200件 × 出力スコア1個 |
-| `y_t` | `(200,1)` | 200件 × 正解1個 |
-
-```python
-y_t = torch.tensor(y, dtype=torch.float32).unsqueeze(1)
-```
-
-- 元の `y` は `(200,)`
-   - `unsqueeze(1)` で列を1本追加する
-- `BCEWithLogitsLoss` へ渡す `logits` と `y_t` は同じ形にする
-- 2クラスBCEの正解は0/1の**浮動小数点数**として渡す
-
-::: {.callout-tip}
-エラーが出たら、まず `X_t.shape`, `logits.shape`, `y_t.shape` を表示する
-:::
-
-
-## 3拍子の①：勾配のリセット
-
-::: {.callout-important title="質問"}
-`optimizer.zero_grad()` を消したら、何が起きると思う？
-:::
-
-```{python}
-#| echo: true
-import torch
-
-theta = torch.tensor(2.0, requires_grad=True)
-opt = torch.optim.SGD([theta], lr=0.1)
-
-loss = theta ** 2
-loss.backward()
-print(theta.grad)    # dL/dθ = 2θ = 4
-opt.step()
-print(theta)         # 2 − 0.1 × 4 = 1.6（step は勾配降下そのもの）
-
-loss = theta ** 2    # zero_grad しないで、もう1周
-loss.backward()
-print(theta.grad)    # 2θ = 3.2 のはずだが、表示される値は？
-```
-
-::: {.callout-note title="答え"}
-- `grad` は上書きではなく**足し込み**（4 + 3.2 = 7.2）
-   - 1周前の勾配が残ったまま更新すると、方向を誤る
-- だから毎周 ① でリセットする
-- `step()` が ③（`θ -= lr * grad` そのもの）
-:::
-
-
-## 境界も同じように曲がる
+- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置き、[NumPy のコード](mnist-project.qmd#peek-mnist-train){.peek}と同じ構成、同じミニバッチで学習する
 
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-boundary
-#| code-fold: true
-#| code-summary: "描画コード"
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-plt.rcParams["font.size"] = 11
-plt.rcParams["figure.dpi"] = 100
+#| label: frz-mnist
+data = np.load("data/mnist.npz")
+X_train = torch.tensor(data["x_train"].reshape(-1, 784) / 255, dtype=torch.float32)
+y_train = torch.tensor(data["y_train"], dtype=torch.long)
+X_test = torch.tensor(data["x_test"].reshape(-1, 784) / 255, dtype=torch.float32)
+y_test = torch.tensor(data["y_test"], dtype=torch.long)
 
-xx, yy = np.meshgrid(np.linspace(X[:, 0].min() - 0.4, X[:, 0].max() + 0.4, 300),
-                     np.linspace(X[:, 1].min() - 0.4, X[:, 1].max() + 0.4, 300))
-grid = torch.tensor(np.c_[xx.reshape(-1), yy.reshape(-1)], dtype=torch.float32)
+def train(model, epochs=5, lr=0.5, batch_size=128):
+    loss_fn = nn.CrossEntropyLoss()        # softmax と損失をまとめて計算する
+    optimizer = torch.optim.SGD(model.parameters(), lr=lr)
+    for epoch in range(epochs):
+        idx = torch.randperm(len(X_train))               # 番号を並べ替える
+        for start in range(0, len(X_train), batch_size):
+            batch = idx[start:start + batch_size]
+            L = loss_fn(model(X_train[batch]), y_train[batch])
+            optimizer.zero_grad()
+            L.backward()
+            optimizer.step()
 
-with torch.no_grad():                       # 推論だけなので履歴の記録は不要
-    Zb = (torch.sigmoid(model(grid)) >= 0.5).numpy().reshape(xx.shape)
+        pred = torch.argmax(model(X_test), dim=1)
+        acc = torch.mean((pred == y_test).float())
+        print(f"{epoch + 1}エポック | テスト正答率: {acc:.2%}")
 
-plt.figure(figsize=(5.5, 3.8))
-plt.contourf(xx, yy, Zb, alpha=0.25, levels=1, colors=["#5dade2", "#f5b7b1"])
-for cls, col, m in [(0, "#2980b9", "s"), (1, "#e74c3c", "o")]:
-    mask = y == cls
-    plt.scatter(X[mask, 0], X[mask, 1], c=col, marker=m, s=25, edgecolors="gray", lw=0.4)
-plt.xticks([]); plt.yticks([])
-plt.tight_layout()
-plt.show()
+torch.manual_seed(0)
+model = nn.Sequential(
+    nn.Linear(784, 128),
+    nn.ReLU(),
+    nn.Linear(128, 10),
+)
+train(model)
 ```
 
-![](frozen/pytorch-intro-frz-boundary-1.png){fig-align="center"}
-
-::: {.callout-note}
-- NumPy 版の微分処理を、PyTorchでは `loss.backward()` に任せられる
-- 浮いた労力は、**モデルとデータを考えること**に使う
-:::
-
-
-## 推論（[Inference]{.en}）では計算グラフを作らない
-
-学習後に予測するだけなら、復路は不要
-
-```python
-model.eval()
-with torch.no_grad():
-    logits = model(grid)
-    probabilities = torch.sigmoid(logits)
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-mnist"], end="")
 ```
 
-| モード | forwardの履歴 | backward | パラメータ更新 |
-|---|---|---|---|
-| 学習 | 記録する | する | する |
-| 推論 | `no_grad()`で記録しない | しない | しない |
-
-- 履歴を作らないぶん、推論はメモリを節約できる
-- `model.eval()` は Dropout などを推論用の動作へ切り替える
-   - Linear＋ReLU のこのモデルでは出力は変わらないが、習慣にしてよい
-
-
-## 学習後の16人の票を読む
-
-学習が終わった中間の変換16個が、それぞれ**どちらのクラスに票を投じる係**になったのかを確認する：
-
-<iframe src="explorer/index.html#view=boundary" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
-
-[エクスプローラを別タブで開く](explorer/index.html#view=boundary){target="_blank"}
-
-::: {.callout-tip title="チェックポイント"}
-- マスの下の色棒：出力層の重み（票）
-   - **赤に押す係10人・青に押す係6人**に分業している
-- 票の大きさは係ごとに大きく違う（最大 6.05、ほぼ無票の 0.22 も）
-   - ほぼ無票の係の折り目はどこに立っているか、クリックして確かめよう
-- この分業は誰も指示していない
-   - 損失と勾配降下だけでこうなった
+::: {.caption-note .left}
+- `nn.CrossEntropyLoss` には、正解を one-hot にせず、数字のまま渡す
+- `torch.randperm(n)`：0 から n−1 までの番号を、ランダムな順に並べた tensor
 :::
 
 
-## **Tweak** ネットワークを組み替えて再学習 {.badge-practice}
+## 隠れ層を増やす：モデルの定義を書き足すだけ {#peek-torch-deeper}
 
-- [学習ループのコード](#peek-train-loop){.peek} を**書き換えて実行**（境界の図まで続けて実行すると変化が見える）
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-deeper
+torch.manual_seed(0)
+deeper = nn.Sequential(
+    nn.Linear(784, 128),
+    nn.ReLU(),
+    nn.Linear(128, 64),     # 追加した隠れ層
+    nn.ReLU(),
+    nn.Linear(64, 10),
+)
+train(deeper)
+```
 
-::: {.tweak}
-| やりたいこと | コード |
-|--|--|
-| 中間の変換を2個に減らす | `nn.Linear(2, 2), nn.ReLU(), nn.Linear(2, 1)` |
-| ReLU を素通しに変える | `nn.ReLU()` → `nn.Identity()` |
-| 学習率を下げる | `lr=0.05` |
-:::
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-deeper"], end="")
+```
 
-## チェックポイント
-
-::: {.callout-tip}
-- 変換2個：正答率が上がりきらない
-   - seed によってはもっと悪いところで止まる
-   - **良い谷にたどり着けるかは初期値しだい**（[ローカルミニマム（[local minimum]{.en}）の罠](optimization-local-minima-appendix.qmd)）
-   - 16個の「余裕」は学習の保険でもある
-- `nn.Identity()`：折り目がなくなる
-   - **境界が直線に戻り、そこで頭打ち**
-   - 線形変換は重ねても線形のまま
-- 部品化されているので、どれを変えても学習ループの3拍子は**書き換えなくてよい**
+::: {.takeaway}
+`train` は1行も書き換えていない
 :::
 
 
 ## まとめ
 
-- **autograd**：`loss.backward()` ＝ 連鎖律の自動化
-   - 表示した小数第4位まで手計算と一致
-- **`nn` と `torch.optim` の部品**は全部、NumPy 版の部品の別名
-- 学習ループは `zero_grad → backward → step` の3拍子
-- 中身を知っているから、安心して楽ができる
-
-::: {.callout-note title="次回予告：最終回"}
-道具は完成した。次回、**手書き数字を読み取る機械**を作る。
-入力は 28×28 ピクセル、つまり **784次元**。
-:::
+- autograd：Forward の計算を記録し、`backward()` で連鎖律を自動で適用する
+   - 求まる勾配は、自分で書いた `backward` と同じ
+- `torch.nn` と `torch.optim` の部品は、NumPy で書いた `forward`、損失、`update` に対応する
+- 学習ループは Forward、`zero_grad()`、`backward()`、`step()` の繰り返し
+- 層を増やしても、書き換えるのはモデルの定義だけ
 
 
-## 練習問題
+## 練習問題：autograd で自分の計算を確かめる
 
-以下の問題を**Pythonコード**で解け。
+[バックプロパゲーションの練習問題](nn-backprop.qmd#peek-backprop-exercise){.peek}のデータA・Bについて、自分で計算した勾配を autograd の勾配と照合せよ。
 
-### 問題1：autograd で自分の手計算を確かめる
-
-[バックプロパゲーションの**練習問題1**](nn-backprop.qmd#peek-backprop-exercise){.peek}（$x = (0.5, 1.0)$、$y = 0$、$w = (0.4, 0.3)$、$b = -0.1$、$v = -0.5$、$c = 0.2$）を PyTorch で組み、`loss.backward()` の勾配が自分の手計算と一致することを確かめよ。
-
-1. [「autograd を手計算と照合する」のコード](#autograd-を手計算と照合する){.peek}を上の数値に差し替え（正解が $y = 0$ なので損失は $L = -\log(1-p)$）
-2. 5つの勾配を表示し、手計算の答え $(-0.125, -0.25)$、$-0.25$、$0.2$、$0.5$ と照合
-
-### 問題2：ReLU に折られた入力でも試す
-
-入力を $x = (-1.0, 0.5)$ に変えて実行し、$w, b, v$ の勾配が**ちょうどゼロ**になることを確かめよ。
-（[バックプロパゲーションの練習問題2](nn-backprop.qmd#peek-backprop-exercise){.peek}と同じ入力。autograd も、折られた経路には勾配を流さない）
+1. [autograd で勾配を求めたコード](#peek-autograd-check){.peek}の `X` と `Y` を、データAの値に変更
+2. `W1`、`b1`、`W2`、`b2` の勾配を表示し、自分の計算と照合
+3. データBでも 1 と 2 を実行
 
 
-## 解答例
+## 解答例：autograd で自分の計算を確かめる
 
 ```{python}
 #| echo: true
 #| code-fold: true
 #| code-summary: "解答例を見る"
-import torch
+def gradients(X, Y):
+    W1 = torch.tensor([[0.3, -0.4],
+                       [-0.2, 0.6]], requires_grad=True)
+    b1 = torch.tensor([0.1, 0.0], requires_grad=True)
+    W2 = torch.tensor([[0.5],
+                       [-0.3]], requires_grad=True)
+    b2 = torch.tensor([-0.1], requires_grad=True)
 
-def hand_check(x1, x2):
-    w = torch.tensor([0.4, 0.3], requires_grad=True)   # w1, w2
-    b = torch.tensor(-0.1, requires_grad=True)
-    v = torch.tensor(-0.5, requires_grad=True)
-    c = torch.tensor(0.2,  requires_grad=True)
-    x = torch.tensor([x1, x2])
-
-    z = w @ x + b
-    h = torch.relu(z)
-    u = v * h + c
-    p = torch.sigmoid(u)
-    L = -torch.log(1 - p)     # 正解 y=0
+    Z1 = X @ W1 + b1
+    H = torch.relu(Z1)
+    Z2 = H @ W2 + b2
+    P = torch.sigmoid(Z2)
+    L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))
     L.backward()
+    print(W1.grad)
+    print(b1.grad)
+    print(W2.grad)
+    print(b2.grad)
 
-    print(f"x = ({x1}, {x2}) | L = {L.item():.4f}")
-    print(f"  ∂L/∂w = {w.grad.numpy().round(4)}, ∂L/∂b = {b.grad.item():.4f}, "
-          f"∂L/∂v = {v.grad.item():.4f}, ∂L/∂c = {c.grad.item():.4f}")
-
-hand_check(0.5, 1.0)    # 問題1：手計算 (-0.125, -0.25), -0.25, 0.2, 0.5 と一致するはず
-hand_check(-1.0, 0.5)   # Problem 2: gradients for w, b, and v should be zero
+print("data A")
+gradients(torch.tensor([[-1.0, 1.0]]), torch.tensor([[0.0]]))
+print("data B")
+gradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))
 ```
 
 ::: {.callout-note title="結果"}
-- 問題1：表示した小数第4位まで一致
-   - autograd は連鎖律を自動で適用している
-- 問題2：$\mathrm{ReLU}'(z) = 0$ で勾配が消える点まで再現される
+- [NumPy の `backward` で求めた勾配](nn-backprop.qmd#peek-backprop-exercise){.peek}と一致する
+- データAでは、ReLU で 0 になったニューロンの列の勾配が 0 になる
 :::
