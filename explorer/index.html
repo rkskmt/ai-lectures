@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>自作NNエクスプローラ</title>
+<title>NNエクスプローラ</title>
 <style>
   :root {
     --blue: #2980b9; --lightblue: #5dade2; --red: #e74c3c; --lightred: #f5b7b1;
@@ -77,9 +77,9 @@
 <body>
 <div id="app">
   <header>
-    <h1>自作NNエクスプローラ</h1>
+    <h1>NNエクスプローラ</h1>
     <nav class="tabs">
-      <button class="tab" data-view="boundary">境界（三日月）</button>
+      <button class="tab" data-view="boundary">決定境界（moons）</button>
       <button class="tab" data-view="draw">手書き（MNIST）</button>
       <button class="tab" data-view="weights">重み（MNIST）</button>
     </nav>
@@ -93,9 +93,9 @@
 const DATA = window.EXPLORER_DATA;
 const MAIN = document.getElementById("main");
 const HINTS = {
-  boundary: "スライダー＝学習の時間旅行／マスをクリック＝その変換の折り目だけを表示",
-  draw: "マウスやタッチで数字を書く — 講義で学習させた本物の重みが判定する",
-  weights: "1マス＝中間の変換1個。784個の重みを28×28に並べ直したもの（クリックで拡大）",
+  boundary: "マスを選ぶと、そのニューロンの折り目が表示されます",
+  draw: "左の枠に数字を書いてください",
+  weights: "マスを選ぶと、そのニューロンの重みが右に表示されます",
 };
 
 // ---- state (initialised from the URL hash) ----
@@ -134,14 +134,14 @@ const sx = x => (x - BD.x0) / (BD.x1 - BD.x0) * BD.W;
 const sy = y => BD.H - (y - BD.y0) / (BD.y1 - BD.y0) * BD.H;
 
 function snapParams() { return M.snapshots[S.it]; }
-// weights are stored flat: W1 row-major (2 rows x hidden), w2 (hidden)
-function unitParams(s, j) { return { a1: s.W1[j], a2: s.W1[M.hidden + j], b: s.b1[j], v: s.w2[j] }; }
+// weights are stored flat: W1 row-major (2 rows x hidden), W2 (hidden), b2 (one number)
+function unitParams(s, j) { return { a1: s.W1[j], a2: s.W1[M.hidden + j], b: s.b1[j], v: s.W2[j] }; }
 
 function moonsForwardP(s, x, yv) {
-  let u = s.c2;
+  let u = s.b2;
   for (let j = 0; j < M.hidden; j++) {
     const z = s.W1[j] * x + s.W1[M.hidden + j] * yv + s.b1[j];
-    if (z > 0) u += s.w2[j] * z;
+    if (z > 0) u += s.W2[j] * z;
   }
   return 1 / (1 + Math.exp(-u));
 }
@@ -157,19 +157,19 @@ function renderBoundary() {
     </div>
     <div class="col" style="flex:1; min-width:250px; max-width:330px">
       <div class="panel">
-        <h2>学習の時間旅行</h2>
+        <h2>更新回数</h2>
         <input type="range" id="bd-slider" min="0" max="${M.snapshots.length - 1}" step="1" value="${S.it}">
         <div style="display:flex; justify-content:space-between; align-items:center">
           <span class="note" id="bd-itlabel"></span>
           <button id="bd-play">▶ 再生</button>
         </div>
         <canvas id="bd-spark" width="290" height="56" style="margin-top:4px"></canvas>
-        <div class="note">損失の下がり方（横軸は更新回数、対数目盛）</div>
+        <div class="note">Loss の変化（横軸は対数目盛）</div>
       </div>
       <div class="panel">
-        <h2>中間の変換 ${M.hidden} 個 — 折り目と票</h2>
+        <h2>隠れ層のニューロン</h2>
         <div class="unitgrid" id="bd-units"></div>
-        <div class="note">下の色棒＝出力層での票（<span style="color:var(--red)">赤クラスへ</span>／<span style="color:var(--blue)">青クラスへ</span>）</div>
+        <div class="note">棒は出力層の重み（<span style="color:var(--red)">赤が正</span>、<span style="color:var(--blue)">青が負</span>）</div>
         <div class="toggles" style="margin-top:6px">
           <label><input type="checkbox" id="bd-all"> すべての折り目</label>
           <label><input type="checkbox" id="bd-fill" checked> 塗り分け</label>
@@ -263,7 +263,7 @@ function renderBoundary() {
     document.getElementById("bd-readout").textContent =
       `更新 ${s2.it} 回 | Loss ${s2.loss.toFixed(4)} | 正答率 ${(s2.acc * 100).toFixed(1)}%`;
     document.getElementById("bd-itlabel").textContent =
-      `スナップショット: ${M.snapshots.map(t => t.it).join(" → ")}`;
+      `${s2.it} 回`;
     paintSpark();
     paintUnitInfo();
   }
@@ -290,11 +290,11 @@ function renderBoundary() {
     const box = document.getElementById("bd-units");
     box.innerHTML = "";
     const s = snapParams();
-    const vmax = Math.max(...s.w2.map(Math.abs), 1e-9);
+    const vmax = Math.max(...s.W2.map(Math.abs), 1e-9);
     for (let j = 0; j < M.hidden; j++) {
       const d = document.createElement("div");
       d.className = "unit" + (j === S.unit ? " sel" : "");
-      const v = s.w2[j];
+      const v = s.W2[j];
       d.innerHTML = `${j + 1}<div class="vote" style="width:${Math.abs(v) / vmax * 100}%;
         background:${v >= 0 ? "var(--red)" : "var(--blue)"}"></div>`;
       d.onclick = () => { S.unit = (S.unit === j ? -1 : j); paintUnits(); paint(); };
@@ -306,9 +306,8 @@ function renderBoundary() {
     const el = document.getElementById("bd-unitinfo");
     if (S.unit < 0) { el.textContent = ""; return; }
     const { a1, a2, b, v } = unitParams(snapParams(), S.unit);
-    el.innerHTML = `変換 ${S.unit + 1}：z = ${a1.toFixed(2)}·x₁ ${a2 < 0 ? "−" : "+"} ${Math.abs(a2).toFixed(2)}·x₂ ` +
-      `${b < 0 ? "−" : "+"} ${Math.abs(b).toFixed(2)}　線の矢印側で z > 0（ReLUが通す側）。` +
-      `票 w = ${v.toFixed(2)}（${v >= 0 ? "赤" : "青"}クラスへ）`;
+    el.innerHTML = `z = ${a1.toFixed(2)} x₁ ${a2 < 0 ? "−" : "+"} ${Math.abs(a2).toFixed(2)} x₂ ` +
+      `${b < 0 ? "−" : "+"} ${Math.abs(b).toFixed(2)}（矢印の側が z > 0）<br>出力層の重み ${v.toFixed(2)}`;
   }
 
   slider.oninput = () => { S.it = +slider.value; paint(); };
@@ -333,7 +332,7 @@ function renderBoundary() {
 }
 
 // =================================================================
-// shared MNIST forward (real trained weights)
+// shared MNIST forward (trained weights; W1 is stored as 128 rows x 784, W2 as 10 rows x 128)
 // =================================================================
 const MN = DATA.mnist;
 function mnistForward(x) {
@@ -377,33 +376,30 @@ function paint28(canvas, x, scale) {
 // =================================================================
 function renderDraw() {
   MAIN.innerHTML = `
-    <div class="col" style="flex:none">
+    <div class="col" style="flex:none; width:430px">
       <div class="panel" style="padding:8px; width:fit-content">
         <canvas id="dr-canvas" width="280" height="280"></canvas>
-        <div style="display:flex; gap:6px; margin-top:6px">
-          <button id="dr-clear" class="primary">消す</button>
-          <span class="note">太く・大きく書くのがコツ（MNISTの字は線が太い）</span>
-        </div>
+        <button id="dr-clear" class="primary" style="margin-top:6px">消す</button>
       </div>
       <div class="panel">
-        <h2>本物のMNISTを流す</h2>
+        <h2>テスト画像で試す</h2>
         <div class="strip" id="dr-strip"></div>
-        <div class="note">薄赤枠＝この機械が読み間違えるテスト画像（予測→正解）</div>
+        <div class="note">下の数字は正解。赤い枠は、このNNが読み間違える画像</div>
       </div>
     </div>
     <div class="col">
       <div class="panel prevbox">
-        <h2>モデルに見えている28×28</h2>
+        <h2>NNへの入力（28×28）</h2>
         <canvas id="dr-prev"></canvas>
-        <div class="note">切り出し → 長辺20px → 重心を中央へ<br>（MNISTと同じ揃え方）</div>
+        <div class="note">字の大きさと位置を<br>MNIST にそろえた画像</div>
       </div>
     </div>
     <div class="col" style="min-width:230px">
       <div class="panel">
-        <h2>10個の出力 → ソフトマックスで確率に</h2>
+        <h2>数字ごとの確率</h2>
         <div id="dr-big"></div>
         <div class="bars" id="dr-bars"></div>
-        <div class="note">テスト1万枚の正答率 ${(MN.test_acc * 100).toFixed(1)}%（3エポック学習の実重み）</div>
+        <div class="note">テストデータの正答率 ${(MN.test_acc * 100).toFixed(1)}%</div>
       </div>
     </div>`;
 
@@ -520,7 +516,7 @@ function renderDraw() {
     chip.appendChild(c);
     const lab = document.createElement("div");
     lab.className = "cl";
-    lab.textContent = bad ? `${smp.pred}→${smp.label}` : String(smp.label);
+    lab.textContent = String(smp.label);
     chip.appendChild(lab);
     const x = new Float32Array(784);
     for (let i = 0; i < 784; i++) x[i] = smp.px[i] / 255;
@@ -564,7 +560,7 @@ function renderWeights() {
   MAIN.innerHTML = `
     <div class="col" style="flex:1; min-width:0">
       <div class="panel" style="overflow-y:auto">
-        <h2>第1層 Linear(784, 128) の重み — 128個の「見張り」</h2>
+        <h2>隠れ層の重み W1</h2>
         <div id="wt-grid"></div>
       </div>
     </div>
@@ -572,12 +568,11 @@ function renderWeights() {
       <div class="panel prevbox">
         <h2 id="wt-title"></h2>
         <canvas id="wt-big"></canvas>
-        <div class="note"><span style="color:var(--red)">赤＝インクがあると足す</span>／<span style="color:var(--blue)">青＝あると引く</span></div>
+        <div class="note"><span style="color:var(--red)">赤が正の重み</span>、<span style="color:var(--blue)">青が負の重み</span></div>
       </div>
       <div class="panel">
-        <h2>この見張りの票（出力層の重み）</h2>
+        <h2>出力層への重み W2</h2>
         <div class="bars" id="wt-votes"></div>
-        <div class="note">反応すると、どの数字に票が入るか</div>
       </div>
     </div>`;
 
@@ -600,7 +595,7 @@ function renderWeights() {
 
   function paintDetail() {
     const j = S.wunit;
-    document.getElementById("wt-title").textContent = `見張り ${j + 1} の模様`;
+    document.getElementById("wt-title").textContent = `ニューロン ${j + 1} の重み`;
     weightImage(document.getElementById("wt-big"), j, 196);
     const votes = document.getElementById("wt-votes");
     votes.innerHTML = "";
