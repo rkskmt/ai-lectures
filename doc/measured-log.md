@@ -4,20 +4,34 @@
 新しい主張はまず `tools/` で測ってここに記録し、それから本文に書く。
 （2026-07-11 起票。旧 doc/course-arc.md の §実測ログ を独立させたファイル）
 
-### moons 2層NN（tools/explorer_export.py、nn-backprop.qmd と同一レシピ：2-16-1、rng(0)、lr 0.5、フルバッチ4000回）
+### Moons data and the NumPy networks (nn-logistic, nn-multilayer, nn-backprop)
 
-| 更新回数 | Loss | 正答率 |
-|---|---|---|
-| 0（初期値） | 1.0894 | 57.5% |
-| 1 | 0.6158 | 67.0% |
-| 10 | 0.3384 | 83.5% |
-| 50 | 0.2191 | 91.0% |
-| 100 | 0.1733 | 93.5% |
-| 500 | 0.0315 | 99.5% |
-| 1000 | 0.0136 | 100.0% |
-| 4000 | 0.0023 | 100.0% |
+Data: `data/moons.csv`, written once by `tools/make_moons_data.py` (`make_moons(n_samples=200, noise=0.1, random_state=42)` rounded to 3 decimals; 100 points per class; x1 from -1.226 to 2.143, x2 from -0.632 to 1.233). The decks read this file, so the numbers below belong to the rounded data.
 
-票 w₂ の最終値：赤（正）10個・青（負）6個、絶対値最大 6.05・最小 0.22（pytorch-intro の埋め込みスライドで使用）。
+Printed output of the decks' own cells, saved by `tools/freeze_cells.py <deck>.qmd --write`:
+
+- **nn-logistic, one neuron, full batch** (w = 0, b = 0, lr 0.5): epoch 1 Loss 0.6466 / 78.5%, 10 → 0.4575 / 80.0%, 100 → 0.2994 / 85.0%, 500 → 0.2728 / 87.0%, 1000 → **0.2721 / 86.5%**
+- **nn-backprop, 2-16-1, full batch** (`default_rng(0)`, lr 0.5): epoch 1 Loss 0.6158 / 67.0%, 10 → 0.3384 / 83.5%, 100 → 0.1733 / 93.5%, 1000 → 0.0136 / 100.0%, 4000 → **0.0023 / 100.0%**
+- **nn-backprop, 2-16-1, mini-batch 20** (`default_rng(0)` for the weights and then the shuffles, lr 0.5): epoch 1 Loss 0.3349 / 84.0%, 10 → 0.1918 / 93.5%, 100 → **0.0126 / 100.0%** (1000 updates; the full batch reaches 0.0136 after its 1000 updates)
+
+Measured by `tools/measure_nn_moons.py` (same code as the decks):
+
+- **One neuron, one data point per update** (lr 0.5, one pass over the 200 points in file order): Loss 0.2962, accuracy 86.0%; the Loss over all data rose in 88 of the 199 updates. With the full batch the Loss fell at every one of the 1000 updates.
+- **16 hidden neurons without an activation function** (seed 0, figure `frz-stacked-linear`): Loss 0.2721, accuracy 86.5%, the same as one neuron.
+- **Width and seed** (full batch, lr 0.5, 4000 epochs; Loss / accuracy):
+
+  | width | seed 0 | seed 1 | seed 2 | seed 3 | seed 4 |
+  |---|---|---|---|---|---|
+  | 2 | 0.2721 / 86.5% | 0.2300 / 87.5% | 0.2625 / 86.0% | 0.2291 / 89.0% | 0.2292 / 89.0% |
+  | 4 | 0.2291 / 89.0% | 0.2291 / 89.0% | 0.2292 / 89.0% | 0.2291 / 89.0% | 0.0030 / 100.0% |
+  | 8 | 0.0031 / 100.0% | 0.0037 / 100.0% | 0.0035 / 100.0% | 0.0035 / 100.0% | 0.0047 / 100.0% |
+  | 16 | 0.0023 / 100.0% | 0.0030 / 100.0% | 0.0031 / 100.0% | 0.0030 / 100.0% | 0.0032 / 100.0% |
+
+  The figure `frz-width-boundaries` of nn-multilayer shows width 2 with seed 3, width 4 with seed 4 and width 16 with seed 0: the seeds were picked so that each panel shows the boundary bending at the fold lines. Width 2 with seed 0 ends at the Loss of a single straight line, and width 4 separates all points only with seed 4, so no slide says that a given width is enough.
+- **Tweak slide of nn-backprop**: width 4 with `default_rng(0)` → Loss 0.2291, 89.0%; width 4 with `default_rng(4)` → Loss 0.0030, 100.0%; all weights 0 (width 16) → Loss 0.6931 (= ln 2) after every epoch, 50.0%.
+- Output weights of the trained 2-16-1 network (seed 0): 10 positive and 6 negative, largest absolute value 6.05, smallest 0.22 (the explorer slide of pytorch-intro quotes these).
+
+`explorer/data_ai.js` still holds the moons network exported by `tools/explorer_export.py` from the unrounded `make_moons` points (initial Loss 1.0894 instead of 1.0893, Loss 0.2191 instead of 0.2190 after 50 updates, otherwise equal to 4 decimals). No slide states a number read off the explorer.
 
 ### MNIST MLP（tools/explorer_export.py、mnist-project.qmd と同一レシピ：784-128-10、seed 0、Adam 1e-3、batch 128、3エポック）
 
@@ -32,8 +46,9 @@ CPU での学習は実行のたびに少し変わる（前回の実行は 96.33%
 
 - softmax デモ（mnist-project「ソフトマックスの仕事ぶり」）：u=(2.0, 1.0, 0.1) → p=(0.66, 0.24, 0.10)。e²=7.389, e¹=2.718, e^0.1=1.105, 合計 11.213
 - zero_grad デモ（pytorch-intro）：θ=2, lr=0.1 → grad 4.0 → step 後 θ=1.6 → リセットなし2周目 grad は 3.2 でなく 4+3.2=**7.2**（足し込み）
-- 連鎖律ウォームアップ（nn-backprop）：y=(3x+1)² → dy/dx = 2(3x+1)·3 = 18x+6（展開 9x²+6x+1 の微分と一致）
-- backprop 1ステップ更新（nn-backprop、本編の5パラメータ例、lr=0.1）：更新前 p=0.512497・L=0.668460 → 更新後 z=0.354844・u=0.131362・p=0.532793・**L=0.629622**
+- Worked example of nn-logistic (one neuron, x = (1.0, 0.5), y = 1, w = (0.3, −0.2), b = 0.1, lr 0.5): z = 0.3, p = 0.574443, ℓ = 0.554355, delta = −0.425557, d_w = (−0.425557, −0.212779); after the update w = (0.512779, −0.093611), b = 0.312779, p = 0.685411, ℓ = 0.377736. Exercise (batch of A and x = (−1.0, 2.0), y = 0): p_B = 0.354344, d_w = (−0.389951, 0.247954), d_b = −0.035607, w = (0.494975, −0.323977), b = 0.117803
+- Worked example of nn-multilayer and nn-backprop (2-2-1, X = (1.0 0.5), Y = (1), W1 = [[0.3, −0.4], [−0.2, 0.6]], b1 = (0.1, 0), W2 = [[0.5], [−0.3]], b2 = −0.1, lr 0.5): Z1 = (0.3, −0.1), H = (0.3, 0), Z2 = 0.05, P = 0.512497, ℓ = 0.668460; delta2 = −0.487503, d_W2 = (−0.146251, 0), delta1 = (−0.243751, 0), d_W1 = [[−0.243751, 0], [−0.121876, 0]]; after the update P = 0.6161, ℓ = 0.4844. The printed output of the decks' cells shows the same values, and the numerical derivative of the first weight is −0.2438
+- Exercises of nn-multilayer and nn-backprop on the same network: X = (−1.0 1.0), Y = (0) → Z1 = (−0.4, 1.0), P = 0.4013, delta1 = (0, −0.1204); X = (0.5 1.0), Y = (0) → Z1 = (0.05, 0.4), Z2 = −0.195, P = 0.4514, delta1 = (0.2257, −0.1354)
 - GD 1D 図（optimization-gradient-descent）：f=x²−4x+3 では更新後の最小点 x=2 からのずれが $(x_{\mathrm{new}}-2)=(1-2\alpha)(x-2)$。α=0.1／0.35／0.75／1.1 の倍率は **0.8／0.3／−0.5／−1.2**（順に、遅い単調収束／速い単調収束／振動しながら収束／振幅が拡大して発散）。x₀=0・α=0.3 は7回更新後に |f′(x)|=0.0065536 < 0.01
 - GD 3D 図（optimization-gradient-descent）：f=w₁²+3w₂²、lr 0.25 → 縮小率は w₁ 方向 0.5、w₂ 方向 **−0.5**（符号反転＝ジグザグ）
 - GD 学習率 Tweak（optimization-gradient-descent、x₀=0、最大10回）：lr=0.01 は10回後 x=0.3659（x=2 に届かない）／0.75 は9回で停止、x=2.0039／**1.0 は x=4 と 0 を往復**（倍率 −1）／1.1 は10回後 x=−10.3835
