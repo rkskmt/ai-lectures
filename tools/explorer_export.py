@@ -316,7 +316,6 @@ def export_mnist():
 
     return {
         "shape": [784, 128, 10],
-        "epochs": epochs,
         "test_acc": rf(acc_full),
         # explorer/index.html reads one row per neuron: W1 as (128, 784), W2 as (10, 128)
         "W1": rl(W1_r.T), "b1": rl(b1_r), "W2": rl(W2_r.T), "b2": rl(b2_r),

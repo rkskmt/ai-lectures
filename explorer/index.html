@@ -93,9 +93,9 @@
 const DATA = window.EXPLORER_DATA;
 const MAIN = document.getElementById("main");
 const HINTS = {
-  boundary: "スライダー：更新回数を選ぶ／マスをクリック：選んだニューロンの折り目だけを表示",
-  draw: "マウスやタッチで数字を書くと、学習した重みで判定する",
-  weights: "1マス：隠れ層のニューロン1個。784個の重みを28×28に並べ直した画像（クリックで拡大）",
+  boundary: "マスを選ぶと、そのニューロンの折り目が表示されます",
+  draw: "左の枠に数字を書いてください",
+  weights: "マスを選ぶと、そのニューロンの重みが右に表示されます",
 };
 
 // ---- state (initialised from the URL hash) ----
@@ -157,19 +157,19 @@ function renderBoundary() {
     </div>
     <div class="col" style="flex:1; min-width:250px; max-width:330px">
       <div class="panel">
-        <h2>学習の進み方</h2>
+        <h2>更新回数</h2>
         <input type="range" id="bd-slider" min="0" max="${M.snapshots.length - 1}" step="1" value="${S.it}">
         <div style="display:flex; justify-content:space-between; align-items:center">
           <span class="note" id="bd-itlabel"></span>
           <button id="bd-play">▶ 再生</button>
         </div>
         <canvas id="bd-spark" width="290" height="56" style="margin-top:4px"></canvas>
-        <div class="note">損失の下がり方（横軸は更新回数、対数目盛）</div>
+        <div class="note">Loss の変化（横軸は対数目盛）</div>
       </div>
       <div class="panel">
-        <h2>隠れ層のニューロン ${M.hidden} 個：折り目と出力層の重み</h2>
+        <h2>隠れ層のニューロン</h2>
         <div class="unitgrid" id="bd-units"></div>
-        <div class="note">下の色の棒：出力層の重み（<span style="color:var(--red)">赤は p を上げる向き</span>／<span style="color:var(--blue)">青は下げる向き</span>）</div>
+        <div class="note">棒は出力層の重み（<span style="color:var(--red)">赤が正</span>、<span style="color:var(--blue)">青が負</span>）</div>
         <div class="toggles" style="margin-top:6px">
           <label><input type="checkbox" id="bd-all"> すべての折り目</label>
           <label><input type="checkbox" id="bd-fill" checked> 塗り分け</label>
@@ -263,7 +263,7 @@ function renderBoundary() {
     document.getElementById("bd-readout").textContent =
       `更新 ${s2.it} 回 | Loss ${s2.loss.toFixed(4)} | 正答率 ${(s2.acc * 100).toFixed(1)}%`;
     document.getElementById("bd-itlabel").textContent =
-      `スナップショット: ${M.snapshots.map(t => t.it).join(" → ")}`;
+      `${s2.it} 回`;
     paintSpark();
     paintUnitInfo();
   }
@@ -306,9 +306,8 @@ function renderBoundary() {
     const el = document.getElementById("bd-unitinfo");
     if (S.unit < 0) { el.textContent = ""; return; }
     const { a1, a2, b, v } = unitParams(snapParams(), S.unit);
-    el.innerHTML = `ニューロン ${S.unit + 1}：z = ${a1.toFixed(2)}·x₁ ${a2 < 0 ? "−" : "+"} ${Math.abs(a2).toFixed(2)}·x₂ ` +
-      `${b < 0 ? "−" : "+"} ${Math.abs(b).toFixed(2)}　線の矢印の側で z > 0。` +
-      `出力層の重み ${v.toFixed(2)}（p を${v >= 0 ? "上げる" : "下げる"}向き）`;
+    el.innerHTML = `z = ${a1.toFixed(2)} x₁ ${a2 < 0 ? "−" : "+"} ${Math.abs(a2).toFixed(2)} x₂ ` +
+      `${b < 0 ? "−" : "+"} ${Math.abs(b).toFixed(2)}（矢印の側が z > 0）<br>出力層の重み ${v.toFixed(2)}`;
   }
 
   slider.oninput = () => { S.it = +slider.value; paint(); };
@@ -380,30 +379,27 @@ function renderDraw() {
     <div class="col" style="flex:none; width:430px">
       <div class="panel" style="padding:8px; width:fit-content">
         <canvas id="dr-canvas" width="280" height="280"></canvas>
-        <div style="display:flex; gap:6px; margin-top:6px">
-          <button id="dr-clear" class="primary">消す</button>
-          <span class="note">線を太く、字を大きく書く（MNISTの字は線が太い）</span>
-        </div>
+        <button id="dr-clear" class="primary" style="margin-top:6px">消す</button>
       </div>
       <div class="panel">
-        <h2>MNIST のテスト画像を入力する</h2>
+        <h2>テスト画像で試す</h2>
         <div class="strip" id="dr-strip"></div>
-        <div class="note">薄い赤の枠：このNNが読み間違えるテスト画像（予測→正解）</div>
+        <div class="note">下の数字は正解。赤い枠は、このNNが読み間違える画像</div>
       </div>
     </div>
     <div class="col">
       <div class="panel prevbox">
-        <h2>NNに入力される28×28</h2>
+        <h2>NNへの入力（28×28）</h2>
         <canvas id="dr-prev"></canvas>
-        <div class="note">切り出し → 長辺20px → 重心を中央へ<br>（MNISTと同じ揃え方）</div>
+        <div class="note">字の大きさと位置を<br>MNIST にそろえた画像</div>
       </div>
     </div>
     <div class="col" style="min-width:230px">
       <div class="panel">
-        <h2>10個の出力 → ソフトマックスで確率に</h2>
+        <h2>数字ごとの確率</h2>
         <div id="dr-big"></div>
         <div class="bars" id="dr-bars"></div>
-        <div class="note">テスト1万枚の正答率 ${(MN.test_acc * 100).toFixed(1)}%（${MN.epochs}エポック学習した重み）</div>
+        <div class="note">テストデータの正答率 ${(MN.test_acc * 100).toFixed(1)}%</div>
       </div>
     </div>`;
 
@@ -520,7 +516,7 @@ function renderDraw() {
     chip.appendChild(c);
     const lab = document.createElement("div");
     lab.className = "cl";
-    lab.textContent = bad ? `${smp.pred}→${smp.label}` : String(smp.label);
+    lab.textContent = String(smp.label);
     chip.appendChild(lab);
     const x = new Float32Array(784);
     for (let i = 0; i < 784; i++) x[i] = smp.px[i] / 255;
@@ -564,7 +560,7 @@ function renderWeights() {
   MAIN.innerHTML = `
     <div class="col" style="flex:1; min-width:0">
       <div class="panel" style="overflow-y:auto">
-        <h2>第1層の重み W1：隠れ層のニューロン128個分</h2>
+        <h2>隠れ層の重み W1</h2>
         <div id="wt-grid"></div>
       </div>
     </div>
@@ -572,12 +568,11 @@ function renderWeights() {
       <div class="panel prevbox">
         <h2 id="wt-title"></h2>
         <canvas id="wt-big"></canvas>
-        <div class="note"><span style="color:var(--red)">赤：筆跡があると重み付き和が増える</span>／<span style="color:var(--blue)">青：減る</span></div>
+        <div class="note"><span style="color:var(--red)">赤が正の重み</span>、<span style="color:var(--blue)">青が負の重み</span></div>
       </div>
       <div class="panel">
-        <h2>出力層の重み W2</h2>
+        <h2>出力層への重み W2</h2>
         <div class="bars" id="wt-votes"></div>
-        <div class="note">このニューロンの出力が大きいとき、<span style="color:var(--red)">赤の数字の確率は上がり</span>、<span style="color:var(--blue)">青の数字は下がる</span></div>
       </div>
     </div>`;
 
