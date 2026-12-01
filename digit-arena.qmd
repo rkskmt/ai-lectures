@@ -22,7 +22,7 @@ import json
 frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
 ```
 
-- 手書きの数字を読むNNを学習し、[アプリ](digit-app.qmd#peek-app){.peek}にした
+- 手書きの数字を読むNNを学習し、[アプリ](digit-app.qmd#peek-app){.peek}で動かした
 - [回した字](digit-app.qmd#peek-augment){.peek}や[自分の字](digit-app.qmd#peek-own-data){.peek}を訓練データに足して、読める字を増やした
 
 ::: {.callout-note title="今回の主題"}
@@ -37,7 +37,7 @@ frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
 
 [別タブで開く](explorer/arena.html){target="_blank"}
 
-1. 全員の `digit-app.html` を「アプリのファイルを選ぶ」で読み込む
+1. 全員の `my_model.json` を、まとめて画面にドロップする
 2. 枠に数字を書き、書いた数字のボタンを押す
 3. 正しく読んだNNに1点が入り、得点の高い順に並ぶ
 
@@ -61,14 +61,17 @@ frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
 
 ## 調べるためのコード {#peek-arena-code}
 
-- [digit_model.npz](data/digit_model.npz)（または自分のパラメータ）と [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置く
+- [model.json](data/model.json)（または自分の `my_model.json`）と [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置く
 
 ```{python}
 #| echo: true
+import json
 import numpy as np
 
-model = np.load("data/digit_model.npz")
-W1, b1, W2, b2 = model["W1"], model["b1"], model["W2"], model["b2"]
+with open("data/model.json", encoding="utf-8") as f:
+    model = json.load(f)
+W1, b1 = np.array(model["W1"]), np.array(model["b1"])
+W2, b2 = np.array(model["W2"]), np.array(model["b2"])
 
 def relu(Z):
     return np.maximum(0, Z)
@@ -345,7 +348,7 @@ plt.show()
 
 ## パラメータの桁を減らす {#peek-round}
 
-- パラメータは 101,770 個あり、1個ごとに十数桁の小数が保存されている
+- パラメータは 101,770 個あり、`model.json` には小数点以下4桁で保存してある
 
 ::: {.callout-important title="質問"}
 小数点以下を何桁まで減らしても、数字を読めるか？
@@ -434,7 +437,8 @@ for (let k = 0; k < b2.length; k++) {
     z += H[j] * W2[j][k];
   Z2.push(z);
 }
-const E = Z2.map(z => Math.exp(z));
+const top = Math.max(...Z2);
+const E = Z2.map(z => Math.exp(z - top));
 const sum = E.reduce((a, e) => a + e, 0);
 return E.map(e => e / sum);
 ```
@@ -443,6 +447,7 @@ return E.map(e => e / sum);
 ::::
 
 - 行列の積は、`for` を2重に回して「重み × 値」を足す計算
+- `top` を引くのは、`exp` の値が大きくなりすぎるのを防ぐため（確率は変わらない）
 - 言語が変わっても、パラメータと計算が同じなら予測も同じ
 
 

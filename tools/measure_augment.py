@@ -2,14 +2,14 @@
 # mnist-project.qmd: the candidates for the slides on more training data in
 # digit-app.qmd.
 #
-#   baseline   data/digit_model.npz (the deck's run), on every test variant
+#   baseline   data/model.json (the deck's run), on every test variant
 #   rotate     training images + one copy each, turned by a random angle within
 #              +-15, 30, 45, 90, 180 degrees
 #   stroke     + one copy each, thinner or thicker strokes (chosen at random)
 #   both       + one turned copy (+-30) and one thinner/thicker copy
 #   finetune   the +-30 data again, starting from the saved parameters, 1 and 2 epochs
-#   app        not a measurement: writes explorer/digit-app-more.html, the second
-#              sample entrant of explorer/arena.html (the network of `both`); run by name
+#   sample     not a measurement: writes explorer/data_more.js, the second sample
+#              entrant of explorer/arena.html (the network of `both`); run by name
 #
 # Changed copies and changed test images are centred again by their centre of
 # mass; the original images are used as they are.
@@ -17,7 +17,7 @@
 #
 # Log the printed numbers in doc/measured-log.md before a slide states them.
 #
-# Usage (repo root): python tools/measure_augment.py [arm ...]   (no arm: all but app)
+# Usage (repo root): python tools/measure_augment.py [arm ...]   (no arm: all but sample)
 
 import json
 import sys
@@ -25,7 +25,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-from explorer_export import MNIST, MODEL, ROOT, TEMPLATE, backward, forward, one_hot, update
+from explorer_export import MNIST, ROOT, backward, forward, load_model, one_hot, student_model, update
 
 data = np.load(MNIST)
 x_train, y_train = data["x_train"], data["y_train"]
@@ -116,8 +116,7 @@ def report(name, params):
 
 
 def arm_baseline():
-    m = np.load(MODEL)
-    report("baseline", (m["W1"], m["b1"], m["W2"], m["b2"]))
+    report("baseline", load_model())
 
 
 def turned_copies(limit):
@@ -144,19 +143,17 @@ def arm_both():
 
 
 def arm_finetune():
-    m = np.load(MODEL)
     for epochs in (1, 2):
         report(f"saved parameters, then {epochs} epoch(s) of original + turned within +-30",
-               train(*with_copies(turned_copies(30)), params=(m["W1"], m["b1"], m["W2"], m["b2"]), epochs=epochs))
+               train(*with_copies(turned_copies(30)), params=load_model(), epochs=epochs))
 
 
-def arm_app():
+def arm_sample():
     W1, b1, W2, b2 = train(*with_copies(turned_copies(30), stroke_copies(x_train, np.random.default_rng(1))))
-    model = {"W1": W1.round(2).tolist(), "b1": b1.round(2).tolist(), "W2": W2.round(2).tolist(), "b2": b2.round(2).tolist()}
-    html = TEMPLATE.read_text(encoding="utf-8")
-    html = html.replace("__NAME__", json.dumps("見本（データ拡張）")).replace("__MODEL__", json.dumps(model))
-    out = ROOT / "explorer" / "digit-app-more.html"
-    out.write_text(html, encoding="utf-8", newline="\n")
+    out = ROOT / "explorer" / "data_more.js"
+    model = student_model("見本（データ拡張）", W1, b1, W2, b2)
+    out.write_text("const MORE_MODEL = " + json.dumps(model, ensure_ascii=False, separators=(",", ":")) + ";\n",
+                   encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1024:.0f} KB), "
           f"test accuracy {np.mean(np.argmax(predict(x_test, (W1, b1, W2, b2)), axis=1) == y_test):.2%}")
 
@@ -164,4 +161,4 @@ def arm_app():
 if __name__ == "__main__":
     arms = {"baseline": arm_baseline, "rotate": arm_rotate, "stroke": arm_stroke, "both": arm_both, "finetune": arm_finetune}
     for arm in sys.argv[1:] or arms:
-        arm_app() if arm == "app" else arms[arm]()
+        arm_sample() if arm == "sample" else arms[arm]()

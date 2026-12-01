@@ -473,14 +473,28 @@ _show("epoch_lines")
 ```{python}
 #| echo: true
 #| eval: false
-np.savez("data/digit_model.npz", W1=W1, b1=b1, W2=W2, b2=b2)
+import json
+
+def save_model(path, name, W1, b1, W2, b2):
+    """名前とパラメータを、JSON ファイルに保存する"""
+    model = {"name": name,
+             "W1": W1.round(4).tolist(), "b1": b1.round(4).tolist(),
+             "W2": W2.round(4).tolist(), "b2": b2.round(4).tolist()}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(model, f)
+
+save_model("data/model.json", "見本", W1, b1, W2, b2)
 ```
 
 ::: {.caption-note .left}
-`np.savez`：複数の array に名前を付けて、1つのファイルに保存する関数
+- `round(4)`：小数点以下4桁に丸める
+- `tolist()`：array を、Python のリストに変える
+- `json.dump(model, f)`：辞書を、JSON 形式でファイルに書き込む
+- `"見本"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
 :::
 
-- 保存したファイルを読み込めば、学習し直さずに予測を計算できる
+- 保存した `model.json` を読み込めば、学習し直さずに予測を計算できる
+   - Python からも、Web のアプリからも読み込める
 
 
 ## **Tweak** 学習の設定を変える {.badge-practice}
@@ -674,6 +688,7 @@ plt.show()
 [エクスプローラを別タブで開く](explorer/index.html#view=weights){target="_blank"}
 
 ::: {.callout-tip title="チェックポイント"}
+- [`model.json`](#peek-save-model){.peek} をドロップすると、自分で学習したNNの重みに替わる
 - 1マスが、隠れ層のニューロン1個の重み（クリックで拡大）
 - 右の棒：選んだニューロンから出力層へ向かう重み `W2`（10個）
    - 赤い棒の数字は、選んだニューロンの出力が大きいほど確率が上がる
@@ -688,8 +703,9 @@ plt.show()
 [エクスプローラを別タブで開く](explorer/index.html#view=draw){target="_blank"}
 
 ::: {.callout-tip title="チェックポイント"}
+- [`model.json`](#peek-save-model){.peek} をドロップすると、自分で学習したNNが答える
 - 学習した `W1`、`b1`、`W2`、`b2` で、ブラウザが Forward を計算している
-- 赤い枠の6枚は、[高い確率を出して間違えた画像](#peek-confident-mistakes){.peek}
+- 赤い枠は、NNが読み間違える画像（見本では、[高い確率を出して間違えた画像](#peek-confident-mistakes){.peek}）
 :::
 
 

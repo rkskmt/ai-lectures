@@ -56,15 +56,18 @@ T.L -> M -> I.F
 
 ## 推論のコード {#peek-inference-code}
 
-- [パラメータを保存した](mnist-project.qmd#peek-save-model){.peek} `digit_model.npz` を、新しい Python ファイルから読み込む
-   - 保存していない場合は、[digit_model.npz](data/digit_model.npz) を `data` フォルダに置く
+- [パラメータを保存した](mnist-project.qmd#peek-save-model){.peek} `model.json` を、新しい Python ファイルから読み込む
+   - 保存していない場合は、[model.json](data/model.json) を `data` フォルダに置く
 
 ```{python}
 #| echo: true
+import json
 import numpy as np
 
-model = np.load("data/digit_model.npz")
-W1, b1, W2, b2 = model["W1"], model["b1"], model["W2"], model["b2"]
+with open("data/model.json", encoding="utf-8") as f:
+    model = json.load(f)
+W1, b1 = np.array(model["W1"]), np.array(model["b1"])
+W2, b2 = np.array(model["W2"]), np.array(model["b2"])
 
 def relu(Z):
     return np.maximum(0, Z)
@@ -542,35 +545,37 @@ for name, p in [("もとのNN", (W1, b1, W2, b2)), ("自分の字を足したNN"
 :::
 
 
-## パラメータを HTML に書き込む {#peek-app-code}
+## 学習し直したパラメータを保存する {#peek-save-again}
 
-- [digit-app-template.html](data/digit-app-template.html) を `data` フォルダに置く
-   - 字を書く枠と、JavaScript で書いた前処理と Forward が入った HTML ファイル
-- `__NAME__` と `__MODEL__` の場所を、自分の名前とパラメータに置き換える
+- 学習し直したら、パラメータを別の名前で保存する
 
 ```{python}
 #| echo: true
 #| eval: false
-import json
+#| code-fold: true
+#| code-summary: "保存する関数（手書き文字分類で作ったもの）"
+def save_model(path, name, W1, b1, W2, b2):
+    """名前とパラメータを、JSON ファイルに保存する"""
+    model = {"name": name,
+             "W1": W1.round(4).tolist(), "b1": b1.round(4).tolist(),
+             "W2": W2.round(4).tolist(), "b2": b2.round(4).tolist()}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(model, f)
+```
 
-name = "見本"    # アプリに表示する名前（ニックネーム）
-params = {"W1": W1.round(2).tolist(), "b1": b1.round(2).tolist(),
-          "W2": W2.round(2).tolist(), "b2": b2.round(2).tolist()}
-
-template = open("data/digit-app-template.html", encoding="utf-8").read()
-html = template.replace("__NAME__", json.dumps(name))
-html = html.replace("__MODEL__", json.dumps(params))
-with open("digit-app.html", "w", encoding="utf-8") as f:
-    f.write(html)
+```{python}
+#| echo: true
+#| eval: false
+save_model("my_model.json", "ニックネーム", *params)
 ```
 
 ::: {.caption-note .left}
-- `round(2)`：小数点以下2桁に丸める（ファイルを小さくするため）
-- `tolist()`：array を、Python のリストに変える
-- `json.dumps(params)`：辞書やリストを、JavaScript でも読める文字列にする
+`params`：最後に学習したパラメータ（別のものを保存するときは、`params = (W1_more, b1_more, W2_more, b2_more)` のように入れ替える）
 :::
 
-- できた `digit-app.html` をブラウザで開く
+::: {.callout-important title="重要ポイント"}
+学習し直すたびに保存し直さないと、アプリで動くのは前のNNのまま
+:::
 
 
 ## 手書き数字アプリ {#peek-app}
@@ -579,14 +584,18 @@ with open("digit-app.html", "w", encoding="utf-8") as f:
 
 [アプリを別タブで開く](explorer/digit-app.html){target="_blank"}
 
-- Python もサーバーも使わず、HTML ファイルだけで動く
-   - ファイルを渡せば、ほかの人のパソコンでも使える
-- 「学習用に保存」を押すと、書いた字を 28×28 の画像として保存できる
+1. `my_model.json` を、アプリの画面にドロップする（または「model.json を読み込む」から選ぶ）
+2. 名前が変わったことを確かめ、枠に数字を書く
+3. 読めなかった字を「学習用に保存」で保存する（28×28 の画像になる）
+
+::: {.caption-note .left}
+読み込んだファイルはブラウザの中だけで使われ、どこにも送られない
+:::
 
 
 ## **Tweak** 読める字を増やす {.badge-practice}
 
-- [回した字を足すコード](#peek-augment){.peek}を**書き換えて実行**し、新しいパラメータで[アプリを作り直す](#peek-app-code){.peek}
+- [回した字を足すコード](#peek-augment){.peek}を**書き換えて実行**し、[保存したパラメータ](#peek-save-again){.peek}を[アプリ](#peek-app){.peek}にドロップする
 
 ::: {.tweak}
 | やりたいこと | コード |
@@ -603,7 +612,7 @@ with open("digit-app.html", "w", encoding="utf-8") as f:
 
 ::: {.callout-tip title="チェックポイント"}
 - 太くした画像を足すと、太い字だけでなく、もとの画像の正答率はどう変わるか？
-- 隣の人のアプリに字を書き、読めない書き方を探せ
+- 隣の人の `my_model.json` を読み込んで字を書き、読めない書き方を探せ
    - 読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？
 :::
 
@@ -611,7 +620,7 @@ with open("digit-app.html", "w", encoding="utf-8") as f:
 ## まとめ
 
 - 推論：学習したパラメータを使って、新しいデータの予測を計算すること
-   - 必要なのは、パラメータと `forward`
+   - 必要なのは、パラメータ（`model.json`）と `forward`
 - 前処理：入力するデータを、訓練データと同じ形にそろえること
 - データ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと
    - 変えすぎると、区別していた字（6 と 9）が区別できなくなる

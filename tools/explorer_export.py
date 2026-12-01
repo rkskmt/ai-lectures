@@ -5,10 +5,10 @@
 #                              the interactive NN explorer (explorer/index.html)
 #   frozen/mnist-project.npz   everything mnist-project.qmd displays from MNIST
 #                              or from the trained network
-#   data/digit_model.npz       the trained parameters, as the student code of
-#                              mnist-project.qmd saves them (read by digit-app.qmd)
-#   explorer/digit-app.html    data/digit-app-template.html with the parameters
-#                              written in, as the student code of digit-app.qmd does
+#   data/model.json            the trained parameters, as the student code of
+#                              mnist-project.qmd saves them (read by digit-app.qmd
+#                              and digit-arena.qmd; the same model is the sample of
+#                              the explorer, the app and the judging page)
 #
 #   moons : nn-backprop.qmd    2-16-1, data/moons.csv, full batch, lr 0.5,
 #                              4000 epochs, default_rng(0), weights N(0, 1)
@@ -41,9 +41,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "explorer" / "data_ai.js"
 FROZEN = ROOT / "frozen" / "mnist-project.npz"
-MODEL = ROOT / "data" / "digit_model.npz"
-TEMPLATE = ROOT / "data" / "digit-app-template.html"
-APP = ROOT / "explorer" / "digit-app.html"
+MODEL = ROOT / "data" / "model.json"
 MOONS = ROOT / "data" / "moons.csv"
 MNIST = ROOT / "data" / "mnist.npz"
 MNIST_URL = "https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz"
@@ -191,6 +189,18 @@ def forward(X, W1, b1, W2, b2):
     return Z1, H, P
 
 
+def student_model(name, W1, b1, W2, b2):
+    """The dictionary the student code saves as model.json."""
+    return {"name": name, "W1": W1.round(ND).tolist(), "b1": b1.round(ND).tolist(),
+            "W2": W2.round(ND).tolist(), "b2": b2.round(ND).tolist()}
+
+
+def load_model(path=MODEL):
+    """model.json back as the four arrays."""
+    d = json.loads(path.read_text(encoding="utf-8"))
+    return tuple(np.array(d[k]) for k in ("W1", "b1", "W2", "b2"))
+
+
 def export_mnist():
     if not MNIST.exists():
         raise FileNotFoundError(f"{MNIST} is missing: download {MNIST_URL} and put it in data/")
@@ -306,16 +316,9 @@ def export_mnist():
     )
     print(f"[mnist] wrote {FROZEN.relative_to(ROOT)} ({FROZEN.stat().st_size:,} bytes)")
 
-    np.savez(MODEL, W1=W1, b1=b1, W2=W2, b2=b2)
-    model = {"W1": W1.round(2).tolist(), "b1": b1.round(2).tolist(),
-             "W2": W2.round(2).tolist(), "b2": b2.round(2).tolist()}
-    template = TEMPLATE.read_text(encoding="utf-8")
-    if template.count("__NAME__") != 1 or template.count("__MODEL__") != 1:
-        raise RuntimeError(f"{TEMPLATE} must contain __NAME__ and __MODEL__ exactly once each")
-    html = template.replace("__NAME__", json.dumps("見本")).replace("__MODEL__", json.dumps(model))
-    APP.write_text(html, encoding="utf-8", newline="\n")
-    print(f"[mnist] wrote {MODEL.relative_to(ROOT)} ({MODEL.stat().st_size / 1024:.0f} KB) "
-          f"and {APP.relative_to(ROOT)} ({APP.stat().st_size / 1024:.0f} KB)")
+    model = student_model("見本", W1, b1, W2, b2)
+    MODEL.write_text(json.dumps(model), encoding="utf-8", newline="\n")
+    print(f"[mnist] wrote {MODEL.relative_to(ROOT)} ({MODEL.stat().st_size / 1024:.0f} KB)")
 
     # rounded weights (what the explorer ships): verify that rounding is free
     W1_r, b1_r, W2_r, b2_r = W1.round(ND), b1.round(ND), W2.round(ND), b2.round(ND)
@@ -329,14 +332,12 @@ def export_mnist():
     samples = [int(np.where((y_test == d) & (pred == d))[0][0]) for d in range(10)] + [int(i) for i in top6]
     sample_dump = [{
         "px": [int(v) for v in x_test[i].ravel()],
-        "label": int(y_test[i]), "pred": int(pred[i]),
+        "label": int(y_test[i]),
     } for i in samples]
 
     return {
-        "shape": [784, 128, 10],
         "test_acc": rf(acc_full),
-        # explorer/index.html reads one row per neuron: W1 as (128, 784), W2 as (10, 128)
-        "W1": rl(W1_r.T), "b1": rl(b1_r), "W2": rl(W2_r.T), "b2": rl(b2_r),
+        "model": model,
         "samples": sample_dump,
     }
 
