@@ -1,36 +1,45 @@
-# Trains the two course networks exactly as the decks do and dumps weights,
-# training snapshots, and sample images for the interactive NN explorer
-# (explorer/index.html). Also prints the measured facts that go into
-# doc/measured-log.md (never write a number on a slide that was not
-# printed by this script or by the deck itself).
+# Trains the two course networks exactly as the decks do, in plain NumPy, and
+# writes, in one run,
 #
-#   moons : nn-backprop.qmd — 2-16-1 MLP, full batch, lr 0.5, 4000 iters, rng(0)
-#   mnist : mnist-project.qmd — Flatten/Linear(784,128)/ReLU/Linear(128,10),
-#                               Adam lr 1e-3, batch 128 shuffle, 3 epochs, seed 0
+#   explorer/data_ai.js        weights, training snapshots and sample images for
+#                              the interactive NN explorer (explorer/index.html)
+#   frozen/mnist-project.npz   everything mnist-project.qmd displays from MNIST
+#                              or from the trained network
 #
-# The same MNIST run also writes frozen/mnist-project.npz: everything
-# mnist-project.qmd displays from MNIST or from the trained model. The deck's
-# data and training cells are `eval: false` and its hidden cells read that
-# file, so rendering the deck neither downloads MNIST nor trains. CPU training
-# is not bit-reproducible across runs, so the explorer weights and the deck's
-# display must come from one run: always regenerate both together.
+#   moons : nn-backprop.qmd    2-16-1, data/moons.csv, full batch, lr 0.5,
+#                              4000 epochs, default_rng(0), weights N(0, 1)
+#   mnist : mnist-project.qmd  784-128-10, data/mnist.npz, softmax + cross
+#                              entropy, batch 128, lr 0.5, 5 epochs,
+#                              default_rng(0), weights N(0, 0.1)
 #
-# Usage: python tools/explorer_export.py    (from the repo root)
-#        -> writes explorer/data_ai.js and frozen/mnist-project.npz,
-#           prints measured facts to stdout
+# The functions repeat the decks' student code line for line. The deck's data
+# and training cells are `eval: false` and its hidden cells read the npz, so
+# rendering neither needs data/mnist.npz nor trains. It also prints the measured
+# facts that go into doc/measured-log.md (never write a number on a slide that
+# was not printed by this script, by tools/measure_mnist.py or by a deck).
+#
+# Repeatability: NumPy with a fixed Generator gives the same random numbers
+# everywhere, and on one machine with one installation two runs of this script
+# write identical files. Across machines the matrix products can differ in
+# their last bits (BLAS library, CPU instruction set, thread count), and 2,345
+# updates amplify that, so accuracies and the listed mistakes may differ a
+# little. That is why the deck's display and the explorer's weights are always
+# written together, by one run: regenerate both, never one.
+#
+# Usage (repo root): python tools/explorer_export.py
+# Needs data/mnist.npz (see MNIST_URL); data/moons.csv is committed.
 
 import json
 from pathlib import Path
 
 import numpy as np
-import torch
-import torch.nn as nn
-from sklearn.datasets import make_moons
-from torchvision import datasets, transforms
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "explorer" / "data_ai.js"
 FROZEN = ROOT / "frozen" / "mnist-project.npz"
+MOONS = ROOT / "data" / "moons.csv"
+MNIST = ROOT / "data" / "mnist.npz"
+MNIST_URL = "https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz"
 
 ND = 4  # decimals kept in the export (accuracy of the rounded net is verified below)
 
@@ -43,76 +52,97 @@ def rl(a, nd=ND):
     return [round(float(v), nd) for v in np.asarray(a).ravel()]
 
 
-# ---------------------------------------------------------------- moons ----
-# Mirrors nn-backprop.qmd line for line (forward / backward / training loop).
+# ------------------------------------------------- shared student functions ----
 
-def forward(X, W1, b1, w2, c2):
-    Z = X @ W1 + b1
-    H = np.maximum(0, Z)
-    u = H @ w2 + c2
-    p = 1 / (1 + np.exp(-u))
-    return Z, H, u, p
+def sigmoid(Z):
+    return 1 / (1 + np.exp(-Z))
 
 
-def backward(X, y, Z, H, w2, p):
-    N = len(X)
-    delta_out = (p - y) / N
-    g_w2 = H.T @ delta_out
-    g_c2 = delta_out.sum()
-    D_mid = np.outer(delta_out, w2) * (Z > 0)
-    g_W1 = X.T @ D_mid
-    g_b1 = D_mid.sum(axis=0)
-    return g_W1, g_b1, g_w2, g_c2
+def relu(Z):
+    return np.maximum(0, Z)
 
 
-def loss_acc(X, y, W1, b1, w2, c2):
-    _, _, _, p = forward(X, W1, b1, w2, c2)
+def binary_cross_entropy(y, p):
     eps = 1e-10
-    loss = -np.mean(y * np.log(np.clip(p, eps, 1)) +
-                    (1 - y) * np.log(np.clip(1 - p, eps, 1)))
-    acc = np.mean((p >= 0.5) == y)
-    return float(loss), float(acc)
+    p = np.clip(p, eps, 1 - eps)
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+
+def backward(X, Y, Z1, H, P, W2):
+    delta2 = P - Y
+    d_W2 = H.T @ delta2 / len(X)
+    d_b2 = np.sum(delta2, axis=0) / len(X)
+
+    delta1 = (delta2 @ W2.T) * (Z1 > 0)
+    d_W1 = X.T @ delta1 / len(X)
+    d_b1 = np.sum(delta1, axis=0) / len(X)
+    return d_W1, d_b1, d_W2, d_b2
+
+
+def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
+    W1 = W1 - lr * d_W1
+    b1 = b1 - lr * d_b1
+    W2 = W2 - lr * d_W2
+    b2 = b2 - lr * d_b2
+    return W1, b1, W2, b2
+
+
+# ---------------------------------------------------------------- moons ----
+# Mirrors nn-backprop.qmd (forward with the sigmoid output, full-batch loop).
+
+def forward_moons(X, W1, b1, W2, b2):
+    Z1 = X @ W1 + b1
+    H = relu(Z1)
+    Z2 = H @ W2 + b2
+    P = sigmoid(Z2)
+    return Z1, H, P
 
 
 def export_moons():
-    X, y = make_moons(n_samples=200, noise=0.1, random_state=42)
+    data = np.loadtxt(MOONS, delimiter=",", skiprows=1)
+    X = data[:, :2]
+    y = data[:, 2]
+    Y = y.reshape(-1, 1)
 
-    rng = np.random.default_rng(0)
     hidden = 16
+    rng = np.random.default_rng(0)
     W1 = rng.normal(0, 1.0, (2, hidden))
     b1 = np.zeros(hidden)
-    w2 = rng.normal(0, 1.0, hidden)
-    c2 = 0.0
+    W2 = rng.normal(0, 1.0, (hidden, 1))
+    b2 = np.zeros(1)
     lr = 0.5
 
     snap_at = [0, 1, 10, 50, 100, 500, 1000, 2000, 4000]
     snapshots = []
     curve = {"it": [], "loss": [], "acc": []}
 
+    def loss_acc():
+        P = forward_moons(X, W1, b1, W2, b2)[2]
+        return float(np.mean(binary_cross_entropy(Y, P))), float(np.mean((P >= 0.5) == Y))
+
     def snap(i):
-        loss, acc = loss_acc(X, y, W1, b1, w2, c2)
+        loss, acc = loss_acc()
+        # W1 is stored row-major (2 rows x hidden), as explorer/index.html reads it
         snapshots.append({
             "it": i, "loss": rf(loss), "acc": rf(acc),
-            "W1": rl(W1), "b1": rl(b1), "w2": rl(w2), "c2": rf(c2),
+            "W1": rl(W1), "b1": rl(b1), "W2": rl(W2), "b2": rf(b2[0]),
         })
 
     snap(0)
-    for i in range(1, 4001):
-        Z, H, u, p = forward(X, W1, b1, w2, c2)
-        g_W1, g_b1, g_w2, g_c2 = backward(X, y, Z, H, w2, p)
-        W1 -= lr * g_W1
-        b1 -= lr * g_b1
-        w2 -= lr * g_w2
-        c2 -= lr * g_c2
+    for epoch in range(4000):
+        Z1, H, P = forward_moons(X, W1, b1, W2, b2)
+        d_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)
+        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+        i = epoch + 1
         if i in snap_at:
             snap(i)
         if i % 20 == 0 or i == 1:
-            loss, acc = loss_acc(X, y, W1, b1, w2, c2)
+            loss, acc = loss_acc()
             curve["it"].append(i)
             curve["loss"].append(rf(loss))
             curve["acc"].append(rf(acc))
 
-    print("[moons] snapshots (it, loss, acc):")
+    print("[moons] snapshots (updates, loss, accuracy):")
     for s in snapshots:
         print(f"  it={s['it']:5d}  loss={s['loss']:.4f}  acc={s['acc']:.1%}")
 
@@ -126,174 +156,170 @@ def export_moons():
 
 
 # ---------------------------------------------------------------- mnist ----
-# Mirrors mnist-project.qmd: same seed, same construction order, so the
-# exported weights equal the ones the deck trains at render time.
+# Mirrors mnist-project.qmd cell by cell; the strings are the deck's printout.
 
-def to_uint8(imgs):
-    """(n, 1, 28, 28) tensor in 0..1 from ToTensor -> (n, 28, 28) uint8, exact."""
-    return (imgs.squeeze(1) * 255).round().to(torch.uint8).numpy()
+def softmax(Z):
+    E = np.exp(Z)
+    return E / np.sum(E, axis=1, keepdims=True)
 
 
-def freeze_mnist_deck(model, train_ds, test_ds, test_loader, first16, first16_label, batch_shapes, epoch_lines):
-    """Save what the hidden cells of mnist-project.qmd display, computed as those cells did."""
-    img0, label0 = train_ds[0]
+def one_hot(y):
+    Y = np.zeros((len(y), 10))
+    for i in range(len(y)):
+        Y[i, y[i]] = 1
+    return Y
 
-    # 読めている様子
-    with torch.no_grad():
-        test16 = torch.stack([test_ds[i][0] for i in range(16)])
-        test16_pred = model(test16).argmax(dim=1).numpy()
-    test16_true = np.array([test_ds[i][1] for i in range(16)])
 
-    # 間違いを眺める: the first 8 mistakes in test order
-    wrong_imgs, wrong_pred, wrong_true = [], [], []
-    with torch.no_grad():
-        for x_batch, y_batch in test_loader:
-            pred = model(x_batch).argmax(dim=1)
-            bad = (pred != y_batch).nonzero().squeeze(1)
-            for i in bad:
-                wrong_imgs.append(x_batch[i]); wrong_pred.append(pred[i].item()); wrong_true.append(y_batch[i].item())
-            if len(wrong_imgs) >= 8:
-                break
+def cross_entropy(Y, P):
+    eps = 1e-10
+    P = np.clip(P, eps, 1.0)
+    return -np.sum(Y * np.log(P), axis=1)
 
-    # どの数字とどの数字が混ざるのか / 自信満々の間違い
-    with torch.no_grad():
-        X_all = torch.stack([test_ds[i][0] for i in range(len(test_ds))])
-        probs_all = torch.softmax(model(X_all), dim=1)
-    true_all = torch.tensor([test_ds[i][1] for i in range(len(test_ds))])
-    conf_top = probs_all.max(dim=1)
-    conf = torch.zeros(10, 10, dtype=torch.int64)
-    for t, pr in zip(true_all, conf_top.indices):
-        conf[t, pr] += 1
-    wrong_idx = (conf_top.indices != true_all).nonzero().squeeze(1)
-    top6_idx = wrong_idx[conf_top.values[wrong_idx].argsort(descending=True)[:6]]
 
-    # 育った重みを覗く: the first 8 units before (same seed, re-initialised) and after training
-    torch.manual_seed(0)
-    fresh = nn.Sequential(nn.Flatten(), nn.Linear(784, 128), nn.ReLU(), nn.Linear(128, 10))
-
-    FROZEN.parent.mkdir(exist_ok=True)
-    np.savez_compressed(
-        FROZEN,
-        n_train=len(train_ds), n_test=len(test_ds),
-        img0_shape=np.array(img0.shape), label0=label0,
-        first16=to_uint8(first16), first16_label=first16_label,
-        batch_x_shape=np.array(batch_shapes[0]), batch_y_shape=np.array(batch_shapes[1]),
-        epoch_lines=np.array(epoch_lines),
-        test16=to_uint8(test16), test16_pred=test16_pred, test16_true=test16_true,
-        wrong8=to_uint8(torch.stack(wrong_imgs[:8])),
-        wrong8_pred=np.array(wrong_pred[:8]), wrong8_true=np.array(wrong_true[:8]),
-        conf=conf.numpy(),
-        top6=to_uint8(X_all[top6_idx]), top6_pred=conf_top.indices[top6_idx].numpy(),
-        top6_prob=conf_top.values[top6_idx].numpy(), top6_true=true_all[top6_idx].numpy(),
-        W_init8=fresh[1].weight.detach().numpy()[:8], W_trained8=model[1].weight.detach().numpy()[:8],
-    )
-    print(f"[mnist] wrote {FROZEN.relative_to(ROOT)} ({FROZEN.stat().st_size:,} bytes)")
+def forward(X, W1, b1, W2, b2):
+    Z1 = X @ W1 + b1
+    H = relu(Z1)
+    Z2 = H @ W2 + b2
+    P = softmax(Z2)
+    return Z1, H, P
 
 
 def export_mnist():
-    transform = transforms.ToTensor()
-    train_ds = datasets.MNIST(root=ROOT / "data", train=True, download=True, transform=transform)
-    test_ds = datasets.MNIST(root=ROOT / "data", train=False, download=True, transform=transform)
-    first16 = torch.stack([train_ds[i][0] for i in range(16)])
-    first16_label = np.array([train_ds[i][1] for i in range(16)])
+    if not MNIST.exists():
+        raise FileNotFoundError(f"{MNIST} is missing: download {MNIST_URL} and put it in data/")
+    data = np.load(MNIST)
+    x_train, y_train = data["x_train"], data["y_train"]
+    x_test, y_test = data["x_test"], data["y_test"]
+    load_lines = [f"{x_train.shape} {y_train.shape}", f"{x_test.shape} {y_test.shape}", f"{y_train[:8]}"]
 
-    torch.manual_seed(0)
-    model = nn.Sequential(
-        nn.Flatten(),
-        nn.Linear(784, 128),
-        nn.ReLU(),
-        nn.Linear(128, 10),
-    )
+    X_train = x_train.reshape(-1, 784) / 255
+    X_test = x_test.reshape(-1, 784) / 255
+    scale_lines = [f"{X_train.shape} {X_test.shape}", f"{X_train.min()} {X_train.max()}"]
 
-    train_loader = torch.utils.data.DataLoader(train_ds, batch_size=128, shuffle=True)
-    test_loader = torch.utils.data.DataLoader(test_ds, batch_size=1000)
+    Y_train = one_hot(y_train)
+    onehot_lines = [f"{Y_train.shape}", f"{y_train[0]} {Y_train[0]}"]
 
-    loss_fn = nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    # 重みの初期値：weighted sums and Loss before training, for two scales
+    init_lines = []
+    for scale in [1.0, 0.1]:
+        rng = np.random.default_rng(0)
+        W1 = rng.normal(0, scale, (784, 128))
+        b1 = np.zeros(128)
+        W2 = rng.normal(0, scale, (128, 10))
+        b2 = np.zeros(10)
 
-    # The deck's preview batch uses its own generator, so it draws nothing from the global RNG.
-    preview_generator = torch.Generator().manual_seed(123)
-    preview_loader = torch.utils.data.DataLoader(
-        train_ds, batch_size=128, shuffle=False, generator=preview_generator
-    )
-    x_batch, y_batch = next(iter(preview_loader))
-    batch_shapes = (tuple(x_batch.shape), tuple(y_batch.shape))
+        Xb, Yb = X_train[:128], Y_train[:128]
+        Z1, H, P = forward(Xb, W1, b1, W2, b2)
+        Z2 = H @ W2 + b2
+        init_lines.append(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.1f} "
+                          f"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}")
 
-    epoch_lines = []   # the deck's printout of its training cell
-    for epoch in range(1, 4):
+    # ミニバッチで学習する
+    rng = np.random.default_rng(0)
+    W1 = rng.normal(0, 0.1, (784, 128))
+    b1 = np.zeros(128)
+    W2 = rng.normal(0, 0.1, (128, 10))
+    b2 = np.zeros(10)
+    W1_init = W1.copy()
+    lr = 0.5
+    batch_size = 128
+    epochs = 5
+    idx = np.arange(len(X_train))
+
+    epoch_lines = []
+    z2_max = 0.0
+    for epoch in range(epochs):
+        rng.shuffle(idx)
         loss_sum = 0.0
-        for x_batch, y_batch in train_loader:
-            optimizer.zero_grad()
-            loss = loss_fn(model(x_batch), y_batch)
-            loss.backward()
-            optimizer.step()
-            loss_sum += loss.item() * len(x_batch)
-        correct = 0
-        with torch.no_grad():
-            for x_batch, y_batch in test_loader:
-                correct += (model(x_batch).argmax(dim=1) == y_batch).sum().item()
-        epoch_lines.append(f"エポック {epoch} | 訓練Loss: {loss_sum / len(train_ds):.4f} "
-                           f"| テスト正答率: {correct / len(test_ds):.2%}")
+        for start in range(0, len(X_train), batch_size):
+            batch = idx[start:start + batch_size]
+            Xb, Yb = X_train[batch], Y_train[batch]
+            Z1, H, P = forward(Xb, W1, b1, W2, b2)
+            z2_max = max(z2_max, float(np.max(np.abs(H @ W2 + b2))))
+            loss_sum += np.sum(cross_entropy(Yb, P))
+            d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
+            W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+
+        Z1, H, P = forward(X_test, W1, b1, W2, b2)
+        acc = np.mean(np.argmax(P, axis=1) == y_test)
+        epoch_lines.append(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | テスト正答率: {acc:.2%}")
         print(f"[mnist] {epoch_lines[-1]}")
+    print(f"[mnist] largest |Z2| seen in training: {z2_max:.1f} (exp overflows near 709)")
 
-    freeze_mnist_deck(model, train_ds, test_ds, test_loader, first16, first16_label, batch_shapes, epoch_lines)
+    # predictions over the whole test set (full precision)
+    Z1, H, P = forward(X_test, W1, b1, W2, b2)
+    pred = np.argmax(P, axis=1)
+    acc_full = float(np.mean(pred == y_test))
+    P_train = forward(X_train, W1, b1, W2, b2)[2]
+    train_acc = float(np.mean(np.argmax(P_train, axis=1) == y_train))
+    print(f"[mnist] accuracy: test {acc_full:.2%} ({int(np.sum(pred != y_test))} mistakes), train {train_acc:.2%}")
 
-    # full-precision predictions over the whole test set
-    with torch.no_grad():
-        X_test = torch.stack([img for img, _ in test_ds])       # (10000, 1, 28, 28)
-        y_test = torch.tensor([lab for _, lab in test_ds])
-        logits = model(X_test)
-        probs = torch.softmax(logits, dim=1)
-        preds = logits.argmax(dim=1)
-    acc_full = (preds == y_test).float().mean().item()
-
-    # confusion pairs and most confident mistakes (measured facts for the deck)
-    conf = torch.zeros(10, 10, dtype=torch.int64)
-    for t, p in zip(y_test, preds):
-        conf[t, p] += 1
-    pairs = [(conf[t, p].item(), t, p) for t in range(10) for p in range(10) if t != p]
-    pairs.sort(reverse=True)
+    # 混同行列
+    conf = np.zeros((10, 10), dtype=int)
+    for i in range(len(y_test)):
+        conf[y_test[i], pred[i]] += 1
+    pairs = sorted(((int(conf[t, p]), t, p) for t in range(10) for p in range(10) if t != p), reverse=True)
     print("[mnist] top confusion pairs (count, true->pred):")
     for c, t, p in pairs[:6]:
         print(f"  {c:3d}  {t} -> {p}")
 
-    wrong = (preds != y_test).nonzero().squeeze(1)
-    wrong_conf = probs[wrong, preds[wrong]]
-    order = wrong_conf.argsort(descending=True)
-    print("[mnist] most confident mistakes (p, true->pred, test idx):")
-    for k in order[:6]:
-        i = wrong[k].item()
-        print(f"  p={wrong_conf[k].item():.3f}  {y_test[i].item()} -> {preds[i].item()}  idx={i}")
-
-    # rounded weights (what the explorer ships) — verify the rounding is free
-    W1 = model[1].weight.detach().numpy().round(ND)   # (128, 784)
-    b1 = model[1].bias.detach().numpy().round(ND)
-    W2 = model[3].weight.detach().numpy().round(ND)   # (10, 128)
-    b2 = model[3].bias.detach().numpy().round(ND)
-    Xf = X_test.numpy().reshape(-1, 784)
-    H = np.maximum(0, Xf @ W1.T + b1)
-    preds_r = (H @ W2.T + b2).argmax(axis=1)
-    acc_round = (preds_r == y_test.numpy()).mean()
-    print(f"[mnist] test acc full={acc_full:.4f}  rounded({ND}dp)={acc_round:.4f}")
-    if abs(acc_full - acc_round) > 0.001:
-        raise RuntimeError("rounding changed accuracy — increase ND")
-
-    # sample strip for the draw view: one correct per digit + 6 misreads
-    samples = []
+    # 練習問題：数字ごとの正答率
+    digit_lines = []
     for d in range(10):
-        i = next(i for i in range(len(test_ds))
-                 if y_test[i].item() == d and preds[i].item() == d)
-        samples.append(i)
-    samples += [wrong[k].item() for k in order[:6]]
+        mask = y_test == d
+        digit_lines.append(f"{d}: {np.mean(pred[mask] == d):.1%}")
+    print("[mnist] accuracy per digit: " + "  ".join(digit_lines))
+    worst = int(np.argmin([np.mean(pred[y_test == d] == d) for d in range(10)]))
+    row = conf[worst].copy()
+    row[worst] = 0
+    print(f"[mnist] lowest: digit {worst}, most often read as {int(np.argmax(row))} ({int(row.max())} images)")
+
+    # 自信満々の間違い: mistakes sorted by the probability given to the wrong answer
+    wrong = np.where(pred != y_test)[0]
+    wrong_prob = P[wrong, pred[wrong]]
+    order = np.argsort(-wrong_prob)
+    top6 = wrong[order[:6]]
+    print("[mnist] most confident mistakes (p, true->pred, test index):")
+    for i in top6:
+        print(f"  p={P[i, pred[i]]:.3f}  {y_test[i]} -> {pred[i]}  idx={i}")
+
+    FROZEN.parent.mkdir(exist_ok=True)
+    np.savez_compressed(
+        FROZEN,
+        load_lines=np.array(load_lines), scale_lines=np.array(scale_lines),
+        onehot_lines=np.array(onehot_lines), init_lines=np.array(init_lines),
+        epoch_lines=np.array(epoch_lines), digit_lines=np.array(digit_lines),
+        first16=x_train[:16], first16_label=y_train[:16],
+        test16=x_test[:16], test16_pred=pred[:16], test16_true=y_test[:16],
+        wrong8=x_test[wrong[:8]], wrong8_pred=pred[wrong[:8]], wrong8_true=y_test[wrong[:8]],
+        conf=conf,
+        top6=x_test[top6], top6_pred=pred[top6], top6_prob=P[top6, pred[top6]], top6_true=y_test[top6],
+        # one row per hidden neuron: the first 8 columns of W1 before and after training
+        W_init8=W1_init[:, :8].T, W_trained8=W1[:, :8].T,
+    )
+    print(f"[mnist] wrote {FROZEN.relative_to(ROOT)} ({FROZEN.stat().st_size:,} bytes)")
+
+    # rounded weights (what the explorer ships): verify that rounding is free
+    W1_r, b1_r, W2_r, b2_r = W1.round(ND), b1.round(ND), W2.round(ND), b2.round(ND)
+    pred_r = np.argmax(forward(X_test, W1_r, b1_r, W2_r, b2_r)[2], axis=1)
+    acc_round = float(np.mean(pred_r == y_test))
+    print(f"[mnist] test accuracy full={acc_full:.4f}  rounded({ND}dp)={acc_round:.4f}")
+    if abs(acc_full - acc_round) > 0.001:
+        raise RuntimeError("rounding changed the accuracy: increase ND")
+
+    # sample strip for the draw view: one correctly read image per digit + the 6 confident mistakes
+    samples = [int(np.where((y_test == d) & (pred == d))[0][0]) for d in range(10)] + [int(i) for i in top6]
     sample_dump = [{
-        "px": [int(v) for v in (Xf[i] * 255).round()],
-        "label": int(y_test[i]), "pred": int(preds[i]),
+        "px": [int(v) for v in x_test[i].ravel()],
+        "label": int(y_test[i]), "pred": int(pred[i]),
     } for i in samples]
 
     return {
         "shape": [784, 128, 10],
+        "epochs": epochs,
         "test_acc": rf(acc_full),
-        "W1": rl(W1), "b1": rl(b1), "W2": rl(W2), "b2": rl(b2),
+        # explorer/index.html reads one row per neuron: W1 as (128, 784), W2 as (10, 128)
+        "W1": rl(W1_r.T), "b1": rl(b1_r), "W2": rl(W2_r.T), "b2": rl(b2_r),
         "samples": sample_dump,
     }
 
@@ -303,7 +329,7 @@ def main():
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("window.EXPLORER_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
                    encoding="utf-8")
-    print(f"wrote {OUT}  ({OUT.stat().st_size / 1024:.0f} KB)")
+    print(f"wrote {OUT.relative_to(ROOT)}  ({OUT.stat().st_size / 1024:.0f} KB)")
 
 
 if __name__ == "__main__":

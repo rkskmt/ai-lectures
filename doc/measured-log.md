@@ -29,22 +29,49 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
   The figure `frz-width-boundaries` of nn-multilayer shows width 2 with seed 3, width 4 with seed 4 and width 16 with seed 0: the seeds were picked so that each panel shows the boundary bending at the fold lines. Width 2 with seed 0 ends at the Loss of a single straight line, and width 4 separates all points only with seed 4, so no slide says that a given width is enough.
 - **Tweak slide of nn-backprop**: width 4 with `default_rng(0)` → Loss 0.2291, 89.0%; width 4 with `default_rng(4)` → Loss 0.0030, 100.0%; all weights 0 (width 16) → Loss 0.6931 (= ln 2) after every epoch, 50.0%.
-- Output weights of the trained 2-16-1 network (seed 0): 10 positive and 6 negative, largest absolute value 6.05, smallest 0.22 (the explorer slide of pytorch-intro quotes these).
+- Output weights of the trained 2-16-1 network (seed 0): 10 positive and 6 negative, largest absolute value 6.05, smallest 0.22 (no slide quotes these).
 
-`explorer/data_ai.js` still holds the moons network exported by `tools/explorer_export.py` from the unrounded `make_moons` points (initial Loss 1.0894 instead of 1.0893, Loss 0.2191 instead of 0.2190 after 50 updates, otherwise equal to 4 decimals). No slide states a number read off the explorer.
+`tools/explorer_export.py` trains the same 2-16-1 network on `data/moons.csv` for the explorer (snapshots after 0, 1, 10, 50, 100, 500, 1000, 2000 and 4000 updates: Loss 1.0893, 0.6158, 0.3384, 0.2190, 0.1733, 0.0315, 0.0136, 0.0058, 0.0023), so the explorer shows the numbers of the deck.
 
-### MNIST MLP（tools/explorer_export.py、mnist-project.qmd と同一レシピ：784-128-10、seed 0、Adam 1e-3、batch 128、3エポック）
+### MNIST in NumPy (mnist-project)
 
-CPU での学習は実行のたびに少し変わる（前回の実行は 96.33%、4→9 22 枚、9→4 14 枚）。デッキの表示（`frozen/mnist-project.npz`）とエクスプローラの重みは、下の 1 回の実行から同時に書き出したもので、本文の数値もこの実行の値。
+Recipe: 784-128-10, ReLU, softmax + cross entropy, weights N(0, 0.1), biases 0, lr 0.5, batch 128, 5 epochs, `np.random.default_rng(0)` for the weights and then for `rng.shuffle(idx)` once per epoch. Data: `data/mnist.npz` (not committed; its four arrays equal the original idx files).
 
-- テスト正答率：エポック1 93.49% → 2 95.15% → 3 **96.26%**（重みを4桁丸めしても 96.26% — explorer 掲載値と一致。本文「96.3%」「96%以上」）。訓練Loss 0.4125 → 0.1968 → 0.1430
-- 混同ペア上位（正解→予測、1万枚中）：**4→9 23枚**、7→9 21枚、5→3 16枚、9→4 15枚、9→3 12枚、8→3 12枚
-- 自信満々の間違い上位（softmax確率、テストidx）：9→4 p=0.995 (idx 9587)、9→3 p=0.992 (idx 6166)、8→6 p=0.991 (idx 8522)、8→4 p=0.991 (idx 4956)、1→2 p=0.991 (idx 2182)、8→4 p=0.983 (idx 4601)
-- `explorer/data_ai.js` は 774KB（moons スナップショット9点＋MNIST全重み4桁丸め＋サンプル16枚）
+The deck's display (`frozen/mnist-project.npz`) and the explorer's weights (`explorer/data_ai.js`) are written by one run of `tools/explorer_export.py`. Two runs on the same machine write identical files; on another machine the last digits may differ (see the header of the tool).
+
+- Per epoch (train Loss / test accuracy): 0.3005 / 94.65%, 0.1340 / 96.37%, 0.0961 / 97.33%, 0.0754 / 97.23%, 0.0612 / **97.34%** (266 mistakes in 10,000). Train accuracy after 5 epochs 98.58%. Weights rounded to 4 decimals give the same 97.34%.
+- Largest |Z2| during training 26.9, so `np.exp` in the plain softmax stays far from overflow (near 709).
+- Before training, first 128 training images, seed 0: weights N(0, 1) → max |Z2| 245.0, Loss 21.41; N(0, 0.1) → max |Z2| 2.5, Loss 2.59 (ln 10 = 2.3026).
+- Confusion pairs (true → predicted, of 10,000): **7→2 15**, **9→4 14**, 3→2 12, 5→3 11, 5→6 9, 4→9 9. The heat map prints counts of 8 or more.
+- Accuracy per digit: 0 99.1%, 1 98.5%, 2 97.8%, 3 96.5%, 4 97.3%, 5 95.9%, 6 97.9%, 7 97.3%, 8 97.2%, 9 **95.7%** (lowest; most often read as 4, 14 images). This is the 解答例 of the 練習問題.
+- Most confident mistakes (probability of the wrong class, true → predicted, test index): 0.998 7→2 (9009), 0.998 7→2 (9024), 0.998 5→0 (3558), 0.994 6→0 (445), 0.994 6→4 (3520), 0.992 1→2 (2182).
+- The numerical-derivative check on the 3-4-3 network of the deck prints 1.0193 for both values.
+- `explorer/data_ai.js` is 776 KB (9 moons snapshots, all MNIST weights rounded to 4 decimals, 16 sample images).
+
+Measured by `tools/measure_mnist.py` (same code; seed 0 unless stated; 5 epochs):
+
+| change | train Loss per epoch | test accuracy per epoch |
+|---|---|---|
+| recipe | 0.3005 0.1340 0.0961 0.0754 0.0612 | 94.65 96.37 97.33 97.23 97.34 |
+| weights N(0, 1), seed 0 | 1.4706 0.5897 0.4440 0.3712 0.3234 | 82.19 86.77 86.97 89.62 **90.69** |
+| weights N(0, 1), seed 1 | 1.3685 0.4991 0.3840 0.3240 0.2881 | 84.55 87.66 89.72 90.61 91.07 |
+| weights N(0, 1), seed 2 | nan from the first epoch (overflow in `np.exp`) | 9.80 |
+| weights N(0, 0.1), seeds 1 / 2 | 0.0598 / 0.0643 after 5 epochs | 97.29 / 97.31 after 5 epochs |
+| weights N(0, 0.01), seeds 0 / 1 / 2 | 0.0668 / 0.0643 / 0.0660 after 5 epochs | 97.44 / 97.43 / 97.40 after 5 epochs |
+| full batch (`batch_size = 60000`, 5 updates) | 2.5460 2.2362 1.8064 1.5124 1.3053 | 25.85 46.79 60.52 67.85 **69.49** |
+| lr 2.0 | 2.2443 1.9429 1.9870 2.0348 1.9921 | 11.35 21.28 22.21 20.82 21.42 |
+| width 8 | 0.5274 0.3208 0.2939 0.2751 0.2667 | 87.40 90.65 92.27 92.48 **92.79** |
+| width 32 | 0.3694 0.1812 0.1413 0.1215 0.1059 | 93.37 95.53 95.10 95.78 96.39 |
+| width 512 | 0.2645 0.1053 0.0716 0.0534 0.0401 | 96.19 97.18 97.55 97.66 **97.60** |
+| without `/ 255` | nan from the first epoch | 9.80 |
+
+- 20 epochs with the recipe (epochs 1, 5, 10, 15, 20): train Loss 0.3005, 0.0612, 0.0263, 0.0122, 0.0056; test accuracy 94.65%, 97.34%, **97.95%, 98.05%, 97.95%**; train accuracy 99.96%. The Tweak slide states that test accuracy stops rising after 10 epochs while the train Loss keeps falling.
+- The Tweak slide uses the rows N(0, 1) seed 0, full batch, widths 8 and 512, and 20 epochs. Slides state none of the rows that depend on another seed.
+- Take-home code (photo of a digit): checked with test image 3 (a 0) saved as a PNG, enlarged and placed off-centre on a white sheet; it prints 予測: 0.
 
 ### エッセンススライドの検算数値
 
-- softmax デモ（mnist-project「ソフトマックスの仕事ぶり」）：u=(2.0, 1.0, 0.1) → p=(0.66, 0.24, 0.10)。e²=7.389, e¹=2.718, e^0.1=1.105, 合計 11.213
+- Softmax example (mnist-project): Z = (2.0, 1.0, 0.1) → e^Z = (7.389, 2.718, 1.105), sum 11.2125, P = (0.659, 0.242, 0.099); cross entropy of the first class −log 0.659 = 0.417, and −log(1/3) = 1.099 for three equal probabilities
 - zero_grad デモ（pytorch-intro）：θ=2, lr=0.1 → grad 4.0 → step 後 θ=1.6 → リセットなし2周目 grad は 3.2 でなく 4+3.2=**7.2**（足し込み）
 - Worked example of nn-logistic (one neuron, x = (1.0, 0.5), y = 1, w = (0.3, −0.2), b = 0.1, lr 0.5): z = 0.3, p = 0.574443, ℓ = 0.554355, delta = −0.425557, d_w = (−0.425557, −0.212779); after the update w = (0.512779, −0.093611), b = 0.312779, p = 0.685411, ℓ = 0.377736. Exercise (batch of A and x = (−1.0, 2.0), y = 0): p_B = 0.354344, d_w = (−0.389951, 0.247954), d_b = −0.035607, w = (0.494975, −0.323977), b = 0.117803
 - Worked example of nn-multilayer and nn-backprop (2-2-1, X = (1.0 0.5), Y = (1), W1 = [[0.3, −0.4], [−0.2, 0.6]], b1 = (0.1, 0), W2 = [[0.5], [−0.3]], b2 = −0.1, lr 0.5): Z1 = (0.3, −0.1), H = (0.3, 0), Z2 = 0.05, P = 0.512497, ℓ = 0.668460; delta2 = −0.487503, d_W2 = (−0.146251, 0), delta1 = (−0.243751, 0), d_W1 = [[−0.243751, 0], [−0.121876, 0]]; after the update P = 0.6161, ℓ = 0.4844. The printed output of the decks' cells shows the same values, and the numerical derivative of the first weight is −0.2438
