@@ -114,14 +114,27 @@ $$\frac{\partial}{\partial a}(ax + b) = x \qquad \frac{\partial}{\partial b}(ax 
 
 $L$ を $a$ と $b$ でそれぞれ微分する（合成関数の微分）：
 
-$$\frac{\partial L}{\partial a} = \frac{2}{N} \sum_i (a x_i + b - t_i) \, x_i
+$$\frac{\partial L}{\partial a} = \frac{1}{N} \sum_i \underbrace{2(a x_i + b - t_i)\,x_i}_{\partial \ell_i / \partial a}
 \qquad
-\frac{\partial L}{\partial b} = \frac{2}{N} \sum_i (a x_i + b - t_i)$$
+\frac{\partial L}{\partial b} = \frac{1}{N} \sum_i \underbrace{2(a x_i + b - t_i)}_{\partial \ell_i / \partial b}$$
 
-- 構造は単純：**「予測と正解の差」を入力の大きさに応じて配る**
-- あとは勾配降下法に渡すだけ
+::: {.caption-note}
+$\ell_i = (a x_i + b - t_i)^2$：$i$ 番目のデータの二乗誤差（$L$ は $\ell_i$ の平均）
+:::
 
-$$a \leftarrow a - \alpha \frac{\partial L}{\partial a}, \qquad b \leftarrow b - \alpha \frac{\partial L}{\partial b}$$
+- $L$ の勾配は、1データ分の勾配の平均
+- 1データ分の勾配の構造は単純：**「予測と正解の差」を入力の大きさに応じて配る**
+
+
+## 1データずつ更新する {#peek-one-by-one-update}
+
+- $\ell_i$ の勾配で直線を少し動かすと、$i$ 番目のデータの予測が正解に近づく
+- 全データを順に使って1周すると、更新の合計は $L$ の勾配の逆向きにおおむね進む
+   - $L$ の勾配は、1データ分の勾配の平均だから
+
+$$a \leftarrow a - \alpha \frac{\partial \ell_i}{\partial a}, \qquad b \leftarrow b - \alpha \frac{\partial \ell_i}{\partial b}$$
+
+- 最後のデータまで使ったら、また最初のデータから繰り返す
 
 ::: {.callout-tip title="数式とコードの名前"}
 - 数式では学習率を $\alpha$ と書く
@@ -133,6 +146,7 @@ $$a \leftarrow a - \alpha \frac{\partial L}{\partial a}, \qquad b \leftarrow b -
 
 - [スケールを揃えて](clustering-kmeans.qmd#peek-scale){.peek}から更新する
    - 学習率を1つで済ませるため
+- 15匹を1匹ずつ使う1周を、30回繰り返す
 
 
 ```{python}
@@ -141,20 +155,21 @@ x = (lengths - lengths.mean()) / lengths.std()   # 標準化した体長
 t = (weights - weights.mean()) / weights.std()   # 標準化した重さ
 
 a, b = 0.0, 0.0   # 直線はゼロからスタート
-lr = 0.1          # Learning rate alpha in the equation
+lr = 0.01         # Learning rate alpha in the equation
 
-for i in range(1, 101):
-    pred   = a * x + b
-    grad_a = 2 * np.mean((pred - t) * x)
-    grad_b = 2 * np.mean(pred - t)
-    a -= lr * grad_a
-    b -= lr * grad_b
-    if i in (1, 3, 10, 50, 100):
-        print(f"更新 {i:3d}回 | a={a:.4f} b={b:.4f} | MSE={np.mean((a*x+b - t)**2):.4f}")
+for lap in range(1, 31):          # 15匹を使い切ると1周
+    for i in range(len(x)):       # i 番目の魚の勾配で更新
+        pred   = a * x[i] + b
+        grad_a = 2 * (pred - t[i]) * x[i]
+        grad_b = 2 * (pred - t[i])
+        a -= lr * grad_a
+        b -= lr * grad_b
+    if lap in (1, 3, 10, 20, 30):
+        print(f"{lap:2d}周 | a={a:.4f} b={b:.4f} | MSE={np.mean((a*x+b - t)**2):.4f}")
 ```
 
 ::: {.callout-note title="結果"}
-50回あたりで動かなくなった ＝ **収束**
+20周あたりから、$a$、$b$ と MSE はほとんど変わらなくなった
 :::
 
 
@@ -165,19 +180,20 @@ for i in range(1, 101):
 #| fig-align: center
 a_v, b_v = 0.0, 0.0
 snaps = {}
-for i in range(1, 101):
-    pred = a_v * x + b_v
-    a_v -= lr * 2 * np.mean((pred - t) * x)
-    b_v -= lr * 2 * np.mean(pred - t)
-    if i in (1, 3, 10, 100):
-        snaps[i] = (a_v, b_v)
+for lap in range(1, 31):
+    for i in range(len(x)):
+        pred = a_v * x[i] + b_v
+        a_v -= lr * 2 * (pred - t[i]) * x[i]
+        b_v -= lr * 2 * (pred - t[i])
+    if lap in (1, 3, 10, 30):
+        snaps[lap] = (a_v, b_v)
 
 fig, axes = plt.subplots(1, 4, figsize=(13, 3.2))
 gx = np.linspace(x.min(), x.max(), 50)
 for ax, (it, (aa, bb)) in zip(axes, snaps.items()):
     ax.scatter(x, t, s=20, alpha=0.6, c="#5dade2", edgecolors="gray", lw=0.3)
     ax.plot(gx, aa * gx + bb, "r-", lw=2)
-    ax.set_title(f"{it}回更新後", fontsize=10)
+    ax.set_title(f"{it}周後", fontsize=10)
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
 plt.show()
@@ -221,7 +237,7 @@ print(f"np.polyfit      : a={a_exact:.4f}, b={b_exact:.4f}")
 ```
 
 ::: {.callout-note title="結果"}
-- 勾配降下法と厳密解が**一致**
+- 勾配降下法と厳密解が**ほぼ一致**
 - 元の単位に戻すと「体長 1cm あたり約 97g」という意味のある数字になる
 :::
 
@@ -395,13 +411,13 @@ tt = (t_train - t_mean) / t_std                # 重さも標準化
 lam  = 0.1        # ペナルティの強さ λ
 w, b = np.zeros(9), 0.0
 lr   = 0.01
-for i in range(10_000):
-    pred   = P_train @ w + b
-    grad_w = np.array([2 * np.mean((pred - tt) * P_train[:, d]) for d in range(9)]) \
-             + 2 * lam * w                     # ← MSEの勾配 ＋ ペナルティの勾配
-    grad_b = 2 * np.mean(pred - tt)
-    w -= lr * grad_w
-    b -= lr * grad_b
+for lap in range(1000):
+    for i in range(len(tt)):                   # i 番目のデータの勾配で更新
+        pred   = P_train[i] @ w + b
+        grad_w = 2 * (pred - tt[i]) * P_train[i] + 2 * lam * w   # ← 二乗誤差の勾配 ＋ ペナルティの勾配
+        grad_b = 2 * (pred - tt[i])
+        w -= lr * grad_w
+        b -= lr * grad_b
 
 test_pred = (P_test @ w + b) * t_std + t_mean  # 元の単位（g）に戻す
 train_pred = (P_train @ w + b) * t_std + t_mean
@@ -458,7 +474,7 @@ plt.show()
 - NN でも使われる（NN での名前は [weight decay]{.en}）
    - [正則化の実装](#peek-ridge-code){.peek}の更新式を整理すると、毎回 $w$ を一定の割合で縮めている（decay）
 
-$$w \leftarrow w - \alpha \left( \text{MSEの勾配} + 2\lambda w \right) = (1 - 2\alpha\lambda)\, w - \alpha \times \text{MSEの勾配}$$
+$$w \leftarrow w - \alpha \left( \text{二乗誤差の勾配} + 2\lambda w \right) = (1 - 2\alpha\lambda)\, w - \alpha \times \text{二乗誤差の勾配}$$
 
 
 ## 係数の空間と正則化の関係 {#peek-coef-plane}
@@ -644,7 +660,7 @@ plt.show()
 ::: {.callout-tip title="チェックポイント"}
 - `0.0`：テストMSEは悪化する
    - ただし正則化なしの厳密解ほどは大きく外れない
-   - 勾配降下法を1万回で打ち切ること自体が、係数の増大を抑える弱いブレーキになる
+   - 勾配降下法を1000周で打ち切ること自体が、係数の増大を抑える弱いブレーキになる
 - `10`：曲線が**寝て**、訓練MSEまで悪化する
    - ペナルティが強すぎて、訓練データに合わなくなる
 - ちょうど良い $\lambda$ は問題ごとに違う
@@ -747,7 +763,9 @@ plt.show()
 
 - **回帰**：$t = f(x) + \varepsilon$ の $f$ をデータから推定する手法
    - 損失は**二乗誤差（MSE）**（微分しやすさで選ぶ）
-- 勾配降下法で求めた傾きと切片は、最小二乗法の厳密解と**一致**
+- **勾配降下法**：1データずつ、$\ell_i$ の勾配で更新
+   - $L$ の勾配は、1データ分の勾配の平均
+   - 求めた傾きと切片は、最小二乗法の厳密解と**ほぼ一致**
 - **多項式回帰**：特徴量に $x^2, x^3, \ldots$ を足せば道具は線形回帰のまま
 - **過学習は回帰でも起きる**：次数を上げると訓練誤差は下がり、テスト誤差は桁違いに増える
 - **正則化（[regularization]{.en}）**：大きい係数にペナルティを与え、曲線の振れを抑える
@@ -757,46 +775,46 @@ plt.show()
 
 ## 練習問題：2点のデータから直線を求める
 
-データは2点だけ：$(x_1, t_1) = (-1, 0)$、$(x_2, t_2) = (1, 2)$。
-直線 $ax + b$ を勾配降下法で求める。初期値 $a = 0, b = 0$、学習率 $\alpha = 0.1$
+2点 $(x_1, t_1) = (1, 3)$、$(x_2, t_2) = (-1, 1)$ に直線 $ax + b$ を、1データずつ更新する勾配降下法で当てはめよ。初期値は $a = 0,\ b = 0$、学習率は $\alpha = 0.1$ とする。
 
-1. 勾配の式に代入して、$\dfrac{\partial L}{\partial a}$ と $\dfrac{\partial L}{\partial b}$ を求めよ
-2. 更新を3回、手計算で示せ
-3. 同じ更新をコードで100回繰り返し、`np.polyfit` の答えと比較せよ
+1. 初期値での点1の勾配 $\dfrac{\partial \ell_1}{\partial a}$、$\dfrac{\partial \ell_1}{\partial b}$ の計算
+2. 点1 → 点2 → 点1 の順に、3回の更新を手計算（各回の勾配と $a,\ b$ を記載）
+3. 同じ更新をコードで100周繰り返し、`np.polyfit` の答えと比較
 
-ヒント：2点を通る直線は $y = x + 1$。つまり答えは $a = 1, b = 1$ になるはず。
+ヒント：2点を通る直線は $y = x + 2$。つまり答えは $a = 1, b = 2$ になるはず。
 
 ## 練習問題の解答例
 
-### 準備（$a = 0, b = 0$ での勾配）
+### 準備（$a = 0, b = 0$ での点1の勾配）
 
-予測は2点とも 0。差（予測 − 実際）は $(0 - 0, 0 - 2) = (0, -2)$：
+点1の予測は 0。差（予測 − 実際）は $0 - 3 = -3$：
 
-$$\frac{\partial L}{\partial a} = \frac{2}{2}\left[ 0 \times (-1) + (-2) \times 1 \right] = -2$$
-$$\frac{\partial L}{\partial b} = \frac{2}{2}\left[ 0 + (-2) \right] = -2$$
+$$\frac{\partial \ell_1}{\partial a} = 2 \times (-3) \times 1 = -6, \qquad
+\frac{\partial \ell_1}{\partial b} = 2 \times (-3) = -6$$
 
 ::: {.panel-tabset}
 
-### 反復1
+### 更新1（点1）
 
-$$a = 0 - 0.1 \times (-2) = 0.2, \qquad b = 0 - 0.1 \times (-2) = 0.2$$
+$$a = 0 - 0.1 \times (-6) = 0.6, \qquad b = 0 - 0.1 \times (-6) = 0.6$$
 
-### 反復2
+### 更新2（点2）
 
-差は $(b - a,\; a + b - 2) = (0, -1.6)$：
+点2の予測は $0.6 \times (-1) + 0.6 = 0$。差は $0 - 1 = -1$：
 
-$$\frac{\partial L}{\partial a} = \frac{2}{2}\left[0 + (-1.6)\right] = -1.6, \qquad
-a = 0.2 + 0.16 = 0.36$$
+$$\frac{\partial \ell_2}{\partial a} = 2 \times (-1) \times (-1) = 2, \qquad
+\frac{\partial \ell_2}{\partial b} = 2 \times (-1) = -2$$
 
-$b$ もまったく同じ計算で $b = 0.36$。
+$$a = 0.6 - 0.1 \times 2 = 0.4, \qquad b = 0.6 - 0.1 \times (-2) = 0.8$$
 
-### 反復3
+### 更新3（点1）
 
-差は $(0, -1.28)$、勾配はどちらも $-1.28$：
+点1の予測は $0.4 \times 1 + 0.8 = 1.2$。差は $1.2 - 3 = -1.8$：
 
-$$a = 0.36 + 0.128 = 0.488, \qquad b = 0.488$$
+$$\frac{\partial \ell_1}{\partial a} = 2 \times (-1.8) \times 1 = -3.6, \qquad
+\frac{\partial \ell_1}{\partial b} = 2 \times (-1.8) = -3.6$$
 
-$a$ と $b$ が揃って $1$ に近づいていく。
+$$a = 0.4 + 0.36 = 0.76, \qquad b = 0.8 + 0.36 = 1.16$$
 
 :::
 
@@ -808,32 +826,36 @@ $a$ と $b$ が揃って $1$ に近づいていく。
 #| code-summary: "解答例を見る"
 import numpy as np
 
-x = np.array([-1.0, 1.0])
-t = np.array([0.0, 2.0])
+x = np.array([1.0, -1.0])
+t = np.array([3.0, 1.0])
 
 a, b = 0.0, 0.0
 lr = 0.1
-for i in range(1, 101):
-    pred   = a * x + b
-    grad_a = 2 * np.mean((pred - t) * x)
-    grad_b = 2 * np.mean(pred - t)
-    a -= lr * grad_a
-    b -= lr * grad_b
-    if i in (1, 2, 3, 100):
-        print(f"更新 {i:3d}回 | a={a:.4f} b={b:.4f}")
+step = 0                          # 更新した回数
+for lap in range(1, 101):
+    for i in range(len(x)):       # 点1、点2の順
+        pred   = a * x[i] + b
+        grad_a = 2 * (pred - t[i]) * x[i]
+        grad_b = 2 * (pred - t[i])
+        a -= lr * grad_a
+        b -= lr * grad_b
+        step += 1
+        if step <= 3:
+            print(f"更新{step}回目 | a={a:.4f} b={b:.4f}")
+print(f"100周後   | a={a:.4f} b={b:.4f}")
 
 a_exact, b_exact = np.polyfit(x, t, 1)
 print(f"\nnp.polyfit: a={a_exact:.4f}, b={b_exact:.4f}")
 ```
 
-手計算の3回（0.2 → 0.36 → 0.488）とコードの出力が一致し、100回で $a = b = 1$（`np.polyfit` と同じ）に収束する。
+手計算の3回とコードの出力が一致し、100周で `np.polyfit` と同じ $a = 1,\ b = 2$ になる。
 
 ## 演習：4点の回帰と正則化 {.badge-practice}
 
-4点 $(x, t) = (-2, 0),\ (-1, 2),\ (1, 3),\ (2, 7)$ に直線 $ax + b$ を、MSE を損失とし、初期値 $a = 0,\ b = 0$、学習率 $\alpha = 0.1$ の勾配降下法で当てはめる過程を、紙に書いて求めよ。途中の値は小数第2位まで（第3位を四捨五入）でよい。
+4点 $(x, t) = (-1, 2),\ (1, 3),\ (-2, 0),\ (2, 7)$ に直線 $ax + b$ を、MSE を損失とし、初期値 $a = 0,\ b = 0$、学習率 $\alpha = 0.1$ の勾配降下法で当てはめる過程を、紙に書いて求めよ。更新は1データずつ、この並び順に行う。途中の値は小数第2位まで（第3位を四捨五入）でよい。
 
 1. このデータの値を代入して整理した $\dfrac{\partial L}{\partial a}$ と $\dfrac{\partial L}{\partial b}$ の式
-2. 3回の更新（各回の勾配と $a,\ b$ を記載）
-3. 勾配が $0$ になる $a,\ b$ の値
+2. 先頭の3点で1回ずつ、計3回の更新（各回の勾配と $a,\ b$ を記載）
+3. $L$ の勾配が $0$ になる $a,\ b$ の値
 4. 損失にペナルティ $\lambda a^2$（$\lambda = 1.25$）を足したときの、2 と 3 の再計算
 5. ペナルティの有無による傾き $a$ の比較

@@ -3,6 +3,10 @@
 From the slide "次数を上げてみる" on, the deck uses one data set of body
 length (cm) and weight (g), separate from the fish of the first half.
 
+Part 0 measures the first half: the straight line through the 15 fish,
+fitted one data point at a time (lr 0.01, 30 passes), against np.polyfit,
+and the two-point practice problem.
+
 Part 1 picks that data set. Points are drawn around the line t = x and
 shown as length = 20 x cm and weight = 1000 t g; scaling leaves every
 standardized feature and target unchanged. The set must serve two figures:
@@ -12,7 +16,8 @@ unpenalized parabola bends visibly and whose coefficients run far out.
 
 Part 2 measures every number and claim the slides show on that data, with
 the same code as the deck: exact fits by np.polyfit on standardized length,
-and the hand-written gradient descent with the penalty.
+and the hand-written gradient descent with the penalty, updated one data
+point at a time.
 
 Part 3 screens two-feature data sets for the circle and diamond figure.
 
@@ -26,6 +31,19 @@ import warnings
 
 import numpy as np
 from sklearn.datasets import load_iris
+
+# Part 0: the straight line of the first half (the deck's 15 fish).
+LINE_LENGTHS = np.array([55.2, 56.0, 51.8, 58.1, 56.8, 51.5, 56.6, 51.6, 61.0, 52.0,
+                         58.5, 50.5, 55.5, 48.7, 46.6])
+LINE_WEIGHTS = np.array([1884, 1978, 1483, 2181, 2028, 1476, 2094, 1563, 2474, 1414,
+                         2230, 1445, 1838, 1370, 1096], dtype=float)
+LINE_LR = 0.01
+LINE_LAPS = 30
+LINE_REPORT_LAPS = (1, 3, 10, 20, 30)
+PRACTICE_X = np.array([1.0, -1.0])     # the practice problem's two points, in update order
+PRACTICE_T = np.array([3.0, 1.0])
+PRACTICE_LR = 0.1
+PRACTICE_LAPS = 100
 
 # Part 1: data for the polynomial part.
 POLY_NOISE = 0.35
@@ -46,7 +64,7 @@ MAX_WIGGLE_RIDGE9 = 0.5     # degree-9 ridge curve: largest gap from a line
 # Part 2: the deck's settings.
 DEGREE = 9
 LR = 0.01
-N_UPDATES = 10_000
+N_LAPS = 1000                     # passes over the 10 training points
 GD_LAMBDAS = [0.0, 0.1, 10.0]
 PLANE_LAMBDAS = [0.0, 0.01, 0.1, 1.0]
 GRID = np.linspace(15, 65, 300)   # the deck's drawing grid in cm
@@ -171,8 +189,59 @@ def poly_data():
             np.round(x_test * CM_PER_X), np.round(t_test * G_PER_X))
 
 
+def sgd_line(x, t, lr, laps, on_update=None):
+    """The deck's line code: one data point at a time, in order, for `laps` passes."""
+    a, b = 0.0, 0.0
+    for lap in range(1, laps + 1):
+        for i in range(len(x)):
+            e = a * x[i] + b - t[i]
+            a -= lr * 2 * e * x[i]
+            b -= lr * 2 * e
+            if on_update is not None:
+                on_update(lap, i, a, b)
+    return a, b
+
+
+def measure_line():
+    """Part 0: the first half's line and the two-point practice problem."""
+    x = (LINE_LENGTHS - LINE_LENGTHS.mean()) / LINE_LENGTHS.std()
+    t = (LINE_WEIGHTS - LINE_WEIGHTS.mean()) / LINE_WEIGHTS.std()
+    a_exact, b_exact = np.polyfit(x, t, 1)
+    mse = lambda a, b: float(np.mean((a * x + b - t) ** 2))
+    print(f"\nline through the 15 fish: np.polyfit a={a_exact:.4f} b={b_exact:.4f} "
+          f"MSE={mse(a_exact, b_exact):.4f}, {a_exact * LINE_WEIGHTS.std() / LINE_LENGTHS.std():.2f} g/cm")
+    laps, last = {}, []
+    def record(lap, i, a, b):
+        if i == len(x) - 1:
+            laps[lap] = (a, b)
+        if lap == LINE_LAPS:
+            last.append((a, b))
+    sgd_line(x, t, LINE_LR, LINE_LAPS, record)
+    results = {"exact": [float(a_exact), float(b_exact)], "laps": {}}
+    for lap in LINE_REPORT_LAPS:
+        a, b = laps[lap]
+        results["laps"][lap] = {"a": a, "b": b, "mse": mse(a, b)}
+        print(f"  lr {LINE_LR}, after lap {lap:2d}: a={a:.4f} b={b:.4f} MSE={mse(a, b):.4f}")
+    last = np.array(last)
+    results["last_lap_range"] = {"a": [float(last[:, 0].min()), float(last[:, 0].max())],
+                                 "b": [float(last[:, 1].min()), float(last[:, 1].max())]}
+    print(f"  within lap {LINE_LAPS}: a in [{last[:, 0].min():.4f}, {last[:, 0].max():.4f}], "
+          f"b in [{last[:, 1].min():.4f}, {last[:, 1].max():.4f}]")
+
+    steps = []
+    def first_steps(lap, i, a, b):
+        if len(steps) < 3:
+            steps.append((round(float(a), 10), round(float(b), 10)))
+    a, b = sgd_line(PRACTICE_X, PRACTICE_T, PRACTICE_LR, PRACTICE_LAPS, first_steps)
+    results["practice"] = {"first_three": steps, "final": [a, b],
+                           "exact": np.polyfit(PRACTICE_X, PRACTICE_T, 1).tolist()}
+    print(f"  practice problem: first three updates {steps}, after {PRACTICE_LAPS} passes "
+          f"a={a:.4f} b={b:.4f}, np.polyfit {results['practice']['exact']}")
+    return results
+
+
 def fit_gd(x_train, t_train, lam):
-    """The deck's ridge code: standardized x^1..x^9, gradient descent with the penalty."""
+    """The deck's ridge code: standardized x^1..x^9, one data point at a time with the penalty."""
     powers = np.arange(1, DEGREE + 1)
     raw = x_train.reshape(-1, 1) ** powers
     mu, sd = raw.mean(axis=0), raw.std(axis=0)
@@ -180,12 +249,11 @@ def fit_gd(x_train, t_train, lam):
     t_mean, t_std = t_train.mean(), t_train.std()
     P, tt = features(x_train), (t_train - t_mean) / t_std
     w, b = np.zeros(DEGREE), 0.0
-    for _ in range(N_UPDATES):
-        pred = P @ w + b
-        grad_w = 2 * P.T @ (pred - tt) / len(tt) + 2 * lam * w
-        grad_b = 2 * np.mean(pred - tt)
-        w -= LR * grad_w
-        b -= LR * grad_b
+    for _ in range(N_LAPS):
+        for i in range(len(tt)):
+            pred = P[i] @ w + b
+            w -= LR * (2 * (pred - tt[i]) * P[i] + 2 * lam * w)
+            b -= LR * 2 * (pred - tt[i])
     return lambda x: (features(x) @ w + b) * t_std + t_mean
 
 
@@ -221,7 +289,7 @@ def measure_poly():
               f"({len(negative)} of {len(GRID)} grid points); test predictions "
               f"{np.round(f9(x_test)).astype(int).tolist()}")
 
-    print("\ngradient descent (lr 0.01, 10,000 updates)")
+    print(f"\ngradient descent (lr {LR}, one point at a time, {N_LAPS} passes)")
     for lam in GD_LAMBDAS:
         f = fit_gd(x_train, t_train, lam)
         coef_own = np.polyfit(z_train, f(x_train), DEGREE)
@@ -352,7 +420,7 @@ def main():
     parser.add_argument("--out", required=True, help="path of the JSON result file")
     args = parser.parse_args()
 
-    results = {"poly_candidates": screen_poly_data(), "poly": measure_poly(),
+    results = {"line": measure_line(), "poly_candidates": screen_poly_data(), "poly": measure_poly(),
                "contour_cases": measure_contour_cases()}
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)

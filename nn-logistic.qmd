@@ -1,6 +1,6 @@
 ---
-title: "ロジスティック回帰をNNとして実装する"
-subtitle: "ニューロン1個のニューラルネットワーク"
+title: "ロジスティック回帰をNNとして描き直す"
+subtitle: "ニューロン1個のNNと、バッチでの学習"
 ---
 
 ## ここまで
@@ -19,7 +19,8 @@ X -> Z -> S -> L
 
 ::: {.callout-note title="今回の主題"}
 - この計算は、**ニューラルネットワーク（[neural network]{.en}、NN）**の最小の構成になっている
-- 同じ計算をNNとして描き直し、学習を関数に分けて実装する
+- 同じ計算をNNの図と用語で描き直す
+- 全データの勾配の平均で更新する学習（フルバッチ）を実装する
 :::
 
 
@@ -216,7 +217,7 @@ p &= \sigma(0.3) = 0.5744\\
 :::
 
 
-## Backward：`delta` が接続を逆向きに通る {#peek-backward}
+## Backward：`delta` から接続ごとの重みの勾配を求める {#peek-backward}
 
 ```{.d2 sketch="true" width="88%"}
 direction: left
@@ -347,6 +348,10 @@ def update(w, b, d_w, d_b, lr):
 ::: {.caption-note}
 - `forward` の中身は [`predict`](logistic-regression.qmd#peek-monitor-functions){.peek} と同じ
 - `backward` の中身は[勾配の3行](logistic-regression.qmd#peek-gradient-code){.peek}と同じ
+:::
+
+::: {.takeaway}
+NNとして描き直しても、コードの計算は変わらない
 :::
 
 
@@ -549,6 +554,7 @@ print(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一
 | フルバッチ（バッチサイズ 200） | 1回 |
 
 - [1件ずつ更新したループ](#peek-one-by-one){.peek}は、1エポック分の学習
+- [線形回帰で15匹を30周したループ](linear-regression.qmd#peek-gdfit-code){.peek}は、30エポック分の学習
 - フルバッチでは1エポックに1回しか更新しないので、エポックを何度も繰り返す
 
 
@@ -656,7 +662,7 @@ plt.show()
 - ロジスティック回帰は、ニューロン1個のニューラルネットワーク
    - ニューロン：重み付き和 → 活性化関数
 - Forward：入力の値が接続を通り、重みを掛けられて出力へ進む
-- Backward：`delta` が接続を逆向きに通る
+- Backward：出力側の `delta` から、接続ごとに重みの勾配を求める
    - 重みの勾配 ＝ 接続の先の `delta` × 接続を通った値
 - 学習：`forward` → `backward` → `update` の繰り返し
 - バッチ：1回の更新に使うデータのまとまり
