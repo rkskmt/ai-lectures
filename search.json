@@ -72,37 +72,37 @@
   {
     "objectID": "nn-logistic.html#section",
     "href": "nn-logistic.html#section",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "",
     "text": "ForwardとBackward\n\n\n学習中に接続を通る値"
   },
   {
     "objectID": "nn-logistic.html#peek-one-layer-structure",
     "href": "nn-logistic.html#peek-one-layer-structure",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "ニューロンをつなぐとニューラルネットワーク",
     "text": "ニューロンをつなぐとニューラルネットワーク\n\n\n\n\n\nロジスティック回帰\n\n\n\n\nニューロンを増やしてつないだ例\n\n\n\nニューラルネットワーク：ニューロンを接続でつないだ計算モデル\n層（layer）：同じ段に並ぶ丸のまとまり\n\n入力層（input layer）：入力の値を置く\n出力層（output layer）：最終的な出力を計算するニューロンが並ぶ\n\n\n\nロジスティック回帰：入力層と、ニューロン1個の出力層でできたNN"
   },
   {
     "objectID": "nn-logistic.html#section-1",
     "href": "nn-logistic.html#section-1",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "",
     "text": "関数に分けて実装する"
   },
   {
     "objectID": "nn-logistic.html#peek-nn-learning-cycle",
     "href": "nn-logistic.html#peek-nn-learning-cycle",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "学習は Forward → Backward → Update の繰り返し",
     "text": "学習は Forward → Backward → Update の繰り返し\n\n\n\n損失の値は、学習の進み具合を確かめるために計算する\n\n更新に使うのは勾配で、損失の値ではない"
   },
   {
     "objectID": "nn-logistic.html#まとめ",
     "href": "nn-logistic.html#まとめ",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "まとめ",
-    "text": "まとめ\n\n\nロジスティック回帰は、ニューロン1個のニューラルネットワーク\n\nニューロン：重み付き和 → 活性化関数\n\nForward：入力の値が接続を通り、重みを掛けられて出力へ進む\nBackward：delta が接続を逆向きに通る\n\n重みの勾配 ＝ 接続の先の delta × 接続を通った値\n\n学習：forward → backward → update の繰り返し\nバッチ：1回の更新に使うデータのまとまり\n\nフルバッチの勾配：全データの勾配の平均（X.T @ delta / len(X)）\n\nエポック：全データを一通り使う1周\nニューロン1個で作れる決定境界は直線だけ"
+    "text": "まとめ\n\n\nロジスティック回帰は、ニューロン1個のニューラルネットワーク\n\nニューロン：重み付き和 → 活性化関数\n\nForward：入力の値が接続を通り、重みを掛けられて出力へ進む\nBackward：出力側の delta から、接続ごとに重みの勾配を求める\n\n重みの勾配 ＝ 接続の先の delta × 接続を通った値\n\n学習：forward → backward → update の繰り返し\nバッチ：1回の更新に使うデータのまとまり\n\nフルバッチの勾配：全データの勾配の平均（X.T @ delta / len(X)）\n\nエポック：全データを一通り使う1周\nニューロン1個で作れる決定境界は直線だけ"
   },
   {
     "objectID": "newton-method-appendix.html#なぜnewton法が必要か",
@@ -284,7 +284,7 @@
     "href": "logistic-regression.html#peek-one-at-a-time",
     "title": "ロジスティック回帰",
     "section": "実際に1データずつ逐次学習してみる",
-    "text": "実際に1データずつ逐次学習してみる\n\n\nlog で和にしたので、\\(L\\) の勾配は1データ分の勾配の平均\n\nだから、1データ分の勾配で少しずつ更新しても大丈夫\n\n\\(L\\) で全データまとめて更新してもよいが、練習のため1データずつ進める\n\n\n\n\n\nデータの定義（クリックして展開）\nimport numpy as np\n\n# 1行 = 1匹の特徴量 [輝度, 重さ]。Salmon 40匹のあとに Sea bass 40匹\nX = np.array([\n    # Salmon\n    [3.5, 2149], [5.8, 1959], [4.9, 2194], [4.4, 2457], [2.6, 1930],\n    [2.6, 1930], [2.2, 2474], [5.5, 2230], [4.4, 1859], [4.8, 2163],\n    [2.1, 1861], [5.9, 1860], [5.3, 2073], [2.8, 1426], [2.7, 1483],\n    [2.7, 1831], [3.2, 1696], [4.1, 2094], [3.7, 1728], [3.2, 1576],\n    [4.4, 2028], [2.6, 1903], [3.2, 2057], [3.5, 2229], [3.8, 1884],\n    [5.1, 1884], [2.8, 2240], [4.1, 2081], [4.4, 1838], [2.2, 2037],\n    [4.4, 1839], [2.7, 1838], [2.3, 1978], [5.8, 1554], [5.9, 1591],\n    [5.2, 1820], [3.2, 1731], [2.4, 1992], [4.7, 1752], [3.8, 1652],\n    # Sea bass\n    [5.6, 1677], [7.5, 1327], [5.2, 1486], [9.5, 1440], [6.3, 1857],\n    [8.3, 1476], [6.6, 1749], [7.6, 2203], [7.7, 1979], [5.9, 1468],\n    [9.8, 1496], [8.9, 1737], [9.7, 1099], [9.5, 1341], [8.0, 1748],\n    [9.6, 1563], [5.4, 2181], [6.0, 1414], [5.2, 1286], [6.6, 1333],\n    [6.9, 1787], [6.4, 1445], [9.1, 1505], [6.8, 1204], [6.4, 1381],\n    [7.7, 1513], [5.7, 1259], [9.0, 1567], [5.4, 1370], [9.9, 1432],\n    [8.9, 1370], [6.0, 1864], [5.0, 1488], [9.1, 1278], [8.5, 1657],\n    [8.6, 1245], [8.9, 1533], [5.4, 1096], [6.8, 1223], [5.6, 1531],\n])\ny = np.array([1]*40 + [0]*40)   # X と同じ魚の順。1=Salmon, 0=Sea bass\n\n# スケールを揃える\nX_norm = (X - X.mean(axis=0)) / X.std(axis=0)\n\n# Salmon, Sea bass, Salmon, ... と交互に並べ替えておく\norder = np.empty(80, dtype=int)\norder[0::2] = np.arange(0, 40)\norder[1::2] = np.arange(40, 80)\nX_norm = X_norm[order]\ny      = y[order]\n\n\n\ndef sigmoid(z):\n    return 1 / (1 + np.exp(-z))\n\nw = np.array([0.0, 0.0])   # 係数は 0 から始める\nb = 0.0\nlr = 0.5                   # 学習率\n\nfor i in range(10):\n    xi, yi = X_norm[i], y[i]\n    # このデータの損失 ℓ の勾配で、パラメータを更新する\n    p_i   = sigmoid(xi @ w + b)   # 1データだけ予測\n    delta = p_i - yi\n    d_w = delta * xi\n    d_b = delta\n    w = w - lr * d_w\n    b = b - lr * d_b\n    print(f\"{i+1}件目 | w=[{w[0]:6.3f}, {w[1]:6.3f}] | b={b:6.3f}\")\n\n1件目 | w=[-0.233,  0.335] | b= 0.250\n2件目 | w=[-0.233,  0.371] | b=-0.026\n3件目 | w=[-0.213,  0.537] | b= 0.196\n4件目 | w=[-0.359,  0.748] | b= 0.023\n5件目 | w=[-0.394,  0.914] | b= 0.135\n6件目 | w=[-0.360,  1.054] | b=-0.059\n7件目 | w=[-0.379,  1.137] | b=-0.023\n8件目 | w=[-0.516,  1.206] | b=-0.102\n9件目 | w=[-0.650,  1.272] | b=-0.002\n10件目 | w=[-0.741,  1.146] | b=-0.294"
+    "text": "実際に1データずつ逐次学習してみる\n\n\nlog で和にしたので、\\(L\\) の勾配は1データ分の勾配の平均\n\n1データ分の勾配で、1データずつ更新する\n\n\n\n\nデータの定義（クリックして展開）\nimport numpy as np\n\n# 1行 = 1匹の特徴量 [輝度, 重さ]。Salmon 40匹のあとに Sea bass 40匹\nX = np.array([\n    # Salmon\n    [3.5, 2149], [5.8, 1959], [4.9, 2194], [4.4, 2457], [2.6, 1930],\n    [2.6, 1930], [2.2, 2474], [5.5, 2230], [4.4, 1859], [4.8, 2163],\n    [2.1, 1861], [5.9, 1860], [5.3, 2073], [2.8, 1426], [2.7, 1483],\n    [2.7, 1831], [3.2, 1696], [4.1, 2094], [3.7, 1728], [3.2, 1576],\n    [4.4, 2028], [2.6, 1903], [3.2, 2057], [3.5, 2229], [3.8, 1884],\n    [5.1, 1884], [2.8, 2240], [4.1, 2081], [4.4, 1838], [2.2, 2037],\n    [4.4, 1839], [2.7, 1838], [2.3, 1978], [5.8, 1554], [5.9, 1591],\n    [5.2, 1820], [3.2, 1731], [2.4, 1992], [4.7, 1752], [3.8, 1652],\n    # Sea bass\n    [5.6, 1677], [7.5, 1327], [5.2, 1486], [9.5, 1440], [6.3, 1857],\n    [8.3, 1476], [6.6, 1749], [7.6, 2203], [7.7, 1979], [5.9, 1468],\n    [9.8, 1496], [8.9, 1737], [9.7, 1099], [9.5, 1341], [8.0, 1748],\n    [9.6, 1563], [5.4, 2181], [6.0, 1414], [5.2, 1286], [6.6, 1333],\n    [6.9, 1787], [6.4, 1445], [9.1, 1505], [6.8, 1204], [6.4, 1381],\n    [7.7, 1513], [5.7, 1259], [9.0, 1567], [5.4, 1370], [9.9, 1432],\n    [8.9, 1370], [6.0, 1864], [5.0, 1488], [9.1, 1278], [8.5, 1657],\n    [8.6, 1245], [8.9, 1533], [5.4, 1096], [6.8, 1223], [5.6, 1531],\n])\ny = np.array([1]*40 + [0]*40)   # X と同じ魚の順。1=Salmon, 0=Sea bass\n\n# スケールを揃える\nX_norm = (X - X.mean(axis=0)) / X.std(axis=0)\n\n# Salmon, Sea bass, Salmon, ... と交互に並べ替えておく\norder = np.empty(80, dtype=int)\norder[0::2] = np.arange(0, 40)\norder[1::2] = np.arange(40, 80)\nX_norm = X_norm[order]\ny      = y[order]\n\n\n\ndef sigmoid(z):\n    return 1 / (1 + np.exp(-z))\n\nw = np.array([0.0, 0.0])   # 係数は 0 から始める\nb = 0.0\nlr = 0.5                   # 学習率\n\nfor i in range(10):\n    xi, yi = X_norm[i], y[i]\n    # このデータの損失 ℓ の勾配で、パラメータを更新する\n    p_i   = sigmoid(xi @ w + b)   # 1データだけ予測\n    delta = p_i - yi\n    d_w = delta * xi\n    d_b = delta\n    w = w - lr * d_w\n    b = b - lr * d_b\n    print(f\"{i+1}件目 | w=[{w[0]:6.3f}, {w[1]:6.3f}] | b={b:6.3f}\")\n\n1件目 | w=[-0.233,  0.335] | b= 0.250\n2件目 | w=[-0.233,  0.371] | b=-0.026\n3件目 | w=[-0.213,  0.537] | b= 0.196\n4件目 | w=[-0.359,  0.748] | b= 0.023\n5件目 | w=[-0.394,  0.914] | b= 0.135\n6件目 | w=[-0.360,  1.054] | b=-0.059\n7件目 | w=[-0.379,  1.137] | b=-0.023\n8件目 | w=[-0.516,  1.206] | b=-0.102\n9件目 | w=[-0.650,  1.272] | b=-0.002\n10件目 | w=[-0.741,  1.146] | b=-0.294"
   },
   {
     "objectID": "logistic-regression.html#peek-logistic-name",
@@ -319,7 +319,7 @@
     "href": "index.html#人工知能",
     "title": "AI Lectures",
     "section": "人工知能",
-    "text": "人工知能\n\nPDF\n\n\n\n\n\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習・クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰をNNとして実装する\n隠れ層とReLUで曲がる境界をつくる\nバックプロパゲーション\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
+    "text": "人工知能\n\nPDF\n\n\n\n\n\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習・クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰をNNとして描き直す\n隠れ層とReLUで曲がる境界をつくる\nバックプロパゲーション\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
   },
   {
     "objectID": "dimensionality-pca.html#section",
@@ -1558,7 +1558,7 @@
     "href": "handouts.html#handouts",
     "title": "AI Lectures",
     "section": "Handouts",
-    "text": "Handouts\n\n← Lectures\n\n各回スライドの配布用 PDF。クリックで開く。番号は講義一覧と対応。\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習・クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰をNNとして実装する\n隠れ層とReLUで曲がる境界をつくる\nバックプロパゲーション\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
+    "text": "Handouts\n\n← Lectures\n\n各回スライドの配布用 PDF。クリックで開く。番号は講義一覧と対応。\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習・クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰をNNとして描き直す\n隠れ層とReLUで曲がる境界をつくる\nバックプロパゲーション\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
   },
   {
     "objectID": "linear-regression.html#今回の問題体長から重さを予測する",
@@ -1572,7 +1572,7 @@
     "href": "linear-regression.html#peek-gdfit-code",
     "title": "線形回帰と正則化",
     "section": "勾配降下法で傾きと切片を求める",
-    "text": "勾配降下法で傾きと切片を求める\n\n\nスケールを揃えてから更新する\n\n学習率を1つで済ませるため\n\n\n\nx = (lengths - lengths.mean()) / lengths.std()   # 標準化した体長\nt = (weights - weights.mean()) / weights.std()   # 標準化した重さ\n\na, b = 0.0, 0.0   # 直線はゼロからスタート\nlr = 0.1          # Learning rate alpha in the equation\n\nfor i in range(1, 101):\n    pred   = a * x + b\n    grad_a = 2 * np.mean((pred - t) * x)\n    grad_b = 2 * np.mean(pred - t)\n    a -= lr * grad_a\n    b -= lr * grad_b\n    if i in (1, 3, 10, 50, 100):\n        print(f\"更新 {i:3d}回 | a={a:.4f} b={b:.4f} | MSE={np.mean((a*x+b - t)**2):.4f}\")\n\n更新   1回 | a=0.1971 b=0.0000 | MSE=0.6505\n更新   3回 | a=0.4809 b=0.0000 | MSE=0.2836\n更新  10回 | a=0.8796 b=0.0000 | MSE=0.0402\n更新  50回 | a=0.9854 b=0.0000 | MSE=0.0290\n更新 100回 | a=0.9854 b=0.0000 | MSE=0.0290\n\n\n\n\n\n\n\n\n\n結果\n\n\n50回あたりで動かなくなった ＝ 収束"
+    "text": "勾配降下法で傾きと切片を求める\n\n\nスケールを揃えてから更新する\n\n学習率を1つで済ませるため\n\n15匹を1匹ずつ使う1周を、30回繰り返す\n\n\nx = (lengths - lengths.mean()) / lengths.std()   # 標準化した体長\nt = (weights - weights.mean()) / weights.std()   # 標準化した重さ\n\na, b = 0.0, 0.0   # 直線はゼロからスタート\nlr = 0.01         # Learning rate alpha in the equation\n\nfor lap in range(1, 31):          # 15匹を使い切ると1周\n    for i in range(len(x)):       # i 番目の魚の勾配で更新\n        pred   = a * x[i] + b\n        grad_a = 2 * (pred - t[i]) * x[i]\n        grad_b = 2 * (pred - t[i])\n        a -= lr * grad_a\n        b -= lr * grad_b\n    if lap in (1, 3, 10, 20, 30):\n        print(f\"{lap:2d}周 | a={a:.4f} b={b:.4f} | MSE={np.mean((a*x+b - t)**2):.4f}\")\n\n 1周 | a=0.2606 b=0.0011 | MSE=0.5543\n 3周 | a=0.5920 b=0.0023 | MSE=0.1838\n10周 | a=0.9337 b=0.0033 | MSE=0.0317\n20周 | a=0.9757 b=0.0033 | MSE=0.0292\n30周 | a=0.9776 b=0.0033 | MSE=0.0291\n\n\n\n\n\n\n\n\n\n結果\n\n\n20周あたりから、\\(a\\)、\\(b\\) と MSE はほとんど変わらなくなった"
   },
   {
     "objectID": "linear-regression.html#直線が合っていく様子",
@@ -1614,14 +1614,14 @@
     "href": "linear-regression.html#peek-ridge-code",
     "title": "線形回帰と正則化",
     "section": "正則化の実装：勾配降下法にペナルティを足す",
-    "text": "正則化の実装：勾配降下法にペナルティを足す\n\n\n勾配降下法に、ペナルティの項を足す\nペナルティ \\(\\lambda \\sum w^2\\) の微分は \\(2\\lambda w\\)\n\n各係数の勾配に足せばよい\n\n\n\n# 特徴量 x, x², …, x⁹ を作る（列が x^1 〜 x^9 の配列）\nP_train = x_train.reshape(-1, 1) ** np.arange(1, 10)   # (10, 9)\nP_test  = x_test.reshape(-1, 1)  ** np.arange(1, 10)\nmu, sd  = P_train.mean(axis=0), P_train.std(axis=0)\nP_train = (P_train - mu) / sd                  # スケールを揃える（いつもの）\nP_test  = (P_test  - mu) / sd\nt_mean, t_std = t_train.mean(), t_train.std()\ntt = (t_train - t_mean) / t_std                # 重さも標準化\n\nlam  = 0.1        # ペナルティの強さ λ\nw, b = np.zeros(9), 0.0\nlr   = 0.01\nfor i in range(10_000):\n    pred   = P_train @ w + b\n    grad_w = np.array([2 * np.mean((pred - tt) * P_train[:, d]) for d in range(9)]) \\\n             + 2 * lam * w                     # ← MSEの勾配 ＋ ペナルティの勾配\n    grad_b = 2 * np.mean(pred - tt)\n    w -= lr * grad_w\n    b -= lr * grad_b\n\ntest_pred = (P_test @ w + b) * t_std + t_mean  # 元の単位（g）に戻す\ntrain_pred = (P_train @ w + b) * t_std + t_mean\ncoef_own = np.polyfit(z_train, train_pred, 9)  # 前のスライドと同じ多項式の係数に直す\nprint(\"係数の最大絶対値:\", f\"{np.abs(coef_own[:-1]).max():,.0f}\")\nprint(\"テストMSE:\", f\"{np.mean((test_pred - t_test) ** 2):,.0f}\")\n\n係数の最大絶対値: 447\nテストMSE: 59,383\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n係数の最大絶対値が桁違いに小さくなった\n\nペナルティが係数の増大を抑えた\n\n勾配降下法のループは正則化なしのコードと同じ形\n\n増えたのは + 2 * lam * w の項だけ"
+    "text": "正則化の実装：勾配降下法にペナルティを足す\n\n\n勾配降下法に、ペナルティの項を足す\nペナルティ \\(\\lambda \\sum w^2\\) の微分は \\(2\\lambda w\\)\n\n各係数の勾配に足せばよい\n\n\n\n# 特徴量 x, x², …, x⁹ を作る（列が x^1 〜 x^9 の配列）\nP_train = x_train.reshape(-1, 1) ** np.arange(1, 10)   # (10, 9)\nP_test  = x_test.reshape(-1, 1)  ** np.arange(1, 10)\nmu, sd  = P_train.mean(axis=0), P_train.std(axis=0)\nP_train = (P_train - mu) / sd                  # スケールを揃える（いつもの）\nP_test  = (P_test  - mu) / sd\nt_mean, t_std = t_train.mean(), t_train.std()\ntt = (t_train - t_mean) / t_std                # 重さも標準化\n\nlam  = 0.1        # ペナルティの強さ λ\nw, b = np.zeros(9), 0.0\nlr   = 0.01\nfor lap in range(1000):\n    for i in range(len(tt)):                   # i 番目のデータの勾配で更新\n        pred   = P_train[i] @ w + b\n        grad_w = 2 * (pred - tt[i]) * P_train[i] + 2 * lam * w   # ← 二乗誤差の勾配 ＋ ペナルティの勾配\n        grad_b = 2 * (pred - tt[i])\n        w -= lr * grad_w\n        b -= lr * grad_b\n\ntest_pred = (P_test @ w + b) * t_std + t_mean  # 元の単位（g）に戻す\ntrain_pred = (P_train @ w + b) * t_std + t_mean\ncoef_own = np.polyfit(z_train, train_pred, 9)  # 前のスライドと同じ多項式の係数に直す\nprint(\"係数の最大絶対値:\", f\"{np.abs(coef_own[:-1]).max():,.0f}\")\nprint(\"テストMSE:\", f\"{np.mean((test_pred - t_test) ** 2):,.0f}\")\n\n係数の最大絶対値: 410\nテストMSE: 66,890\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n係数の最大絶対値が桁違いに小さくなった\n\nペナルティが係数の増大を抑えた\n\n勾配降下法のループは正則化なしのコードと同じ形\n\n増えたのは + 2 * lam * w の項だけ"
   },
   {
     "objectID": "linear-regression.html#まとめ",
     "href": "linear-regression.html#まとめ",
     "title": "線形回帰と正則化",
     "section": "まとめ",
-    "text": "まとめ\n\n\n回帰：\\(t = f(x) + \\varepsilon\\) の \\(f\\) をデータから推定する手法\n\n損失は二乗誤差（MSE）（微分しやすさで選ぶ）\n\n勾配降下法で求めた傾きと切片は、最小二乗法の厳密解と一致\n多項式回帰：特徴量に \\(x^2, x^3, \\ldots\\) を足せば道具は線形回帰のまま\n過学習は回帰でも起きる：次数を上げると訓練誤差は下がり、テスト誤差は桁違いに増える\n正則化（regularization）：大きい係数にペナルティを与え、曲線の振れを抑える\n\nリッジ回帰：L2正則化（\\(\\lambda \\sum_j w_j^2\\)）\nラッソ回帰：L1正則化（\\(\\lambda \\sum_j |w_j|\\)）"
+    "text": "まとめ\n\n\n回帰：\\(t = f(x) + \\varepsilon\\) の \\(f\\) をデータから推定する手法\n\n損失は二乗誤差（MSE）（微分しやすさで選ぶ）\n\n勾配降下法：1データずつ、\\(\\ell_i\\) の勾配で更新\n\n\\(L\\) の勾配は、1データ分の勾配の平均\n求めた傾きと切片は、最小二乗法の厳密解とほぼ一致\n\n多項式回帰：特徴量に \\(x^2, x^3, \\ldots\\) を足せば道具は線形回帰のまま\n過学習は回帰でも起きる：次数を上げると訓練誤差は下がり、テスト誤差は桁違いに増える\n正則化（regularization）：大きい係数にペナルティを与え、曲線の振れを抑える\n\nリッジ回帰：L2正則化（\\(\\lambda \\sum_j w_j^2\\)）\nラッソ回帰：L1正則化（\\(\\lambda \\sum_j |w_j|\\)）"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-train",
@@ -2279,14 +2279,14 @@
     "href": "robust-regression.html#peek-mae-code",
     "title": "外れ値に強い回帰",
     "section": "MAE で fit する",
-    "text": "MAE で fit する\n\n\n線形回帰の勾配降下法の、勾配の 2 行を書き換える\n学習率（learning rate）0.1 と更新 100 回は変えない\n\n\nx = (lengths - lengths.mean()) / lengths.std()                   # 標準化した体長\nt = (weights_typo - weights_typo.mean()) / weights_typo.std()    # 標準化した重さ（打ち間違い入り）\n\ndef to_gram(a, b, cm):\n    \"\"\"標準化したデータで fit した直線 (a, b) で、体長 cm の魚の重さ（g）を予測する\"\"\"\n    x_cm = (cm - lengths.mean()) / lengths.std()\n    return (a * x_cm + b) * weights_typo.std() + weights_typo.mean()\n\na, b = 0.0, 0.0\nlr = 0.1\nfor i in range(1, 101):\n    pred   = a * x + b\n    grad_a = np.mean(np.sign(pred - t) * x)     # MSE では 2 * np.mean((pred - t) * x)\n    grad_b = np.mean(np.sign(pred - t))         # MSE では 2 * np.mean(pred - t)\n    a -= lr * grad_a\n    b -= lr * grad_b\n    if i in (1, 3, 10, 50, 100):\n        print(f\"更新 {i:3d}回 | 45 cm の予測 {to_gram(a, b, 45):6,.0f} g | 62 cm の予測 {to_gram(a, b, 62):6,.0f} g\")\n\n更新   1回 | 45 cm の予測  1,830 g | 62 cm の予測  2,029 g\n更新   3回 | 45 cm の予測    539 g | 62 cm の予測  2,712 g\n更新  10回 | 45 cm の予測  1,110 g | 62 cm の予測  2,537 g\n更新  50回 | 45 cm の予測  1,066 g | 62 cm の予測  2,737 g\n更新 100回 | 45 cm の予測  1,094 g | 62 cm の予測  2,711 g\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n100 回更新後の予測は、45 cm でも 62 cm でも、MSE よりずっと魚の重さに近い\n\nMSE ではマイナスの重さと、実際を大きく超える重さだった\n\nただし 50 回と 100 回で値が違い、直線はまだ動いている"
+    "text": "MAE で fit する\n\n\nMAE の勾配の式どおり、全データの平均で更新する\n学習率（learning rate）0.1、更新 100 回\n\n\nx = (lengths - lengths.mean()) / lengths.std()                   # 標準化した体長\nt = (weights_typo - weights_typo.mean()) / weights_typo.std()    # 標準化した重さ（打ち間違い入り）\n\ndef to_gram(a, b, cm):\n    \"\"\"標準化したデータで fit した直線 (a, b) で、体長 cm の魚の重さ（g）を予測する\"\"\"\n    x_cm = (cm - lengths.mean()) / lengths.std()\n    return (a * x_cm + b) * weights_typo.std() + weights_typo.mean()\n\na, b = 0.0, 0.0\nlr = 0.1\nfor i in range(1, 101):\n    pred   = a * x + b\n    grad_a = np.mean(np.sign(pred - t) * x)     # MSE では 2 * np.mean((pred - t) * x)\n    grad_b = np.mean(np.sign(pred - t))         # MSE では 2 * np.mean(pred - t)\n    a -= lr * grad_a\n    b -= lr * grad_b\n    if i in (1, 3, 10, 50, 100):\n        print(f\"更新 {i:3d}回 | 45 cm の予測 {to_gram(a, b, 45):6,.0f} g | 62 cm の予測 {to_gram(a, b, 62):6,.0f} g\")\n\n更新   1回 | 45 cm の予測  1,830 g | 62 cm の予測  2,029 g\n更新   3回 | 45 cm の予測    539 g | 62 cm の予測  2,712 g\n更新  10回 | 45 cm の予測  1,110 g | 62 cm の予測  2,537 g\n更新  50回 | 45 cm の予測  1,066 g | 62 cm の予測  2,737 g\n更新 100回 | 45 cm の予測  1,094 g | 62 cm の予測  2,711 g\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n100 回更新後の予測は、45 cm でも 62 cm でも、MSE よりずっと魚の重さに近い\n\nMSE ではマイナスの重さと、実際を大きく超える重さだった\n\nただし 50 回と 100 回で値が違い、直線はまだ動いている"
   },
   {
     "objectID": "robust-regression.html#peek-mae-history",
     "href": "robust-regression.html#peek-mae-history",
     "title": "外れ値に強い回帰",
     "section": "MAE の勾配降下法は、止まらずに揺れ続ける",
-    "text": "MAE の勾配降下法は、止まらずに揺れ続ける\n\n\n更新を 300 回に増やす\n更新のたびに、45 cm の魚の予測を記録する\n\n\ndef fit_mae(lr, n_updates):\n    \"\"\"MAE の勾配降下法で fit し、更新ごとの「45 cm の魚の予測（g）」も返す\"\"\"\n    a, b = 0.0, 0.0\n    history = []\n    for i in range(n_updates):\n        pred = a * x + b\n        a -= lr * np.mean(np.sign(pred - t) * x)\n        b -= lr * np.mean(np.sign(pred - t))\n        history.append(to_gram(a, b, 45))\n    return a, b, history\n\na, b, history = fit_mae(lr=0.1, n_updates=300)\nprint(f\"最後の50回の予測: {min(history[-50:]):,.0f} g から {max(history[-50:]):,.0f} g\")\n\nplt.figure(figsize=(7, 3.2))\nplt.plot(history, color=\"#27ae60\", lw=1)\nplt.xlabel(\"更新回数\"); plt.ylabel(\"45 cm の魚の予測 (g)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n最後の50回の予測: 658 g から 1,111 g\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n300 回更新しても、予測は止まらずに上下を行き来する\nMSE のときは、50 回あたりで動かなくなった"
+    "text": "MAE の勾配降下法は、止まらずに揺れ続ける\n\n\n更新を 300 回に増やす\n更新のたびに、45 cm の魚の予測を記録する\n\n\ndef fit_mae(lr, n_updates):\n    \"\"\"MAE の勾配降下法で fit し、更新ごとの「45 cm の魚の予測（g）」も返す\"\"\"\n    a, b = 0.0, 0.0\n    history = []\n    for i in range(n_updates):\n        pred = a * x + b\n        a -= lr * np.mean(np.sign(pred - t) * x)\n        b -= lr * np.mean(np.sign(pred - t))\n        history.append(to_gram(a, b, 45))\n    return a, b, history\n\na, b, history = fit_mae(lr=0.1, n_updates=300)\nprint(f\"最後の50回の予測: {min(history[-50:]):,.0f} g から {max(history[-50:]):,.0f} g\")\n\nplt.figure(figsize=(7, 3.2))\nplt.plot(history, color=\"#27ae60\", lw=1)\nplt.xlabel(\"更新回数\"); plt.ylabel(\"45 cm の魚の予測 (g)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n最後の50回の予測: 658 g から 1,111 g\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n300 回更新しても、予測は止まらずに上下を行き来する\nMSE のように滑らかな損失なら、谷底に近づくと動かなくなる"
   },
   {
     "objectID": "robust-regression.html#tweak-学習率を小さくして揺れを抑える",
@@ -2776,14 +2776,14 @@
     "href": "linear-regression.html#peek-mse-grad",
     "title": "線形回帰と正則化",
     "section": "勾配を計算する",
-    "text": "勾配を計算する\n\n\\(L\\) を \\(a\\) と \\(b\\) でそれぞれ微分する（合成関数の微分）：\n\\[\\frac{\\partial L}{\\partial a} = \\frac{2}{N} \\sum_i (a x_i + b - t_i) \\, x_i\n\\qquad\n\\frac{\\partial L}{\\partial b} = \\frac{2}{N} \\sum_i (a x_i + b - t_i)\\]\n\n構造は単純：「予測と正解の差」を入力の大きさに応じて配る\nあとは勾配降下法に渡すだけ\n\n\\[a \\leftarrow a - \\alpha \\frac{\\partial L}{\\partial a}, \\qquad b \\leftarrow b - \\alpha \\frac{\\partial L}{\\partial b}\\]\n\n\n\n\n\n\n\n数式とコードの名前\n\n\n\n数式では学習率を \\(\\alpha\\) と書く\nコードでは、learning rateを略して lr と書く"
+    "text": "勾配を計算する\n\n\\(L\\) を \\(a\\) と \\(b\\) でそれぞれ微分する（合成関数の微分）：\n\\[\\frac{\\partial L}{\\partial a} = \\frac{1}{N} \\sum_i \\underbrace{2(a x_i + b - t_i)\\,x_i}_{\\partial \\ell_i / \\partial a}\n\\qquad\n\\frac{\\partial L}{\\partial b} = \\frac{1}{N} \\sum_i \\underbrace{2(a x_i + b - t_i)}_{\\partial \\ell_i / \\partial b}\\]\n\n\\(\\ell_i = (a x_i + b - t_i)^2\\)：\\(i\\) 番目のデータの二乗誤差（\\(L\\) は \\(\\ell_i\\) の平均）\n\n\n\\(L\\) の勾配は、1データ分の勾配の平均\n1データ分の勾配の構造は単純：「予測と正解の差」を入力の大きさに応じて配る"
   },
   {
     "objectID": "linear-regression.html#peek-l2-ridge",
     "href": "linear-regression.html#peek-l2-ridge",
     "title": "線形回帰と正則化",
     "section": "L2正則化とリッジ回帰",
-    "text": "L2正則化とリッジ回帰\n\n\nL2正則化（L2 regularization）: \\(\\lambda \\sum_j w_j^2\\) の形のペナルティの線形回帰\nこれは歴史的経緯でリッジ回帰（Ridge regression）という特別な名前がついている\n\nモデルは線形回帰のままで、変わるのは損失だけ\n\nNN でも使われる（NN での名前は weight decay）\n\n正則化の実装の更新式を整理すると、毎回 \\(w\\) を一定の割合で縮めている（decay）\n\n\n\\[w \\leftarrow w - \\alpha \\left( \\text{MSEの勾配} + 2\\lambda w \\right) = (1 - 2\\alpha\\lambda)\\, w - \\alpha \\times \\text{MSEの勾配}\\]"
+    "text": "L2正則化とリッジ回帰\n\n\nL2正則化（L2 regularization）: \\(\\lambda \\sum_j w_j^2\\) の形のペナルティの線形回帰\nこれは歴史的経緯でリッジ回帰（Ridge regression）という特別な名前がついている\n\nモデルは線形回帰のままで、変わるのは損失だけ\n\nNN でも使われる（NN での名前は weight decay）\n\n正則化の実装の更新式を整理すると、毎回 \\(w\\) を一定の割合で縮めている（decay）\n\n\n\\[w \\leftarrow w - \\alpha \\left( \\text{二乗誤差の勾配} + 2\\lambda w \\right) = (1 - 2\\alpha\\lambda)\\, w - \\alpha \\times \\text{二乗誤差の勾配}\\]"
   },
   {
     "objectID": "linear-regression.html#peek-regularization-broad",
@@ -2902,21 +2902,21 @@
     "href": "linear-regression.html#練習問題2点のデータから直線を求める",
     "title": "線形回帰と正則化",
     "section": "練習問題：2点のデータから直線を求める",
-    "text": "練習問題：2点のデータから直線を求める\n\nデータは2点だけ：\\((x_1, t_1) = (-1, 0)\\)、\\((x_2, t_2) = (1, 2)\\)。 直線 \\(ax + b\\) を勾配降下法で求める。初期値 \\(a = 0, b = 0\\)、学習率 \\(\\alpha = 0.1\\)\n\n勾配の式に代入して、\\(\\dfrac{\\partial L}{\\partial a}\\) と \\(\\dfrac{\\partial L}{\\partial b}\\) を求めよ\n更新を3回、手計算で示せ\n同じ更新をコードで100回繰り返し、np.polyfit の答えと比較せよ\n\nヒント：2点を通る直線は \\(y = x + 1\\)。つまり答えは \\(a = 1, b = 1\\) になるはず。"
+    "text": "練習問題：2点のデータから直線を求める\n\n2点 \\((x_1, t_1) = (1, 3)\\)、\\((x_2, t_2) = (-1, 1)\\) に直線 \\(ax + b\\) を、1データずつ更新する勾配降下法で当てはめよ。初期値は \\(a = 0,\\ b = 0\\)、学習率は \\(\\alpha = 0.1\\) とする。\n\n初期値での点1の勾配 \\(\\dfrac{\\partial \\ell_1}{\\partial a}\\)、\\(\\dfrac{\\partial \\ell_1}{\\partial b}\\) の計算\n点1 → 点2 → 点1 の順に、3回の更新を手計算（各回の勾配と \\(a,\\ b\\) を記載）\n同じ更新をコードで100周繰り返し、np.polyfit の答えと比較\n\nヒント：2点を通る直線は \\(y = x + 2\\)。つまり答えは \\(a = 1, b = 2\\) になるはず。"
   },
   {
     "objectID": "linear-regression.html#練習問題の解答例",
     "href": "linear-regression.html#練習問題の解答例",
     "title": "線形回帰と正則化",
     "section": "練習問題の解答例",
-    "text": "練習問題の解答例\n\n\n準備（\\(a = 0, b = 0\\) での勾配）\n\n予測は2点とも 0。差（予測 − 実際）は \\((0 - 0, 0 - 2) = (0, -2)\\)：\n\\[\\frac{\\partial L}{\\partial a} = \\frac{2}{2}\\left[ 0 \\times (-1) + (-2) \\times 1 \\right] = -2\\] \\[\\frac{\\partial L}{\\partial b} = \\frac{2}{2}\\left[ 0 + (-2) \\right] = -2\\]\n\n反復1反復2反復3\n\n\n\\[a = 0 - 0.1 \\times (-2) = 0.2, \\qquad b = 0 - 0.1 \\times (-2) = 0.2\\]\n\n\n差は \\((b - a,\\; a + b - 2) = (0, -1.6)\\)：\n\\[\\frac{\\partial L}{\\partial a} = \\frac{2}{2}\\left[0 + (-1.6)\\right] = -1.6, \\qquad\na = 0.2 + 0.16 = 0.36\\]\n\\(b\\) もまったく同じ計算で \\(b = 0.36\\)。\n\n\n差は \\((0, -1.28)\\)、勾配はどちらも \\(-1.28\\)：\n\\[a = 0.36 + 0.128 = 0.488, \\qquad b = 0.488\\]\n\\(a\\) と \\(b\\) が揃って \\(1\\) に近づいていく。\n\n\n\nコードで確認\n\n\n解答例を見る\nimport numpy as np\n\nx = np.array([-1.0, 1.0])\nt = np.array([0.0, 2.0])\n\na, b = 0.0, 0.0\nlr = 0.1\nfor i in range(1, 101):\n    pred   = a * x + b\n    grad_a = 2 * np.mean((pred - t) * x)\n    grad_b = 2 * np.mean(pred - t)\n    a -= lr * grad_a\n    b -= lr * grad_b\n    if i in (1, 2, 3, 100):\n        print(f\"更新 {i:3d}回 | a={a:.4f} b={b:.4f}\")\n\na_exact, b_exact = np.polyfit(x, t, 1)\nprint(f\"\\nnp.polyfit: a={a_exact:.4f}, b={b_exact:.4f}\")\n\n\n更新   1回 | a=0.2000 b=0.2000\n更新   2回 | a=0.3600 b=0.3600\n更新   3回 | a=0.4880 b=0.4880\n更新 100回 | a=1.0000 b=1.0000\n\nnp.polyfit: a=1.0000, b=1.0000\n\n\n手計算の3回（0.2 → 0.36 → 0.488）とコードの出力が一致し、100回で \\(a = b = 1\\)（np.polyfit と同じ）に収束する。"
+    "text": "練習問題の解答例\n\n\n準備（\\(a = 0, b = 0\\) での点1の勾配）\n\n点1の予測は 0。差（予測 − 実際）は \\(0 - 3 = -3\\)：\n\\[\\frac{\\partial \\ell_1}{\\partial a} = 2 \\times (-3) \\times 1 = -6, \\qquad\n\\frac{\\partial \\ell_1}{\\partial b} = 2 \\times (-3) = -6\\]\n\n更新1（点1）更新2（点2）更新3（点1）\n\n\n\\[a = 0 - 0.1 \\times (-6) = 0.6, \\qquad b = 0 - 0.1 \\times (-6) = 0.6\\]\n\n\n点2の予測は \\(0.6 \\times (-1) + 0.6 = 0\\)。差は \\(0 - 1 = -1\\)：\n\\[\\frac{\\partial \\ell_2}{\\partial a} = 2 \\times (-1) \\times (-1) = 2, \\qquad\n\\frac{\\partial \\ell_2}{\\partial b} = 2 \\times (-1) = -2\\]\n\\[a = 0.6 - 0.1 \\times 2 = 0.4, \\qquad b = 0.6 - 0.1 \\times (-2) = 0.8\\]\n\n\n点1の予測は \\(0.4 \\times 1 + 0.8 = 1.2\\)。差は \\(1.2 - 3 = -1.8\\)：\n\\[\\frac{\\partial \\ell_1}{\\partial a} = 2 \\times (-1.8) \\times 1 = -3.6, \\qquad\n\\frac{\\partial \\ell_1}{\\partial b} = 2 \\times (-1.8) = -3.6\\]\n\\[a = 0.4 + 0.36 = 0.76, \\qquad b = 0.8 + 0.36 = 1.16\\]\n\n\n\nコードで確認\n\n\n解答例を見る\nimport numpy as np\n\nx = np.array([1.0, -1.0])\nt = np.array([3.0, 1.0])\n\na, b = 0.0, 0.0\nlr = 0.1\nstep = 0                          # 更新した回数\nfor lap in range(1, 101):\n    for i in range(len(x)):       # 点1、点2の順\n        pred   = a * x[i] + b\n        grad_a = 2 * (pred - t[i]) * x[i]\n        grad_b = 2 * (pred - t[i])\n        a -= lr * grad_a\n        b -= lr * grad_b\n        step += 1\n        if step &lt;= 3:\n            print(f\"更新{step}回目 | a={a:.4f} b={b:.4f}\")\nprint(f\"\\n100周後: a={a:.4f}, b={b:.4f}\")\n\na_exact, b_exact = np.polyfit(x, t, 1)\nprint(f\"np.polyfit: a={a_exact:.4f}, b={b_exact:.4f}\")\n\n\n更新1回目 | a=0.6000 b=0.6000\n更新2回目 | a=0.4000 b=0.8000\n更新3回目 | a=0.7600 b=1.1600\n\n100周後: a=1.0000, b=2.0000\nnp.polyfit: a=1.0000, b=2.0000\n\n\n手計算の3回とコードの出力が一致し、100周で np.polyfit と同じ \\(a = 1,\\ b = 2\\) になる。"
   },
   {
     "objectID": "linear-regression.html#演習4点の回帰と正則化",
     "href": "linear-regression.html#演習4点の回帰と正則化",
     "title": "線形回帰と正則化",
     "section": "演習：4点の回帰と正則化",
-    "text": "演習：4点の回帰と正則化\n\n4点 \\((x, t) = (-2, 0),\\ (-1, 2),\\ (1, 3),\\ (2, 7)\\) に直線 \\(ax + b\\) を、MSE を損失とし、初期値 \\(a = 0,\\ b = 0\\)、学習率 \\(\\alpha = 0.1\\) の勾配降下法で当てはめる過程を、紙に書いて求めよ。途中の値は小数第2位まで（第3位を四捨五入）でよい。\n\nこのデータの値を代入して整理した \\(\\dfrac{\\partial L}{\\partial a}\\) と \\(\\dfrac{\\partial L}{\\partial b}\\) の式\n3回の更新（各回の勾配と \\(a,\\ b\\) を記載）\n勾配が \\(0\\) になる \\(a,\\ b\\) の値\n損失にペナルティ \\(\\lambda a^2\\)（\\(\\lambda = 1.25\\)）を足したときの、2 と 3 の再計算\nペナルティの有無による傾き \\(a\\) の比較"
+    "text": "演習：4点の回帰と正則化\n\n4点 \\((x, t) = (-1, 2),\\ (1, 3),\\ (-2, 0),\\ (2, 7)\\) に直線 \\(ax + b\\) を、MSE を損失とし、初期値 \\(a = 0,\\ b = 0\\)、学習率 \\(\\alpha = 0.1\\) の勾配降下法で当てはめる過程を、紙に書いて求めよ。更新は1データずつ、この並び順に行う。途中の値は小数第2位まで（第3位を四捨五入）でよい。\n\nこのデータの値を代入して整理した \\(\\dfrac{\\partial L}{\\partial a}\\) と \\(\\dfrac{\\partial L}{\\partial b}\\) の式\n先頭の3点で1回ずつ、計3回の更新（各回の勾配と \\(a,\\ b\\) を記載）\n\\(L\\) の勾配が \\(0\\) になる \\(a,\\ b\\) の値\n損失にペナルティ \\(\\lambda a^2\\)（\\(\\lambda = 1.25\\)）を足したときの、2 と 3 の再計算\nペナルティの有無による傾き \\(a\\) の比較"
   },
   {
     "objectID": "optimization-gradient-descent.html#練習問題の解答例",
@@ -2930,7 +2930,7 @@
     "href": "linear-regression.html#peek-exact-line",
     "title": "線形回帰と正則化",
     "section": "検算：厳密解と比較",
-    "text": "検算：厳密解と比較\n\n\nnp.polyfit(x, t, d)：二乗誤差が最小になる \\(d\\) 次式の係数を求める関数\n\n更新を繰り返さず、最小二乗法（least squares）で直接求める\n\n（参考）SVD（特異値分解, Singular Value Decomposition）だけで求まる\n\n係数は次数の高い順に返る（d = 1 なら \\(a, b\\) の順）\n\n\n\na_exact, b_exact = np.polyfit(x, t, 1)\nprint(f\"gradient descent: a={a:.4f}, b={b:.4f}\")\nprint(f\"np.polyfit      : a={a_exact:.4f}, b={b_exact:.4f}\")\n\ngradient descent: a=0.9854, b=0.0000\nnp.polyfit      : a=0.9854, b=0.0000\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n勾配降下法と厳密解が一致\n元の単位に戻すと「体長 1cm あたり約 97g」という意味のある数字になる"
+    "text": "検算：厳密解と比較\n\n\nnp.polyfit(x, t, d)：二乗誤差が最小になる \\(d\\) 次式の係数を求める関数\n\n更新を繰り返さず、最小二乗法（least squares）で直接求める\n\n（参考）SVD（特異値分解, Singular Value Decomposition）だけで求まる\n\n係数は次数の高い順に返る（d = 1 なら \\(a, b\\) の順）\n\n\n\na_exact, b_exact = np.polyfit(x, t, 1)\nprint(f\"gradient descent: a={a:.4f}, b={b:.4f}\")\nprint(f\"np.polyfit      : a={a_exact:.4f}, b={b_exact:.4f}\")\n\ngradient descent: a=0.9776, b=0.0033\nnp.polyfit      : a=0.9854, b=0.0000\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n勾配降下法と厳密解がほぼ一致\n元の単位に戻すと「体長 1cm あたり約 97g」という意味のある数字になる"
   },
   {
     "objectID": "optimization-gradient-descent.html#peek-loss-function",
@@ -3315,7 +3315,7 @@
     "href": "linear-regression.html#tweak-ペナルティの強さで曲線が変わる",
     "title": "線形回帰と正則化",
     "section": "Tweak ペナルティの強さで曲線が変わる",
-    "text": "Tweak ペナルティの強さで曲線が変わる\n\n\nさっきのコード の lam = 0.1 を書き換えて実行（比較の図まで続けて実行すると形の変化が見える）\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\nペナルティをゼロにする\nlam = 0.0\n\n\nペナルティを強烈にする\nlam = 10\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n0.0：テストMSEは悪化する\n\nただし正則化なしの厳密解ほどは大きく外れない\n勾配降下法を1万回で打ち切ること自体が、係数の増大を抑える弱いブレーキになる\n\n10：曲線が寝て、訓練MSEまで悪化する\n\nペナルティが強すぎて、訓練データに合わなくなる\n\nちょうど良い \\(\\lambda\\) は問題ごとに違う\n\n訓練MSEでは選べない（\\(\\lambda\\) を小さくするほど下がるので、必ず \\(\\lambda = 0\\) が選ばれる）\nテストMSEでも選ばない（テストデータを確認してからモデルを調整しない）\n訓練データの中の交差検証で選ぶ（検証用に別のデータを用意しなくてよい）"
+    "text": "Tweak ペナルティの強さで曲線が変わる\n\n\nさっきのコード の lam = 0.1 を書き換えて実行（比較の図まで続けて実行すると形の変化が見える）\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\nペナルティをゼロにする\nlam = 0.0\n\n\nペナルティを強烈にする\nlam = 10\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n0.0：テストMSEは悪化する\n\nただし正則化なしの厳密解ほどは大きく外れない\n勾配降下法を1000周で打ち切ること自体が、係数の増大を抑える弱いブレーキになる\n\n10：曲線が寝て、訓練MSEまで悪化する\n\nペナルティが強すぎて、訓練データに合わなくなる\n\nちょうど良い \\(\\lambda\\) は問題ごとに違う\n\n訓練MSEでは選べない（\\(\\lambda\\) を小さくするほど下がるので、必ず \\(\\lambda = 0\\) が選ばれる）\nテストMSEでも選ばない（テストデータを確認してからモデルを調整しない）\n訓練データの中の交差検証で選ぶ（検証用に別のデータを用意しなくてよい）"
   },
   {
     "objectID": "optimization-gradient-descent.html#今までのパラメータ探索",
@@ -3434,7 +3434,7 @@
     "href": "logistic-regression.html#ここまで",
     "title": "ロジスティック回帰",
     "section": "ここまで",
-    "text": "ここまで\n\n\n勾配降下法（gradient descent）：少しずつ進んで最小値を探す\n回帰：体長→重さの直線を勾配降下法でフィッティング\n\nこのケースでは解と一致\n\n分類（classification）：特徴量からクラスを予測\n\n決定木：軸に平行な閾値を組み合わせて分ける\nk-NN：近い \\(k\\) 個のデータの投票で決める\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\n「斜めの直線で分けられそう」と言いながら、斜めの直線は求めていなかった\nデータから最適な斜めの決定境界（decision boundary）を求められるか？"
+    "text": "ここまで\n\n\n勾配降下法（gradient descent）：少しずつ進んで最小値を探す\n回帰：体長→重さの直線を勾配降下法でフィッティング\n\n厳密解とほぼ一致\n\n分類（classification）：特徴量からクラスを予測\n\n決定木：軸に平行な閾値を組み合わせて分ける\nk-NN：近い \\(k\\) 個のデータの投票で決める\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\n「斜めの直線で分けられそう」と言いながら、斜めの直線は求めていなかった\nデータから最適な斜めの決定境界（decision boundary）を求められるか？"
   },
   {
     "objectID": "classification-2d-boundaries.html#人が決めた閾値-vs-決定木",
@@ -3504,7 +3504,7 @@
     "href": "logistic-regression.html#勾配降下法で学習",
     "title": "ロジスティック回帰",
     "section": "勾配降下法で学習",
-    "text": "勾配降下法で学習\n\n\n\n普通に勾配降下法を実行：回帰直線のときとまったく同じ\n\n\\[w_j \\leftarrow w_j-\\alpha\\frac{\\partial L}{\\partial w_j},\n\\qquad b \\leftarrow b-\\alpha\\frac{\\partial L}{\\partial b}\\]\n\n\n\\(\\alpha\\)（アルファ）：学習率（learning rate、lr）\n\\(j\\)：どの特徴量の係数かを表す添字\n\n例：魚データにおいては \\(j=1\\)（輝度）、\\(j=2\\)（重さ）\n\n\n\n\nこれで損失 \\(L\\) はできたので、残りは勾配（gradient）"
+    "text": "勾配降下法で学習\n\n\n\n回帰直線のときと同じく、1データ分の損失 \\(\\ell\\) の勾配で更新する\n\n\\[w_j \\leftarrow w_j-\\alpha\\frac{\\partial \\ell}{\\partial w_j},\n\\qquad b \\leftarrow b-\\alpha\\frac{\\partial \\ell}{\\partial b}\\]\n\n\n\\(\\alpha\\)（アルファ）：学習率（learning rate、lr）\n\\(j\\)：どの特徴量の係数かを表す添字\n\n例：魚データにおいては \\(j=1\\)（輝度）、\\(j=2\\)（重さ）\n\n\n\n\nこれで損失 \\(\\ell\\) はできたので、残りは勾配（gradient）"
   },
   {
     "objectID": "logistic-regression.html#ここで朗報微分せずとも-p-だけでロジスティック関数の微分は計算可能",
@@ -3565,147 +3565,147 @@
   {
     "objectID": "nn-logistic.html#ここまで",
     "href": "nn-logistic.html#ここまで",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "ここまで",
-    "text": "ここまで\n\n\nロジスティック回帰：\\(z = w_1x_1 + w_2x_2 + b\\) を \\(p = \\sigma(z)\\) で確率に変換\n学習：1データ分の勾配 delta、d_w、d_b でパラメータを更新\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\nこの計算は、ニューラルネットワーク（neural network、NN）の最小の構成になっている\n同じ計算をNNとして描き直し、学習を関数に分けて実装する"
+    "text": "ここまで\n\n\nロジスティック回帰：\\(z = w_1x_1 + w_2x_2 + b\\) を \\(p = \\sigma(z)\\) で確率に変換\n学習：1データ分の勾配 delta、d_w、d_b でパラメータを更新\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\nこの計算は、ニューラルネットワーク（neural network、NN）の最小の構成になっている\n同じ計算をNNの図と用語で描き直す\n全データの勾配の平均で更新する学習（フルバッチ）を実装する"
   },
   {
     "objectID": "nn-logistic.html#同じ計算を丸と矢印で描く",
     "href": "nn-logistic.html#同じ計算を丸と矢印で描く",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "同じ計算を丸と矢印で描く",
     "text": "同じ計算を丸と矢印で描く\n\n\n\n丸：値を置く場所、または値を計算する場所\n矢印：値の受け渡し\n\n係数 \\(w_1, w_2\\) は矢印に付く（通る値に掛ける数）\n\n右の丸：届いた値と \\(b\\) を足して \\(z\\) を作り、\\(\\sigma\\) で \\(p\\) に変換"
   },
   {
     "objectID": "nn-logistic.html#peek-neuron",
     "href": "nn-logistic.html#peek-neuron",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "ニューロン（Neuron）",
     "text": "ニューロン（Neuron）\n\n\n\nニューロン：届いた値の重み付き和に活性化関数を適用し、値を1個出す計算の単位\n\n\n\n\n\n\n\n\n図の部分\nNNでの用語\n\n\n\n\n矢印\n接続（connection）\n\n\n係数 \\(w_1, w_2\\)\n重み（weight）：接続ごとに持つ\n\n\n\\(b\\)\nバイアス（bias）：ニューロンごとに持つ\n\n\n\\(z\\)\n重み付き和（weighted sum）\n\n\n\\(\\sigma\\)\n活性化関数（activation function）：重み付き和に適用する関数"
   },
   {
     "objectID": "nn-logistic.html#ニューロンの名前は脳の神経細胞から",
     "href": "nn-logistic.html#ニューロンの名前は脳の神経細胞から",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "ニューロンの名前は脳の神経細胞から",
     "text": "ニューロンの名前は脳の神経細胞から\n\n\n\n\n\n出典: Wikimedia Commons, Christy Krames / NIA\n\n\n\n\n神経細胞（ニューロン）は、ほかの神経細胞から信号を受け取る\n受け取った信号の合計が大きいと、次の神経細胞へ信号を送る\n重み付き和 → 活性化関数 は、この働きを単純にした計算"
   },
   {
     "objectID": "nn-logistic.html#peek-forward",
     "href": "nn-logistic.html#peek-forward",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "Forward：入力の値が接続を通って出力へ進む",
     "text": "Forward：入力の値が接続を通って出力へ進む\n\n\n例に使う値を次のように決める\n\n入力 \\(x = (1.0,\\ 0.5)\\)、正解 \\(y = 1\\)\n重み \\(w = (0.3,\\ -0.2)\\)、バイアス \\(b = 0.1\\)\n\n\n\n\n接続：通る値に重みを掛けて、先のニューロンへ渡す\nニューロン：届いた値とバイアスを足して \\(z\\) を作り、活性化関数で \\(p\\) に変換\n\n\\[\\begin{aligned}\nz &= 1.0\\times0.3 + 0.5\\times(-0.2) + 0.1 = 0.3\\\\\np &= \\sigma(0.3) = 0.5744\\\\\n\\ell &= -\\log p = 0.5544 \\qquad \\text{（正解が } y = 1 \\text{ のとき）}\n\\end{aligned}\\]\n\nForward（forward pass、順伝播）：入力から出力へ向かう計算"
   },
   {
     "objectID": "nn-logistic.html#peek-backward",
     "href": "nn-logistic.html#peek-backward",
-    "title": "ロジスティック回帰をNNとして実装する",
-    "section": "Backward：delta が接続を逆向きに通る",
-    "text": "Backward：delta が接続を逆向きに通る\n\n\n\ndelta：損失 \\(\\ell\\) を \\(z\\) で微分した値（\\(p - y\\) になる理由）\n\n\\[\\begin{aligned}\n\\delta &= p - y = 0.5744 - 1 = -0.4256\\\\\n\\frac{\\partial \\ell}{\\partial w} &= \\delta\\,x = -0.4256\\times(1.0,\\ 0.5) = (-0.4256,\\ -0.2128)\\\\\n\\frac{\\partial \\ell}{\\partial b} &= \\delta = -0.4256\n\\end{aligned}\\]\n\n\\(\\delta\\)、\\(\\dfrac{\\partial \\ell}{\\partial w}\\)、\\(\\dfrac{\\partial \\ell}{\\partial b}\\)：コードの delta、d_w、d_b\n\n\nBackward（backward pass、逆伝播）：出力側から入力側へ向かって勾配を求める計算\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n重みの勾配 ＝ 接続の先のニューロンの delta × 接続を通った値"
+    "title": "ロジスティック回帰をNNとして描き直す",
+    "section": "Backward：delta から接続ごとの重みの勾配を求める",
+    "text": "Backward：delta から接続ごとの重みの勾配を求める\n\n\n\ndelta：損失 \\(\\ell\\) を \\(z\\) で微分した値（\\(p - y\\) になる理由）\n\n\\[\\begin{aligned}\n\\delta &= p - y = 0.5744 - 1 = -0.4256\\\\\n\\frac{\\partial \\ell}{\\partial w} &= \\delta\\,x = -0.4256\\times(1.0,\\ 0.5) = (-0.4256,\\ -0.2128)\\\\\n\\frac{\\partial \\ell}{\\partial b} &= \\delta = -0.4256\n\\end{aligned}\\]\n\n\\(\\delta\\)、\\(\\dfrac{\\partial \\ell}{\\partial w}\\)、\\(\\dfrac{\\partial \\ell}{\\partial b}\\)：コードの delta、d_w、d_b\n\n\nBackward（backward pass、逆伝播）：出力側から入力側へ向かって勾配を求める計算\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n重みの勾配 ＝ 接続の先のニューロンの delta × 接続を通った値"
   },
   {
     "objectID": "nn-logistic.html#update勾配の逆向きにパラメータを動かす",
     "href": "nn-logistic.html#update勾配の逆向きにパラメータを動かす",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "Update：勾配の逆向きにパラメータを動かす",
     "text": "Update：勾配の逆向きにパラメータを動かす\n\n\\[w_j \\leftarrow w_j - \\alpha\\frac{\\partial \\ell}{\\partial w_j},\n\\qquad b \\leftarrow b - \\alpha\\frac{\\partial \\ell}{\\partial b}\\]\n\n学習率は \\(\\alpha = 0.5\\) とする\n\n\n\n\nパラメータ\n更新前\n勾配\n更新後\n\n\n\n\n\\(w_1\\)\n\\(0.3\\)\n\\(-0.4256\\)\n\\(0.5128\\)\n\n\n\\(w_2\\)\n\\(-0.2\\)\n\\(-0.2128\\)\n\\(-0.0936\\)\n\n\n\\(b\\)\n\\(0.1\\)\n\\(-0.4256\\)\n\\(0.3128\\)\n\n\n\n\n更新後のパラメータで、同じデータをもう一度 Forward する\n\n\\[p:\\ 0.5744 \\longrightarrow 0.6854,\n\\qquad \\ell:\\ 0.5544 \\longrightarrow 0.3777\\]\n\n\\(p\\) が正解の \\(y = 1\\) に近づき、損失が下がった"
   },
   {
     "objectID": "nn-logistic.html#peek-nn-functions",
     "href": "nn-logistic.html#peek-nn-functions",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "Forward・Backward・Update を関数にする",
     "text": "Forward・Backward・Update を関数にする\n\n\n\nロジスティック回帰で作った関数（クリックして展開）\nimport numpy as np\n\ndef sigmoid(z):\n    return 1 / (1 + np.exp(-z))\n\ndef binary_cross_entropy(y, p):\n    \"\"\"1データ分の損失 ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする\n    p = np.clip(p, eps, 1 - eps)\n    return -(y * np.log(p) + (1 - y) * np.log(1 - p))\n\ndef accuracy(y, p):\n    return np.mean((p &gt;= 0.5) == y)\n\n\n\ndef forward(x, w, b):\n    z = x @ w + b\n    p = sigmoid(z)\n    return p\n\ndef backward(x, y, p):\n    delta = p - y\n    d_w = delta * x\n    d_b = delta\n    return d_w, d_b\n\ndef update(w, b, d_w, d_b, lr):\n    w = w - lr * d_w\n    b = b - lr * d_b\n    return w, b\n\n\n\n\n\n\n\n\n\n関数\n受け取る値\n返す値\n\n\n\n\nforward\n入力 x、パラメータ w, b\n確率 p\n\n\nbackward\n入力 x、正解 y、確率 p\n勾配 d_w, d_b\n\n\nupdate\nパラメータ w, b、勾配 d_w, d_b、学習率 lr\n更新後の w, b\n\n\n\n\n\nforward の中身は predict と同じ\nbackward の中身は勾配の3行と同じ"
   },
   {
     "objectID": "nn-logistic.html#peek-one-step-code",
     "href": "nn-logistic.html#peek-one-step-code",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "関数で1回更新する",
     "text": "関数で1回更新する\n\n\nx = np.array([1.0, 0.5])     # 入力\ny = 1                        # 正解\nw = np.array([0.3, -0.2])    # 重み\nb = 0.1                      # バイアス\nlr = 0.5                     # 学習率\n\np = forward(x, w, b)\nd_w, d_b = backward(x, y, p)\nw, b = update(w, b, d_w, d_b, lr)\n\nprint(f\"p = {p:.4f}\")\nprint(f\"d_w = {d_w.round(4)}, d_b = {d_b:.4f}\")\nprint(f\"更新後 w = {w.round(4)}, b = {b:.4f}\")\nprint(f\"更新後の p = {forward(x, w, b):.4f}\")\n\np = 0.5744\nd_w = [-0.4256 -0.2128], d_b = -0.4256\n更新後 w = [ 0.5128 -0.0936], b = 0.3128\n更新後の p = 0.6854\n\n\n\n\n\n\n\n\n\n結果\n\n\nForward、Backward、Update で計算した値と一致する"
   },
   {
     "objectID": "nn-logistic.html#section-2",
     "href": "nn-logistic.html#section-2",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "",
     "text": "データ全体で学習する"
   },
   {
     "objectID": "nn-logistic.html#peek-moons-data",
     "href": "nn-logistic.html#peek-moons-data",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "データ：2クラスの点 200件",
     "text": "データ：2クラスの点 200件\n\n\nmoons.csv をダウンロードし、data フォルダに置く\n1行が1データで、列は特徴量 x1、x2 とラベル y（0 か 1）\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]    # 0列目と1列目：特徴量 x1, x2\ny = data[:, 2]     # 2列目：ラベル\n\nprint(X.shape, y.shape)\nprint(X[:3])\nprint(y[:3])\n\n(200, 2) (200,)\n[[-1.049  0.084]\n [ 0.923  0.457]\n [ 0.657  0.7  ]]\n[0. 0. 0.]\n\n\n\n\nnp.loadtxt：数値だけの CSV ファイルを array として読み込む関数\n\ndelimiter=\",\"：値の区切りはカンマ\nskiprows=1：列名の書かれた1行目を読み飛ばす"
   },
   {
     "objectID": "nn-logistic.html#peek-one-by-one",
     "href": "nn-logistic.html#peek-one-by-one",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "まず1件ずつ更新する",
     "text": "まず1件ずつ更新する\n\n\n1データずつ学習するループを、3つの関数で書く\n更新のたびに、全データの Loss を記録してグラフにする\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nw = np.array([0.0, 0.0])\nb = 0.0\nlr = 0.5\nlosses = []    # 更新のたびに、全データの Loss を入れていく\n\nfor i in range(len(X)):\n    p = forward(X[i], w, b)\n    d_w, d_b = backward(X[i], y[i], p)\n    w, b = update(w, b, d_w, d_b, lr)\n    losses.append(np.mean(binary_cross_entropy(y, forward(X, w, b))))\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(losses)\nplt.xlabel(\"更新回数\")\nplt.ylabel(\"Loss\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nLoss は全体としては下がるが、更新のたびに上下する\n\n更新に使ったデータの損失 \\(\\ell\\) は下がる\nほかのデータの損失は、上がることもある"
   },
   {
     "objectID": "nn-logistic.html#peek-batch-average",
     "href": "nn-logistic.html#peek-batch-average",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "全データの勾配を平均して更新する",
     "text": "全データの勾配を平均して更新する\n\n\n下げたいのは、全データの平均損失 \\(L\\)\n\\(L\\) の勾配は、1データ分の勾配の平均\n\n\\[\\frac{\\partial L}{\\partial w_j}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\frac{\\partial \\ell^{(i)}}{\\partial w_j}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\delta^{(i)} x^{(i)}_j,\n\\qquad\n\\frac{\\partial L}{\\partial b}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\delta^{(i)}\\]\n\n\n右肩の \\((i)\\)：\\(i\\) 番目のデータの値\n\\(\\delta^{(i)} = p^{(i)} - y^{(i)}\\)：\\(i\\) 番目のデータの delta\n\\(N\\)：データの数\n\n\n\n全データの勾配を平均してから、パラメータを1回更新する"
   },
   {
     "objectID": "nn-logistic.html#peek-batch-backward",
     "href": "nn-logistic.html#peek-batch-backward",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "平均した勾配は行列の積で計算できる",
     "text": "平均した勾配は行列の積で計算できる\n\n\n全データの p は X @ w + b で一度に計算できるので、全データの delta も一度に求まる\n\\(X^{\\mathsf T}\\)（X.T、\\(X\\) の行と列を入れ替えた行列）と \\(\\delta\\) の積は、delta × 入力を全データで足した値になる\n\n\\[X^{\\mathsf T}\\delta\n=\\begin{pmatrix} x^{(1)}_1 & \\cdots & x^{(N)}_1 \\\\ x^{(1)}_2 & \\cdots & x^{(N)}_2 \\end{pmatrix}\n\\begin{pmatrix} \\delta^{(1)} \\\\ \\vdots \\\\ \\delta^{(N)} \\end{pmatrix}\n=\\begin{pmatrix} \\sum_i \\delta^{(i)} x^{(i)}_1 \\\\ \\sum_i \\delta^{(i)} x^{(i)}_2 \\end{pmatrix}\\]\n\ndef backward(X, y, p):\n    delta = p - y                   # 全データの delta（N個）\n    d_w = X.T @ delta / len(X)      # delta × 入力を全データで足し、データの数で割る\n    d_b = np.sum(delta) / len(X)    # delta を全データで足し、データの数で割る\n    return d_w, d_b\n\nw = np.array([0.0, 0.0])\nb = 0.0\np = forward(X, w, b)                # 全データの p（N個）\nd_w, d_b = backward(X, y, p)\nprint(d_w, d_b)\n\n# for で1件ずつ勾配を足して、最後にデータの数で割るようなもの\nsum_w = np.array([0.0, 0.0])\nsum_b = 0.0\nfor i in range(len(X)):\n    delta_i = forward(X[i], w, b) - y[i]\n    sum_w = sum_w + delta_i * X[i]\n    sum_b = sum_b + delta_i\nprint(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一\n\n[-0.249555  0.189175] 0.0\n[-0.249555  0.189175] 0.0\n\n\n\nforward と update は書き換えなくてよい"
   },
   {
     "objectID": "nn-logistic.html#peek-batch",
     "href": "nn-logistic.html#peek-batch",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "バッチ（Batch）",
     "text": "バッチ（Batch）\n\n\nバッチ：1回の更新に使うデータのまとまり\nバッチサイズ（batch size）：バッチに入っているデータの数\n\n\n\n\n更新のしかた\nバッチサイズ\n更新に使う勾配\n\n\n\n\n1件ずつ\n1\n1件分の勾配\n\n\n全データをまとめて\n200（データの数）\n全データの勾配の平均\n\n\n\n\nフルバッチ（full batch）：全データをまとめてバッチにする方法"
   },
   {
     "objectID": "nn-logistic.html#peek-epoch",
     "href": "nn-logistic.html#peek-epoch",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "エポック（Epoch）",
-    "text": "エポック（Epoch）\n\n\nエポック：全データを一通り使う1周\n\n\n\n\n更新のしかた\n1エポックの更新回数\n\n\n\n\n1件ずつ（バッチサイズ 1）\n200回\n\n\nフルバッチ（バッチサイズ 200）\n1回\n\n\n\n\n1件ずつ更新したループは、1エポック分の学習\nフルバッチでは1エポックに1回しか更新しないので、エポックを何度も繰り返す"
+    "text": "エポック（Epoch）\n\n\nエポック：全データを一通り使う1周\n\n\n\n\n更新のしかた\n1エポックの更新回数\n\n\n\n\n1件ずつ（バッチサイズ 1）\n200回\n\n\nフルバッチ（バッチサイズ 200）\n1回\n\n\n\n\n1件ずつ更新したループは、1エポック分の学習\n線形回帰で15匹を30周したループは、30エポック分の学習\nフルバッチでは1エポックに1回しか更新しないので、エポックを何度も繰り返す"
   },
   {
     "objectID": "nn-logistic.html#peek-full-batch-train",
     "href": "nn-logistic.html#peek-full-batch-train",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "フルバッチで学習する",
     "text": "フルバッチで学習する\n\n\nw = np.array([0.0, 0.0])\nb = 0.0\nlr = 0.5\nlosses_full = []\n\nfor epoch in range(1000):\n    p = forward(X, w, b)                 # 全データを一度に Forward\n    d_w, d_b = backward(X, y, p)         # 全データの勾配の平均\n    w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回の更新\n\n    p = forward(X, w, b)\n    L = np.mean(binary_cross_entropy(y, p))\n    losses_full.append(L)\n    if epoch + 1 in [1, 10, 100, 500, 1000]:\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {accuracy(y, p):.1%}\")\n\n\n\n1エポック | Loss: 0.6466 | 正答率: 78.5%\n10エポック | Loss: 0.4575 | 正答率: 80.0%\n100エポック | Loss: 0.2994 | 正答率: 85.0%\n500エポック | Loss: 0.2728 | 正答率: 87.0%\n1000エポック | Loss: 0.2721 | 正答率: 86.5%\n\n\n\n\n\n\n\n\n\n結果\n\n\n500エポックを過ぎると、Loss はほとんど下がらない"
   },
   {
     "objectID": "nn-logistic.html#loss-の下がり方を比べる",
     "href": "nn-logistic.html#loss-の下がり方を比べる",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "Loss の下がり方を比べる",
     "text": "Loss の下がり方を比べる\n\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(losses, label=\"1件ずつ\")\nplt.plot(losses_full[:200], label=\"フルバッチ\")\nplt.xlabel(\"更新回数\")\nplt.ylabel(\"Loss\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nフルバッチ：全データの平均損失 \\(L\\) の勾配で更新するので、Loss は上下せずに下がる\n1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する\n\nフルバッチの1回の更新には、200件すべての計算が必要"
   },
   {
     "objectID": "nn-logistic.html#peek-line-boundary",
     "href": "nn-logistic.html#peek-line-boundary",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "学習した決定境界は直線",
     "text": "学習した決定境界は直線\n\n\n\n決定境界を描くコード（クリックして展開）\n# 平面全体の格子点で p を計算し、p &gt;= 0.5 かどうかで塗り分ける\nxx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))\ngrid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])    # 1行＝1個の格子点\nregion = (forward(grid, w, b) &gt;= 0.5).astype(int).reshape(xx.shape)\n\nplt.figure(figsize=(5.8, 3.9))\nplt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=[\"#5dade2\", \"#f5b7b1\"])\nplt.scatter(X[y == 0, 0], X[y == 0, 1], c=\"#2980b9\", marker=\"s\", s=22, label=\"y = 0\")\nplt.scatter(X[y == 1, 0], X[y == 1, 1], c=\"#e74c3c\", marker=\"o\", s=22, label=\"y = 1\")\nplt.title(f\"正答率 {accuracy(y, forward(X, w, b)):.1%}\")\nplt.legend()\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nLoss が下がらなくなるまで学習しても、分けきれないデータが残る\n決定境界は \\(z = w_1x_1 + w_2x_2 + b = 0\\) の直線\n\n\n\n\n\n\nニューロン1個で作れる決定境界は直線だけ"
   },
   {
     "objectID": "nn-logistic.html#練習問題バッチの勾配でパラメータを更新する",
     "href": "nn-logistic.html#練習問題バッチの勾配でパラメータを更新する",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "練習問題：バッチの勾配でパラメータを更新する",
     "text": "練習問題：バッチの勾配でパラメータを更新する\n\nデータA・Bをバッチにして、パラメータを1回更新せよ。関数電卓を用いてよい。\n\n初期パラメータ：\\(w = (0.3,\\ -0.2)\\)、\\(b = 0.1\\)\n学習率：\\(\\alpha = 0.5\\)\n\n\n\n\n\n\n\\(x_1\\)\n\\(x_2\\)\n正解 \\(y\\)\n\n\n\n\nデータA\n\\(1.0\\)\n\\(0.5\\)\n\\(1\\)\n\n\nデータB\n\\(-1.0\\)\n\\(2.0\\)\n\\(0\\)\n\n\n\n\n\nデータA・Bそれぞれの \\(z\\)、\\(p\\)、delta を計算（データAはForwardとBackwardの値と照合）\nデータA・Bの勾配を平均して d_w、d_b を計算\n更新後の \\(w\\)、\\(b\\) を計算\n全データ用の backward を使ったコードで、手計算と一致することを確認（d_w、d_b、更新後の w、b を表示）"
   },
   {
     "objectID": "nn-logistic.html#解答例バッチの勾配でパラメータを更新する",
     "href": "nn-logistic.html#解答例バッチの勾配でパラメータを更新する",
-    "title": "ロジスティック回帰をNNとして実装する",
+    "title": "ロジスティック回帰をNNとして描き直す",
     "section": "解答例：バッチの勾配でパラメータを更新する",
     "text": "解答例：バッチの勾配でパラメータを更新する\n\n\n\n\n\n\\(z\\)\n\\(p\\)\ndelta \\(= p - y\\)\n\n\n\n\nデータA\n\\(0.3 - 0.1 + 0.1 = 0.3\\)\n\\(0.5744\\)\n\\(-0.4256\\)\n\n\nデータB\n\\(-0.3 - 0.4 + 0.1 = -0.6\\)\n\\(0.3543\\)\n\\(0.3543\\)\n\n\n\n\nd_w：delta × 入力の平均\n\n\\[\\frac{1}{2}\\Bigl(-0.4256\\times(1.0,\\ 0.5) + 0.3543\\times(-1.0,\\ 2.0)\\Bigr) = (-0.3900,\\ 0.2480)\\]\n\nd_b：delta の平均\n\n\\[\\frac{1}{2}\\bigl(-0.4256 + 0.3543\\bigr) = -0.0356\\]\n\n更新後の \\(w\\)、\\(b\\)\n\n\\[\\begin{aligned}\nw &\\leftarrow (0.3,\\ -0.2) - 0.5\\times(-0.3900,\\ 0.2480) = (0.4950,\\ -0.3240)\\\\\nb &\\leftarrow 0.1 - 0.5\\times(-0.0356) = 0.1178\n\\end{aligned}\\]\n\n\n解答例を見る\nX_ab = np.array([[1.0, 0.5],      # データA\n                 [-1.0, 2.0]])    # データB\ny_ab = np.array([1, 0])\nw = np.array([0.3, -0.2])\nb = 0.1\nlr = 0.5\n\np = forward(X_ab, w, b)\nd_w, d_b = backward(X_ab, y_ab, p)\nw, b = update(w, b, d_w, d_b, lr)\n\nprint(f\"p = {p.round(4)}\")\nprint(f\"d_w = {d_w.round(4)}, d_b = {d_b:.4f}\")\nprint(f\"更新後 w = {w.round(4)}, b = {b:.4f}\")\n\n\np = [0.5744 0.3543]\nd_w = [-0.39   0.248], d_b = -0.0356\n更新後 w = [ 0.495 -0.324], b = 0.1178"
   },
@@ -4541,5 +4541,12 @@
     "title": "手書き数字アプリ",
     "section": "学習し直したパラメータを保存する",
     "text": "学習し直したパラメータを保存する\n\n\n学習し直したら、パラメータを別の名前で保存する\n\n\n\n保存する関数（手書き文字分類で作ったもの）\ndef save_model(path, name, W1, b1, W2, b2):\n    \"\"\"名前とパラメータを、JSON ファイルに保存する\"\"\"\n    model = {\"name\": name,\n             \"W1\": W1.round(4).tolist(), \"b1\": b1.round(4).tolist(),\n             \"W2\": W2.round(4).tolist(), \"b2\": b2.round(4).tolist()}\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(model, f)\n\n\n\nsave_model(\"my_model.json\", \"ニックネーム\", *params)\n\n\nparams：最後に学習したパラメータ（別のものを保存するときは、params = (W1_more, b1_more, W2_more, b2_more) のように入れ替える）\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n学習し直すたびに保存し直さないと、アプリで動くのは前のNNのまま"
+  },
+  {
+    "objectID": "linear-regression.html#peek-one-by-one-update",
+    "href": "linear-regression.html#peek-one-by-one-update",
+    "title": "線形回帰と正則化",
+    "section": "1データずつ更新する",
+    "text": "1データずつ更新する\n\n\n\\(\\ell_i\\) の勾配で直線を少し動かすと、\\(i\\) 番目のデータの予測が正解に近づく\n全データを順に使って1周すると、更新の合計は \\(L\\) の勾配の逆向きにおおむね進む\n\n\\[a \\leftarrow a - \\alpha \\frac{\\partial \\ell_i}{\\partial a}, \\qquad b \\leftarrow b - \\alpha \\frac{\\partial \\ell_i}{\\partial b}\\]\n\n最後のデータまで使ったら、また最初のデータから繰り返す\n\n\n\n\n\n\n\n\n数式とコードの名前\n\n\n\n数式では学習率を \\(\\alpha\\) と書く\nコードでは、learning rateを略して lr と書く"
   }
 ]

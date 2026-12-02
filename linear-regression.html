@@ -258,7 +258,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="e7ed7f4f415adc24d239eaeb82886b5881a39b0c">
+  <meta name="qmd-web-source" content="d9887b61de4ba93fc2da5228079a699313cba100">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -366,7 +366,7 @@ rkskmt
 <li>魚の<strong>体長</strong>（cm）を、新しい特徴量として使う</li>
 <li>体長を測るだけで重さが分かれば、<strong>秤に乗せる手間が省ける</strong></li>
 </ul>
-<div id="ce5d3464" class="cell" data-execution_count="1">
+<div id="02821102" class="cell" data-execution_count="1">
 <details class="code-fold">
 <summary>魚データの定義（クリックして展開）</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
@@ -383,7 +383,7 @@ rkskmt
 <span id="cb1-12"><a aria-label="12"></a>                    <span class="dv">2230</span>, <span class="dv">1445</span>, <span class="dv">1838</span>, <span class="dv">1370</span>, <span class="dv">1096</span>], dtype<span class="op">=</span><span class="bu">float</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="42d004f3" class="cell" data-execution_count="2">
+<div id="fff79240" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -478,14 +478,29 @@ rkskmt
 <h2>勾配を計算する</h2>
 <div class="slide-body">
 <p><span class="math inline">\(L\)</span> を <span class="math inline">\(a\)</span> と <span class="math inline">\(b\)</span> でそれぞれ微分する（合成関数の微分）：</p>
-<p><span class="math display">\[\frac{\partial L}{\partial a} = \frac{2}{N} \sum_i (a x_i + b - t_i) \, x_i
+<p><span class="math display">\[\frac{\partial L}{\partial a} = \frac{1}{N} \sum_i \underbrace{2(a x_i + b - t_i)\,x_i}_{\partial \ell_i / \partial a}
 \qquad
-\frac{\partial L}{\partial b} = \frac{2}{N} \sum_i (a x_i + b - t_i)\]</span></p>
+\frac{\partial L}{\partial b} = \frac{1}{N} \sum_i \underbrace{2(a x_i + b - t_i)}_{\partial \ell_i / \partial b}\]</span></p>
+<div class="caption-note">
+<p><span class="math inline">\(\ell_i = (a x_i + b - t_i)^2\)</span>：<span class="math inline">\(i\)</span> 番目のデータの二乗誤差（<span class="math inline">\(L\)</span> は <span class="math inline">\(\ell_i\)</span> の平均）</p>
+</div>
 <ul>
-<li>構造は単純：<strong>「予測と正解の差」を入力の大きさに応じて配る</strong></li>
-<li>あとは勾配降下法に渡すだけ</li>
+<li><span class="math inline">\(L\)</span> の勾配は、1データ分の勾配の平均</li>
+<li>1データ分の勾配の構造は単純：<strong>「予測と正解の差」を入力の大きさに応じて配る</strong></li>
 </ul>
-<p><span class="math display">\[a \leftarrow a - \alpha \frac{\partial L}{\partial a}, \qquad b \leftarrow b - \alpha \frac{\partial L}{\partial b}\]</span></p>
+</div>
+</section>
+<section id="peek-one-by-one-update" class="slide level2">
+<h2>1データずつ更新する</h2>
+<div class="slide-body">
+<ul>
+<li><span class="math inline">\(\ell_i\)</span> の勾配で直線を少し動かすと、<span class="math inline">\(i\)</span> 番目のデータの予測が正解に近づく</li>
+<li>全データを順に使って1周すると、更新の合計は <span class="math inline">\(L\)</span> の勾配の逆向きにおおむね進む</li>
+</ul>
+<p><span class="math display">\[a \leftarrow a - \alpha \frac{\partial \ell_i}{\partial a}, \qquad b \leftarrow b - \alpha \frac{\partial \ell_i}{\partial b}\]</span></p>
+<ul>
+<li>最後のデータまで使ったら、また最初のデータから繰り返す</li>
+</ul>
 <div title="数式とコードの名前">
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -514,28 +529,30 @@ rkskmt
 <ul>
 <li>学習率を1つで済ませるため</li>
 </ul></li>
+<li>15匹を1匹ずつ使う1周を、30回繰り返す</li>
 </ul>
-<div id="f786a410" class="cell" data-execution_count="3">
+<div id="e237adfd" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a>x <span class="op">=</span> (lengths <span class="op">-</span> lengths.mean()) <span class="op">/</span> lengths.std()   <span class="co"># 標準化した体長</span></span>
 <span id="cb2-2"><a aria-label="2"></a>t <span class="op">=</span> (weights <span class="op">-</span> weights.mean()) <span class="op">/</span> weights.std()   <span class="co"># 標準化した重さ</span></span>
 <span id="cb2-3"><a aria-label="3"></a></span>
 <span id="cb2-4"><a aria-label="4"></a>a, b <span class="op">=</span> <span class="fl">0.0</span>, <span class="fl">0.0</span>   <span class="co"># 直線はゼロからスタート</span></span>
-<span id="cb2-5"><a aria-label="5"></a>lr <span class="op">=</span> <span class="fl">0.1</span>          <span class="co"># Learning rate alpha in the equation</span></span>
+<span id="cb2-5"><a aria-label="5"></a>lr <span class="op">=</span> <span class="fl">0.01</span>         <span class="co"># Learning rate alpha in the equation</span></span>
 <span id="cb2-6"><a aria-label="6"></a></span>
-<span id="cb2-7"><a aria-label="7"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">101</span>):</span>
-<span id="cb2-8"><a aria-label="8"></a>    pred   <span class="op">=</span> a <span class="op">*</span> x <span class="op">+</span> b</span>
-<span id="cb2-9"><a aria-label="9"></a>    grad_a <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.mean((pred <span class="op">-</span> t) <span class="op">*</span> x)</span>
-<span id="cb2-10"><a aria-label="10"></a>    grad_b <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.mean(pred <span class="op">-</span> t)</span>
-<span id="cb2-11"><a aria-label="11"></a>    a <span class="op">-=</span> lr <span class="op">*</span> grad_a</span>
-<span id="cb2-12"><a aria-label="12"></a>    b <span class="op">-=</span> lr <span class="op">*</span> grad_b</span>
-<span id="cb2-13"><a aria-label="13"></a>    <span class="cf">if</span> i <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">10</span>, <span class="dv">50</span>, <span class="dv">100</span>):</span>
-<span id="cb2-14"><a aria-label="14"></a>        <span class="bu">print</span>(<span class="ss">f"更新 </span><span class="sc">{</span>i<span class="sc">:3d}</span><span class="ss">回 | a=</span><span class="sc">{</span>a<span class="sc">:.4f}</span><span class="ss"> b=</span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss"> | MSE=</span><span class="sc">{</span>np<span class="sc">.</span>mean((a<span class="op">*</span>x<span class="op">+</span>b <span class="op">-</span> t)<span class="op">**</span><span class="dv">2</span>)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-7"><a aria-label="7"></a><span class="cf">for</span> lap <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">31</span>):          <span class="co"># 15匹を使い切ると1周</span></span>
+<span id="cb2-8"><a aria-label="8"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(x)):       <span class="co"># i 番目の魚の勾配で更新</span></span>
+<span id="cb2-9"><a aria-label="9"></a>        pred   <span class="op">=</span> a <span class="op">*</span> x[i] <span class="op">+</span> b</span>
+<span id="cb2-10"><a aria-label="10"></a>        grad_a <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (pred <span class="op">-</span> t[i]) <span class="op">*</span> x[i]</span>
+<span id="cb2-11"><a aria-label="11"></a>        grad_b <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (pred <span class="op">-</span> t[i])</span>
+<span id="cb2-12"><a aria-label="12"></a>        a <span class="op">-=</span> lr <span class="op">*</span> grad_a</span>
+<span id="cb2-13"><a aria-label="13"></a>        b <span class="op">-=</span> lr <span class="op">*</span> grad_b</span>
+<span id="cb2-14"><a aria-label="14"></a>    <span class="cf">if</span> lap <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>):</span>
+<span id="cb2-15"><a aria-label="15"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>lap<span class="sc">:2d}</span><span class="ss">周 | a=</span><span class="sc">{</span>a<span class="sc">:.4f}</span><span class="ss"> b=</span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss"> | MSE=</span><span class="sc">{</span>np<span class="sc">.</span>mean((a<span class="op">*</span>x<span class="op">+</span>b <span class="op">-</span> t)<span class="op">**</span><span class="dv">2</span>)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>更新   1回 | a=0.1971 b=0.0000 | MSE=0.6505
-更新   3回 | a=0.4809 b=0.0000 | MSE=0.2836
-更新  10回 | a=0.8796 b=0.0000 | MSE=0.0402
-更新  50回 | a=0.9854 b=0.0000 | MSE=0.0290
-更新 100回 | a=0.9854 b=0.0000 | MSE=0.0290</code></pre>
+<pre><code> 1周 | a=0.2606 b=0.0011 | MSE=0.5543
+ 3周 | a=0.5920 b=0.0023 | MSE=0.1838
+10周 | a=0.9337 b=0.0033 | MSE=0.0317
+20周 | a=0.9757 b=0.0033 | MSE=0.0292
+30周 | a=0.9776 b=0.0033 | MSE=0.0291</code></pre>
 </div>
 </div>
 <div title="結果">
@@ -548,7 +565,7 @@ rkskmt
 <p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
-<p>50回あたりで動かなくなった ＝ <strong>収束</strong></p>
+<p>20周あたりから、<span class="math inline">\(a\)</span>、<span class="math inline">\(b\)</span> と MSE はほとんど変わらなくなった</p>
 </div>
 </div>
 </div>
@@ -558,7 +575,7 @@ rkskmt
 <section id="直線が合っていく様子" class="slide level2">
 <h2>直線が合っていく様子</h2>
 <div class="slide-body">
-<div id="246045e2" class="cell" data-execution_count="4">
+<div id="1974b5d8" class="cell" data-execution_count="4">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -635,12 +652,12 @@ rkskmt
 <li>係数は次数の高い順に返る（<code>d = 1</code> なら <span class="math inline">\(a, b\)</span> の順）</li>
 </ul></li>
 </ul>
-<div id="70873651" class="cell" data-execution_count="5">
+<div id="665c6308" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a>a_exact, b_exact <span class="op">=</span> np.polyfit(x, t, <span class="dv">1</span>)</span>
 <span id="cb4-2"><a aria-label="2"></a><span class="bu">print</span>(<span class="ss">f"gradient descent: a=</span><span class="sc">{</span>a<span class="sc">:.4f}</span><span class="ss">, b=</span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
 <span id="cb4-3"><a aria-label="3"></a><span class="bu">print</span>(<span class="ss">f"np.polyfit      : a=</span><span class="sc">{</span>a_exact<span class="sc">:.4f}</span><span class="ss">, b=</span><span class="sc">{</span>b_exact<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>gradient descent: a=0.9854, b=0.0000
+<pre><code>gradient descent: a=0.9776, b=0.0033
 np.polyfit      : a=0.9854, b=0.0000</code></pre>
 </div>
 </div>
@@ -655,7 +672,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 </div>
 <div class="callout-content">
 <ul>
-<li>勾配降下法と厳密解が<strong>一致</strong></li>
+<li>勾配降下法と厳密解が<strong>ほぼ一致</strong></li>
 <li>元の単位に戻すと「体長 1cm あたり約 97g」という意味のある数字になる</li>
 </ul>
 </div>
@@ -764,7 +781,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <section id="次数を上げてみる" class="slide level2">
 <h2>次数を上げてみる</h2>
 <div class="slide-body">
-<div id="1b6f9462" class="cell" data-execution_count="6">
+<div id="812b3812" class="cell" data-execution_count="6">
 <details class="code-fold">
 <summary>code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a><span class="co"># 曲線を当てはめるデータ：体長（cm）と重さ（g）、訓練10点・テスト6点</span></span>
@@ -825,7 +842,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <section id="テストデータで過学習を確認" class="slide level2">
 <h2>テストデータで過学習を確認</h2>
 <div class="slide-body">
-<div id="15a3dcc9" class="cell" data-execution_count="7">
+<div id="efc5377c" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a aria-label="1"></a>degrees <span class="op">=</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">9</span>)</span>
 <span id="cb7-2"><a aria-label="2"></a>train_mse, test_mse <span class="op">=</span> [], []</span>
 <span id="cb7-3"><a aria-label="3"></a><span class="cf">for</span> deg <span class="kw">in</span> degrees:</span>
@@ -881,7 +898,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <ul>
 <li>曲線が大きく振れる原因は、<strong>巨大な係数</strong></li>
 </ul>
-<div id="b4b6ff1c" class="cell" data-execution_count="8">
+<div id="53c3af3c" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a>coef1 <span class="op">=</span> np.polyfit(z_train, t_train, <span class="dv">1</span>)</span>
 <span id="cb8-2"><a aria-label="2"></a>coef9 <span class="op">=</span> np.polyfit(z_train, t_train, <span class="dv">9</span>)</span>
 <span id="cb8-3"><a aria-label="3"></a><span class="bu">print</span>(<span class="st">"次数1の係数の最大絶対値:"</span>, <span class="ss">f"</span><span class="sc">{</span>np<span class="sc">.</span><span class="bu">abs</span>(coef1[:<span class="op">-</span><span class="dv">1</span>])<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:,.0f}</span><span class="ss">"</span>)   <span class="co"># [:-1] は切片を除く</span></span>
@@ -916,7 +933,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <li>各係数の勾配に足せばよい</li>
 </ul></li>
 </ul>
-<div id="063743f4" class="cell" data-execution_count="9">
+<div id="1885832a" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a><span class="co"># 特徴量 x, x², …, x⁹ を作る（列が x^1 〜 x^9 の配列）</span></span>
 <span id="cb10-2"><a aria-label="2"></a>P_train <span class="op">=</span> x_train.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>) <span class="op">**</span> np.arange(<span class="dv">1</span>, <span class="dv">10</span>)   <span class="co"># (10, 9)</span></span>
 <span id="cb10-3"><a aria-label="3"></a>P_test  <span class="op">=</span> x_test.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)  <span class="op">**</span> np.arange(<span class="dv">1</span>, <span class="dv">10</span>)</span>
@@ -929,13 +946,13 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <span id="cb10-10"><a aria-label="10"></a>lam  <span class="op">=</span> <span class="fl">0.1</span>        <span class="co"># ペナルティの強さ λ</span></span>
 <span id="cb10-11"><a aria-label="11"></a>w, b <span class="op">=</span> np.zeros(<span class="dv">9</span>), <span class="fl">0.0</span></span>
 <span id="cb10-12"><a aria-label="12"></a>lr   <span class="op">=</span> <span class="fl">0.01</span></span>
-<span id="cb10-13"><a aria-label="13"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">10_000</span>):</span>
-<span id="cb10-14"><a aria-label="14"></a>    pred   <span class="op">=</span> P_train <span class="op">@</span> w <span class="op">+</span> b</span>
-<span id="cb10-15"><a aria-label="15"></a>    grad_w <span class="op">=</span> np.array([<span class="dv">2</span> <span class="op">*</span> np.mean((pred <span class="op">-</span> tt) <span class="op">*</span> P_train[:, d]) <span class="cf">for</span> d <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">9</span>)]) <span class="op">\</span></span>
-<span id="cb10-16"><a aria-label="16"></a>             <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> lam <span class="op">*</span> w                     <span class="co"># ← MSEの勾配 ＋ ペナルティの勾配</span></span>
-<span id="cb10-17"><a aria-label="17"></a>    grad_b <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.mean(pred <span class="op">-</span> tt)</span>
-<span id="cb10-18"><a aria-label="18"></a>    w <span class="op">-=</span> lr <span class="op">*</span> grad_w</span>
-<span id="cb10-19"><a aria-label="19"></a>    b <span class="op">-=</span> lr <span class="op">*</span> grad_b</span>
+<span id="cb10-13"><a aria-label="13"></a><span class="cf">for</span> lap <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1000</span>):</span>
+<span id="cb10-14"><a aria-label="14"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(tt)):                   <span class="co"># i 番目のデータの勾配で更新</span></span>
+<span id="cb10-15"><a aria-label="15"></a>        pred   <span class="op">=</span> P_train[i] <span class="op">@</span> w <span class="op">+</span> b</span>
+<span id="cb10-16"><a aria-label="16"></a>        grad_w <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (pred <span class="op">-</span> tt[i]) <span class="op">*</span> P_train[i] <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> lam <span class="op">*</span> w   <span class="co"># ← 二乗誤差の勾配 ＋ ペナルティの勾配</span></span>
+<span id="cb10-17"><a aria-label="17"></a>        grad_b <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (pred <span class="op">-</span> tt[i])</span>
+<span id="cb10-18"><a aria-label="18"></a>        w <span class="op">-=</span> lr <span class="op">*</span> grad_w</span>
+<span id="cb10-19"><a aria-label="19"></a>        b <span class="op">-=</span> lr <span class="op">*</span> grad_b</span>
 <span id="cb10-20"><a aria-label="20"></a></span>
 <span id="cb10-21"><a aria-label="21"></a>test_pred <span class="op">=</span> (P_test <span class="op">@</span> w <span class="op">+</span> b) <span class="op">*</span> t_std <span class="op">+</span> t_mean  <span class="co"># 元の単位（g）に戻す</span></span>
 <span id="cb10-22"><a aria-label="22"></a>train_pred <span class="op">=</span> (P_train <span class="op">@</span> w <span class="op">+</span> b) <span class="op">*</span> t_std <span class="op">+</span> t_mean</span>
@@ -943,8 +960,8 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <span id="cb10-24"><a aria-label="24"></a><span class="bu">print</span>(<span class="st">"係数の最大絶対値:"</span>, <span class="ss">f"</span><span class="sc">{</span>np<span class="sc">.</span><span class="bu">abs</span>(coef_own[:<span class="op">-</span><span class="dv">1</span>])<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:,.0f}</span><span class="ss">"</span>)</span>
 <span id="cb10-25"><a aria-label="25"></a><span class="bu">print</span>(<span class="st">"テストMSE:"</span>, <span class="ss">f"</span><span class="sc">{</span>np<span class="sc">.</span>mean((test_pred <span class="op">-</span> t_test) <span class="op">**</span> <span class="dv">2</span>)<span class="sc">:,.0f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>係数の最大絶対値: 447
-テストMSE: 59,383</code></pre>
+<pre><code>係数の最大絶対値: 410
+テストMSE: 66,890</code></pre>
 </div>
 </div>
 <div title="結果">
@@ -976,7 +993,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <section id="ペナルティありなしを見比べる" class="slide level2">
 <h2>ペナルティあり・なしを見比べる</h2>
 <div class="slide-body">
-<div id="559d8c57" class="cell" data-execution_count="10">
+<div id="b7b696f3" class="cell" data-execution_count="10">
 <details class="code-fold">
 <summary>描画コード</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a>P_grid    <span class="op">=</span> ((grid.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>) <span class="op">**</span> np.arange(<span class="dv">1</span>, <span class="dv">10</span>)) <span class="op">-</span> mu) <span class="op">/</span> sd</span>
@@ -1040,7 +1057,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <li><a href="#/peek-ridge-code" class="peek">正則化の実装</a>の更新式を整理すると、毎回 <span class="math inline">\(w\)</span> を一定の割合で縮めている（decay）</li>
 </ul></li>
 </ul>
-<p><span class="math display">\[w \leftarrow w - \alpha \left( \text{MSEの勾配} + 2\lambda w \right) = (1 - 2\alpha\lambda)\, w - \alpha \times \text{MSEの勾配}\]</span></p>
+<p><span class="math display">\[w \leftarrow w - \alpha \left( \text{二乗誤差の勾配} + 2\lambda w \right) = (1 - 2\alpha\lambda)\, w - \alpha \times \text{二乗誤差の勾配}\]</span></p>
 </div>
 </section>
 <section id="peek-coef-plane" class="slide level2">
@@ -1049,7 +1066,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <p><span class="math inline">\(w_1, w_2\)</span>（標準化済） をモデルとした場合、係数の組 <span class="math inline">\((w_1, w_2)\)</span>は、平面上に表せる。</p>
 <p><span class="math display">\[\text{予測} = w_1 x + w_2 x^2 + b\]</span></p>
 <p>正則化がない場合が一番MSEが低いが、破線のような形で汎化性能が低い。同じMSEとなる <span class="math inline">\(w_1, w_2\)</span> の組を線でつなぐとMSEの等高線を描ける。L2は <span class="math inline">\(w_1, w_2\)</span> の水色の円であり、<span class="math inline">\(w_1, w_2\)</span> をその範囲内に収めたいのがL2正則化。<span class="math inline">\(\lambda\)</span> を大きくしていくと、円は小さくなる。</p>
-<div id="e36df6e2" class="cell" data-execution_count="11">
+<div id="cf625e06" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1067,7 +1084,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <div class="takeaway">
 <p>つまり、<a href="./classification-evaluation.html#peek-depth-curve" class="peek">決定木の深さの制限</a>も正則化</p>
 </div>
-<div id="6d70efa2" class="cell" data-execution_count="12">
+<div id="df22bf1b" class="cell" data-execution_count="12">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1118,7 +1135,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <li><code>0.0</code>：テストMSEは悪化する
 <ul>
 <li>ただし正則化なしの厳密解ほどは大きく外れない</li>
-<li>勾配降下法を1万回で打ち切ること自体が、係数の増大を抑える弱いブレーキになる</li>
+<li>勾配降下法を1000周で打ち切ること自体が、係数の増大を抑える弱いブレーキになる</li>
 </ul></li>
 <li><code>10</code>：曲線が<strong>寝て</strong>、訓練MSEまで悪化する
 <ul>
@@ -1164,7 +1181,7 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <li>アヤメ150本：萼片の長さと花弁の幅から、花弁の長さを予測（すべて標準化）</li>
 <li>横軸・縦軸は係数 <span class="math inline">\(w_1\)</span>（萼片の長さ）・<span class="math inline">\(w_2\)</span>（花弁の幅）</li>
 </ul>
-<div id="36c1da95" class="cell" data-execution_count="13">
+<div id="c7fcfda0" class="cell" data-execution_count="13">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1206,7 +1223,11 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <ul>
 <li>損失は<strong>二乗誤差（MSE）</strong>（微分しやすさで選ぶ）</li>
 </ul></li>
-<li>勾配降下法で求めた傾きと切片は、最小二乗法の厳密解と<strong>一致</strong></li>
+<li><strong>勾配降下法</strong>：1データずつ、<span class="math inline">\(\ell_i\)</span> の勾配で更新
+<ul>
+<li><span class="math inline">\(L\)</span> の勾配は、1データ分の勾配の平均</li>
+<li>求めた傾きと切片は、最小二乗法の厳密解と<strong>ほぼ一致</strong></li>
+</ul></li>
 <li><strong>多項式回帰</strong>：特徴量に <span class="math inline">\(x^2, x^3, \ldots\)</span> を足せば道具は線形回帰のまま</li>
 <li><strong>過学習は回帰でも起きる</strong>：次数を上げると訓練誤差は下がり、テスト誤差は桁違いに増える</li>
 <li><strong>正則化（<span class="en">regularization</span>）</strong>：大きい係数にペナルティを与え、曲線の振れを抑える
@@ -1220,85 +1241,91 @@ np.polyfit      : a=0.9854, b=0.0000</code></pre>
 <section id="練習問題2点のデータから直線を求める" class="slide level2 scrollable">
 <h2>練習問題：2点のデータから直線を求める</h2>
 <div class="slide-body">
-<p>データは2点だけ：<span class="math inline">\((x_1, t_1) = (-1, 0)\)</span>、<span class="math inline">\((x_2, t_2) = (1, 2)\)</span>。 直線 <span class="math inline">\(ax + b\)</span> を勾配降下法で求める。初期値 <span class="math inline">\(a = 0, b = 0\)</span>、学習率 <span class="math inline">\(\alpha = 0.1\)</span></p>
+<p>2点 <span class="math inline">\((x_1, t_1) = (1, 3)\)</span>、<span class="math inline">\((x_2, t_2) = (-1, 1)\)</span> に直線 <span class="math inline">\(ax + b\)</span> を、1データずつ更新する勾配降下法で当てはめよ。初期値は <span class="math inline">\(a = 0,\ b = 0\)</span>、学習率は <span class="math inline">\(\alpha = 0.1\)</span> とする。</p>
 <ol>
-<li>勾配の式に代入して、<span class="math inline">\(\dfrac{\partial L}{\partial a}\)</span> と <span class="math inline">\(\dfrac{\partial L}{\partial b}\)</span> を求めよ</li>
-<li>更新を3回、手計算で示せ</li>
-<li>同じ更新をコードで100回繰り返し、<code>np.polyfit</code> の答えと比較せよ</li>
+<li>初期値での点1の勾配 <span class="math inline">\(\dfrac{\partial \ell_1}{\partial a}\)</span>、<span class="math inline">\(\dfrac{\partial \ell_1}{\partial b}\)</span> の計算</li>
+<li>点1 → 点2 → 点1 の順に、3回の更新を手計算（各回の勾配と <span class="math inline">\(a,\ b\)</span> を記載）</li>
+<li>同じ更新をコードで100周繰り返し、<code>np.polyfit</code> の答えと比較</li>
 </ol>
-<p>ヒント：2点を通る直線は <span class="math inline">\(y = x + 1\)</span>。つまり答えは <span class="math inline">\(a = 1, b = 1\)</span> になるはず。</p>
+<p>ヒント：2点を通る直線は <span class="math inline">\(y = x + 2\)</span>。つまり答えは <span class="math inline">\(a = 1, b = 2\)</span> になるはず。</p>
 </div>
 </section>
 <section id="練習問題の解答例" class="slide level2">
 <h2>練習問題の解答例</h2>
 <div class="slide-body">
-<div id="準備a-0-b-0-での勾配" class="slide-body-heading">
-準備（<span class="math inline">\(a = 0, b = 0\)</span> での勾配）
+<div id="準備a-0-b-0-での点1の勾配" class="slide-body-heading">
+準備（<span class="math inline">\(a = 0, b = 0\)</span> での点1の勾配）
 </div>
-<p>予測は2点とも 0。差（予測 − 実際）は <span class="math inline">\((0 - 0, 0 - 2) = (0, -2)\)</span>：</p>
-<p><span class="math display">\[\frac{\partial L}{\partial a} = \frac{2}{2}\left[ 0 \times (-1) + (-2) \times 1 \right] = -2\]</span> <span class="math display">\[\frac{\partial L}{\partial b} = \frac{2}{2}\left[ 0 + (-2) \right] = -2\]</span></p>
+<p>点1の予測は 0。差（予測 − 実際）は <span class="math inline">\(0 - 3 = -3\)</span>：</p>
+<p><span class="math display">\[\frac{\partial \ell_1}{\partial a} = 2 \times (-3) \times 1 = -6, \qquad
+\frac{\partial \ell_1}{\partial b} = 2 \times (-3) = -6\]</span></p>
 <div class="panel-tabset">
-<ul id="tabset-1" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-1-1">反復1</a></li><li><a href="#tabset-1-2">反復2</a></li><li><a href="#tabset-1-3">反復3</a></li></ul>
+<ul id="tabset-1" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-1-1">更新1（点1）</a></li><li><a href="#tabset-1-2">更新2（点2）</a></li><li><a href="#tabset-1-3">更新3（点1）</a></li></ul>
 <div class="tab-content">
 <div id="tabset-1-1">
-<p><span class="math display">\[a = 0 - 0.1 \times (-2) = 0.2, \qquad b = 0 - 0.1 \times (-2) = 0.2\]</span></p>
+<p><span class="math display">\[a = 0 - 0.1 \times (-6) = 0.6, \qquad b = 0 - 0.1 \times (-6) = 0.6\]</span></p>
 </div>
 <div id="tabset-1-2">
-<p>差は <span class="math inline">\((b - a,\; a + b - 2) = (0, -1.6)\)</span>：</p>
-<p><span class="math display">\[\frac{\partial L}{\partial a} = \frac{2}{2}\left[0 + (-1.6)\right] = -1.6, \qquad
-a = 0.2 + 0.16 = 0.36\]</span></p>
-<p><span class="math inline">\(b\)</span> もまったく同じ計算で <span class="math inline">\(b = 0.36\)</span>。</p>
+<p>点2の予測は <span class="math inline">\(0.6 \times (-1) + 0.6 = 0\)</span>。差は <span class="math inline">\(0 - 1 = -1\)</span>：</p>
+<p><span class="math display">\[\frac{\partial \ell_2}{\partial a} = 2 \times (-1) \times (-1) = 2, \qquad
+\frac{\partial \ell_2}{\partial b} = 2 \times (-1) = -2\]</span></p>
+<p><span class="math display">\[a = 0.6 - 0.1 \times 2 = 0.4, \qquad b = 0.6 - 0.1 \times (-2) = 0.8\]</span></p>
 </div>
 <div id="tabset-1-3">
-<p>差は <span class="math inline">\((0, -1.28)\)</span>、勾配はどちらも <span class="math inline">\(-1.28\)</span>：</p>
-<p><span class="math display">\[a = 0.36 + 0.128 = 0.488, \qquad b = 0.488\]</span></p>
-<p><span class="math inline">\(a\)</span> と <span class="math inline">\(b\)</span> が揃って <span class="math inline">\(1\)</span> に近づいていく。</p>
+<p>点1の予測は <span class="math inline">\(0.4 \times 1 + 0.8 = 1.2\)</span>。差は <span class="math inline">\(1.2 - 3 = -1.8\)</span>：</p>
+<p><span class="math display">\[\frac{\partial \ell_1}{\partial a} = 2 \times (-1.8) \times 1 = -3.6, \qquad
+\frac{\partial \ell_1}{\partial b} = 2 \times (-1.8) = -3.6\]</span></p>
+<p><span class="math display">\[a = 0.4 + 0.36 = 0.76, \qquad b = 0.8 + 0.36 = 1.16\]</span></p>
 </div>
 </div>
 </div>
 <h3 id="コードで確認">コードで確認</h3>
-<div id="c7c33812" class="cell" data-execution_count="14">
+<div id="0897b76d" class="cell" data-execution_count="14">
 <details class="code-fold">
 <summary>解答例を見る</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb13-2"><a aria-label="2"></a></span>
-<span id="cb13-3"><a aria-label="3"></a>x <span class="op">=</span> np.array([<span class="op">-</span><span class="fl">1.0</span>, <span class="fl">1.0</span>])</span>
-<span id="cb13-4"><a aria-label="4"></a>t <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">2.0</span>])</span>
+<span id="cb13-3"><a aria-label="3"></a>x <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="op">-</span><span class="fl">1.0</span>])</span>
+<span id="cb13-4"><a aria-label="4"></a>t <span class="op">=</span> np.array([<span class="fl">3.0</span>, <span class="fl">1.0</span>])</span>
 <span id="cb13-5"><a aria-label="5"></a></span>
 <span id="cb13-6"><a aria-label="6"></a>a, b <span class="op">=</span> <span class="fl">0.0</span>, <span class="fl">0.0</span></span>
 <span id="cb13-7"><a aria-label="7"></a>lr <span class="op">=</span> <span class="fl">0.1</span></span>
-<span id="cb13-8"><a aria-label="8"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">101</span>):</span>
-<span id="cb13-9"><a aria-label="9"></a>    pred   <span class="op">=</span> a <span class="op">*</span> x <span class="op">+</span> b</span>
-<span id="cb13-10"><a aria-label="10"></a>    grad_a <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.mean((pred <span class="op">-</span> t) <span class="op">*</span> x)</span>
-<span id="cb13-11"><a aria-label="11"></a>    grad_b <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.mean(pred <span class="op">-</span> t)</span>
-<span id="cb13-12"><a aria-label="12"></a>    a <span class="op">-=</span> lr <span class="op">*</span> grad_a</span>
-<span id="cb13-13"><a aria-label="13"></a>    b <span class="op">-=</span> lr <span class="op">*</span> grad_b</span>
-<span id="cb13-14"><a aria-label="14"></a>    <span class="cf">if</span> i <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">100</span>):</span>
-<span id="cb13-15"><a aria-label="15"></a>        <span class="bu">print</span>(<span class="ss">f"更新 </span><span class="sc">{</span>i<span class="sc">:3d}</span><span class="ss">回 | a=</span><span class="sc">{</span>a<span class="sc">:.4f}</span><span class="ss"> b=</span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb13-16"><a aria-label="16"></a></span>
-<span id="cb13-17"><a aria-label="17"></a>a_exact, b_exact <span class="op">=</span> np.polyfit(x, t, <span class="dv">1</span>)</span>
-<span id="cb13-18"><a aria-label="18"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">np.polyfit: a=</span><span class="sc">{</span>a_exact<span class="sc">:.4f}</span><span class="ss">, b=</span><span class="sc">{</span>b_exact<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb13-8"><a aria-label="8"></a>step <span class="op">=</span> <span class="dv">0</span>                          <span class="co"># 更新した回数</span></span>
+<span id="cb13-9"><a aria-label="9"></a><span class="cf">for</span> lap <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">101</span>):</span>
+<span id="cb13-10"><a aria-label="10"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(x)):       <span class="co"># 点1、点2の順</span></span>
+<span id="cb13-11"><a aria-label="11"></a>        pred   <span class="op">=</span> a <span class="op">*</span> x[i] <span class="op">+</span> b</span>
+<span id="cb13-12"><a aria-label="12"></a>        grad_a <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (pred <span class="op">-</span> t[i]) <span class="op">*</span> x[i]</span>
+<span id="cb13-13"><a aria-label="13"></a>        grad_b <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> (pred <span class="op">-</span> t[i])</span>
+<span id="cb13-14"><a aria-label="14"></a>        a <span class="op">-=</span> lr <span class="op">*</span> grad_a</span>
+<span id="cb13-15"><a aria-label="15"></a>        b <span class="op">-=</span> lr <span class="op">*</span> grad_b</span>
+<span id="cb13-16"><a aria-label="16"></a>        step <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb13-17"><a aria-label="17"></a>        <span class="cf">if</span> step <span class="op">&lt;=</span> <span class="dv">3</span>:</span>
+<span id="cb13-18"><a aria-label="18"></a>            <span class="bu">print</span>(<span class="ss">f"更新</span><span class="sc">{</span>step<span class="sc">}</span><span class="ss">回目 | a=</span><span class="sc">{</span>a<span class="sc">:.4f}</span><span class="ss"> b=</span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb13-19"><a aria-label="19"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">100周後: a=</span><span class="sc">{</span>a<span class="sc">:.4f}</span><span class="ss">, b=</span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb13-20"><a aria-label="20"></a></span>
+<span id="cb13-21"><a aria-label="21"></a>a_exact, b_exact <span class="op">=</span> np.polyfit(x, t, <span class="dv">1</span>)</span>
+<span id="cb13-22"><a aria-label="22"></a><span class="bu">print</span>(<span class="ss">f"np.polyfit: a=</span><span class="sc">{</span>a_exact<span class="sc">:.4f}</span><span class="ss">, b=</span><span class="sc">{</span>b_exact<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>更新   1回 | a=0.2000 b=0.2000
-更新   2回 | a=0.3600 b=0.3600
-更新   3回 | a=0.4880 b=0.4880
-更新 100回 | a=1.0000 b=1.0000
+<pre><code>更新1回目 | a=0.6000 b=0.6000
+更新2回目 | a=0.4000 b=0.8000
+更新3回目 | a=0.7600 b=1.1600
 
-np.polyfit: a=1.0000, b=1.0000</code></pre>
+100周後: a=1.0000, b=2.0000
+np.polyfit: a=1.0000, b=2.0000</code></pre>
 </div>
 </div>
-<p>手計算の3回（0.2 → 0.36 → 0.488）とコードの出力が一致し、100回で <span class="math inline">\(a = b = 1\)</span>（<code>np.polyfit</code> と同じ）に収束する。</p>
+<p>手計算の3回とコードの出力が一致し、100周で <code>np.polyfit</code> と同じ <span class="math inline">\(a = 1,\ b = 2\)</span> になる。</p>
 </div>
 </section>
 <section id="演習4点の回帰と正則化" class="slide level2 badge-practice scrollable">
 <h2>演習：4点の回帰と正則化</h2>
 <div class="slide-body">
-<p>4点 <span class="math inline">\((x, t) = (-2, 0),\ (-1, 2),\ (1, 3),\ (2, 7)\)</span> に直線 <span class="math inline">\(ax + b\)</span> を、MSE を損失とし、初期値 <span class="math inline">\(a = 0,\ b = 0\)</span>、学習率 <span class="math inline">\(\alpha = 0.1\)</span> の勾配降下法で当てはめる過程を、紙に書いて求めよ。途中の値は小数第2位まで（第3位を四捨五入）でよい。</p>
+<p>4点 <span class="math inline">\((x, t) = (-1, 2),\ (1, 3),\ (-2, 0),\ (2, 7)\)</span> に直線 <span class="math inline">\(ax + b\)</span> を、MSE を損失とし、初期値 <span class="math inline">\(a = 0,\ b = 0\)</span>、学習率 <span class="math inline">\(\alpha = 0.1\)</span> の勾配降下法で当てはめる過程を、紙に書いて求めよ。更新は1データずつ、この並び順に行う。途中の値は小数第2位まで（第3位を四捨五入）でよい。</p>
 <ol>
 <li>このデータの値を代入して整理した <span class="math inline">\(\dfrac{\partial L}{\partial a}\)</span> と <span class="math inline">\(\dfrac{\partial L}{\partial b}\)</span> の式</li>
-<li>3回の更新（各回の勾配と <span class="math inline">\(a,\ b\)</span> を記載）</li>
-<li>勾配が <span class="math inline">\(0\)</span> になる <span class="math inline">\(a,\ b\)</span> の値</li>
+<li>先頭の3点で1回ずつ、計3回の更新（各回の勾配と <span class="math inline">\(a,\ b\)</span> を記載）</li>
+<li><span class="math inline">\(L\)</span> の勾配が <span class="math inline">\(0\)</span> になる <span class="math inline">\(a,\ b\)</span> の値</li>
 <li>損失にペナルティ <span class="math inline">\(\lambda a^2\)</span>（<span class="math inline">\(\lambda = 1.25\)</span>）を足したときの、2 と 3 の再計算</li>
 <li>ペナルティの有無による傾き <span class="math inline">\(a\)</span> の比較</li>
 </ol>
