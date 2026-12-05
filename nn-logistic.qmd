@@ -425,7 +425,7 @@ plt.show()
 
 ## まず1件ずつ更新する {#peek-one-by-one}
 
-- [1データずつ学習するループ](logistic-regression.qmd#peek-one-at-a-time){.peek}を、3つの関数で書く
+- [1データずつ学習するループ](logistic-regression.qmd#peek-one-at-a-time){.peek}を、`forward` → `backward` → `update` で書く
 - 更新のたびに、全データの Loss を記録してグラフにする
 
 ```{python}
@@ -485,11 +485,11 @@ $$\frac{\partial L}{\partial w_j}
 :::
 
 ::: {.takeaway}
-全データの勾配を平均してから、パラメータを1回更新する
+Backward で全データの勾配の平均を求めてから、Update を1回行う
 :::
 
 
-## 平均した勾配は行列の積で計算できる {#peek-batch-backward}
+## 全データの Backward は行列の積で計算できる {#peek-batch-backward}
 
 - 全データの `p` は [`X @ w + b`](logistic-regression.qmd#peek-monitor-functions){.peek} で一度に計算できるので、全データの `delta` も一度に求まる
 - $X^{\mathsf T}$（`X.T`、$X$ の行と列を入れ替えた行列）と $\delta$ の積は、`delta` × 入力を全データで足した値になる
@@ -524,7 +524,7 @@ print(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一
 ```
 
 ::: {.caption-note .left}
-`forward` と `update` は書き換えなくてよい
+書き換えるのは `backward` だけ（`forward` と `update` はそのまま）
 :::
 
 
@@ -568,8 +568,8 @@ losses_full = []
 
 for epoch in range(1000):
     p = forward(X, w, b)                 # 全データを一度に Forward
-    d_w, d_b = backward(X, y, p)         # 全データの勾配の平均
-    w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回の更新
+    d_w, d_b = backward(X, y, p)         # 全データを一度に Backward（勾配の平均）
+    w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回 Update
 
     p = forward(X, w, b)
     L = np.mean(binary_cross_entropy(y, p))
