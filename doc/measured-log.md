@@ -28,7 +28,8 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
   | 16 | 0.0023 / 100.0% | 0.0030 / 100.0% | 0.0031 / 100.0% | 0.0030 / 100.0% | 0.0032 / 100.0% |
 
   The figure `frz-width-boundaries` of nn-multilayer shows width 2 with seed 3, width 4 with seed 4 and width 16 with seed 0: the seeds were picked so that each panel shows the boundary bending at the fold lines. Width 2 with seed 0 ends at the Loss of a single straight line, and width 4 separates all points only with seed 4, so no slide says that a given width is enough.
-- **Tweak slide of nn-backprop**: width 4 with `default_rng(0)` → Loss 0.2291, 89.0%; width 4 with `default_rng(4)` → Loss 0.0030, 100.0%; all weights 0 (width 16) → Loss 0.6931 (= ln 2) after every epoch, 50.0%.
+- **Tweak slide of nn-backprop**: width 4 with `default_rng(0)` → Loss 0.2291, 89.0%; width 4 with `default_rng(4)` → Loss 0.0030, 100.0%.
+- **Zero-initialisation slide of nn-backprop** (width 16, all weights and biases 0, full batch, lr 0.5, 1000 epochs): Loss 0.6931 (= ln 2) and accuracy 50.0% at epochs 1, 10, 100 and 1000; no parameter moves, because H = 0 and W2 = 0 make every gradient 0 (b2's gradient is 0 because the 200 points are split 100/100).
 - Output weights of the trained 2-16-1 network (seed 0): 10 positive and 6 negative, largest absolute value 6.05, smallest 0.22 (no slide quotes these).
 
 `tools/explorer_export.py` trains the same 2-16-1 network on `data/moons.csv` for the explorer (snapshots after 0, 1, 10, 50, 100, 500, 1000, 2000 and 4000 updates: Loss 1.0893, 0.6158, 0.3384, 0.2190, 0.1733, 0.0315, 0.0136, 0.0058, 0.0023), so the explorer shows the numbers of the deck.
