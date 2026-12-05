@@ -105,81 +105,11 @@
     "text": "まとめ\n\n\nロジスティック回帰は、ニューロン1個のニューラルネットワーク\n\nニューロン：重み付き和 → 活性化関数\n\nForward：入力の値が接続を通り、重みを掛けられて出力へ進む\nBackward：出力側の delta から、接続ごとに重みの勾配を求める\n\n重みの勾配 ＝ 接続の先の delta × 接続の元のノードの値\n\n学習：forward → backward → update の繰り返し\nバッチ：1回の更新に使うデータのまとまり\n\nフルバッチの勾配：全データの勾配の平均（X.T @ delta / len(X)）\n\nエポック：全データを一通り使う1周\nニューロン1個で作れる決定境界は直線だけ"
   },
   {
-    "objectID": "newton-method-appendix.html#なぜnewton法が必要か",
-    "href": "newton-method-appendix.html#なぜnewton法が必要か",
-    "title": "Newton法",
-    "section": "なぜNewton法が必要か",
-    "text": "なぜNewton法が必要か\n\n勾配降下法の問題：\n\n学習率を調整する必要がある\n収束（convergence）が遅い\n\n\n\n\n\n\n\n\nNewton法のアイデア\n\n\n「傾き」だけでなく「曲がり具合」も使えば、どこまで進めばいいかを計算できるのでは？"
-  },
-  {
-    "objectID": "newton-method-appendix.html#次微分の役割",
-    "href": "newton-method-appendix.html#次微分の役割",
-    "title": "Newton法",
-    "section": "2次微分の役割",
-    "text": "2次微分の役割\n\n\n2次微分とは\n\n1次微分（first derivative）：傾き（どちらに進むか） \\[f'(x) = 2x - 4\\]\n2次微分：曲率（curvature、どれくらい曲がっているか） \\[f''(x) = \\frac{d}{dx}(2x - 4) = 2\\]\n\n\n\n\n\n\n\n2次微分の計算\n\n\n1次微分をもう一度微分する： \\[f'(x) = 2x - 4\\] \\[f''(x) = 2 \\times 1 - 0 = 2\\]\n\n\n\n\nヘッセ行列（Hessian Matrix）とは\nヘッセ行列：2変数以上の関数の2次微分を並べた行列\n\\[H = \\begin{bmatrix}\n\\frac{\\partial^2 f}{\\partial x^2} & \\frac{\\partial^2 f}{\\partial x \\partial y} \\\\\n\\frac{\\partial^2 f}{\\partial y \\partial x} & \\frac{\\partial^2 f}{\\partial y^2}\n\\end{bmatrix}\\]\n\n\n\n\n\n\nノート\n\n\n\n1変数：\\(f''(x)\\) = 2次微分（スカラー、scalar）\n2変数以上：\\(H\\) = ヘッセ行列（行列）\nこの資料は1変数なので「2次微分」と呼ぶ"
-  },
-  {
-    "objectID": "newton-method-appendix.html#newton法手計算で実行",
-    "href": "newton-method-appendix.html#newton法手計算で実行",
-    "title": "Newton法",
-    "section": "Newton法：手計算で実行",
-    "text": "Newton法：手計算で実行\n\n\n設定\n\n\n関数: \\(f(x) = x^2 - 4x + 3\\)\n1次微分: \\(f'(x) = 2x - 4\\)\n2次微分: \\(f''(x) = 2\\)\n初期値: \\(x_0 = 0\\)\n\n\n反復1反復2：収束確認\n\n\nステップ1：現在の位置\n\\[x = 0\\]\nステップ2：関数値\n\\[f(0) = 0^2 - 4 \\times 0 + 3 = 3\\]\nステップ3：1次微分（勾配）\n\\[f'(0) = 2 \\times 0 - 4 = -4\\]\nステップ4：2次微分（曲率）\n\\[f''(0) = 2\\]\nステップ5：Newton法で更新\n更新式: \\[x_{\\text{new}} = x - \\frac{f'(x)}{f''(x)}\\]\n代入: \\[x_{\\text{new}} = 0 - \\frac{-4}{2}\\]\n計算: \\[\\begin{align}\n&= 0 - (-2) \\\\\n&= 0 + 2 \\\\\n&= 2\n\\end{align}\\]\n\n\n\n\n\n\n\n結果\n\n\n反復1で \\(x = 0 \\rightarrow x = 2\\)\n\n\n\n\n\n\nステップ1：現在の位置\n\\[x = 2\\]\nステップ2：関数値\n\\[f(2) = 2^2 - 4 \\times 2 + 3 = 4 - 8 + 3 = -1\\]\nステップ3：1次微分\n\\[f'(2) = 2 \\times 2 - 4 = 4 - 4 = 0\\]\n\n\n\n\n\n\n\n結果\n\n\n\n勾配が 0 なので、極値（extremum）に到達した\n\nこれ以上の更新は不要\n\n\n\n\n\n\n\n\n\n答え\n\\[x = 2, \\quad f(2) = -1\\]\n1回の反復で最適解に到達した"
-  },
-  {
-    "objectID": "newton-method-appendix.html#newton法python実装",
-    "href": "newton-method-appendix.html#newton法python実装",
-    "title": "Newton法",
-    "section": "Newton法：Python実装",
-    "text": "Newton法：Python実装\n\n\n# 初期値\nx = 0.0\n\nprint(\"Newton法で最小値を求める\")\nprint(\"=\" * 60)\n\nfor iteration in range(1, 6):\n    print(f\"\\n--- 反復 {iteration} ---\")\n    print(f\"現在の x = {x:.4f}\")\n\n    # 関数値\n    fx = f(x)\n    print(f\"f(x) = {fx:.4f}\")\n\n    # 1次微分（勾配）\n    fp = f_prime(x)\n    print(f\"f'(x) = {fp:.4f}\")\n\n    # 2次微分（曲率）\n    fpp = f_double_prime(x)\n    print(f\"f''(x) = {fpp:.4f}\")\n\n    # Newton法の更新\n    step = fp / fpp\n    x_new = x - step\n\n    print(f\"\\n更新:\")\n    print(f\"  ステップ幅 = f'(x)/f''(x) = {fp:.4f}/{fpp:.4f} = {step:.4f}\")\n    print(f\"  x_new = {x:.4f} - {step:.4f} = {x_new:.4f}\")\n\n    x = x_new\n\n    # 収束チェック\n    if abs(fp) &lt; 0.0001:\n        print(f\"\\n★ 収束！ f'(x) ≈ 0\")\n        break\n\nprint(\"\\n\" + \"=\" * 60)\nprint(f\"最終結果: x = {x:.4f}, f(x) = {f(x):.4f}\")\n\nNewton法で最小値を求める\n============================================================\n\n--- 反復 1 ---\n現在の x = 0.0000\nf(x) = 3.0000\nf'(x) = -4.0000\nf''(x) = 2.0000\n\n更新:\n  ステップ幅 = f'(x)/f''(x) = -4.0000/2.0000 = -2.0000\n  x_new = 0.0000 - -2.0000 = 2.0000\n\n--- 反復 2 ---\n現在の x = 2.0000\nf(x) = -1.0000\nf'(x) = 0.0000\nf''(x) = 2.0000\n\n更新:\n  ステップ幅 = f'(x)/f''(x) = 0.0000/2.0000 = 0.0000\n  x_new = 2.0000 - 0.0000 = 2.0000\n\n★ 収束！ f'(x) ≈ 0\n\n============================================================\n最終結果: x = 2.0000, f(x) = -1.0000\n\n\n\n\n\n\n\n\n\n微分を計算して関数定義\n\n\n計算の結果を関数として定義している：\n\n\\(f(x) = x^2 - 4x + 3\\)\n\\(f'(x) = 2x - 4\\)\n\\(f''(x) = 2\\)"
-  },
-  {
     "objectID": "newton-method-appendix.html#section",
     "href": "newton-method-appendix.html#section",
     "title": "Newton法",
     "section": "",
-    "text": "勾配降下法との比較"
-  },
-  {
-    "objectID": "newton-method-appendix.html#可視化で比較",
-    "href": "newton-method-appendix.html#可視化で比較",
-    "title": "Newton法",
-    "section": "可視化で比較",
-    "text": "可視化で比較"
-  },
-  {
-    "objectID": "newton-method-appendix.html#比較まとめ",
-    "href": "newton-method-appendix.html#比較まとめ",
-    "title": "Newton法",
-    "section": "比較まとめ",
-    "text": "比較まとめ\n\n\n\n\n項目\n勾配降下法\nNewton法\n\n\n\n\n使う情報\n1次微分のみ\n1次微分 + 2次微分\n\n\n学習率\n必要（α）\n不要\n\n\n収束速度\n遅い\n非常に速い\n\n\n1回の計算量\n小\n大\n\n\nパラメータ調整\n必要\n不要\n\n\n適用場面\n大規模問題\n小〜中規模問題\n\n\n実例\nPyTorch、TensorFlow\nscikit-learn"
-  },
-  {
-    "objectID": "newton-method-appendix.html#なぜnewton法は速いのか",
-    "href": "newton-method-appendix.html#なぜnewton法は速いのか",
-    "title": "Newton法",
-    "section": "なぜNewton法は速いのか",
-    "text": "なぜNewton法は速いのか\n\n\n2次近似（Quadratic Approximation）\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nノート\n\n\n\n勾配降下法：1次近似（linear approximation、接線）だけを使う\n\nどちらに進むかはわかるが、どこまで進むかは手探り\n\nNewton法：2次近似（放物線）を使う\n\n放物線の最小値を計算して、一気にジャンプする\n\n\n\n\n\n\n\n\n\n\n\n\n放物線が上に凸だと失敗する\n\n\n\n放物線の頂点へのジャンプがうまくいくのは、当てはめた放物線が下に凸（convex、お椀型）のときだけ\n谷が複数ある関数では、上に凸（concave）の場所で放物線が逆さまになる\n\n山に登ったり、反対側へ大きく飛んだりする\n\nこの失敗の原因と直し方"
-  },
-  {
-    "objectID": "newton-method-appendix.html#使い分けの指針",
-    "href": "newton-method-appendix.html#使い分けの指針",
-    "title": "Newton法",
-    "section": "使い分けの指針",
-    "text": "使い分けの指針\n\n\n\n\n\n\n\n\nどちらを使うべきか\n\n\n勾配降下法を使う場合\n\nパラメータ数が多い（数万〜数百万）\nメモリが限られている\nオンライン学習（online learning、データが逐次的に来る）\n例：ディープラーニング\n\nNewton法を使う場合\n\nパラメータ数が少ない（数個〜数千）\n高精度な解が必要\nバッチ学習（batch learning）\n例：ロジスティック回帰、一般化線形モデル（generalized linear model）"
-  },
-  {
-    "objectID": "newton-method-appendix.html#練習問題",
-    "href": "newton-method-appendix.html#練習問題",
-    "title": "Newton法",
-    "section": "練習問題",
-    "text": "練習問題\n\n勾配降下法の練習問題と同じ関数 \\(f(x) = x^2 + 6x + 5\\) について、次の問いに答えよ\n\n2次微分を求めよ\n初期値 \\(x_0 = 0\\) でNewton法を実行せよ\n反復1、反復2を手計算で示せ\n勾配降下法の解答例（\\(\\alpha = 0.2\\)）の結果と比較して、何回で収束したか、どちらが速かったかを述べよ"
-  },
-  {
-    "objectID": "newton-method-appendix.html#解答例",
-    "href": "newton-method-appendix.html#解答例",
-    "title": "Newton法",
-    "section": "解答例",
-    "text": "解答例\n\n2次微分: \\[f'(x) = 2x + 6, \\qquad f''(x) = 2\\]\n反復1: \\[x_{\\text{new}} = 0 - \\frac{f'(0)}{f''(0)} = 0 - \\frac{6}{2} = -3\\]\n反復2（収束確認）: \\[f'(-3) = 2 \\times (-3) + 6 = 0\\]\n\n\n\n\n\n\n\n結果\n\n\n\n勾配が 0 なので収束した\n\n理論値 \\(x = -3\\) に1回で到達\n\n勾配降下法は3回の反復後も \\(x = -2.352\\) で、まだ収束していない"
+    "text": "Newton法が失敗する場所"
   },
   {
     "objectID": "logistic-regression.html#分類問題で出てきた閾値の縦線",
@@ -326,7 +256,7 @@
     "href": "dimensionality-pca.html#section",
     "title": "次元削減と PCA",
     "section": "",
-    "text": "なぜ固有ベクトルなのか"
+    "text": "分散が最大の方向を探す"
   },
   {
     "objectID": "dimensionality-pca.html#section-1",
@@ -336,18 +266,11 @@
     "text": "PCAを使う"
   },
   {
-    "objectID": "dimensionality-pca.html#つ目の特徴量体長",
-    "href": "dimensionality-pca.html#つ目の特徴量体長",
-    "title": "次元削減と PCA",
-    "section": "3つ目の特徴量：体長",
-    "text": "3つ目の特徴量：体長\n\n\n重さと輝度で分類の精度が上がったので、80匹全部の体長も測った\n\n\n\n魚データの定義（クリックして展開）\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\nplt.rcParams[\"font.size\"] = 11\nplt.rcParams[\"figure.dpi\"] = 100\n\nsalmon_weights     = np.array([2149, 1959, 2194, 2457, 1930, 1930, 2474, 2230, 1859, 2163,\n                               1861, 1860, 2073, 1426, 1483, 1831, 1696, 2094, 1728, 1576,\n                               2028, 1903, 2057, 2229, 1884, 1884, 2240, 2081, 1838, 2037,\n                               1839, 1838, 1978, 1554, 1591, 1820, 1731, 1992, 1752, 1652])\nsalmon_brightness  = np.array([3.5, 5.8, 4.9, 4.4, 2.6, 2.6, 2.2, 5.5, 4.4, 4.8, 2.1,\n                               5.9, 5.3, 2.8, 2.7, 2.7, 3.2, 4.1, 3.7, 3.2, 4.4, 2.6,\n                               3.2, 3.5, 3.8, 5.1, 2.8, 4.1, 4.4, 2.2, 4.4, 2.7, 2.3,\n                               5.8, 5.9, 5.2, 3.2, 2.4, 4.7, 3.8])\nseabass_weights    = np.array([1677, 1327, 1486, 1440, 1857, 1476, 1749, 2203, 1979, 1468,\n                               1496, 1737, 1099, 1341, 1748, 1563, 2181, 1414, 1286, 1333,\n                               1787, 1445, 1505, 1204, 1381, 1513, 1259, 1567, 1370, 1432,\n                               1370, 1864, 1488, 1278, 1657, 1245, 1533, 1096, 1223, 1531])\nseabass_brightness = np.array([5.6, 7.5, 5.2, 9.5, 6.3, 8.3, 6.6, 7.6, 7.7, 5.9, 9.8,\n                               8.9, 9.7, 9.5, 8.0, 9.6, 5.4, 6.0, 5.2, 6.6, 6.9, 6.4,\n                               9.1, 6.8, 6.4, 7.7, 5.7, 9.0, 5.4, 9.9, 8.9, 6.0, 5.0,\n                               9.1, 8.5, 8.6, 8.9, 5.4, 6.8, 5.6])\n\n# 体長の測定値（cm）\nsalmon_lengths     = np.array([58.4, 55.3, 59.2, 61.7, 54.1, 54.7, 61.0, 58.5, 55.3, 57.3,\n                               56.2, 56.1, 57.4, 51.8, 51.8, 54.2, 54.0, 56.6, 54.9, 52.3,\n                               56.8, 55.1, 58.5, 58.6, 55.2, 55.2, 59.4, 57.8, 55.5, 57.5,\n                               57.3, 54.7, 56.0, 51.3, 53.1, 56.1, 53.9, 55.8, 53.4, 53.8])\nseabass_lengths    = np.array([54.2, 50.0, 50.7, 51.0, 55.4, 51.5, 55.1, 58.8, 57.2, 51.2,\n                               51.8, 54.7, 45.0, 49.3, 53.7, 51.6, 58.1, 52.0, 48.1, 50.5,\n                               52.9, 50.5, 51.7, 48.5, 50.8, 52.5, 48.2, 51.8, 50.8, 50.5,\n                               48.7, 54.2, 50.5, 49.3, 53.4, 49.1, 51.5, 46.6, 48.7, 51.6])\n\nweights    = np.concatenate([salmon_weights, seabass_weights])\nbrightness = np.concatenate([salmon_brightness, seabass_brightness])\nlengths    = np.concatenate([salmon_lengths, seabass_lengths])\ny          = np.array([1]*40 + [0]*40)   # 1=Salmon, 0=Sea bass\n\n\n\n\n体長（先頭5匹）: [58.4 55.3 59.2 61.7 54.1] cm\n体長の範囲: 45.0〜61.7 cm\n\n\n\n\n\n\n\n\n\n質問\n\n\n特徴量が 2 個から 3 個に増えると、手に入る情報も 1.5 倍になると思う？"
-  },
-  {
     "objectID": "dimensionality-pca.html#主成分分析pcaの直感",
     "href": "dimensionality-pca.html#主成分分析pcaの直感",
     "title": "次元削減と PCA",
     "section": "主成分分析（PCA）の直感",
-    "text": "主成分分析（PCA）の直感\n\n主成分分析（Principal Component Analysis、PCA）\n\n斜めに細長い雲は、もとの2軸より「長い方向と細い方向」で見るほうが自然\nデータの分散（variance）が最大になる方向に新しい軸（主成分, principal component）を取る\n\n2本目以降は、前の軸と直交（orthogonal）する方向の中で分散が最大の方向\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nPC1 は体長と重さを合わせた「大きさ」の軸\n\nばらつきのほとんどがこの方向にある"
+    "text": "主成分分析（PCA）の直感\n\n主成分分析（Principal Component Analysis、PCA）\n\n斜めに細長い雲は、もとの2軸より「長い方向と細い方向」で見るほうが自然\nデータの分散（variance）が最大になる方向に新しい軸（主成分, principal component）を取る\n\n2本目以降は、前の軸と直交（orthogonal）する方向の中で分散が最大の方向\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nPC1 は花弁の長さと幅を合わせた「大きさ」の軸\n\nばらつきのほとんどがこの方向にある"
   },
   {
     "objectID": "dimensionality-pca.html#最小二乗法と-pca足の下ろし方が違う",
@@ -361,98 +284,28 @@
     "href": "dimensionality-pca.html#分散が最大の方向を式にする",
     "title": "次元削減と PCA",
     "section": "「分散が最大の方向」を式にする",
-    "text": "「分散が最大の方向」を式にする\n\n\n探している直線の向きを、単位ベクトル（unit vector） \\(\\mathbf{v}\\)（\\(\\|\\mathbf{v}\\| = 1\\)）で表す\n中心化（centering）した点 \\(\\tilde{\\mathbf{x}}_i\\) の、この直線への影（射影, projection）：内積（inner product）\\(z_i = \\tilde{\\mathbf{x}}_i^{\\mathsf T} \\mathbf{v}\\)\n\n\\(z_i\\) はただの数\n\n80匹ぶんの影は、行列とベクトルの積で一度に求められる：\\(\\mathbf{z} = \\tilde{X} \\mathbf{v}\\)\n\n「影の分散」を式変形する：\n\\[\\text{影の分散} = \\frac{1}{n-1} \\sum_i z_i^2\n= \\frac{1}{n-1} \\mathbf{z}^{\\mathsf T} \\mathbf{z}\n\\qquad \\text{（2乗和は「自分との内積」）}\\]\n\\[= \\frac{1}{n-1} (\\tilde{X}\\mathbf{v})^{\\mathsf T} (\\tilde{X}\\mathbf{v})\n= \\frac{1}{n-1} \\mathbf{v}^{\\mathsf T} \\tilde{X}^{\\mathsf T} \\tilde{X} \\mathbf{v}\n\\qquad \\text{（転置の規則 } (AB)^{\\mathsf T} = B^{\\mathsf T} A^{\\mathsf T} \\text{）}\\]\n\\[= \\mathbf{v}^{\\mathsf T} \\underbrace{\\left( \\frac{1}{n-1} \\tilde{X}^{\\mathsf T} \\tilde{X} \\right)}_{C\\;（共分散行列）} \\mathbf{v}\n\\qquad \\text{（真ん中のかたまりに名前をつける）}\\]\n\n共分散行列（covariance matrix）\\(C\\)：影の分散を変形すると現れる行列\nPCA の探しものは次の形で書ける\n\n\n\n\n\n\n\nノート\n\n\n\\(\\|\\mathbf{v}\\| = 1\\) のもとで \\(\\mathbf{v}^{\\mathsf T} C \\mathbf{v}\\)（＝ \\(\\mathbf{v}\\) 方向の分散）を最大にする \\(\\mathbf{v}\\) を探せ"
+    "text": "「分散が最大の方向」を式にする\n\n\n探している直線の向きを、単位ベクトル（unit vector） \\(\\mathbf{v}\\)（\\(\\|\\mathbf{v}\\| = 1\\)）で表す\n中心化（centering）した点 \\(\\tilde{\\mathbf{x}}_i\\) の、この直線への影（射影, projection）：内積（inner product）\\(z_i = \\tilde{\\mathbf{x}}_i^{\\mathsf T} \\mathbf{v}\\)\n\n\\(z_i\\) はただの数\n\n150 個ぶんの影は、行列とベクトルの積で一度に求められる：\\(\\mathbf{z} = \\tilde{X} \\mathbf{v}\\)\n\n「影の分散」を式変形する\n\\[\\text{影の分散} = \\frac{1}{n-1} \\sum_i z_i^2\n= \\frac{1}{n-1} \\mathbf{z}^{\\mathsf T} \\mathbf{z}\n\\qquad \\text{（2乗和は「自分との内積」）}\\]\n\\[= \\frac{1}{n-1} (\\tilde{X}\\mathbf{v})^{\\mathsf T} (\\tilde{X}\\mathbf{v})\n= \\frac{1}{n-1} \\mathbf{v}^{\\mathsf T} \\tilde{X}^{\\mathsf T} \\tilde{X} \\mathbf{v}\n\\qquad \\text{（転置の規則 } (AB)^{\\mathsf T} = B^{\\mathsf T} A^{\\mathsf T} \\text{）}\\]\n\\[= \\mathbf{v}^{\\mathsf T} \\underbrace{\\left( \\frac{1}{n-1} \\tilde{X}^{\\mathsf T} \\tilde{X} \\right)}_{C\\;（共分散行列）} \\mathbf{v}\n\\qquad \\text{（真ん中のかたまりに名前をつける）}\\]\n\n共分散行列（covariance matrix）\\(C\\)：影の分散を変形すると現れる行列\nPCA の探しものは次の形で書ける\n\n\n\n\n\n\n\nノート\n\n\n\\(\\|\\mathbf{v}\\| = 1\\) のもとで \\(\\mathbf{v}^{\\mathsf T} C \\mathbf{v}\\)（＝ \\(\\mathbf{v}\\) 方向の分散）を最大にする \\(\\mathbf{v}\\)"
   },
   {
     "objectID": "dimensionality-pca.html#同じ変換を名画にかける",
     "href": "dimensionality-pca.html#同じ変換を名画にかける",
     "title": "次元削減と PCA",
     "section": "同じ変換を名画にかける",
-    "text": "同じ変換を名画にかける\n\n\n\n\n\n\n\n\n\n\n（絵：レオナルド・ダ・ヴィンチ《モナ・リザ》、Wikimedia Commons、パブリックドメイン）\n\n\n\n\n\n\n\n結果\n\n\n絵の中でも、赤と橙の矢印だけは向きが変わらない\n\n\n\n\n\n固有ベクトル：変換しても向きが変わらない方向 \\(\\mathbf{v}\\)\n固有値：その方向の伸び縮みの倍率 \\(\\lambda\\)\n\n\\[A \\mathbf{v} = \\lambda \\mathbf{v} \\qquad \\text{（向きはそのまま、長さだけ } \\lambda \\text{ 倍）}\\]\n\n\n\n\n\n\nノート\n\n\n\n共分散行列 \\(C\\) も、これと同じ対称な変換\n\\(C\\) の回らない方向が「分散最大の軸」になる"
-  },
-  {
-    "objectID": "dimensionality-pca.html#総当たりで確かめる全方向の分散を測る",
-    "href": "dimensionality-pca.html#総当たりで確かめる全方向の分散を測る",
-    "title": "次元削減と PCA",
-    "section": "総当たりで確かめる：全方向の分散を測る",
-    "text": "総当たりで確かめる：全方向の分散を測る\n\n\n方向 \\(\\mathbf{v}\\) を1度刻みで全部試す\n\n\nX_lw    = np.column_stack([lengths, weights])               # 体長と重さの2列\nX_lw_sc = (X_lw - X_lw.mean(axis=0)) / X_lw.std(axis=0)     # 標準化\n\nthetas = np.radians(np.arange(0, 181))\nproj_var = np.array([\n    np.var(X_lw_sc @ np.array([np.cos(t), np.sin(t)]), ddof=1)\n    for t in thetas\n])\n\nprint(f\"分散が最大の角度: {np.degrees(thetas[proj_var.argmax()]):.0f}°\"\n      f\"（分散 {proj_var.max():.4f}）\")\nprint(f\"分散が最小の角度: {np.degrees(thetas[proj_var.argmin()]):.0f}°\"\n      f\"（分散 {proj_var.min():.4f}）\")\n\n分散が最大の角度: 45°（分散 1.9978）\n分散が最小の角度: 135°（分散 0.0275）\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n総当たりの最大値・最小値は、固有値 \\(\\lambda_1, \\lambda_2\\) に一致する\n山の位置：PC1 の向き\n谷の位置：PC2 の向き\n固有値分解を使えば、総当たりせずに同じ答えを計算できる"
-  },
-  {
-    "objectID": "dimensionality-pca.html#numpy-で確かめる",
-    "href": "dimensionality-pca.html#numpy-で確かめる",
-    "title": "次元削減と PCA",
-    "section": "NumPy で確かめる",
-    "text": "NumPy で確かめる\n\n\n式のとおりに計算し、sklearn の答えと比較する\n\n\n# 1) 式のとおりに共分散行列を作る（専用関数は要らない）\nXc = X_lw_sc - X_lw_sc.mean(axis=0)     # 中心化 X~\nC  = Xc.T @ Xc / (len(Xc) - 1)          # C = X~^T X~ / (n-1)\n\n# 2) 固有値・固有ベクトル（C のような対称行列には eigh を使う）\nlam, V = np.linalg.eigh(C)\norder  = np.argsort(lam)[::-1]          # 固有値の大きい順に並べ替え → PC1, PC2\nlam, V = lam[order], V[:, order]\n\n# 3) 同じデータを sklearn の PCA に渡す\nfrom sklearn.decomposition import PCA\npca_d = PCA(n_components=2).fit(X_lw_sc)\n\nprint(\"固有値（自作）        :\", lam.round(4))\nprint(\"分散（sklearnのPCA）  :\", pca_d.explained_variance_.round(4))\nprint(\"固有ベクトル（自作・列がPC）:\")\nprint(V.round(4))\nprint(\"components_.T（sklearn）:\")\nprint(pca_d.components_.T.round(4))\n\n固有値（自作）        : [1.9978 0.0275]\n分散（sklearnのPCA）  : [1.9978 0.0275]\n固有ベクトル（自作・列がPC）:\n[[ 0.7071 -0.7071]\n [ 0.7071  0.7071]]\ncomponents_.T（sklearn）:\n[[ 0.7071  0.7071]\n [ 0.7071 -0.7071]]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n固有値は sklearn の explained_variance_ と一致する\nベクトルは列によって符号が逆になることがある\n\n軸の向きが180°逆なだけで、同じ軸\n\n\n\n\n\n\n\n\n\n\n\n\n\n（参考）SVD でも同じ答えが出る\n\n\n\n中心化したデータに SVD（特異値分解, Singular Value Decomposition） を適用すると、共分散行列を作らずに同じ分散が得られる\nscikit-learn の PCA は、データの形に応じて固有値分解と SVD を使い分けている\n\n\nU, S, Vt = np.linalg.svd(Xc)\nprint(\"SVD から出した分散:\", (S**2 / (len(Xc) - 1)).round(4))   # ↑の固有値と一致\n\nSVD から出した分散: [1.9978 0.0275]"
-  },
-  {
-    "objectID": "dimensionality-pca.html#peek-pca-fish",
-    "href": "dimensionality-pca.html#peek-pca-fish",
-    "title": "次元削減と PCA",
-    "section": "scikit-learn で PCA（魚は本当は何次元か）",
-    "text": "scikit-learn で PCA（魚は本当は何次元か）\n\n\n輝度・重さ・体長の3特徴量を PCA にかけ、各主成分の寄与率（explained variance ratio）を見る\n\n\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\nX3 = np.column_stack([brightness, weights, lengths])   # 3特徴量\n\nX3_scaled = StandardScaler().fit_transform(X3)   # スケールを揃えてから PCA\n\npca = PCA(n_components=3)\nX3_pca = pca.fit_transform(X3_scaled)\n\nprint(\"各主成分の寄与率（分散の割合）:\")\nfor i, r in enumerate(pca.explained_variance_ratio_):\n    print(f\"  PC{i+1}: {r:.1%}\")\n\n各主成分の寄与率（分散の割合）:\n  PC1: 79.2%\n  PC2: 19.9%\n  PC3: 0.9%\n\n\n\n\n\n\n\n\n\n質問\n\n\nPC3 の寄与率がとても小さい。これは何を意味している？\n\n\n\n\n\n\n\n\n\n\n\n答え\n\n\n\n体長と重さがほぼ同じ動きをするので、3本目の軸にはばらつきがほとんど残っていない\nこの魚データは、3次元に見えて実質2次元だった"
-  },
-  {
-    "objectID": "dimensionality-pca.html#実質2次元を目で確かめる",
-    "href": "dimensionality-pca.html#実質2次元を目で確かめる",
-    "title": "次元削減と PCA",
-    "section": "「実質2次元」を目で確かめる",
-    "text": "「実質2次元」を目で確かめる\n\n\n\n\n\n\n\n\n\n\n\nここまでで分かること\n\n\n\n輝度・重さ・体長の3特徴量を、そのまま3Dで表示している\n\nドラッグで回す\n\nある角度では立体的な雲に見える\n\n回していくと、ぺったんこな板に見える角度がある\n\n板の厚み方向が PC3\n\n3本目の軸はほぼ空"
-  },
-  {
-    "objectID": "dimensionality-pca.html#次元に圧縮しても分離は保たれる",
-    "href": "dimensionality-pca.html#次元に圧縮しても分離は保たれる",
-    "title": "次元削減と PCA",
-    "section": "2次元に圧縮しても分離は保たれる",
-    "text": "2次元に圧縮しても分離は保たれる\n\n\nplt.figure(figsize=(5.8, 3.8))\nfor label, name, col, m in [(1, \"Salmon\", \"#e74c3c\", \"o\"), (0, \"Sea bass\", \"#2980b9\", \"s\")]:\n    mask = y == label\n    plt.scatter(X3_pca[mask, 0], X3_pca[mask, 1],\n                c=col, marker=m, s=45, alpha=0.7, label=name)\nplt.xlabel(f\"PC1（寄与率 {pca.explained_variance_ratio_[0]:.1%}）\")\nplt.ylabel(f\"PC2（寄与率 {pca.explained_variance_ratio_[1]:.1%}）\")\nplt.title(\"3特徴量 → 2次元に圧縮\")\nplt.legend(); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n次元を1つ捨てても、2種類の魚は今までどおり分離できている\n累積寄与率（cumulative explained variance ratio）：寄与率の合計\n\nPC1 と PC2 の累積寄与率が全体のほとんどを占める\n捨てた軸には、ばらつきがほとんど残っていなかった\n\n\n\n\n\n\n\n\n\n\nStandardScaler を使う理由\n\n\n\n輝度（2〜10）・重さ（1100〜2500g）・体長（45〜62cm）はスケールが全く違う\n標準化（standardization）しないと、重さだけが主成分を支配してしまう"
-  },
-  {
-    "objectID": "dimensionality-pca.html#次元データを2次元に圧縮iris",
-    "href": "dimensionality-pca.html#次元データを2次元に圧縮iris",
-    "title": "次元削減と PCA",
-    "section": "4次元データを2次元に圧縮（Iris）",
-    "text": "4次元データを2次元に圧縮（Iris）\n\nFisher の Iris データセット：4特徴量（がく片長さ・幅、花弁長さ・幅）\n\nfrom sklearn.datasets import load_iris\n\niris   = load_iris()\nX_iris = StandardScaler().fit_transform(iris.data)   # 4特徴量\ny_iris = iris.target\n\npca4  = PCA(n_components=2)\nX_2d  = pca4.fit_transform(X_iris)\n\ncolors  = [\"#e74c3c\", \"#27ae60\", \"#2980b9\"]\nmarkers = [\"o\", \"s\", \"^\"]\n\nplt.figure(figsize=(6, 4.5))\nfor label, name in enumerate(iris.target_names):\n    mask = y_iris == label\n    plt.scatter(X_2d[mask, 0], X_2d[mask, 1],\n                c=colors[label], marker=markers[label],\n                s=50, alpha=0.8, label=name)\n\nplt.xlabel(f\"PC1（寄与率 {pca4.explained_variance_ratio_[0]:.1%}）\")\nplt.ylabel(f\"PC2（寄与率 {pca4.explained_variance_ratio_[1]:.1%}）\")\nplt.title(\"Iris（4次元）を PCA で2次元に圧縮\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n4次元を2次元に圧縮しても、分散の大部分が保たれている\nsetosa（赤丸）は他の2種から完全に分離している"
-  },
-  {
-    "objectID": "dimensionality-pca.html#寄与率explained-variance-ratio",
-    "href": "dimensionality-pca.html#寄与率explained-variance-ratio",
-    "title": "次元削減と PCA",
-    "section": "寄与率（Explained Variance Ratio）",
-    "text": "寄与率（Explained Variance Ratio）\n\n\nfig, ax = plt.subplots(figsize=(5, 3.5))\nx_pos = [\"PC1\", \"PC2\", \"PC3\", \"PC4\"]\n\n# 全4成分を改めて計算\npca_full = PCA(n_components=4).fit(X_iris)\nratios_full = pca_full.explained_variance_ratio_\ncum_full    = np.cumsum(ratios_full)\n\nax.bar(x_pos, ratios_full, color=[\"#e74c3c\", \"#e67e22\", \"#bdc3c7\", \"#bdc3c7\"])\nax.plot(x_pos, cum_full, \"o-\", color=\"black\", label=\"累積寄与率\")\nfor pc, cum in zip(x_pos, cum_full):\n    ax.text(pc, cum + 0.02, f\"{cum:.1%}\", ha=\"center\", fontsize=9)\nax.set_ylabel(\"寄与率\")\nax.set_ylim(0, 1.15)\nax.legend(fontsize=9)\nax.set_title(\"Iris の主成分別寄与率\")\nax.grid(True, alpha=0.3, axis=\"y\")\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n何次元に削減するか？\n\n\n\n一般的には累積寄与率が 80〜95% を超える次元数を目安にする\n\nIris は PC1+PC2 だけで、この目安を超える\n\n寄与率は分散の割合で、分類に役立つ度合いではない\n\n分類に使うなら、圧縮後のデータで精度を確かめる"
+    "text": "同じ変換を名画にかける\n\n\n\n\n\n\n\n\n\n\n（絵：レオナルド・ダ・ヴィンチ《モナ・リザ》、Wikimedia Commons、パブリックドメイン）\n\n\n\n\n\n\n\n結果\n\n\n絵の中でも、赤と橙の矢印だけは向きが変わらない\n\n\n\n\n\n固有ベクトル：変換しても向きが変わらない方向 \\(\\mathbf{v}\\)\n固有値：固有ベクトルの方向の伸び縮みの倍率 \\(\\lambda\\)\n\n\\[A \\mathbf{v} = \\lambda \\mathbf{v} \\qquad \\text{（向きはそのまま、長さだけ } \\lambda \\text{ 倍）}\\]\n\n\n\n\n\n\nノート\n\n\n\n共分散行列 \\(C\\) も、これと同じ対称な変換\n\\(C\\) の回らない方向が「分散最大の軸」になる"
   },
   {
     "objectID": "dimensionality-pca.html#tweak-軸の中身を見る",
     "href": "dimensionality-pca.html#tweak-軸の中身を見る",
     "title": "次元削減と PCA",
     "section": "Tweak 軸の中身を見る",
-    "text": "Tweak 軸の中身を見る\n\n\n魚3特徴量の PCAのコードを書き換えて実行\n1行ずつ試し、次の行の前に元へ戻す\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\nスケールを揃えずに PCA せよ\nX3_scaled = StandardScaler().fit_transform(X3) → X3_scaled = X3\n\n\n軸の「レシピ」を表示せよ\nprint(pca.components_.round(2)) を足す\n\n\nIris を3軸まで残せ\nIris のセルで PCA(n_components=2) → 3\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nスケールを揃えないと、PC1 の寄与率がほぼ全部を占める\n\n目盛りの大きい「重さ（グラム）」だけで軸が決まる\n\nレシピの1行目（PC1）は重さと体長を同じ重みで足している\n\n2つがほぼ同じ情報であることを、PCA が自動で捉えている\n\nレシピの3行目（PC3）は重さと体長の差分\n\n差分にはばらつきがほとんど残らない\n\nIris の3軸目を足しても、累積寄与率の増え方は小さい\n\n2軸で十分という判断は変わらない"
+    "text": "Tweak 軸の中身を見る\n\n\n4つの特徴量の PCAのコードを書き換えて実行\n1行ずつ試し、次の行の前に元へ戻す\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\nスケールを揃えずに PCA せよ\nX_sc = (X - X.mean(axis=0)) / X.std(axis=0) → X_sc = X - X.mean(axis=0)\n\n\n軸の「レシピ」を表示せよ\nprint(V4.T.round(2)) を足す（各行が主成分）\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nスケールを揃えないと、PC1 の寄与率が増える\n\nばらつきの大きい「花弁の長さ」が PC1 をほぼ決める\n\nレシピの1行目（PC1）は、がく片の長さ・花弁の長さ・花弁の幅を、同じ符号でほぼ同じ大きさの重みで足している\n\n3つがよく似た動きをすることを、PCA が自動で捉えている\n\nレシピの2行目（PC2）は、ほぼがく片の幅だけ"
   },
   {
     "objectID": "dimensionality-pca.html#まとめ",
     "href": "dimensionality-pca.html#まとめ",
     "title": "次元削減と PCA",
     "section": "まとめ",
-    "text": "まとめ\n\n\n特徴量を増やしても情報が増えるとは限らない：体長は重さの言い換えだった\nPCA：分散が最大の方向（= 共分散行列の固有ベクトル）に軸を取り直す\n\n寄与率を見れば「データの実質的な次元」がわかる（魚は3次元に見えて実質2次元）\n\n\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\nX_scaled = StandardScaler().fit_transform(X)   # 標準化（スケールを揃える）\npca = PCA(n_components=2)\nX_2d = pca.fit_transform(X_scaled)             # 2次元に圧縮\n\npca.explained_variance_ratio_   # 各 PC の寄与率\n\n\n\n\n\n\n\n概念\n意味\n\n\n\n\n主成分（PC）\n分散が大きい順に取った、互いに直交する軸（固有ベクトル）\n\n\n固有値\nその方向の分散の大きさ\n\n\n寄与率\n全分散に占める割合（累積80〜95%を目安に次元数を決める）"
-  },
-  {
-    "objectID": "dimensionality-pca.html#練習問題",
-    "href": "dimensionality-pca.html#練習問題",
-    "title": "次元削減と PCA",
-    "section": "練習問題",
-    "text": "練習問題\n\n問題1は手計算、問題2はPythonコードで解け\n問題1：この4点、本当は何次元？\n4点のデータ：\\((2, 1)\\)、\\((4, 2)\\)、\\((6, 3)\\)、\\((8, 4)\\)。\n\n\\(x\\) 方向の分散と \\(y\\) 方向の分散を求めよ（\\(N\\) で割る定義で）\n第1主成分の方向を予想せよ（プロットしてよい）\nこのデータを1次元に圧縮したときに失われる情報の量と、実質的な次元を答えよ\n\n問題2：PCA で答えを確かめる\n問題1の4点に PCA(n_components=2) を適用し、explained_variance_ratio_ を表示して、問題1の3.の答えを確かめよ。"
-  },
-  {
-    "objectID": "dimensionality-pca.html#問題1の解答例",
-    "href": "dimensionality-pca.html#問題1の解答例",
-    "title": "次元削減と PCA",
-    "section": "問題1の解答例",
-    "text": "問題1の解答例\n\n\\(x\\) 方向：平均 \\(5\\)、分散 \\(= \\dfrac{(-3)^2 + (-1)^2 + 1^2 + 3^2}{4} = \\dfrac{20}{4} = 5\\)\n\\(y\\) 方向：平均 \\(2.5\\)、分散 \\(= \\dfrac{2.25 + 0.25 + 0.25 + 2.25}{4} = 1.25\\)\n第1主成分：4点はすべて直線 \\(y = x/2\\) の上にある\n\n分散最大の方向は、この直線の方向 \\((2, 1)/\\sqrt{5}\\)\n\n実質的な次元：1\n\n直線に沿った1つの座標だけで4点を完全に表せる\n1次元に圧縮しても情報は何も失われない"
-  },
-  {
-    "objectID": "dimensionality-pca.html#問題2の解答例",
-    "href": "dimensionality-pca.html#問題2の解答例",
-    "title": "次元削減と PCA",
-    "section": "問題2の解答例",
-    "text": "問題2の解答例\n\n\n\n解答例を見る\nimport numpy as np\nfrom sklearn.decomposition import PCA\n\nP = np.array([[2.0, 1.0], [4.0, 2.0], [6.0, 3.0], [8.0, 4.0]])\n\npca_check = PCA(n_components=2).fit(P)\nprint(\"寄与率:\", pca_check.explained_variance_ratio_.round(4))\nprint(\"第1主成分の方向:\", pca_check.components_[0].round(4))\n\n\n寄与率: [1. 0.]\n第1主成分の方向: [0.8944 0.4472]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n寄与率は \\([1.0,\\; 0.0]\\)\n\n第1主成分だけで100% なので、手計算の予想どおり実質1次元\n\n第1主成分の方向も \\((2, 1)/\\sqrt{5} \\approx (0.894, 0.447)\\)（符号は逆でも同じ方向）\n体長が重さの言い換えだったのと同じ構造\n\n軸の数と情報の次元は別物"
+    "text": "まとめ\n\n\n特徴量を増やしても情報が増えるとは限らない：花弁の幅は、花弁の長さとほぼ同じ情報だった\nPCA：分散が最大の方向（= 共分散行列の固有ベクトル）に軸を取り直す\n\n固有値が主成分の軸の分散で、寄与率を見れば「データの実質的な次元」がわかる\n\n\n\n\n\n\n\n\n\n概念\n意味\n\n\n\n\n主成分（PC）\n分散が大きい順に取った、互いに直交する軸（固有ベクトル）\n\n\n固有値\n固有ベクトルの方向の分散の大きさ\n\n\n寄与率\n全分散に占める割合（累積80〜95%を目安に次元数を決めることが多い）"
   },
   {
     "objectID": "classification-evaluation.html#データの準備魚を増やす",
@@ -1698,175 +1551,28 @@
     "href": "optimization-local-minima-appendix.html#section",
     "title": "ローカルミニマムの罠",
     "section": "",
-    "text": "谷の数と勾配降下法"
+    "text": "引力圏"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#section-1",
     "href": "optimization-local-minima-appendix.html#section-1",
     "title": "ローカルミニマムの罠",
     "section": "",
-    "text": "谷が2つある関数"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#関数の定義",
-    "href": "optimization-local-minima-appendix.html#関数の定義",
-    "title": "ローカルミニマムの罠",
-    "section": "関数の定義",
-    "text": "関数の定義\n\n今回使う関数：\n\\[f(x) = 0.1x^4 - x^3 + 2x^2 + 1\\]\n微分を計算しておく。\n1次微分（first derivative、傾き）： \\[f'(x) = 0.4x^3 - 3x^2 + 4x\\]\n2次微分（second derivative、曲がり具合）： \\[f''(x) = 1.2x^2 - 6x + 4\\]"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#pythonでの定義",
-    "href": "optimization-local-minima-appendix.html#pythonでの定義",
-    "title": "ローカルミニマムの罠",
-    "section": "Pythonでの定義",
-    "text": "Pythonでの定義\n\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\n# 4次関数とその微分\ndef f_poly(x):\n    return 0.1*x**4 - x**3 + 2*x**2 + 1\n\ndef f_poly_prime(x):\n    return 0.4*x**3 - 3*x**2 + 4*x\n\ndef f_poly_double_prime(x):\n    return 1.2*x**2 - 6*x + 4"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-2",
-    "href": "optimization-local-minima-appendix.html#section-2",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "初期値を変えて実行する"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#実験1x_0-0.5-からスタート左の谷の近く",
-    "href": "optimization-local-minima-appendix.html#実験1x_0-0.5-からスタート左の谷の近く",
-    "title": "ローカルミニマムの罠",
-    "section": "実験1：\\(x_0 = 0.5\\) からスタート（左の谷の近く）",
-    "text": "実験1：\\(x_0 = 0.5\\) からスタート（左の谷の近く）\n\n\n手計算で追う\n\n\n反復1反復2反復3\n\n\n現在の位置: \\(x = 0.5\\)\n傾きを計算: \\[f'(0.5) = 0.4 \\times 0.5^3 - 3 \\times 0.5^2 + 4 \\times 0.5 = 0.05 - 0.75 + 2.0 = 1.3\\]\n更新（傾きの逆へ、少しだけ）: \\[x_{\\text{new}} = 0.5 - 0.1 \\times 1.3 = 0.5 - 0.13 = 0.37\\]\n\n\n現在の位置: \\(x = 0.37\\)\n\\[f'(0.37) \\approx 1.090\\] \\[x_{\\text{new}} = 0.37 - 0.109 = 0.261\\]\n\n\n現在の位置: \\(x = 0.261\\)\n\\[f'(0.261) \\approx 0.847\\] \\[x_{\\text{new}} = 0.261 - 0.085 = 0.176\\]\n\n傾きの逆へ少しずつ、左の谷底 \\(x = 0\\) に向かって降りている\n続きは Python で計算する\n\n\n\n\n\n\n\n\n\n\n\n実験1の結果\n\n\n\\(x_0 = 0.5\\) からスタート → \\(x = 0\\)（左の谷の底）に収束（convergence）、\\(f(0) = 1\\)\n\n\n\n\nPythonで確認\n\n\nコードを表示\n# 実験1: x0 = 0.5 からスタート\nx0_local = 0.5\nx_local_final, f_local_final, history_local = gradient_descent(\n    f_poly, f_poly_prime, x0_local)\n\nprint(\"実験1: x0 = 0.5 からスタート\")\nprint(\"=\" * 60)\nfor i in range(3):\n    print(f\"反復 {i+1}: x = {history_local[i]:.4f} → {history_local[i+1]:.4f}\"\n          f\"  (f' = {f_poly_prime(history_local[i]):.4f})\")\nprint(\"  ...（あとは同じことの繰り返し）\")\nprint(f\"\\n★ 反復 {len(history_local)-1} 回で収束: \"\n      f\"x = {x_local_final:.4f}, f(x) = {f_local_final:.4f}\")\n\n\n実験1: x0 = 0.5 からスタート\n============================================================\n反復 1: x = 0.5000 → 0.3700  (f' = 1.3000)\n反復 2: x = 0.3700 → 0.2610  (f' = 1.0896)\n反復 3: x = 0.2610 → 0.1764  (f' = 0.8469)\n  ...（あとは同じことの繰り返し）\n\n★ 反復 30 回で収束: x = 0.0000, f(x) = 1.0000"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#実験2x_0-5.5-からスタート右の谷の近く",
-    "href": "optimization-local-minima-appendix.html#実験2x_0-5.5-からスタート右の谷の近く",
-    "title": "ローカルミニマムの罠",
-    "section": "実験2：\\(x_0 = 5.5\\) からスタート（右の谷の近く）",
-    "text": "実験2：\\(x_0 = 5.5\\) からスタート（右の谷の近く）\n\n\n手計算で追う\n\n\n反復1反復2反復3\n\n\n現在の位置: \\(x = 5.5\\)\n傾きを計算: \\[f'(5.5) = 0.4 \\times 5.5^3 - 3 \\times 5.5^2 + 4 \\times 5.5\\] \\[= 66.55 - 90.75 + 22.0 = -2.2\\]\n更新（傾きがマイナス＝右下り坂なので、右へ進む）: \\[x_{\\text{new}} = 5.5 - 0.1 \\times (-2.2) = 5.5 + 0.22 = 5.72\\]\n\n\n現在の位置: \\(x = 5.72\\)\n\\[f'(5.72) \\approx -0.416\\] \\[x_{\\text{new}} = 5.72 + 0.042 = 5.762\\]\n\n\n現在の位置: \\(x = 5.762\\)\n\\[f'(5.762) \\approx -0.037\\]\n傾きはほぼゼロで、谷底に到着した\n\n\n\n\n\n\n\n\n\n\n実験2の結果\n\n\n\n\\(x_0 = 5.5\\) からスタート → 右の谷の底に収束\n\nそこでの \\(f(x)\\) は、実験1の \\(f(0) = 1\\) よりはるかに低い\n\n\n\n\n\n\nPythonで確認\n\n\nコードを表示\n# 実験2: x0 = 5.5 からスタート\nx0_global = 5.5\nx_global_final, f_global_final, history_global = gradient_descent(\n    f_poly, f_poly_prime, x0_global)\n\nprint(\"実験2: x0 = 5.5 からスタート\")\nprint(\"=\" * 60)\nfor i in range(3):\n    print(f\"反復 {i+1}: x = {history_global[i]:.4f} → {history_global[i+1]:.4f}\"\n          f\"  (f' = {f_poly_prime(history_global[i]):.4f})\")\nprint(f\"\\n★ 反復 {len(history_global)-1} 回で収束: \"\n      f\"x = {x_global_final:.4f}, f(x) = {f_global_final:.4f}\")\n\n\n実験2: x0 = 5.5 からスタート\n============================================================\n反復 1: x = 5.5000 → 5.7200  (f' = -2.2000)\n反復 2: x = 5.7200 → 5.7616  (f' = -0.4155)\n反復 3: x = 5.7616 → 5.7653  (f' = -0.0373)\n\n★ 反復 6 回で収束: x = 5.7656, f(x) = -13.6726"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-3",
-    "href": "optimization-local-minima-appendix.html#section-3",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "谷の種類"
+    "text": "グローバルミニマムの探し方"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#ローカルミニマムとグローバルミニマム",
     "href": "optimization-local-minima-appendix.html#ローカルミニマムとグローバルミニマム",
     "title": "ローカルミニマムの罠",
     "section": "ローカルミニマムとグローバルミニマム",
-    "text": "ローカルミニマムとグローバルミニマム\n\n\nローカルミニマム（局所的最小値, local minimum）：その周辺では一番低いが、関数全体で見るともっと低い場所がある点\n\n実験1で到達した左の谷（\\(x = 0\\)）\n\nグローバルミニマム（大域的最小値, global minimum）：関数全体で一番低い点\n\n実験2で到達した右の谷\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nたとえ話：山の中で一番低い場所を探す\n\n\n目隠しをして山の中に立ち、足元の傾きだけを頼りに一番低い場所を探す\n\n近くの谷には降りられる → ローカルミニマム\n山の向こうに、もっと深い谷があるかもしれない → グローバルミニマム\n目隠しをしているので、今いる谷が一番深いかどうかはわからない\n\n勾配降下法も Newton法（Newton’s method）も、この「目隠し」と同じ状況にある"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-4",
-    "href": "optimization-local-minima-appendix.html#section-4",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "初期値と引力圏"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#勾配降下法は目の前の坂しか見ない",
-    "href": "optimization-local-minima-appendix.html#勾配降下法は目の前の坂しか見ない",
-    "title": "ローカルミニマムの罠",
-    "section": "勾配降下法は「目の前の坂」しか見ない",
-    "text": "勾配降下法は「目の前の坂」しか見ない\n\n\n勾配降下法は、いまいる場所の傾きだけを見て一歩を決める\n\n遠くにもっと深い谷があっても、目の前の坂を下ることしかできない\n\n左の谷の近くからスタート → 左の谷（ローカルミニマム）に落ちる（実験1）\n右の谷の近くからスタート → 右の谷（グローバルミニマム）に落ちる（実験2）\n\n\n\n\n\n\n\n\n質問\n\n\n「近く」の境目はどこにあるのか？\n\n\n\n\n\n初期値を200個並べて、全部試す"
+    "text": "ローカルミニマムとグローバルミニマム\n\n\nローカルミニマム（局所的最小値, local minimum）：周辺では一番低いが、関数全体にはもっと低い場所がある点\n\n\\(x_0 = 0.5\\) から着いた左の谷 \\(x = 0\\)\n\nグローバルミニマム（大域的最小値, global minimum）：関数全体で一番低い点\n\n\\(x_0 = 5.5\\) から着いた右の谷\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nたとえ：目隠しで一番低い場所を探す\n\n\n\n目隠しをして山の中に立ち、足元の傾きだけを頼りに下る\n近くの谷には降りられる（ローカルミニマム）\n目隠しをしているので、今いる谷が一番深い（グローバルミニマム）かどうかはわからない\n勾配降下法も、いまいる場所の傾きしか見ていない"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#引力圏を立体で見る",
     "href": "optimization-local-minima-appendix.html#引力圏を立体で見る",
     "title": "ローカルミニマムの罠",
     "section": "引力圏を立体で見る",
-    "text": "引力圏を立体で見る\n\n\nパラメータが2個になると、地形は面になる\n谷が2つある地形 \\(f(w_1, w_2) = (w_1^2 - 1)^2 + 0.5\\, w_2^2\\)（谷底は \\(w_1 = \\pm 1\\)）で、少しだけ違う2地点からスタートする\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nスタートの差は \\(w_1\\) が \\(+0.1\\) か \\(-0.1\\) かだけ\n\nそれでも赤は右の谷、橙は左の谷に吸い込まれる\n\nドラッグで回して、2つの谷の間の尾根を確認\n\n尾根が引力圏の境界線\n\n実際の機械学習の地形は、こうした谷が多数ある高次元版\n\nだから初期値しだいで別の答えに落ち着く"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-5",
-    "href": "optimization-local-minima-appendix.html#section-5",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "グローバルミニマムの探し方"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#方法2方法3たくさんの初期値を自動で試す",
-    "href": "optimization-local-minima-appendix.html#方法2方法3たくさんの初期値を自動で試す",
-    "title": "ローカルミニマムの罠",
-    "section": "方法2・方法3：たくさんの初期値を自動で試す",
-    "text": "方法2・方法3：たくさんの初期値を自動で試す\n\n\nコンピュータなら、初期値を多数試せる\n初期値の選び方は2通りある\n\n\n方法2：ランダムリスタート方法3：グリッドサーチ\n\n\n\nランダムリスタート（random restart）：初期値をランダムに選ぶ方法\n\n\n\nコードを表示\n# 20個のランダムな初期値から試す\nnp.random.seed(42)\nn_trials = 20\nresults = []\n\nprint(\"ランダムリスタート：20個の初期値から試す\")\nprint(\"=\" * 60)\n\nfor i in range(n_trials):\n    x0 = np.random.uniform(-1, 7)\n    x_final, f_final, _ = gradient_descent(f_poly, f_poly_prime, x0)\n    results.append((x0, x_final, f_final))\n\n    if i &lt; 5:\n        print(f\"試行 {i+1:2d}: x0={x0:5.2f} → x={x_final:6.2f}, f(x)={f_final:7.4f}\")\n\nprint(f\"  ... (残り{n_trials-5}個)\")\n\n# 最良の結果を見つける\nresults.sort(key=lambda r: r[2])\nbest_x0, best_x, best_f = results[0]\n\nprint(f\"\\n★ 最良の結果: x0={best_x0:.2f} → x={best_x:.4f}, f(x)={best_f:.4f}\")\n\n\nランダムリスタート：20個の初期値から試す\n============================================================\n試行  1: x0= 2.00 → x=  5.77, f(x)=-13.6726\n試行  2: x0= 6.61 → x=  5.77, f(x)=-13.6726\n試行  3: x0= 4.86 → x=  5.77, f(x)=-13.6726\n試行  4: x0= 3.79 → x=  5.77, f(x)=-13.6726\n試行  5: x0= 0.25 → x=  0.00, f(x)= 1.0000\n  ... (残り15個)\n\n★ 最良の結果: x0=2.00 → x=5.7656, f(x)=-13.6726\n\n\n\n\n\nグリッドサーチ（grid search）：初期値を等間隔に並べる方法\n\n\n\nコードを表示\n# 等間隔に15個の初期値を用意\nx0_candidates = np.linspace(-1, 7, 15)\ngrid_results = []\n\nprint(\"グリッドサーチ：等間隔の15個の初期値\")\nprint(\"=\" * 55)\nprint(f\"{'x0':&gt;5}  →  {'到着地点':&gt;8}  →  {'f(x)':&gt;8}\")\nprint(\"-\" * 55)\n\nfor x0 in x0_candidates:\n    x_final, f_final, _ = gradient_descent(f_poly, f_poly_prime, x0)\n    grid_results.append((x0, x_final, f_final))\n    print(f\"{x0:5.2f}  →  {x_final:8.4f}  →  {f_final:8.4f}\")\n\nbest_grid = min(grid_results, key=lambda r: r[2])\nprint(f\"\\n★ 最良: x0={best_grid[0]:.2f} → x={best_grid[1]:.4f}, f(x)={best_grid[2]:.4f}\")\n\n\nグリッドサーチ：等間隔の15個の初期値\n=======================================================\n   x0  →      到着地点  →      f(x)\n-------------------------------------------------------\n-1.00  →   -0.0000  →    1.0000\n-0.43  →   -0.0000  →    1.0000\n 0.14  →    0.0000  →    1.0000\n 0.71  →    0.0000  →    1.0000\n 1.29  →    0.0000  →    1.0000\n 1.86  →    5.7656  →  -13.6726\n 2.43  →    5.7656  →  -13.6726\n 3.00  →    5.7656  →  -13.6726\n 3.57  →    5.7656  →  -13.6726\n 4.14  →    5.7656  →  -13.6726\n 4.71  →    5.7656  →  -13.6726\n 5.29  →    5.7656  →  -13.6726\n 5.86  →    5.7656  →  -13.6726\n 6.43  →    5.7656  →  -13.6726\n 7.00  →    5.7656  →  -13.6726\n\n★ 最良: x0=3.57 → x=5.7656, f(x)=-13.6726\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nランダムリスタート vs グリッドサーチ\n\n\n\n\n\n\n\n\n\n\n\n方法\nやり方\n長所\n短所\n\n\n\n\nランダムリスタート\n初期値をランダムに選ぶ\n簡単、偏りが少ない\n運に左右される\n\n\nグリッドサーチ\n初期値を等間隔に並べる\n漏れが少ない\n数が多いと大変\n\n\n\nどちらも「何回も試して一番良いものを選ぶ」という考え方"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-6",
-    "href": "optimization-local-minima-appendix.html#section-6",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "最適化の手順"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#最適化の4ステップ",
-    "href": "optimization-local-minima-appendix.html#最適化の4ステップ",
-    "title": "ローカルミニマムの罠",
-    "section": "最適化の4ステップ",
-    "text": "最適化の4ステップ\n\n\n最適化問題は、次の手順で解く\n\n\n\n\n\n\n\n\nステップ1：関数を可視化する\n\n\n\nグラフを描いて、谷がいくつあるかを確認する\n谷が複数ありそうなら、ローカルミニマムに注意する\n\n\n\n\n\n\n\n\n\n\n\n\nステップ2：複数の初期値を用意する\n\n\n\n最低でも3〜5個、余裕があれば10個以上\nグリッドサーチかランダムリスタートで用意する\n\n\n\n\n\n\n\n\n\n\n\n\nステップ3：全部実行して、結果を比較する\n\n\n\nすべての初期値から最適化（勾配降下法など、手法は問わない）を実行する\n\\(f(x)\\) が一番小さい結果を選ぶ\n\n\n\n\n\n\n\n\n\n\n\n\nステップ4：2次微分で確認する\n\n\n\n収束した点で \\(f''(x) &gt; 0\\) なら谷（ローカルミニマム）\n\\(f''(x) &lt; 0\\) なら山なので捨てる\n勾配降下法が山で止まることはほとんどないが、確認は1行で済むので保険として常に入れておく\n\nNewton法では必須"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#実装テンプレート",
-    "href": "optimization-local-minima-appendix.html#実装テンプレート",
-    "title": "ローカルミニマムの罠",
-    "section": "実装テンプレート",
-    "text": "実装テンプレート\n\n\n4ステップをまとめたコード（コピーして使える）\n\n\ndef robust_optimization(f, fp, fpp, x0_list, lr=0.1, max_iter=10000):\n    \"\"\"\n    複数の初期値を使ったロバストな最適化（勾配降下法版）\n\n    Parameters:\n    -----------\n    f, fp, fpp : functions\n        目的関数とその1次微分、2次微分（2次微分は谷の検品用）\n    x0_list : list\n        初期値のリスト\n    lr : float\n        学習率\n    max_iter : int\n        最大反復数\n\n    Returns:\n    --------\n    best_x : float\n        見つかった最良解\n    all_results : list\n        比較用のすべての結果\n    \"\"\"\n    all_results = []\n\n    for x0 in x0_list:\n        x = x0\n\n        for i in range(max_iter):\n            grad = fp(x)\n            if abs(grad) &lt; 1e-6:       # 傾きほぼゼロ → 収束\n                break\n            x = x - lr * grad       # Move a little against the gradient\n\n        all_results.append({\n            \"x0\": x0,\n            \"x_final\": x,\n            \"f_final\": f(x),\n            \"is_minimum\": fpp(x) &gt; 0   # ステップ4：谷の検品\n        })\n\n    # 谷（ローカルミニマム）だけを残して、一番良いのを選ぶ\n    minima = [r for r in all_results if r[\"is_minimum\"]]\n    if minima:\n        best_result = min(minima, key=lambda r: r[\"f_final\"])\n    else:\n        best_result = min(all_results, key=lambda r: r[\"f_final\"])\n\n    return best_result[\"x_final\"], all_results\n\n# 使用例：5つの初期値から試す\ninitial_values = [-1, 0, 2, 4, 6]\nbest_x, all_results = robust_optimization(f_poly, f_poly_prime, f_poly_double_prime,\n                                          initial_values)\n\nprint(\"すべての結果:\")\nprint(f\"{'x0':&gt;4}  →  {'到着地点':&gt;8}  →  {'f(x)':&gt;8}  →  {'谷?':&gt;4}\")\nprint(\"-\" * 50)\nfor r in all_results:\n    valley = \"はい\" if r[\"is_minimum\"] else \"いいえ\"\n    marker = \" ← 最良！\" if r[\"x_final\"] == best_x else \"\"\n    print(f\"{r['x0']:4.1f}  →  {r['x_final']:8.4f}  →  {r['f_final']:8.4f}  →  {valley}{marker}\")\n\nprint(f\"\\n★ 最良解: x = {best_x:.4f}, f(x) = {f_poly(best_x):.4f}\")\n\nすべての結果:\n  x0  →      到着地点  →      f(x)  →    谷?\n--------------------------------------------------\n-1.0  →   -0.0000  →    1.0000  →  はい\n 0.0  →    0.0000  →    1.0000  →  はい\n 2.0  →    5.7656  →  -13.6726  →  はい ← 最良！\n 4.0  →    5.7656  →  -13.6726  →  はい\n 6.0  →    5.7656  →  -13.6726  →  はい\n\n★ 最良解: x = 5.7656, f(x) = -13.6726"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-7",
-    "href": "optimization-local-minima-appendix.html#section-7",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "Newton法の場合"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#newton法は近くの傾きゼロに落ちる",
-    "href": "optimization-local-minima-appendix.html#newton法は近くの傾きゼロに落ちる",
-    "title": "ローカルミニマムの罠",
-    "section": "Newton法は「近くの傾きゼロ」に落ちる",
-    "text": "Newton法は「近くの傾きゼロ」に落ちる\n\n\nNewton法が探しているのは「傾きゼロの点」\n\nそこが谷か山頂かは見ていない\n\n谷の近くから → その谷に落ちる（実験1・2と同じ初期値での結果）\n丘の上から → 山頂に登って止まる（実験3）\n勾配降下法のときと同じように、初期値200個で引力圏の地図を描く"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-8",
-    "href": "optimization-local-minima-appendix.html#section-8",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "Newton法の修理"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#修理版newton法検査12入り",
-    "href": "optimization-local-minima-appendix.html#修理版newton法検査12入り",
-    "title": "ローカルミニマムの罠",
-    "section": "修理版Newton法（検査1・2入り）",
-    "text": "修理版Newton法（検査1・2入り）\n\n\ndef newton_safe(f, fp, fpp, x0, max_iter=100):\n    \"\"\"Newton法＋検査1（降下方向）＋検査2（実測バックトラッキング）\"\"\"\n    x = x0\n    for _ in range(max_iter):\n        g = fp(x)\n        if abs(g) &lt; 1e-8:                  # 傾きほぼゼロ → 停止\n            break\n        h = fpp(x)\n        d = -g / h if h != 0 else -g       # Newton法の「提案」\n        if g * d &gt;= 0:                     # 検査1：登りなら却下して\n            d = -g                         #   最急降下に差し替え\n        step_size = 1.0\n        while f(x + step_size * d) &gt; f(x) - 1e-4 * step_size * abs(g * d):\n            step_size /= 2                 # Halve the step until the value decreases\n        x = x + step_size * d\n    return x, f(x)\n\n# 失敗していた2つの初期値で確認\nfor x0 in [1.5, 4.0]:\n    x_fin, f_fin = newton_safe(f_poly, f_poly_prime, f_poly_double_prime, x0)\n    print(f\"x0 = {x0} → x = {x_fin:.4f}, f(x) = {f_fin:.4f}\")\n\nx0 = 1.5 → x = -0.0000, f(x) = 1.0000\nx0 = 4.0 → x = 5.7656, f(x) = -13.6726\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n山頂に登っていた \\(x_0 = 1.5\\) は左の谷へ降りた\n反対側へ飛んでいた \\(x_0 = 4\\) は右の谷（グローバルミニマム）へ降りた"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#修理後の引力圏",
-    "href": "optimization-local-minima-appendix.html#修理後の引力圏",
-    "title": "ローカルミニマムの罠",
-    "section": "修理後の引力圏",
-    "text": "修理後の引力圏\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n山頂の帯（橙）も、飛ばされる帯も消えた\n\nてっぺんより左なら左の谷、右なら右の谷\n\n検査1・2で直せるのは、この2種類の失敗まで"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#section-9",
-    "href": "optimization-local-minima-appendix.html#section-9",
-    "title": "ローカルミニマムの罠",
-    "section": "",
-    "text": "まとめ"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#練習問題",
-    "href": "optimization-local-minima-appendix.html#練習問題",
-    "title": "ローカルミニマムの罠",
-    "section": "練習問題",
-    "text": "練習問題\n\n以下の問題をPythonコードで解け（導関数だけ手計算）。\n問題1：新しい地形で複数の初期値から試す\n関数 \\(g(x) = x^4 - 8x^2 + 3x\\) について、次の問いに答えよ\n\n\\(-3.5 \\leq x \\leq 3.5\\) の範囲でグラフを描き、谷の数を確認せよ\n導関数 \\(g'(x)\\) を手計算で求めよ\n初期値 \\(x_0 = -3, 0, 3\\) の3つから勾配降下法を実行せよ（学習率 \\(\\alpha = 0.01\\)、到着地点と \\(g(x)\\) を表示）\nグローバルミニマムはどちらの谷か、\\(g(x)\\) の値で判定せよ\n\nヒント：この資料の関数とは、深い谷の位置が違うかもしれない。"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#問題1の解答例",
-    "href": "optimization-local-minima-appendix.html#問題1の解答例",
-    "title": "ローカルミニマムの罠",
-    "section": "問題1の解答例",
-    "text": "問題1の解答例\n\n導関数（手計算）: \\[g'(x) = 4x^3 - 16x + 3\\]\n\n\n解答例を見る\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndef g(x):\n    return x**4 - 8*x**2 + 3*x\n\ndef g_prime(x):\n    return 4*x**3 - 16*x + 3\n\n# 1. グラフを描いて谷の数を確認\nxs = np.linspace(-3.5, 3.5, 300)\nplt.figure(figsize=(8, 3.2))\nplt.plot(xs, g(xs), \"b-\", linewidth=2)\nplt.xlabel(\"x\")\nplt.ylabel(\"g(x)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n# 3. 3つの初期値から勾配降下法\nprint(f\"{'x0':&gt;4}  →  {'到着地点':&gt;8}  →  {'g(x)':&gt;8}\")\nprint(\"-\" * 40)\nresults = []\nfor x0 in [-3, 0, 3]:\n    x = x0\n    for _ in range(10000):\n        grad = g_prime(x)\n        if abs(grad) &lt; 1e-6:\n            break\n        x = x - 0.01 * grad\n    results.append((x0, x, g(x)))\n    print(f\"{x0:4.1f}  →  {x:8.4f}  →  {g(x):8.4f}\")\n\n# 4. g(x) が最小のものを採用\nbest = min(results, key=lambda r: r[2])\nprint(f\"\\n★ グローバルミニマム: x = {best[1]:.4f}, g(x) = {best[2]:.4f}\")\n\n\n\n\n\n\n\n\n\n  x0  →      到着地点  →      g(x)\n----------------------------------------\n-3.0  →   -2.0879  →  -22.1346\n 0.0  →   -2.0879  →  -22.1346\n 3.0  →    1.8987  →  -10.1479\n\n★ グローバルミニマム: x = -2.0879, g(x) = -22.1346\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n\\(x_0 = -3, 0\\) → 左の谷\n\\(x_0 = 3\\) → 右の谷\n\\(x_0 = 0\\) は傾き \\(g'(0) = 3\\)（右上り坂）なので左へ下る\n左の谷のほうが \\(g(x)\\) が小さいので、左の谷がグローバルミニマム\n\nこの資料の \\(f(x)\\) では、右の谷がグローバルミニマムだった\n\nどちらの谷が深いかは関数ごとに違う\n\nだから毎回、複数の初期値で確かめる"
+    "text": "引力圏を立体で見る\n\n\nパラメータが2個になると、地形は面になる\n谷が2つある地形 \\(f(w_1, w_2) = (w_1^2 - 1)^2 + 0.5\\, w_2^2\\)（谷底は \\(w_1 = \\pm 1\\)）で、少しだけ違う2地点からスタートする\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nスタートの差は \\(w_1\\) が \\(+0.1\\) か \\(-0.1\\) かだけ\n\nそれでも赤は右の谷、橙は左の谷に着く\n\nドラッグで回して、谷の間の尾根を確認\n\n尾根が引力圏の境界"
   },
   {
     "objectID": "numpy-recipes.html#section",
@@ -2216,28 +1922,21 @@
     "href": "robust-regression.html#ここまでの道具",
     "title": "外れ値に強い回帰",
     "section": "ここまでの道具",
-    "text": "ここまでの道具\n\n\n線形回帰（linear regression）：勾配降下法（gradient descent）で MSE を小さくして、体長から重さを予測する直線を fit した\nMSE（Mean Squared Error / 平均二乗誤差）：予測と実際のズレを二乗して平均した損失（loss）\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\nデータに間違った記録が混ざっていたら、fit した直線はどうなるか\n間違った記録に引っ張られない fit の方法を作る"
-  },
-  {
-    "objectID": "robust-regression.html#準備魚の体長と重さ",
-    "href": "robust-regression.html#準備魚の体長と重さ",
-    "title": "外れ値に強い回帰",
-    "section": "準備：魚の体長と重さ",
-    "text": "準備：魚の体長と重さ\n\n\n\n魚データの定義（クリックして展開）\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\nplt.rcParams[\"font.size\"] = 11\nplt.rcParams[\"figure.dpi\"] = 100\n\n# 説明変数：体長（cm）\nlengths = np.array([58.4, 55.3, 59.2, 61.7, 54.1, 54.7, 61.0, 58.5, 55.3, 57.3,\n                    56.2, 56.1, 57.4, 51.8, 51.8, 54.2, 54.0, 56.6, 54.9, 52.3,\n                    56.8, 55.1, 58.5, 58.6, 55.2, 55.2, 59.4, 57.8, 55.5, 57.5,\n                    57.3, 54.7, 56.0, 51.3, 53.1, 56.1, 53.9, 55.8, 53.4, 53.8,\n                    54.2, 50.0, 50.7, 51.0, 55.4, 51.5, 55.1, 58.8, 57.2, 51.2,\n                    51.8, 54.7, 45.0, 49.3, 53.7, 51.6, 58.1, 52.0, 48.1, 50.5,\n                    52.9, 50.5, 51.7, 48.5, 50.8, 52.5, 48.2, 51.8, 50.8, 50.5,\n                    48.7, 54.2, 50.5, 49.3, 53.4, 49.1, 51.5, 46.6, 48.7, 51.6])\n# 目的変数：重さ（g）\nweights = np.array([2149, 1959, 2194, 2457, 1930, 1930, 2474, 2230, 1859, 2163,\n                    1861, 1860, 2073, 1426, 1483, 1831, 1696, 2094, 1728, 1576,\n                    2028, 1903, 2057, 2229, 1884, 1884, 2240, 2081, 1838, 2037,\n                    1839, 1838, 1978, 1554, 1591, 1820, 1731, 1992, 1752, 1652,\n                    1677, 1327, 1486, 1440, 1857, 1476, 1749, 2203, 1979, 1468,\n                    1496, 1737, 1099, 1341, 1748, 1563, 2181, 1414, 1286, 1333,\n                    1787, 1445, 1505, 1204, 1381, 1513, 1259, 1567, 1370, 1432,\n                    1370, 1864, 1488, 1278, 1657, 1245, 1533, 1096, 1223, 1531], dtype=float)"
+    "text": "ここまでの道具\n\n\n線形回帰（linear regression）：勾配降下法（gradient descent）で MSE を小さくして、データに合う直線を fit した\nMSE（Mean Squared Error / 平均二乗誤差）：予測と実際のズレを二乗して平均した損失（loss）\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\nデータに間違った記録が混ざっていたら、fit した直線はどうなるか\n間違った記録に引っ張られない fit の方法を作る"
   },
   {
     "objectID": "robust-regression.html#peek-typo-slips",
     "href": "robust-regression.html#peek-typo-slips",
     "title": "外れ値に強い回帰",
-    "section": "伝票に打ち間違いが2枚あった",
-    "text": "伝票に打ち間違いが2枚あった\n\n\n魚市場の伝票（1匹につき1枚、体長と重さ）80 枚のうち 2 枚で、重さの欄に 0 が1つ多く打たれていた\n間違っていたのは、いちばん大きい 2 匹（2,457 g → 24,570 g、2,474 g → 24,740 g）\n最小二乗法（least squares）でこの 80 枚に直線を fit し直す\n\n\nbad = [3, 6]                                       # 打ち間違えた2枚（いちばん大きい2匹）\nweights_typo = weights.copy()\nweights_typo[bad] *= 10                            # 0 が1つ多い ＝ 10倍\n\na_ok, b_ok     = np.polyfit(lengths, weights, 1)        # 正しい80枚\na_typo, b_typo = np.polyfit(lengths, weights_typo, 1)   # 2枚が間違った80枚\nprint(f\"正しい80枚で fit  : 体長 1cm あたり {a_ok:.1f} g\")\nprint(f\"2枚が間違った80枚 : 体長 1cm あたり {a_typo:.1f} g\")\n\n正しい80枚で fit  : 体長 1cm あたり 91.0 g\n2枚が間違った80枚 : 体長 1cm あたり 451.2 g\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n打ち間違いの 2 枚で、傾きが跳ね上がった\n直線は魚の群れから離れた\n\n小さい魚の予測は、マイナスの重さになる\n大きい魚の予測は、実際の重さを大きく超える\n\n間違った 2 枚のせいで、正しい 78 枚の予測までずれている"
+    "section": "記録に打ち間違いが2つあったら",
+    "text": "記録に打ち間違いが2つあったら\n\n\nいちばん長い 2 個の花で、幅の小数点を打ち忘れたとする（2.2 cm → 22 cm、2.3 cm → 23 cm）\n最小二乗法（least squares）で、この 150 個に直線を fit し直す\n\n\nbad = [117, 118]                                   # 打ち間違えた2つ（いちばん長い2個の花）\nwidths_typo = widths.copy()\nwidths_typo[bad] *= 10                             # 小数点の打ち忘れ = 10倍\nprint(widths[bad], \"-&gt;\", widths_typo[bad])\n\na_ok, b_ok     = np.polyfit(lengths, widths, 1)        # 正しい150個\na_typo, b_typo = np.polyfit(lengths, widths_typo, 1)   # 2つが間違った150個\nprint(f\"correct     : a = {a_ok:.3f}\")\nprint(f\"with 2 typos: a = {a_typo:.3f}\")\n\n[2.2 2.3] -&gt; [22. 23.]\ncorrect     : a = 0.416\nwith 2 typos: a = 0.681\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n打ち間違いの 2 つで、傾きが跳ね上がった\n直線は点の群れから離れた\n\n短い花弁の幅の予測は、マイナスになる\n長い花弁の幅の予測は、どの花の実際の幅よりも大きい\n\n間違った 2 つのせいで、正しい 148 個の予測までずれている"
   },
   {
     "objectID": "robust-regression.html#peek-outlier-squares",
     "href": "robust-regression.html#peek-outlier-squares",
     "title": "外れ値に強い回帰",
-    "section": "二乗で測ると、2枚のズレが78枚を圧倒する",
-    "text": "二乗で測ると、2枚のズレが78枚を圧倒する\n\n\nMSE は「ズレの二乗」の平均なので、ズレが 100 倍なら損失への寄与は 10,000 倍\n正しい 80 枚の直線からの、各伝票のズレを比べる\n\n\npred_ok = a_ok * lengths + b_ok                         # 正しい80枚の直線による予測\nerror   = weights_typo - pred_ok                        # 各伝票のズレ（g）\nok      = np.ones(80, dtype=bool)\nok[bad] = False                                         # 正しい78枚だけ True\nprint(f\"正しい78枚のズレ  : 最大 {np.abs(error[ok]).max():.0f} g / 二乗の合計 {np.sum(error[ok]**2):,.0f}\")\nprint(f\"打ち間違い2枚のズレ: 最小 {np.abs(error[bad]).min():,.0f} g / 二乗の合計 {np.sum(error[bad]**2):,.0f}\")\n\n正しい78枚のズレ  : 最大 206 g / 二乗の合計 432,045\n打ち間違い2枚のズレ: 最小 22,125 g / 二乗の合計 989,425,380\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n2 枚の二乗和だけで、78 枚の二乗和を桁違いに上回る\nMSE を下げるには、正しい 78 枚を全部見捨ててでも、この 2 枚に直線を寄せたほうが「得」になる\n\n\n\n\n\n\n\n\n\n\n\n\n外れ値（outlier）\n\n\n\n他の記録から大きく離れた記録（ここでは打ち間違いの 2 枚）\n最小二乗法は二乗で測るので、少数の外れ値に直線が引っ張られる"
+    "section": "二乗で測ると、2つのズレが148個を圧倒する",
+    "text": "二乗で測ると、2つのズレが148個を圧倒する\n\n\nMSE は「ズレの二乗」の平均なので、ズレが 100 倍なら損失への寄与は 10,000 倍\n正しい 150 個の直線からの、各記録のズレを比べる\n\n\npred_ok = a_ok * lengths + b_ok         # 正しい150個の直線による予測\nerror   = widths_typo - pred_ok         # 各記録のズレ（cm）\nok      = np.ones(len(lengths), dtype=bool)\nok[bad] = False                         # 正しい148個だけ True\nprint(f\"148 correct: max |error| {np.abs(error[ok]).max():5.2f} cm, sum of squares {np.sum(error[ok]**2):6.1f}\")\nprint(f\"2 typos    : min |error| {np.abs(error[bad]).min():5.2f} cm, sum of squares {np.sum(error[bad]**2):6.1f}\")\n\n148 correct: max |error|  0.64 cm, sum of squares    6.2\n2 typos    : min |error| 19.58 cm, sum of squares  803.3\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n2 つの二乗和だけで、148 個の二乗和を桁違いに上回る\nMSE を下げるには、正しい 148 個を全部見捨ててでも、この 2 つに直線を寄せたほうが「得」になる\n\n\n\n\n\n\n\n\n\n\n\n\n外れ値（outlier）\n\n\n\n他の記録から大きく離れた記録（ここでは打ち間違いの 2 つ）\n最小二乗法は二乗で測るので、少数の外れ値に直線が引っ張られる"
   },
   {
     "objectID": "robust-regression.html#section",
@@ -2251,7 +1950,7 @@
     "href": "robust-regression.html#peek-mae",
     "title": "外れ値に強い回帰",
     "section": "対策：ズレを二乗せずに測る（MAE）",
-    "text": "対策：ズレを二乗せずに測る（MAE）\n\n\n外れ値に引っ張られる原因は二乗なので、二乗をやめる\nMAE（Mean Absolute Error / 平均絶対誤差）：ズレの絶対値（absolute value）の平均\n\n\\[L(a, b) = \\frac{1}{N} \\sum_{i} \\left| \\underbrace{a x_i + b}_{\\text{予測}} - \\underbrace{t_i}_{\\text{実際}} \\right|\\]\n\nMSE との違いは、二乗が絶対値に変わったことだけ\n正しい 80 枚の直線からのズレを、絶対値で比べる\n\n\nprint(f\"正しい78枚のズレ: 絶対値の合計 {np.sum(np.abs(error[ok])):,.0f} g\")\nprint(f\"打ち間違い2枚のズレ: 絶対値の合計 {np.sum(np.abs(error[bad])):,.0f} g\")\n\n正しい78枚のズレ: 絶対値の合計 4,734 g\n打ち間違い2枚のズレ: 絶対値の合計 44,484 g\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n2 枚の絶対値の和も 78 枚より大きいが、二乗の和ほどの差はない\nズレが 100 倍でも、損失への寄与は 100 倍で済む"
+    "text": "対策：ズレを二乗せずに測る（MAE）\n\n\n外れ値に引っ張られる原因は二乗なので、二乗をやめる\nMAE（Mean Absolute Error / 平均絶対誤差）：ズレの絶対値（absolute value）の平均\n\n\\[L(a, b) = \\frac{1}{N} \\sum_{i} \\left| \\underbrace{a x_i + b}_{\\text{予測}} - \\underbrace{t_i}_{\\text{実際}} \\right|\\]\n\nMSE との違いは、二乗が絶対値に変わったことだけ\n正しい 150 個の直線からのズレを、絶対値で比べる\n\n\nprint(f\"148 correct: sum of |error| {np.sum(np.abs(error[ok])):5.1f} cm\")\nprint(f\"2 typos    : sum of |error| {np.sum(np.abs(error[bad])):5.1f} cm\")\n\n148 correct: sum of |error|  23.0 cm\n2 typos    : sum of |error|  40.1 cm\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n2 つの絶対値の和も 148 個より大きいが、二乗の和ほどの差はない\nズレが 100 倍でも、損失への寄与は 100 倍で済む"
   },
   {
     "objectID": "robust-regression.html#絶対値の微分は符号だけになる",
@@ -2265,35 +1964,35 @@
     "href": "robust-regression.html#peek-mae-grad",
     "title": "外れ値に強い回帰",
     "section": "MAE の勾配：ズレの大きさが消える",
-    "text": "MAE の勾配：ズレの大きさが消える\n\n\\(L\\) を \\(a\\) と \\(b\\) でそれぞれ微分する：\n\\[\\frac{\\partial L}{\\partial a} = \\frac{1}{N} \\sum_i \\mathrm{sign}(a x_i + b - t_i) \\, x_i\n\\qquad\n\\frac{\\partial L}{\\partial b} = \\frac{1}{N} \\sum_i \\mathrm{sign}(a x_i + b - t_i)\\]\n\nMSE の勾配の「ズレ」が、「ズレの符号」に変わる\n\n\n\n\n\n\n\n\n\n損失\n1 枚の伝票が勾配に渡すもの\n22,000 g ずれた伝票\n\n\n\n\nMSE\nズレそのもの\n100 g ずれた伝票の 220 倍の力で直線を引く\n\n\nMAE\nズレの符号（\\(+1\\) か \\(-1\\)）\n100 g ずれた伝票と同じ力で直線を引く"
+    "text": "MAE の勾配：ズレの大きさが消える\n\n\\(L\\) を \\(a\\) と \\(b\\) でそれぞれ微分する\n\\[\\frac{\\partial L}{\\partial a} = \\frac{1}{N} \\sum_i \\mathrm{sign}(a x_i + b - t_i) \\, x_i\n\\qquad\n\\frac{\\partial L}{\\partial b} = \\frac{1}{N} \\sum_i \\mathrm{sign}(a x_i + b - t_i)\\]\n\nMSE の勾配の「ズレ」が、「ズレの符号」に変わる\n\n\n\n\n\n\n\n\n\n損失\n1 個の記録が勾配に渡すもの\n20 cm ずれた記録\n\n\n\n\nMSE\nズレそのもの\n0.1 cm ずれた記録の 200 倍の力で直線を引く\n\n\nMAE\nズレの符号（\\(+1\\) か \\(-1\\)）\n0.1 cm ずれた記録と同じ力で直線を引く"
   },
   {
     "objectID": "robust-regression.html#peek-mae-code",
     "href": "robust-regression.html#peek-mae-code",
     "title": "外れ値に強い回帰",
     "section": "MAE で fit する",
-    "text": "MAE で fit する\n\n\nMAE の勾配の式どおり、全データの平均で更新する\n学習率（learning rate）0.1、更新 100 回\n\n\nx = (lengths - lengths.mean()) / lengths.std()                   # 標準化した体長\nt = (weights_typo - weights_typo.mean()) / weights_typo.std()    # 標準化した重さ（打ち間違い入り）\n\ndef to_gram(a, b, cm):\n    \"\"\"標準化したデータで fit した直線 (a, b) で、体長 cm の魚の重さ（g）を予測する\"\"\"\n    x_cm = (cm - lengths.mean()) / lengths.std()\n    return (a * x_cm + b) * weights_typo.std() + weights_typo.mean()\n\na, b = 0.0, 0.0\nlr = 0.1\nfor i in range(1, 101):\n    pred   = a * x + b\n    grad_a = np.mean(np.sign(pred - t) * x)     # MSE では 2 * np.mean((pred - t) * x)\n    grad_b = np.mean(np.sign(pred - t))         # MSE では 2 * np.mean(pred - t)\n    a -= lr * grad_a\n    b -= lr * grad_b\n    if i in (1, 3, 10, 50, 100):\n        print(f\"更新 {i:3d}回 | 45 cm の予測 {to_gram(a, b, 45):6,.0f} g | 62 cm の予測 {to_gram(a, b, 62):6,.0f} g\")\n\n更新   1回 | 45 cm の予測  1,830 g | 62 cm の予測  2,029 g\n更新   3回 | 45 cm の予測    539 g | 62 cm の予測  2,712 g\n更新  10回 | 45 cm の予測  1,110 g | 62 cm の予測  2,537 g\n更新  50回 | 45 cm の予測  1,066 g | 62 cm の予測  2,737 g\n更新 100回 | 45 cm の予測  1,094 g | 62 cm の予測  2,711 g\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n100 回更新後の予測は、45 cm でも 62 cm でも、MSE よりずっと魚の重さに近い\n\nMSE ではマイナスの重さと、実際を大きく超える重さだった\n\nただし 50 回と 100 回で値が違い、直線はまだ動いている"
+    "text": "MAE で fit する\n\n\n1データずつではなく、MAE の勾配の式どおり、全データの平均の勾配で 1 回更新する\n学習率（learning rate）0.1、更新 100 回\n\n\nx = (lengths - lengths.mean()) / lengths.std()                  # 標準化した長さ\nt = (widths_typo - widths_typo.mean()) / widths_typo.std()      # 標準化した幅（打ち間違い入り）\n\ndef to_cm(a, b, length):\n    \"\"\"標準化したデータで fit した直線 (a, b) で、長さ length cm の花弁の幅（cm）を予測する\"\"\"\n    x_l = (length - lengths.mean()) / lengths.std()\n    return (a * x_l + b) * widths_typo.std() + widths_typo.mean()\n\na, b = 0.0, 0.0\nlr = 0.1\nfor i in range(1, 101):\n    pred   = a * x + b\n    grad_a = np.mean(np.sign(pred - t) * x)     # MSE では 2 * np.mean((pred - t) * x)\n    grad_b = np.mean(np.sign(pred - t))         # MSE では 2 * np.mean(pred - t)\n    a -= lr * grad_a\n    b -= lr * grad_b\n    if i in (1, 3, 10, 50, 100):\n        print(f\"update {i:3d} | width at 1.0 cm: {to_cm(a, b, 1.0):5.2f} | width at 6.9 cm: {to_cm(a, b, 6.9):5.2f}\")\n\nupdate   1 | width at 1.0 cm:  1.12 | width at 6.9 cm:  1.78\nupdate   3 | width at 1.0 cm:  0.44 | width at 6.9 cm:  2.21\nupdate  10 | width at 1.0 cm:  0.05 | width at 6.9 cm:  2.52\nupdate  50 | width at 1.0 cm:  0.12 | width at 6.9 cm:  2.49\nupdate 100 | width at 1.0 cm:  0.12 | width at 6.9 cm:  2.49\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n更新を重ねると、短い花弁でも長い花弁でも、予測は実際の幅の範囲に収まる\n\nMSE ではマイナスの幅と、どの花よりも大きい幅だった\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n100 回の更新で、直線は止まったのか？"
   },
   {
     "objectID": "robust-regression.html#peek-mae-history",
     "href": "robust-regression.html#peek-mae-history",
     "title": "外れ値に強い回帰",
     "section": "MAE の勾配降下法は、止まらずに揺れ続ける",
-    "text": "MAE の勾配降下法は、止まらずに揺れ続ける\n\n\n更新を 300 回に増やす\n更新のたびに、45 cm の魚の予測を記録する\n\n\ndef fit_mae(lr, n_updates):\n    \"\"\"MAE の勾配降下法で fit し、更新ごとの「45 cm の魚の予測（g）」も返す\"\"\"\n    a, b = 0.0, 0.0\n    history = []\n    for i in range(n_updates):\n        pred = a * x + b\n        a -= lr * np.mean(np.sign(pred - t) * x)\n        b -= lr * np.mean(np.sign(pred - t))\n        history.append(to_gram(a, b, 45))\n    return a, b, history\n\na, b, history = fit_mae(lr=0.1, n_updates=300)\nprint(f\"最後の50回の予測: {min(history[-50:]):,.0f} g から {max(history[-50:]):,.0f} g\")\n\nplt.figure(figsize=(7, 3.2))\nplt.plot(history, color=\"#27ae60\", lw=1)\nplt.xlabel(\"更新回数\"); plt.ylabel(\"45 cm の魚の予測 (g)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n最後の50回の予測: 658 g から 1,111 g\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n300 回更新しても、予測は止まらずに上下を行き来する\nMSE のように滑らかな損失なら、谷底に近づくと動かなくなる"
+    "text": "MAE の勾配降下法は、止まらずに揺れ続ける\n\n\n更新を 300 回に増やす\n更新のたびに、長さ 1.0 cm の花弁の幅の予測を記録する\n\n\ndef fit_mae(lr, n_updates):\n    \"\"\"MAE の勾配降下法で fit し、更新ごとの「長さ 1.0 cm の花弁の幅の予測（cm）」も返す\"\"\"\n    a, b = 0.0, 0.0\n    history = []\n    for i in range(n_updates):\n        pred = a * x + b\n        a -= lr * np.mean(np.sign(pred - t) * x)\n        b -= lr * np.mean(np.sign(pred - t))\n        history.append(to_cm(a, b, 1.0))\n    return a, b, history\n\na, b, history = fit_mae(lr=0.1, n_updates=300)\nprint(f\"last 50 predictions: {min(history[-50:]):.3f} to {max(history[-50:]):.3f} cm\")\n\nplt.figure(figsize=(7, 3.2))\nplt.plot(history, color=\"#27ae60\", lw=1)\nplt.xlabel(\"更新回数\"); plt.ylabel(\"長さ 1.0 cm の花弁の幅の予測 (cm)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\nlast 50 predictions: -0.016 to 0.118 cm\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n300 回更新しても、予測は止まらずに上下を行き来する\nMSE のように滑らかな損失なら、谷底に近づくと動かなくなる"
   },
   {
     "objectID": "robust-regression.html#tweak-学習率を小さくして揺れを抑える",
     "href": "robust-regression.html#tweak-学習率を小さくして揺れを抑える",
     "title": "外れ値に強い回帰",
     "section": "Tweak 学習率を小さくして揺れを抑える",
-    "text": "Tweak 学習率を小さくして揺れを抑える\n\n\nさっきのコードの fit_mae(lr=0.1, n_updates=300) を書き換えて実行\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n学習率を 1/10 にせよ\nlr=0.1 → lr=0.01\n\n\nさらに 1/10 にせよ\nlr=0.01 → lr=0.001\n\n\n更新回数を 10 倍にせよ\nn_updates=300 → n_updates=3000（lr=0.001 のまま）\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nlr=0.01：最後の 50 回の予測の揺れが、lr=0.1 よりずっと小さくなる\n\n揺れの幅は、学習率とともに小さくなる\n\nlr=0.001：300 回では、まだ下がっている途中\n\n1 歩が小さいぶん、谷底に着くまでの更新回数が増える\n\nn_updates=3000：谷底に着き、動かなくなる\n外れ値に強くなる代わりに、学習率と更新回数を自分で調整することになる"
+    "text": "Tweak 学習率を小さくして揺れを抑える\n\n\nさっきのコードの fit_mae(lr=0.1, n_updates=300) を書き換えて実行\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n学習率を 1/10 にせよ\nlr=0.1 → lr=0.01\n\n\nさらに 1/10 にせよ\nlr=0.01 → lr=0.001\n\n\n更新回数を 10 倍にせよ\nn_updates=300 → n_updates=3000（lr=0.001 のまま）\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nlr=0.01：最後の 50 回の予測の揺れが、lr=0.1 よりずっと小さくなる\n\n揺れの幅は、学習率とともに小さくなる\n\nlr=0.001：300 回では、まだ谷底へ近づいている途中\n\n1 歩が小さいぶん、谷底に着くまでの更新回数が増える\n\nn_updates=3000：谷底に着き、動かなくなる\n外れ値に強くなる代わりに、学習率と更新回数を自分で調整することになる"
   },
   {
     "objectID": "robust-regression.html#mae-の直線をmse-の直線と比べる",
     "href": "robust-regression.html#mae-の直線をmse-の直線と比べる",
     "title": "外れ値に強い回帰",
     "section": "MAE の直線を、MSE の直線と比べる",
-    "text": "MAE の直線を、MSE の直線と比べる\n\n\na, b, history = fit_mae(lr=0.01, n_updates=1000)\na_mae = (to_gram(a, b, 62) - to_gram(a, b, 45)) / (62 - 45)     # 傾き（g/cm）\nprint(f\"MAE の直線: 体長 1cm あたり {a_mae:.1f} g\")\nprint(f\"45 cm の予測: {to_gram(a, b, 45):,.0f} g\")\nprint(f\"62 cm の予測: {to_gram(a, b, 62):,.0f} g\")\n\nMAE の直線: 体長 1cm あたり 96.1 g\n45 cm の予測: 875 g\n62 cm の予測: 2,508 g\n\n\n\n\n描画コード\ngrid_cm = np.linspace(44, 63, 50)\nplt.figure(figsize=(6.5, 3.6))\nplt.scatter(lengths[ok], weights[ok], s=30, alpha=0.6, c=\"#5dade2\", edgecolors=\"gray\", lw=0.4, label=\"正しい伝票（78枚）\")\nplt.plot(grid_cm, a_typo * grid_cm + b_typo, \"--\", color=\"#e74c3c\", lw=1.5, label=\"MSE（最小二乗法）\")\nplt.plot(grid_cm, to_gram(a, b, grid_cm), \"-\", color=\"#27ae60\", lw=2, label=\"MAE\")\nplt.ylim(-2500, 6500)                                   # 打ち間違いの2枚（24,000 g 台）は図の外\nplt.axhline(0, color=\"black\", lw=0.8)\nplt.xlabel(\"体長 (cm)\"); plt.ylabel(\"重さ (g)\")\nplt.legend(fontsize=8); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n傾きは、正しい 80 枚の直線の傾きの近くまで戻った\n打ち間違いの 2 枚は取り除いていない\n\n2 枚とも、ほかの伝票と同じ 1 枚分の力でしか直線を引けない"
+    "text": "MAE の直線を、MSE の直線と比べる\n\n\na, b, history = fit_mae(lr=0.01, n_updates=1000)\na_mae = (to_cm(a, b, 6.9) - to_cm(a, b, 1.0)) / (6.9 - 1.0)     # 傾き\nprint(f\"MAE line: a = {a_mae:.3f}\")\nprint(f\"width at 1.0 cm: {to_cm(a, b, 1.0):.2f}\")\nprint(f\"width at 6.9 cm: {to_cm(a, b, 6.9):.2f}\")\n\nMAE line: a = 0.419\nwidth at 1.0 cm: 0.04\nwidth at 6.9 cm: 2.51\n\n\n\n\n描画コード\ngrid_cm = np.linspace(0.8, 7.1, 50)\nplt.figure(figsize=(6.5, 3.6))\nplt.scatter(lengths[ok], widths[ok], s=30, alpha=0.6, c=\"#5dade2\", edgecolors=\"gray\", lw=0.4, label=\"正しい記録（148個）\")\nplt.plot(grid_cm, a_typo * grid_cm + b_typo, \"--\", color=\"#e74c3c\", lw=1.5, label=\"MSE（最小二乗法）\")\nplt.plot(grid_cm, to_cm(a, b, grid_cm), \"-\", color=\"#27ae60\", lw=2, label=\"MAE\")\nplt.ylim(-0.8, 3.8)                                     # 打ち間違いの2つ（22〜23 cm）は図の外\nplt.axhline(0, color=\"black\", lw=0.8)\nplt.xlabel(\"花弁の長さ (cm)\"); plt.ylabel(\"花弁の幅 (cm)\")\nplt.legend(fontsize=8); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n傾きは、正しい 150 個の直線の傾きの近くまで戻った\n打ち間違いの 2 つは取り除いていない\n\n2 つとも、ほかの記録と同じ 1 個分の力でしか直線を引けない"
   },
   {
     "objectID": "robust-regression.html#section-1",
@@ -2303,60 +2002,53 @@
     "text": "RANSAC"
   },
   {
-    "objectID": "robust-regression.html#もう1つの対策賛同者が最多の直線を探すransac",
-    "href": "robust-regression.html#もう1つの対策賛同者が最多の直線を探すransac",
-    "title": "外れ値に強い回帰",
-    "section": "もう1つの対策：賛同者が最多の直線を探す（RANSAC）",
-    "text": "もう1つの対策：賛同者が最多の直線を探す（RANSAC）\n\n\n全部の伝票に合わせるのをやめ、多くの伝票が賛同する直線を探す\n直線は 2 点で決まるので、2 枚の伝票から直線を引き、その直線の近くにある伝票を数える\n手順：\n\n伝票から 2 枚をランダムに選ぶ\nその 2 点を通る直線を引く\n直線から 300 g 以内にある伝票（賛同者、インライア、inlier）を数える\n1〜3 を 200 回繰り返し、賛同者が最多だった直線を残す\nその賛同者だけで最小二乗法をやり直す\n\nRANSAC（Random Sample Consensus / ランダムに選んだ標本の合意）：ランダムに選んだ 2 点で直線を引くことを繰り返し、賛同者が最多の直線を残す手法\n\n\n閾値（threshold）300 g の根拠：正しい伝票のズレの最大より少し広くとる"
-  },
-  {
     "objectID": "robust-regression.html#回の試行を図で見る",
     "href": "robust-regression.html#回の試行を図で見る",
     "title": "外れ値に強い回帰",
     "section": "1回の試行を図で見る",
-    "text": "1回の試行を図で見る\n\n\n\n\n\n\n\n\n\n\n\n帯：直線から ±300 g の範囲\n\n\n\n\n\n\n\nヒント\n\n\n\n直線の良さは、賛同者の数で測る\n外れ値を引いた回は賛同者が少ないので、自然に捨てられる"
+    "text": "1回の試行を図で見る\n\n\n\n\n\n\n\n\n\n\n\n帯：直線から ±0.7 cm の範囲\n\n\n\n\n\n\n\nヒント\n\n\n\n直線の良さは、賛同者の数で測る\n外れ値を引いた回は賛同者が少ないので、自然に捨てられる"
   },
   {
     "objectID": "robust-regression.html#peek-ransac-code",
     "href": "robust-regression.html#peek-ransac-code",
     "title": "外れ値に強い回帰",
     "section": "RANSAC を実装する",
-    "text": "RANSAC を実装する\n\n\ndef ransac_line(x, t, threshold, n_trials=200):\n    best_count = 0\n    for trial in range(n_trials):\n        i, j = np.random.choice(len(x), 2, replace=False)      # 手順1：2枚をランダムに選ぶ\n        if x[i] == x[j]:                                        # 体長が同じ2枚では直線が引けないので、この回は飛ばす\n            continue\n        a = (t[j] - t[i]) / (x[j] - x[i])                       # 手順2：2点を通る直線 t = a x + b\n        b = t[i] - a * x[i]\n        inliers = np.abs(a * x + b - t) &lt; threshold             # 手順3：直線から threshold 以内なら True（賛同者）\n        if inliers.sum() &gt; best_count:                          # 手順4：賛同者が最多の直線を覚えておく\n            best_count, best_inliers = inliers.sum(), inliers\n    a, b = np.polyfit(x[best_inliers], t[best_inliers], 1)      # 手順5：賛同者だけで fit し直す\n    return a, b, best_inliers\n\na_r, b_r, inliers = ransac_line(lengths, weights_typo, threshold=300)\nprint(f\"賛同者 {inliers.sum()} 枚、除外 {(~inliers).sum()} 枚\")\nprint(f\"RANSAC の直線: 体長 1cm あたり {a_r:.1f} g\")\n\n\n\n賛同者 78 枚、除外 2 枚\nRANSAC の直線: 体長 1cm あたり 90.0 g\n\n\n\n\n描画コード\ngrid_cm = np.linspace(44, 63, 50)\nplt.figure(figsize=(6.5, 3.6))\nplt.scatter(lengths[inliers], weights_typo[inliers], s=36, alpha=0.7, c=\"#2980b9\", label=f\"賛同者（{inliers.sum()}枚）\")\nplt.scatter(lengths[~inliers], weights_typo[~inliers], s=70, c=\"#e74c3c\", marker=\"x\", label=f\"除外（{(~inliers).sum()}枚、図の外）\")\nplt.plot(grid_cm, a_typo * grid_cm + b_typo, \"--\", color=\"#e74c3c\", lw=1.5, label=\"最小二乗法（80枚全部）\")\nplt.plot(grid_cm, a_r * grid_cm + b_r, \"-\", color=\"#2980b9\", lw=2, label=\"RANSAC\")\nplt.ylim(-2500, 6500)                                   # 除外した2枚（24,000 g 台）は図の外\nplt.axhline(0, color=\"black\", lw=0.8)\nplt.xlabel(\"体長 (cm)\"); plt.ylabel(\"重さ (g)\")\nplt.legend(fontsize=8); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n除外された 2 枚は、ちょうど打ち間違いの 2 枚\nRANSAC の直線は、正しい 78 枚だけで fit した直線と一致する\n最小二乗法は全部の伝票への妥協点を探すが、RANSAC は多数派に賛同されない伝票を無視する"
+    "text": "RANSAC を実装する\n\n\ndef ransac_line(x, t, threshold, n_trials=200):\n    best_count = 0\n    for trial in range(n_trials):\n        i, j = np.random.choice(len(x), 2, replace=False)      # 手順1：2個をランダムに選ぶ\n        if x[i] == x[j]:                                        # 長さが同じ2個では直線が引けないので、この回は飛ばす\n            continue\n        a = (t[j] - t[i]) / (x[j] - x[i])                       # 手順2：2点を通る直線 t = a x + b\n        b = t[i] - a * x[i]\n        inliers = np.abs(a * x + b - t) &lt; threshold             # 手順3：直線から threshold 以内なら True（賛同者）\n        if inliers.sum() &gt; best_count:                          # 手順4：賛同者が最多の直線を覚えておく\n            best_count, best_inliers = inliers.sum(), inliers\n    a, b = np.polyfit(x[best_inliers], t[best_inliers], 1)      # 手順5：賛同者だけで fit し直す\n    return a, b, best_inliers\n\na_r, b_r, inliers = ransac_line(lengths, widths_typo, threshold=0.7)\nprint(f\"inliers {inliers.sum()}, excluded {(~inliers).sum()}\")\nprint(f\"RANSAC line: a = {a_r:.3f}\")\n\n\n\ninliers 148, excluded 2\nRANSAC line: a = 0.419\n\n\n\n\n描画コード\ngrid_cm = np.linspace(0.8, 7.1, 50)\nplt.figure(figsize=(6.5, 3.6))\nplt.scatter(lengths[inliers], widths_typo[inliers], s=36, alpha=0.7, c=\"#2980b9\", label=f\"賛同者（{inliers.sum()}個）\")\nplt.scatter(lengths[~inliers], widths_typo[~inliers], s=70, c=\"#e74c3c\", marker=\"x\", label=f\"除外（{(~inliers).sum()}個、図の外）\")\nplt.plot(grid_cm, a_typo * grid_cm + b_typo, \"--\", color=\"#e74c3c\", lw=1.5, label=\"最小二乗法（150個全部）\")\nplt.plot(grid_cm, a_r * grid_cm + b_r, \"-\", color=\"#2980b9\", lw=2, label=\"RANSAC\")\nplt.ylim(-0.8, 3.8)                                     # 除外した2つ（22〜23 cm）は図の外\nplt.axhline(0, color=\"black\", lw=0.8)\nplt.xlabel(\"花弁の長さ (cm)\"); plt.ylabel(\"花弁の幅 (cm)\")\nplt.legend(fontsize=8); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n除外された 2 つは、ちょうど打ち間違いの 2 つ\nRANSAC の直線は、正しい 148 個だけで fit した直線と一致する\n最小二乗法は全部の記録への妥協点を探すが、RANSAC は多数派に賛同されない記録を無視する"
   },
   {
     "objectID": "robust-regression.html#参考何回試せば十分か",
     "href": "robust-regression.html#参考何回試せば十分か",
     "title": "外れ値に強い回帰",
     "section": "（参考）何回試せば十分か",
-    "text": "（参考）何回試せば十分か\n\n\n2 枚とも正しい伝票を引く確率は \\(w^2\\)（\\(w\\) は正しい伝票の割合）\n\n今回は \\(w = 78/80\\) なので \\(w^2 \\approx 0.95\\)\n\n\\(N\\) 回すべて外す確率は \\((1 - w^2)^N\\)\n\n\\(N = 3\\) で 0.01 % なので、正しい 2 枚を引くだけなら数回で足りる\n\nただし正しい 2 枚を引いても、その 2 枚のばらつきで直線が少し傾き、賛同者を取りこぼすことがある\n\n回数は多めにとる（今回は 200 回）"
+    "text": "（参考）何回試せば十分か\n\n\n2 個とも正しい記録を引く確率は \\(w^2\\)（\\(w\\) は正しい記録の割合）\n\n今回は \\(w = 148/150\\) なので \\(w^2 \\approx 0.97\\)\n\n\\(N\\) 回すべて外す確率は \\((1 - w^2)^N\\)\n\n\\(N = 3\\) でおよそ 0.002 % なので、正しい 2 個を引くだけなら数回で足りる\n\nただし正しい 2 個を引いても、その 2 個のばらつきで直線が少し傾き、賛同者を取りこぼすことがある\n\n回数は多めにとる（今回は 200 回）"
   },
   {
     "objectID": "robust-regression.html#参考scikit-learn-では",
     "href": "robust-regression.html#参考scikit-learn-では",
     "title": "外れ値に強い回帰",
     "section": "（参考）scikit-learn では",
-    "text": "（参考）scikit-learn では\n\n\nransac_line と同じことをしてくれる RANSACRegressor が scikit-learn にある\n\n\nfrom sklearn.linear_model import LinearRegression, RANSACRegressor\n\nransac = RANSACRegressor(LinearRegression(), residual_threshold=300, random_state=0)\nransac.fit(lengths.reshape(-1, 1), weights_typo)\n\nprint(f\"賛同者 {ransac.inlier_mask_.sum()} 枚\")\nprint(f\"体長 1cm あたり {ransac.estimator_.coef_[0]:.1f} g\")\n\n賛同者 78 枚\n体長 1cm あたり 90.0 g\n\n\n\n\n\n\n\n\n\n自作のコード\nscikit-learn\n\n\n\n\nransac_line(x, t, threshold=300)\nRANSACRegressor(LinearRegression(), residual_threshold=300).fit(X, t)\n\n\ninliers\nransac.inlier_mask_\n\n\na_r, b_r\nransac.estimator_.coef_[0], ransac.estimator_.intercept_\n\n\n\n\n\n\n\n\n\n\n（参考）RANSAC の応用\n\n\n\n直線に限らず、平面・円・2枚の写真の対応関係など「少数の点で決まるモデル」なら同じ手順で使える\n画像処理では、写真どうしの対応点から変換を推定するとき（パノラマ合成など）の定番"
+    "text": "（参考）scikit-learn では\n\n\nransac_line と同じことをしてくれる RANSACRegressor が scikit-learn にある\n\n\nfrom sklearn.linear_model import LinearRegression, RANSACRegressor\n\nransac = RANSACRegressor(LinearRegression(), residual_threshold=0.7, random_state=0)\nransac.fit(lengths.reshape(-1, 1), widths_typo)\n\nprint(f\"inliers {ransac.inlier_mask_.sum()}\")\nprint(f\"a = {ransac.estimator_.coef_[0]:.3f}\")\n\ninliers 147\na = 0.421\n\n\n\n\n\n\n\n\n\n自作のコード\nscikit-learn\n\n\n\n\nransac_line(x, t, threshold=0.7)\nRANSACRegressor(LinearRegression(), residual_threshold=0.7).fit(X, t)\n\n\ninliers\nransac.inlier_mask_\n\n\na_r, b_r\nransac.estimator_.coef_[0], ransac.estimator_.intercept_\n\n\n\n\n\n\n\n\n\n\n（参考）RANSAC の応用\n\n\n\n直線に限らず、平面・円・写真どうしの対応関係など「少数の点で決まるモデル」なら同じ手順で使える\n画像処理では、写真どうしの対応点から変換を推定するとき（パノラマ合成など）の定番"
   },
   {
     "objectID": "robust-regression.html#mae-と-ransac-を比べる",
     "href": "robust-regression.html#mae-と-ransac-を比べる",
     "title": "外れ値に強い回帰",
     "section": "MAE と RANSAC を比べる",
-    "text": "MAE と RANSAC を比べる\n\n\n\n\n\n\n\n\n\n\n\nMSE（最小二乗法）\nMAE\nRANSAC\n\n\n\n\n外れ値の扱い\n二乗して数える\n1 枚 1 票で数える\n除外する\n\n\n傾き\n外れ値に引っ張られる\n正しい 80 枚の直線に近い\n正しい 78 枚の直線と一致\n\n\n外れ値の伝票を特定するか\nしない\nしない\nする（除外された 2 枚）\n\n\n自分で決めるもの\n学習率\n学習率と更新回数\n閾値と試行回数"
+    "text": "MAE と RANSAC を比べる\n\n\n\n\n\n\n\n\n\n\n\nMSE（最小二乗法）\nMAE\nRANSAC\n\n\n\n\n外れ値の扱い\n二乗して数える\n1 個 1 票で数える\n除外する\n\n\n傾き\n外れ値に引っ張られる\n正しい直線に近い\n正しい 148 個の直線と一致\n\n\n外れ値の記録を特定するか\nしない\nしない\nする（除外された 2 つ）\n\n\n自分で決めるもの\n学習率と更新回数（勾配降下法なら）\n学習率と更新回数\n閾値と試行回数"
   },
   {
     "objectID": "robust-regression.html#まとめ",
     "href": "robust-regression.html#まとめ",
     "title": "外れ値に強い回帰",
     "section": "まとめ",
-    "text": "まとめ\n\n\n外れ値：他の記録から大きく離れた記録\nMSE は二乗で測るので、少数の外れ値に直線が引っ張られる\nMAE：ズレを絶対値で測る\n\n勾配に残るのはズレの符号だけで、外れ値も 1 枚 1 票\n学習率が大きいと谷底のまわりで揺れ続けるので、学習率を小さくする\n\nRANSAC：ランダムな 2 点の直線を何度も引き、賛同者が最多の直線を採る\n\n外れ値の伝票を除外して fit し直す\n\n損失を変えると、fit の結果も、勾配降下法のふるまいも変わる"
+    "text": "まとめ\n\n\n外れ値：他の記録から大きく離れた記録\nMSE は二乗で測るので、少数の外れ値に直線が引っ張られる\nMAE：ズレを絶対値で測る\n\n勾配に残るのはズレの符号だけで、外れ値も 1 個 1 票\n学習率が大きいと谷底のまわりで揺れ続けるので、学習率を小さくする\n\nRANSAC：ランダムな 2 点の直線を何度も引き、賛同者が最多の直線を採る\n\n外れ値の記録を除外して fit し直す\n\n損失を変えると、fit の結果も、勾配降下法のふるまいも変わる"
   },
   {
     "objectID": "robust-regression.html#練習問題の解答例",
     "href": "robust-regression.html#練習問題の解答例",
     "title": "外れ値に強い回帰",
     "section": "練習問題の解答例",
-    "text": "練習問題の解答例\n\n\n\\(A\\)、\\(B\\) を通る直線は \\(t = x\\)\n\n\\(C\\)、\\(D\\) のズレは 0、\\(E\\) のズレは \\(|8 - 2| = 6\\)\n賛同者は \\(A, B, C, D\\) の 4 点\n\n\\(A\\)、\\(E\\) を通る直線は \\(t = 4x\\)\n\n\\(B\\) のズレは \\(|1 - 4| = 3\\)、\\(C\\) は \\(|2 - 8| = 6\\)、\\(D\\) は \\(|3 - 12| = 9\\)\n賛同者は \\(A, E\\) の 2 点\n\n賛同者が最多（4 点）なのは \\(t = x\\)\n\n賛同者 \\(A, B, C, D\\) だけで最小二乗法をやり直しても、4 点が一直線上なので \\(t = x\\) のまま\n\n勾配降下法で 5 点すべてに fit すると、傾きも切片も \\(t = x\\) より大きくなる\n\n\\(E\\) の 1 点に引っ張られた\n\nMAE の勾配降下法では、ほぼ \\(t = x\\) になる\n\n\\(E\\) を除外していないのに、RANSAC と同じ直線になった\n\n\n\n\n解答例を見る\nimport numpy as np\n\nP_x = np.array([0.0, 1.0, 2.0, 3.0, 2.0])   # A, B, C, D, E の x\nP_t = np.array([0.0, 1.0, 2.0, 3.0, 8.0])   # A, B, C, D, E の t\n\na, b = 0.0, 0.0\nlr = 0.1\nfor i in range(100):\n    pred = a * P_x + b\n    a -= lr * 2 * np.mean((pred - P_t) * P_x)\n    b -= lr * 2 * np.mean(pred - P_t)\nprint(f\"勾配降下法（5点すべて）: a={a:.2f}, b={b:.2f}\")\n\na_r, b_r, inliers = ransac_line(P_x, P_t, threshold=0.5)\nprint(f\"RANSAC: a={a_r:.2f}, b={b_r:.2f}, 賛同者={inliers.astype(int)}\")\n\na, b = 0.0, 0.0\nlr = 0.001\nfor i in range(10000):\n    pred = a * P_x + b\n    a -= lr * np.mean(np.sign(pred - P_t) * P_x)\n    b -= lr * np.mean(np.sign(pred - P_t))\nprint(f\"MAE の勾配降下法（5点すべて）: a={a:.2f}, b={b:.2f}\")\n\n\n\n\n勾配降下法（5点すべて）: a=1.46, b=0.46\nRANSAC: a=1.00, b=0.00, 賛同者=[1 1 1 1 0]\nMAE の勾配降下法（5点すべて）: a=1.00, b=0.00"
+    "text": "練習問題の解答例\n\n\n\\(A\\)、\\(B\\) を通る直線は \\(t = x\\)\n\n\\(C\\)、\\(D\\) のズレは 0、\\(E\\) のズレは \\(|8 - 2| = 6\\)\n賛同者は \\(A, B, C, D\\) の 4 点\n\n\\(A\\)、\\(E\\) を通る直線は \\(t = 4x\\)\n\n\\(B\\) のズレは \\(|1 - 4| = 3\\)、\\(C\\) は \\(|2 - 8| = 6\\)、\\(D\\) は \\(|3 - 12| = 9\\)\n賛同者は \\(A, E\\) の 2 点\n\n賛同者が最多（4 点）なのは \\(t = x\\)\n\n賛同者 \\(A, B, C, D\\) だけで最小二乗法をやり直しても、4 点が一直線上なので \\(t = x\\) のまま\n\n勾配降下法で 5 点すべてに fit すると、傾きも切片も \\(t = x\\) より大きくなる\n\n\\(E\\) の 1 点に引っ張られた\n\nMAE の勾配降下法では、ほぼ \\(t = x\\) になる\n\n\\(E\\) を除外していないのに、RANSAC と同じ直線になった\n\n\n\n\n解答例を見る\nP_x = np.array([0.0, 1.0, 2.0, 3.0, 2.0])   # A, B, C, D, E の x\nP_t = np.array([0.0, 1.0, 2.0, 3.0, 8.0])   # A, B, C, D, E の t\n\na, b = 0.0, 0.0\nlr = 0.1\nfor i in range(100):\n    pred = a * P_x + b\n    a -= lr * 2 * np.mean((pred - P_t) * P_x)\n    b -= lr * 2 * np.mean(pred - P_t)\nprint(f\"MSE gradient descent (all 5 points): a={a:.2f}, b={b:.2f}\")\n\na_r, b_r, inliers = ransac_line(P_x, P_t, threshold=0.5)\nprint(f\"RANSAC: a={a_r:.2f}, b={b_r:.2f}, inliers={inliers.astype(int)}\")\n\na, b = 0.0, 0.0\nlr = 0.001\nfor i in range(10000):\n    pred = a * P_x + b\n    a -= lr * np.mean(np.sign(pred - P_t) * P_x)\n    b -= lr * np.mean(np.sign(pred - P_t))\nprint(f\"MAE gradient descent (all 5 points): a={a:.2f}, b={b:.2f}\")\n\n\n\n\nMSE gradient descent (all 5 points): a=1.46, b=0.46\nRANSAC: a=1.00, b=0.00, inliers=[1 1 1 1 0]\nMAE gradient descent (all 5 points): a=1.00, b=0.00"
   },
   {
     "objectID": "knn-curse.html#ここまでの道具",
@@ -2629,7 +2321,7 @@
     "href": "knn-curse.html#参考次元を減らすpca",
     "title": "k-NN と次元の呪い",
     "section": "（参考）次元を減らす：PCA",
-    "text": "（参考）次元を減らす：PCA\n\n\n特徴量どうしが似た動きをしていれば、情報をほとんど失わずに、特徴量の数を減らせる\n\n例：魚の体長と重さは、ほぼ同じ情報\n\n主成分分析（PCA, Principal Component Analysis）：データのばらつきが大きい方向を、新しい軸に取り直す方法\n詳しくは次元削減と PCA"
+    "text": "（参考）次元を減らす：PCA\n\n\n特徴量どうしが似た動きをしていれば、情報をほとんど失わずに、特徴量の数を減らせる\n\n例：アヤメの花弁の長さと幅は、ほぼ同じ情報\n\n主成分分析（PCA, Principal Component Analysis）：データのばらつきが大きい方向を、新しい軸に取り直す方法\n詳しくは次元削減と PCA"
   },
   {
     "objectID": "knn-curse.html#まとめ",
@@ -3031,13 +2723,6 @@
     "text": "スケールを揃えてもう一度実行\n\n\ncx, cy = init_centroids(z_brightness, z_weights, 2)               # 手順1\nlabels_z, cx_z, cy_z = kmeans(z_brightness, z_weights, cx, cy)    # 手順2〜4\nprint(f\"クラスタ 0: {np.sum(labels_z == 0)} 個, クラスタ 1: {np.sum(labels_z == 1)} 個\")\n\n\n\nクラスタ 0: 38 個, クラスタ 1: 42 個\n\n\n\n\n（参考）描画コード\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ncolors  = [\"#e74c3c\", \"#2980b9\"]\nmarkers = [\"o\", \"s\"]\n\nplt.figure(figsize=(5.8, 3.6))\nfor j in range(2):\n    mask = labels_z == j                       # 所属は標準化データで決めた結果\n    plt.scatter(brightness[mask], weights[mask],   # 座標は元の単位で描く\n                c=colors[j], marker=markers[j], s=50, alpha=0.7, label=f\"クラスタ {j}\")\nplt.xlabel(\"輝度\"); plt.ylabel(\"重さ (g)\")\nplt.legend(); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\nスケールを揃えると、境界が斜めになり、輝度と重さの両方が効いた分け方になった"
   },
   {
-    "objectID": "dimensionality-pca.html#peek-length-weight",
-    "href": "dimensionality-pca.html#peek-length-weight",
-    "title": "次元削減と PCA",
-    "section": "体長と重さを並べてみる",
-    "text": "体長と重さを並べてみる\n\n\nplt.figure(figsize=(5.5, 3.6))\nplt.scatter(lengths, weights, alpha=0.6, s=40, c=\"#5dade2\", edgecolors=\"gray\")\nplt.xlabel(\"体長 (cm)\"); plt.ylabel(\"重さ (g)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\nprint(f\"相関係数: {np.corrcoef(lengths, weights)[0, 1]:.3f}\")\n\n\n\n\n\n\n\n\n相関係数: 0.973\n\n\n\n\n\n\n\n\n\nここまでで分かること\n\n\n\nほぼ一直線に並ぶ\n\n長い魚は重い\n\n体長と重さは、ほぼ同じ情報を2回測っていた\nこの重複を自動で見つけてまとめる手法がある"
-  },
-  {
     "objectID": "dimensionality-pca.html#固有ベクトルeigenvectorと固有値eigenvalue",
     "href": "dimensionality-pca.html#固有ベクトルeigenvectorと固有値eigenvalue",
     "title": "次元削減と PCA",
@@ -3049,14 +2734,14 @@
     "href": "dimensionality-pca.html#a-の分解回して伸ばして戻す",
     "title": "次元削減と PCA",
     "section": "A の分解：回して・伸ばして・戻す",
-    "text": "A の分解：回して・伸ばして・戻す\n\n\n\\(A\\) は回転行列（rotation matrix）と軸ごとの伸縮で組み立てられる\n\n\\[A = R\\, S\\, R^{\\mathsf T}, \\qquad\nR = \\begin{pmatrix} \\cos 45^\\circ & -\\sin 45^\\circ \\\\ \\sin 45^\\circ & \\cos 45^\\circ \\end{pmatrix}, \\qquad\nS = \\begin{pmatrix} 3 & 0 \\\\ 0 & 0.5 \\end{pmatrix}\\]\n\n読み方は右から（ベクトルに近い順）\n\nモナ・リザで1段ずつ確認する\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n① \\(R^{\\mathsf T}\\)：\\(-45^\\circ\\) 回して、「回らない方向」（赤・橙）を座標軸にそろえる\n② \\(S\\)：軸に沿って伸縮するだけ\n\n②の絵では赤い矢印が \\(x\\) 軸の上に乗っている\n\n③ \\(R\\)：\\(45^\\circ\\) 回して、元の向きに戻す\n\n\n\n\n\n\n\n\n\n\n\nノート\n\n\n\n「回らない方向」は、\\(S\\) が伸縮するだけの軸を、\\(R\\) が \\(45^\\circ\\) に向けた先\n固有ベクトル：\\(R\\) の列（軸の向き先）\n固有値：\\(S\\) の対角成分（3 と 0.5）\n\n\n\n\n\n# 組み立てて確認：R S R^T がたしかに A になる\nimport numpy as np\n\nt = np.radians(45)\nR = np.array([[np.cos(t), -np.sin(t)],\n              [np.sin(t),  np.cos(t)]])\nS = np.diag([3.0, 0.5])\nprint(R @ S @ R.T)\n\n[[1.75 1.25]\n [1.25 1.75]]\n\n\n\n\n\n\n\n\n\n固有値分解（Eigendecomposition）\n\n\n\n対称行列（symmetric matrix）を「回転・伸縮・逆回転」の形に分解する操作\n\n対称行列はかならずこの形に分解できる\n\nnp.linalg.eigh は、この \\(R\\)（固有ベクトル）と \\(S\\) の対角成分（固有値）を返す"
+    "text": "A の分解：回して・伸ばして・戻す\n\n\n\\(A\\) は回転行列（rotation matrix）と軸ごとの伸縮で組み立てられる\n\n\\[A = R\\, S\\, R^{\\mathsf T}, \\qquad\nR = \\begin{pmatrix} \\cos 45^\\circ & -\\sin 45^\\circ \\\\ \\sin 45^\\circ & \\cos 45^\\circ \\end{pmatrix}, \\qquad\nS = \\begin{pmatrix} 3 & 0 \\\\ 0 & 0.5 \\end{pmatrix}\\]\n\n読み方は右から（ベクトルに近い順）\n\nモナ・リザで1段ずつ確認する\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n① \\(R^{\\mathsf T}\\)：\\(-45^\\circ\\) 回して、「回らない方向」（赤・橙）を座標軸にそろえる\n② \\(S\\)：軸に沿って伸縮するだけ\n\n②の絵では赤い矢印が \\(x\\) 軸の上に乗っている\n\n③ \\(R\\)：\\(45^\\circ\\) 回して、元の向きに戻す\n\n\n\n\n\n\n\n\n\n\n\nノート\n\n\n\n「回らない方向」は、\\(S\\) が伸縮するだけの軸を、\\(R\\) が \\(45^\\circ\\) に向けた先\n固有ベクトル：\\(R\\) の列（軸の向き先）\n固有値：\\(S\\) の対角成分（3 と 0.5）\n\n\n\n\n\n# R S R^T を組み立てると、たしかに A になる\nt = np.radians(45)\nR = np.array([[np.cos(t), -np.sin(t)],\n              [np.sin(t),  np.cos(t)]])\nS = np.diag([3.0, 0.5])\nprint(R @ S @ R.T)\n\n[[1.75 1.25]\n [1.25 1.75]]\n\n\n\n\n\n\n\n\n\n固有値分解（Eigendecomposition）\n\n\n\n対称行列（symmetric matrix）を「回転・伸縮・逆回転」の形に分解する操作\n\n対称行列はかならずこの形に分解できる\n\nnp.linalg.eigh は、この \\(R\\)（固有ベクトル）と \\(S\\) の対角成分（固有値）を返す"
   },
   {
     "objectID": "dimensionality-pca.html#peek-eigen-why",
     "href": "dimensionality-pca.html#peek-eigen-why",
     "title": "次元削減と PCA",
     "section": "答えが「固有ベクトル」になる理由",
-    "text": "答えが「固有ベクトル」になる理由\n\n\n\\(\\|\\mathbf{v}\\| = 1\\) は「\\(\\mathbf{v}\\) の先端は半径1の球面の上」という意味\n\\(\\mathbf{v}\\) を少しだけ \\(\\boldsymbol{\\varepsilon}\\) 動かすと、分散 \\(\\mathbf{v}^{\\mathsf T} C \\mathbf{v}\\) はこう変わる\n\n\\[(\\mathbf{v} + \\boldsymbol{\\varepsilon})^{\\mathsf T} C\\, (\\mathbf{v} + \\boldsymbol{\\varepsilon})\n= \\mathbf{v}^{\\mathsf T} C \\mathbf{v} + 2\\, \\boldsymbol{\\varepsilon}^{\\mathsf T} (C \\mathbf{v}) + \\boldsymbol{\\varepsilon}^{\\mathsf T} C \\boldsymbol{\\varepsilon}\\]\n\n\\(C\\) は対称なので \\(\\mathbf{v}^{\\mathsf T} C \\boldsymbol{\\varepsilon}\\) と \\(\\boldsymbol{\\varepsilon}^{\\mathsf T} C \\mathbf{v}\\) は同じ値。\\(\\boldsymbol{\\varepsilon}\\) が小さければ最後の項は無視できる\n\n\n増える量は \\(2\\, \\boldsymbol{\\varepsilon}^{\\mathsf T} (C \\mathbf{v})\\)、つまり \\(\\boldsymbol{\\varepsilon}\\) と \\(C\\mathbf{v}\\) の内積の2倍\n\n内積は向きがそろうほど大きいので、分散がいちばん増える向きは \\(C\\mathbf{v}\\)\n\n球面に沿って動くとき、\\(\\boldsymbol{\\varepsilon}\\) は \\(\\mathbf{v}\\) と直交する\n球面上のてっぺんでは、球面に沿ってどちらへ動いても分散は増えない\n\n\\(\\mathbf{v}\\) と直交するどの \\(\\boldsymbol{\\varepsilon}\\) とも \\(C\\mathbf{v}\\) の内積が 0 になるので、\\(C\\mathbf{v}\\) は \\(\\mathbf{v}\\) と平行になるしかない\n\n\n\\[C \\mathbf{v} = \\lambda \\mathbf{v} \\quad \\text{（固有ベクトルの定義式そのもの！）}\\]\n\nこのときの分散は \\(\\mathbf{v}^{\\mathsf T} C \\mathbf{v} = \\lambda \\mathbf{v}^{\\mathsf T} \\mathbf{v} = \\lambda\\)\n\n固有値＝その方向の分散\n\n\n\n\n\n\n\n\nヒント\n\n\n\n固有ベクトル：「球面上でこれ以上増やせない方向」の候補\n固有値：その候補での分散の値\n\\(\\lambda_1 \\geq \\lambda_2 \\geq \\cdots\\) と並べて、一番大きい候補から順に PC1, PC2, …\n\n対称行列の固有ベクトルは互いに直交するので、PC2 は「PC1 と直交する方向の中で分散が最大」の軸"
+    "text": "答えが「固有ベクトル」になる理由\n\n\n\\(\\|\\mathbf{v}\\| = 1\\) は「\\(\\mathbf{v}\\) の先端は半径1の球面の上」という意味\n\\(\\mathbf{v}\\) を少しだけ \\(\\boldsymbol{\\varepsilon}\\) 動かすと、分散 \\(\\mathbf{v}^{\\mathsf T} C \\mathbf{v}\\) はこう変わる\n\n\\[(\\mathbf{v} + \\boldsymbol{\\varepsilon})^{\\mathsf T} C\\, (\\mathbf{v} + \\boldsymbol{\\varepsilon})\n= \\mathbf{v}^{\\mathsf T} C \\mathbf{v} + 2\\, \\boldsymbol{\\varepsilon}^{\\mathsf T} (C \\mathbf{v}) + \\boldsymbol{\\varepsilon}^{\\mathsf T} C \\boldsymbol{\\varepsilon}\\]\n\n\\(C\\) は対称なので \\(\\mathbf{v}^{\\mathsf T} C \\boldsymbol{\\varepsilon}\\) と \\(\\boldsymbol{\\varepsilon}^{\\mathsf T} C \\mathbf{v}\\) は同じ値。\\(\\boldsymbol{\\varepsilon}\\) が小さければ最後の項は無視できる\n\n\n増える量は \\(2\\, \\boldsymbol{\\varepsilon}^{\\mathsf T} (C \\mathbf{v})\\)、つまり \\(\\boldsymbol{\\varepsilon}\\) と \\(C\\mathbf{v}\\) の内積の2倍\n\n内積は向きがそろうほど大きいので、分散がいちばん増える向きは \\(C\\mathbf{v}\\)\n\n球面に沿って動くとき、\\(\\boldsymbol{\\varepsilon}\\) は \\(\\mathbf{v}\\) と直交する\n球面上のてっぺんでは、球面に沿ってどちらへ動いても分散は増えない\n\n\\(\\mathbf{v}\\) と直交するどの \\(\\boldsymbol{\\varepsilon}\\) とも \\(C\\mathbf{v}\\) の内積が 0 になるので、\\(C\\mathbf{v}\\) は \\(\\mathbf{v}\\) と平行になるしかない\n\n\n\\[C \\mathbf{v} = \\lambda \\mathbf{v} \\quad \\text{（固有ベクトルの定義式）}\\]\n\nこのときの分散は \\(\\mathbf{v}^{\\mathsf T} C \\mathbf{v} = \\lambda \\mathbf{v}^{\\mathsf T} \\mathbf{v} = \\lambda\\)\n\n固有値＝固有ベクトルの方向の分散\n\n\n\n\n\n\n\n\nヒント\n\n\n\n固有ベクトル：「球面上でこれ以上増やせない方向」の候補\n固有値：候補の方向での分散の値\n\\(\\lambda_1 \\geq \\lambda_2 \\geq \\cdots\\) と並べて、一番大きい候補から順に PC1, PC2, …\n\n対称行列の固有ベクトルは互いに直交するので、PC2 は「PC1 と直交する方向の中で分散が最大」の軸"
   },
   {
     "objectID": "logistic-regression.html#線形が付く用語",
@@ -3073,151 +2758,53 @@
     "text": "\\(+b\\) を入力の1つと読み替えると線形になる\n\n\n\\(b\\) を「常に 1 が入っている入力 \\(x_0\\) の係数 \\(w_0\\)」と読み替える\n\n\\[z = w_0 \\underbrace{x_0}_{=\\,1} + w_1 x_1 + w_2 x_2\\]\n\n入力を \\((1, x_1, x_2)\\) の3次元と見れば、\\(f(0,0,0) = 0\\)\n\nこれは線形結合\n\n統計学では、データ表に「全部 1 の列」を足すのが定番の手法（切片項、intercept）\n実装でも広く使われる\nアフィン変換（affine transformation）：\\(+b\\) の形（線形＋平行移動）\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n\n世の中の説明の多くは \\(+b\\) 込みでも「線形」と書く\n\n\\(x_0 = 1\\) を補って読めば、その呼び方でも辻褄が合う"
   },
   {
-    "objectID": "newton-method-appendix.html#newton法newtons-method",
-    "href": "newton-method-appendix.html#newton法newtons-method",
-    "title": "Newton法",
-    "section": "Newton法（Newton’s Method）",
-    "text": "Newton法（Newton’s Method）\n\n\n勾配降下法（gradient descent）の弱点を、2次微分（second derivative）で解決する手法\n\n弱点：学習率（learning rate）の調整、収束の遅さ\n\nディープラーニング（deep learning）では使われない\n\nscikit-learn のロジスティック回帰（logistic regression）などの中で使われている\n\n\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nplt.rcParams[\"font.size\"] = 11\nplt.rcParams[\"figure.dpi\"] = 100\n\ndef f(x):\n    \"\"\"目的関数 f(x) = x^2 - 4x + 3\"\"\"\n    return x**2 - 4*x + 3\n\ndef f_prime(x):\n    \"\"\"1次微分 f'(x) = 2x - 4\"\"\"\n    return 2*x - 4\n\ndef f_double_prime(x):\n    \"\"\"2次微分 f''(x) = 2\"\"\"\n    return 2"
-  },
-  {
     "objectID": "newton-method-appendix.html#peek-newton-update",
     "href": "newton-method-appendix.html#peek-newton-update",
     "title": "Newton法",
-    "section": "Newton法のアルゴリズム",
-    "text": "Newton法のアルゴリズム\n\n\n更新式\n\n\\[x_{\\text{new}} = x - \\frac{f'(x)}{f''(x)}\\]\n\n\\(f'(x)\\)：1次微分（勾配、gradient）\n\\(f''(x)\\)：2次微分（曲率）\n学習率は不要\n\n更新式の導出\n現在地点 \\(x_0\\) のまわりを2次関数で近似する： \\[f(x) \\approx f(x_0) + f'(x_0)(x-x_0) + \\frac{1}{2}f''(x_0)(x-x_0)^2\\]\nこの2次関数の最小値を求めると： \\[x_{\\text{min}} = x_0 - \\frac{f'(x_0)}{f''(x_0)}\\]\n\n\n\n\n\n\n重要\n\n\n\n2次関数の最小値は解析的に求められる\n\n一気にそこまでジャンプできる"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#谷が1つの関数",
-    "href": "optimization-local-minima-appendix.html#谷が1つの関数",
-    "title": "ローカルミニマムの罠",
-    "section": "谷が1つの関数",
-    "text": "谷が1つの関数\n\n\n勾配降下法（gradient descent）で最小化した \\(f(x) = x^2 - 4x + 3\\) は2次関数（quadratic function）\n\n谷が1つだけのシンプルな形\nどこから始めても、同じ最小値 \\(x = 2\\) にたどり着く\n\n\n\n\n\n\n\n\nノート\n\n\n\n勾配降下法：傾きを測り、逆方向に少し進む、を繰り返す\n学習率（learning rate）が適切なら、谷の底にたどり着く\nスタート地点を変えても、たどり着く場所は同じ"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#谷が2つ以上ある関数",
-    "href": "optimization-local-minima-appendix.html#谷が2つ以上ある関数",
-    "title": "ローカルミニマムの罠",
-    "section": "谷が2つ以上ある関数",
-    "text": "谷が2つ以上ある関数\n\n\n\n\n\n\n\n\n今回の主題\n\n\n谷が2つ以上ある関数では、勾配降下法はどうなるのか\n\n\n\n\n\n機械学習（machine learning）でも、線形回帰やロジスティック回帰の損失は谷が1つ\nニューラルネットワーク（neural network）のようにパラメータが多いモデルでは、たくさんの谷が存在する\n谷が2つある関数で、勾配降下法の動きを確かめる"
+    "section": "Newton法（Newton’s Method）",
+    "text": "Newton法（Newton’s Method）\n\n\n放物線でない関数でも、いまの場所 \\(x_0\\) のまわりは放物線で近似できる（2次近似、quadratic approximation）\n\n\\[f(x) \\approx f(x_0) + f'(x_0)(x-x_0) + \\frac{1}{2}f''(x_0)(x-x_0)^2\\]\n\nNewton法：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法\n\n\\[x_{\\text{new}} = x - \\frac{f'(x)}{f''(x)}\\]\n\n\n\n\n\n\n\n\n\n\n一歩の長さを \\(1/f''(x)\\) が決めるので、学習率は要らない"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#まずグラフを描く",
     "href": "optimization-local-minima-appendix.html#まずグラフを描く",
     "title": "ローカルミニマムの罠",
     "section": "まずグラフを描く",
-    "text": "まずグラフを描く\n\n\nどんな形の関数なのかを、まず目で見る\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n谷がいくつあるか、数えてみてください\n\n左の谷：浅い谷\n右の谷：深い谷\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n勾配降下法を実行すると、どちらの谷に降りていくでしょうか？"
+    "text": "まずグラフを描く\n\n\n\n\n\n\n\n\n\n\n\n左に浅い谷、右に深い谷がある\n\n\n\n\n\n\n\n\n質問\n\n\n\\(x_0 = 0.5\\) と \\(x_0 = 5.5\\) から勾配降下法を始めると、それぞれどの谷に着く？"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#スタート地点だけを変える",
     "href": "optimization-local-minima-appendix.html#スタート地点だけを変える",
     "title": "ローカルミニマムの罠",
     "section": "スタート地点だけを変える",
-    "text": "スタート地点だけを変える\n\n\n勾配降下法の更新式をそのまま使う\n\n\\[x_{\\text{new}} = x - \\alpha \\cdot f'(x)\\]\n\n学習率は \\(\\alpha = 0.1\\) に固定する\nスタート地点（初期値、initial value）だけを変えて2回実験する\n\n\ndef gradient_descent(f, fp, x0, lr=0.1, tol=1e-6, max_iter=10000):\n    \"\"\"勾配降下法：収束した場所・そこでの f(x)・通り道を返す\"\"\"\n    x = x0\n    history = [x]\n    for i in range(max_iter):\n        grad = fp(x)\n        if abs(grad) &lt; tol:      # 傾きほぼゼロ → 収束\n            break\n        x = x - lr * grad     # Move a little against the gradient\n        history.append(x)\n    return x, f(x), history"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#つの実験を並べる",
-    "href": "optimization-local-minima-appendix.html#つの実験を並べる",
-    "title": "ローカルミニマムの罠",
-    "section": "2つの実験を並べる",
-    "text": "2つの実験を並べる\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nたどり着いた谷が違う\n\n\n同じ勾配降下法でも、初期値が違うとたどり着く谷が変わる\n\n\n\n\nスタート地点\n到着地点\n\n\n\n\n実験1\n\\(x_0 = 0.5\\)\n谷（左）\n\n\n実験2\n\\(x_0 = 5.5\\)\n谷（右・もっと深い）\n\n\n\n\nどちらも谷（\\(f''&gt;0\\)）だが、深さがまったく違う\n実験1の答えは、その周辺では最適でも全体では最適ではない\n\n実行した結果だけを見ても、もっと深い谷があることには気づけない"
+    "text": "スタート地点だけを変える\n\n\n勾配降下法の更新式をそのまま使う\n\n\\[x_{\\text{new}} = x - \\alpha \\cdot f'(x)\\]\n\n学習率（learning rate）は \\(\\alpha = 0.1\\) に固定\nスタート地点（初期値、initial value）だけを変える\n\n\ndef gradient_descent(f, fp, x0, lr=0.1, tol=1e-6, max_iter=10000):\n    \"\"\"勾配降下法：収束した場所・そこでの f(x)・通り道を返す\"\"\"\n    x = x0\n    history = [x]\n    for i in range(max_iter):\n        grad = fp(x)\n        if abs(grad) &lt; tol:      # Slope is almost zero: converged\n            break\n        x = x - lr * grad        # Move a little against the slope\n        history.append(x)\n    return x, f(x), history"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#peek-gd-basin",
     "href": "optimization-local-minima-appendix.html#peek-gd-basin",
     "title": "ローカルミニマムの罠",
-    "section": "どの初期値が、どの谷に落ちるのか",
-    "text": "どの初期値が、どの谷に落ちるのか\n\n\n\nコードを表示\n# 初期値を -1.5 から 7.5 まで細かく変えて、全部試す\nx0_dense_gd = np.linspace(-1.5, 7.5, 200)\ngd_points = np.array(\n    [gradient_descent(f_poly, f_poly_prime, x0)[0] for x0 in x0_dense_gd])\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n図の見方（下のグラフ）\n\n\n\n横軸：スタート地点 x0\n縦軸：そこから勾配降下法が最終的にたどり着いた場所\n縦に1本選んで読む：「x0 = 1 から出発 → 点の高さは 0 → 左の谷に着いた」\n点は2つの高さのどちらかに集まる\n\n行き先は左の谷（赤）か右の谷（緑）の2択\n\n背景の色の帯から出発すると、同じ色の谷に吸い込まれる\n\n上下のグラフは横軸が揃えてある\n\n\n\n\n\n\n\n\n\n\n\n\n\n引力圏（Basin of Attraction）\n\n\n\n引力圏：その範囲からスタートすると、その谷に吸い込まれる領域\n勾配降下法の引力圏は、丘のてっぺんを境に2つに分かれる\n\nてっぺんより左なら左の谷、右なら右の谷\n\n答えはスタート地点を選んだ時点で決まる\nどちらの谷が深いかは、降りてみるまでわからない\n\nだから1回の実行の結果を信用してはいけない"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#対策初期値を変えて何回も試す",
-    "href": "optimization-local-minima-appendix.html#対策初期値を変えて何回も試す",
-    "title": "ローカルミニマムの罠",
-    "section": "対策：初期値を変えて何回も試す",
-    "text": "対策：初期値を変えて何回も試す\n\n\n勾配降下法は正しく動いている\n\nただし、どの谷に着くかはスタート地点で決まる\n\nどちらの谷が深いかは、降りてみるまでわからない（目隠しの限界）\n\n\n\n\n\n\n\n\n重要ポイント\n\n\nスタート地点を変えて何回も実行し、一番良い結果を選ぶ"
+    "section": "どのスタート地点が、どの谷に着くのか",
+    "text": "どのスタート地点が、どの谷に着くのか\n\n\n\n\n\n\n\n\n\n\n\n下の図：横軸がスタート地点、縦軸がそこから勾配降下法がたどり着いた場所（上下の図は横軸がそろえてある）\n\n\n\n\n\n\n\n\n引力圏（Basin of Attraction）\n\n\n\n引力圏：ある谷に着くスタート地点を集めた範囲\n勾配降下法の引力圏は、丘のてっぺんを境に2つに分かれる\n\nてっぺんより左なら左の谷、右なら右の谷\n\n着く谷は、スタート地点を選んだ時点で決まっている"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#k-means-のランダムリスタート",
     "href": "optimization-local-minima-appendix.html#k-means-のランダムリスタート",
     "title": "ローカルミニマムの罠",
     "section": "k-means のランダムリスタート",
-    "text": "k-means のランダムリスタート\n\n\n\n\n\n\n\n\nkmeans_best(xs, ys, k, n_init=10) はランダムリスタート\n\n\n\nk-means も、クラスタ中心の初期値しだいで変な分け方に落ち着く\nkmeans_best(xs, ys, k, n_init=10) は、初期値を変えて10回実行し、SSE が最小の結果を採用する\n\n\n\n\n\n\n「初期値を変えて何回も試し、一番良いものを選ぶ」という考え方は、初期値の用意のしかた（人が選ぶ・ランダム・グリッド）によらず同じ\n\n最適化（optimization）の分野ではまとめて multi-start と呼ぶこともある\n\nニューラルネットワーク（neural network）で「乱数シードを変えて学習し直す」のもランダムリスタート\n名前は違っても、やっていることは方法1〜3と同じ"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#peek-newton-rerun",
-    "href": "optimization-local-minima-appendix.html#peek-newton-rerun",
-    "title": "ローカルミニマムの罠",
-    "section": "Newton法でやり直す",
-    "text": "Newton法でやり直す\n\n\nNewton法：いまいる場所に放物線を当てはめて、その頂点へ一気にジャンプする方法\n\n\\[x_{\\text{new}} = x - \\frac{f'(x)}{f''(x)}\\]\n\n実験1・実験2と同じ初期値で実行する\n\n\n\nコードを表示\ndef newton_naive(f, fp, fpp, x0, tol=1e-6, max_iter=100):\n    \"\"\"素のNewton法：収束点と反復回数を返す\"\"\"\n    x = x0\n    for i in range(max_iter):\n        g = fp(x)\n        if abs(g) &lt; tol:\n            return x, f(x), i\n        x = x - g / fpp(x)\n    return x, f(x), max_iter\n\nprint(\"素のNewton法 vs 勾配降下法（反復回数）\")\nprint(\"=\" * 55)\nfor x0 in [0.5, 5.5]:\n    xn, fn, it_newton = newton_naive(f_poly, f_poly_prime, f_poly_double_prime, x0)\n    _, _, hist_gd = gradient_descent(f_poly, f_poly_prime, x0)\n    print(f\"x0 = {x0}: Newton法 {it_newton:2d} 回 / 勾配降下法 {len(hist_gd)-1:2d} 回\"\n          f\"  →  x = {xn:.4f}\")\n\n\n素のNewton法 vs 勾配降下法（反復回数）\n=======================================================\nx0 = 0.5: Newton法  5 回 / 勾配降下法 30 回  →  x = -0.0000\nx0 = 5.5: Newton法  4 回 / 勾配降下法  6 回  →  x = 5.7656\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n行き先は勾配降下法と同じ（左の谷か右の谷）\n反復回数は勾配降下法より少ない\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\nそれなら、いつも Newton法を使えばよいのか？"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#peek-newton-hilltop",
-    "href": "optimization-local-minima-appendix.html#peek-newton-hilltop",
-    "title": "ローカルミニマムの罠",
-    "section": "実験3：丘の中腹 \\(x_0 = 1.5\\) から始める",
-    "text": "実験3：丘の中腹 \\(x_0 = 1.5\\) から始める\n\n\n同じ更新式で計算すると：\\(1.5 \\rightarrow 1.761 \\rightarrow 1.735 \\rightarrow\\) 停止（\\(f' \\approx 0\\)）\n左に下り坂があるのに、坂を登って丘のてっぺんで止まった\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n坂を登る理由\n\n\n\n一歩の向きは \\(-f'/f''\\)\n\n\\(f'(1.5) = +0.6\\)（右上り坂）、\\(f''(1.5) = -2.3\\)（上に凸、concave）\n\n符号が打ち消し合って、一歩は \\(+0.26\\)\n\n傾きと同じ向き、つまり登る向きになる\n\nNewton法が探しているのは「\\(f' = 0\\) の点」だけ\n\nそこが山か谷かは見ていない\n\n停止条件（\\(|f'|\\) がほぼゼロ）は山頂でも満たされる\n\n山で止まる\n\n\n\n\n\n\n\n\n\n\n\n\n\n\\(f''\\) チェックは「止まった後の検品」\n\n\n\n収束したら \\(f''(x)\\) を確認する：正なら谷、負なら山\n\n山なら結果を捨てる\n\n山か谷かを区別できるのは、止まった後\n\n実行中の Newton法には、登りを避けるブレーキがない\n\nブレーキは後から組み込める"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#newton法の引力圏",
-    "href": "optimization-local-minima-appendix.html#newton法の引力圏",
-    "title": "ローカルミニマムの罠",
-    "section": "Newton法の引力圏",
-    "text": "Newton法の引力圏\n\n\n勾配降下法の引力圏は、丘のてっぺんを境に2つに分かれた\nNewton法ではどうなるか\n\n\n\nコードを表示\ndef newton_optimize(f, fp, fpp, x0, max_iter=50):\n    \"\"\"Newton法を実行して結果を返す\"\"\"\n    x = x0\n    for i in range(max_iter):\n        grad = fp(x)\n        hess = fpp(x)\n        if abs(grad) &lt; 1e-6:\n            return x, f(x), True\n        if abs(hess) &lt; 1e-10:\n            return x, f(x), False\n        x = x - grad / hess\n    return x, f(x), False\n\n# 初期値を -1.5 から 7.5 まで細かく変えて、全部試す\nx0_dense = np.linspace(-1.5, 7.5, 200)\nconvergence_points = []\nconvergence_values = []\n\nfor x0 in x0_dense:\n    x_final, f_final, _ = newton_optimize(f_poly, f_poly_prime, f_poly_double_prime, x0)\n    convergence_points.append(x_final)\n    convergence_values.append(f_final)\n\nconvergence_points = np.array(convergence_points)\nconvergence_values = np.array(convergence_values)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n図の見方（下のグラフ）\n\n\n\n横軸：スタート地点 x0\n縦軸：そこから Newton法が最終的にたどり着いた場所\n縦に1本選んで読む：「x0 = −1 から出発 → 点の高さは 0 → 左の谷に着いた」\n点は3つの高さのどれかに集まる\n\n行き先は左の谷（赤）・右の谷（緑）・山頂（橙）の3択\n\n背景の色の帯が引力圏\n\n同じ色の帯から出発すると、同じ場所に吸い込まれる\n\n上下のグラフは横軸が揃えてある\n\n上の山谷と下の帯を見比べられる\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n赤い帯 → ローカルミニマム\n緑の帯 → グローバルミニマム\n橙の帯 → 山のてっぺん（極大、local maximum）に到着して止まる\n\nNewton法が探しているのは「傾きゼロの場所」なので、谷と山頂を区別できない\n\n帯の並びは、丘のてっぺんを境にした2分割にならない\n\nグローバルミニマムのすぐ手前から出発しても、左の谷へ飛ばされる\n\n初期値が少し変わるだけで、行き先が大きく変わる\n\n1回の実行の結果を信用してはいけない"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#peek-newton-jump",
-    "href": "optimization-local-minima-appendix.html#peek-newton-jump",
-    "title": "ローカルミニマムの罠",
-    "section": "なぜ「すぐ手前の帯」が左へ飛ぶのか",
-    "text": "なぜ「すぐ手前の帯」が左へ飛ぶのか\n\n\nx0 = 4.0 から始めたときの最初の1歩を詳しく見る\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nNewton法の1歩は「いまの場所に放物線を当てはめて、その頂点へジャンプする」（\\(x - f'/f''\\) の意味）\nx0=4 は、2つの変曲点（inflection point）x≈0.79 と x≈4.21 の間にある上に凸の区間の右端\n\n当てはめた放物線が逆さまになり、頂点は左の遠く（x=−4）にある\n\n変曲点の近くでは \\(f'' \\approx 0\\) なので、割り算 \\(f'/f''\\) の値が非常に大きくなり、飛距離が伸びる\n着地した x=−4 は左の谷の下に凸（convex）の区間\n\nあとは x=0 に収束する\n\n細い緑の帯は同じ現象の逆向き\n\n左の変曲点のすぐ内側から右へ大きくジャンプして、右の谷に着く\n\n\n\n\n\n\n\n\n\n\n\n\n重要\n\n\n\n大きくジャンプできるのが Newton法の強み\n\n放物線の近似が外れる場所では、同じジャンプが失敗の原因になる\n\n勾配降下法は「傾きの逆に少しずつ」進むので、x0=4 からは右の谷へ降りる"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#peek-newton-fix",
-    "href": "optimization-local-minima-appendix.html#peek-newton-fix",
-    "title": "ローカルミニマムの罠",
-    "section": "2種類の失敗の原因",
-    "text": "2種類の失敗の原因\n\n\n山頂で止まる（実験3）\n\n上に凸の場所では、一歩が登る向きになる\n\n反対側へ大きく飛ぶ（x0=4 の例）\n\n変曲点の近くでは、一歩が大きすぎる\n\n原因はどちらも、当てはめた放物線の頂点へ検査なしでジャンプすること\n\n\n\n\n\n\n\n\n修理方針\n\n\n提案された一歩を、2つの検査に通してから踏む"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#検査1その方向は下りか",
-    "href": "optimization-local-minima-appendix.html#検査1その方向は下りか",
-    "title": "ローカルミニマムの罠",
-    "section": "検査1：その方向は「下り」か",
-    "text": "検査1：その方向は「下り」か\n\n\nNewton法の一歩 \\(d = -f'/f''\\) は提案として扱う\n踏む前に確認する：\\(f' \\cdot d \\geq 0\\) なら、提案は傾きと同じ向き＝登りなので却下\n却下したら、確実に下る最急降下方向（steepest descent direction） \\(d = -f'\\) に差し替える\n登りの提案が出るのは、\\(f'' &lt; 0\\)（上に凸）の場所\n\n実験3とx0=4 の例は、どちらもこの場所\n\n\n実験3の \\(x = 1.5\\) で確かめる：\n\n提案は \\(d = +0.26\\)\n\\(f' \\cdot d = 0.6 \\times 0.26 &gt; 0\\) → 登りなので却下 → \\(d = -f' = -0.6\\)（左の下りへ）"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#検査2実際に-f-が下がるか",
-    "href": "optimization-local-minima-appendix.html#検査2実際に-f-が下がるか",
-    "title": "ローカルミニマムの罠",
-    "section": "検査2：実際に \\(f\\) が下がるか",
-    "text": "検査2：実際に \\(f\\) が下がるか\n\n\n向きが正しくても、歩幅が大きすぎると谷を飛び越えて高い場所に着くことがある\n踏む前に、着地点の \\(f\\) の値を実際に計算する\n\n十分下がっていれば採用\n下がっていなければ歩幅を半分にしてやり直す（バックトラッキング、backtracking）\n\n放物線の予測ではなく、実際の \\(f\\) の値を確かめてから進む"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#ライブラリには検査が組み込まれている",
-    "href": "optimization-local-minima-appendix.html#ライブラリには検査が組み込まれている",
-    "title": "ローカルミニマムの罠",
-    "section": "ライブラリには検査が組み込まれている",
-    "text": "ライブラリには検査が組み込まれている\n\n\nscipy などの実用ソルバーは、この種の検査を毎回の更新に組み込んでいる\n\nBFGS：常に下り向きの提案が出るように作った近似 \\(f''\\) を使う\nNewton-CG：負の曲率（negative curvature、上に凸）を検出すると計算を打ち切り、勾配方向へ切り替える\n信頼領域法（trust region method）：放物線を「信じる半径」の中でだけ使う\n\n実測：\\(x_0 = 1.5\\) から scipy.optimize.minimize を呼ぶと、BFGS / Newton-CG / trust-exact のすべてが山頂に登らず \\(x=0\\) の谷に降りる\n方法は違っても、考え方は同じ：\\(f\\) が下がらない一歩は踏まない\n\n\n\n\n\n\n\nノート\n\n\n\n教科書の Newton法は、もともと「\\(f'=0\\) を解く」方法\n\n最小化に使うための検査は含まれていない\n\nライブラリには、その検査が組み込まれている"
-  },
-  {
-    "objectID": "optimization-local-minima-appendix.html#newton法のまとめ検査で直るのは2種類の失敗だけ",
-    "href": "optimization-local-minima-appendix.html#newton法のまとめ検査で直るのは2種類の失敗だけ",
-    "title": "ローカルミニマムの罠",
-    "section": "Newton法のまとめ：検査で直るのは2種類の失敗だけ",
-    "text": "Newton法のまとめ：検査で直るのは2種類の失敗だけ\n\n\n山頂で止まる・反対側へ飛ぶ失敗は、検査1・2で直せる\n\nライブラリにはこの検査が組み込まれている\n\n修理後も、行き先は2つある\n\nどの谷に落ちるかは初期値しだいのまま\n\nこれは Newton法の欠陥ではなく、目隠しで坂を下ること自体の限界（目の前の谷しか見えない）\nだから、複数の初期値から試す方法（方法1〜3）はどの手法でも必須"
+    "text": "k-means のランダムリスタート\n\n\nk-means も、クラスタ中心の初期値しだいで別の分け方に落ち着く\nkmeans_best(xs, ys, k, n_init=10) は、初期値を変えて10回実行し、SSE が最小の結果を採る\n\nランダムリスタートそのもの\n\n最適化（optimization）の分野では、スタート地点を変えて何回も試す方法をまとめて multi-start と呼ぶことも多い"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#まとめ",
     "href": "optimization-local-minima-appendix.html#まとめ",
     "title": "ローカルミニマムの罠",
     "section": "まとめ",
-    "text": "まとめ\n\n\n\n\n\n\n\nノート\n\n\n\n谷が複数ある関数では、答えが初期値に依存する\n\n勾配降下法は目の前の坂を下ることしかできず、近くの谷に落ちる\nどの初期値がどの谷に行くかの地図が引力圏（境界は丘のてっぺん）\n\nローカルミニマムとグローバルミニマム\n\nローカルミニマム：周辺では一番低いが、全体では最低ではない\nグローバルミニマム：全体で一番低い点\n\n対策は「複数の初期値から試して、一番良い結果を選ぶ」\n\nランダムリスタートやグリッドサーチで初期値を用意する\nk-means の kmeans_best(xs, ys, k, n_init=10) も同じ方法\n2次微分の確認（\\(f'' &gt; 0\\) なら谷）は保険として常に入れる\n\nNewton法は速いが、山頂で止まる・反対側へ飛ぶという失敗も起こす\n\n検査1（下り向きか）・検査2（実際に下がったか）で直せる\n\nライブラリにはこの検査が組み込まれている\n\nそれでも「どの谷か」は初期値で決まるので、初期値を変えて試すしかない\n\n\n\n\n\n\n\n\n\n\n\n\nニューラルネットワークの場合\n\n\n\nニューラルネットワークの損失関数は、パラメータが何万個もある谷だらけの地形\n同じデータで学習し直すたびに結果が少し違うのは、初期値（乱数）しだいで別の谷に落ちるから\n「何回か学習して一番良いものを選ぶ」方法は、深層学習でも使われている"
+    "text": "まとめ\n\n\n谷が複数ある関数では、答えがスタート地点に依存する\n\n勾配降下法は目の前の坂を下るので、近くの谷に着く\nどのスタート地点がどの谷に着くかの範囲が引力圏\n\nローカルミニマム：周辺では一番低いが、全体では最低ではない点\nグローバルミニマム：全体で一番低い点\n対策：スタート地点を変えて何回も実行し、一番良い結果を採る\n\nスタート地点はランダムリスタートかグリッドサーチで用意する\nk-means の kmeans_best も、NN の学習のやり直しも同じ考え方"
   },
   {
     "objectID": "robust-regression.html#揺れる理由mae-の勾配はズレの大きさによらない",
     "href": "robust-regression.html#揺れる理由mae-の勾配はズレの大きさによらない",
     "title": "外れ値に強い回帰",
     "section": "揺れる理由：MAE の勾配はズレの大きさによらない",
-    "text": "揺れる理由：MAE の勾配はズレの大きさによらない\n\n\n\n\n\n\n\n\n\n損失\n勾配の大きさを決めるもの\n谷底に近づくと\n\n\n\n\nMSE\nズレの大きさ\n勾配が 0 に近づき、1 歩が自然に縮む\n\n\nMAE\n伝票が直線の上にあるか下にあるか\n上下の枚数がつり合わない限り、1 歩は縮まない\n\n\n\n\n学習率 0.1 の 1 歩を、重さ（g）に直す\n\n直線の高さ \\(b\\) の 1 歩は「学習率 × 勾配」で、MAE の勾配は最大 1\n標準化（standardization）した重さの 1 は、標準偏差（standard deviation）1 つ分の重さ\n\n\n\nprint(f\"重さの標準偏差: {weights_typo.std():,.0f} g\")\nprint(f\"学習率 0.1 の 1 歩: 最大 {0.1 * weights_typo.std():,.0f} g\")\nprint(f\"正しい伝票のズレ: 最大 {np.abs(error[ok]).max():,.0f} g\")\n\n重さの標準偏差: 3,596 g\n学習率 0.1 の 1 歩: 最大 360 g\n正しい伝票のズレ: 最大 206 g\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n1 歩の最大が、正しい伝票のズレの最大より大きい\n1 歩で伝票の群れをまたぐので上下の枚数がつり合わず、次の 1 歩で戻る"
+    "text": "揺れる理由：MAE の勾配はズレの大きさによらない\n\n\n\n\n\n\n\n\n\n損失\n勾配の大きさを決めるもの\n谷底に近づくと\n\n\n\n\nMSE\nズレの大きさ\n勾配が 0 に近づき、1 歩が自然に縮む\n\n\nMAE\n記録が直線の上にあるか下にあるか\n上下の数がつり合わない限り、1 歩は縮まない\n\n\n\n\n学習率 0.1 の 1 歩を、幅（cm）に直す\n\n直線の高さ \\(b\\) の 1 歩は「学習率 × 勾配」で、MAE の勾配は最大 1\n標準化（standardization）した幅の 1 は、標準偏差（standard deviation）1 つ分の幅\n\n\n\nstep = 0.1 * widths_typo.std()          # 学習率 0.1 の 1 歩の最大（cm）\nprint(f\"one step: up to {step:.2f} cm\")\nprint(f\"148 correct records: mean |error| {np.abs(error[ok]).mean():.2f} cm\")\nprint(f\"share of them within one step of the line: {np.mean(np.abs(error[ok]) &lt; step):.0%}\")\n\none step: up to 0.26 cm\n148 correct records: mean |error| 0.16 cm\nshare of them within one step of the line: 82%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n正しい記録の大半が、直線から 1 歩以内の近さにある\n1 歩で多くの記録の上下が入れ替わるのでつり合わず、次の 1 歩で戻る"
   },
   {
     "objectID": "optimization-gradient-descent.html#演習２2変数関数を更新する",
@@ -3266,7 +2853,7 @@
     "href": "robust-regression.html#tweak-閾値と回数を変える",
     "title": "外れ値に強い回帰",
     "section": "Tweak 閾値と回数を変える",
-    "text": "Tweak 閾値と回数を変える\n\n\nさっきのコード の引数を書き換えて実行（描画コードまで続けて実行すると図で確認できる）\nbad を変える行は、bad を定義したコードから実行し直す\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n基準を厳しくせよ\nthreshold=300 → threshold=50\n\n\n打ち間違いを端から真ん中へ移せ\nbad = [3, 6] → bad = [54, 39]（体長 53.7 cm と 53.8 cm の魚）\n\n\n3回だけで決めよ\nthreshold=300) → threshold=300, n_trials=3)。何度か実行せよ\n\n\n打ち間違いを20枚にせよ\nbad = [3, 6] → bad = list(range(0, 80, 4))\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n50：賛同者が大きく減り、傾きは実行するたびに変わる（threshold=300 では変わらない）\n\n正しい伝票の多くを外れ値扱いしている\n基準は正しい記録のばらつきより広くとる\n\n真ん中の 2 枚：最小二乗法の傾きはほとんど変わらず、直線全体が持ち上がる\n\n端の外れ値は傾きを、真ん中の外れ値は高さを動かす（てこの原理）\nRANSAC はどちらでも 2 枚を除外する\n\nn_trials=3：何度か実行すると、賛同者が 78 枚そろわない回がある\n\n賛同者が大きく減った回ほど、傾きが正しい 78 枚の直線から大きくずれる\n回数を増やすほど、78 枚そろいやすくなる\n\n打ち間違い 20 枚：最小二乗法の傾きは大きく狂うが、RANSAC の傾きは正しい直線の近くに残る\n\n外れ値が多数派にならない限り、RANSAC は正しい直線を見つけられる"
+    "text": "Tweak 閾値と回数を変える\n\n\nさっきのコード の引数を書き換えて実行（描画コードまで続けて実行すると図で確認できる）\nbad を変える行は、bad を定義したコードから実行し直す\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n基準を厳しくせよ\nthreshold=0.7 → threshold=0.1\n\n\n打ち間違いを端から真ん中へ移せ\nbad = [117, 118] → bad = [80, 81]（長さ 3.8 cm と 3.7 cm の花）\n\n\n3回だけで決めよ\nthreshold=0.7) → threshold=0.7, n_trials=3)。何度か実行せよ\n\n\n打ち間違いを30個にせよ\nbad = [117, 118] → bad = list(range(0, 150, 5))\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n0.1：賛同者が大きく減り、傾きは実行するたびに変わる（threshold=0.7 では変わらない）\n\n正しい記録の多くを外れ値扱いしている\n基準は正しい記録のばらつきより広くとる\n\n真ん中の 2 つ：最小二乗法の傾きはほとんど変わらず、直線全体が持ち上がる\n\n端の外れ値は傾きを、真ん中の外れ値は高さを動かす（てこの原理）\nRANSAC はどちらでも 2 つを除外する\n\nn_trials=3：何度か実行すると、賛同者が 148 個そろわない回がある\n\n回数を増やすほど、148 個そろいやすくなる\n\n打ち間違い 30 個：最小二乗法の傾きは大きく狂うが、RANSAC の傾きは正しい直線の近くに残る\n\n外れ値が多数派にならない限り、RANSAC は正しい直線を見つけられる"
   },
   {
     "objectID": "linear-regression.html#回帰regression",
@@ -3353,18 +2940,11 @@
     "text": "練習問題：計算の結果をコードで確かめる\n\n前の練習問題の 12 点と \\(N(1, 9)\\) について、計算の結果を、本編の関数で確かめよ。\n\n12 点の座標、ラベル、\\(N\\) を、NumPy の配列にせよ\npredict_knn で、k = 3 の予測を表示せよ\nbuild_kdtree（領域の点が 3 個以下になるまで分ける）で木を作り、nearest_k_kdtree で、\\(N\\) に近い 3 点の番号と、距離を測った点の数を表示せよ\npredict_knn_kdtree で、k = 3 の予測を表示し、2 と比べよ\n木の分ける値 value を表示し、手で引いた KD-tree の線の位置と比べよ"
   },
   {
-    "objectID": "optimization-local-minima-appendix.html#方法1初期値を変えて比較する",
-    "href": "optimization-local-minima-appendix.html#方法1初期値を変えて比較する",
-    "title": "ローカルミニマムの罠",
-    "section": "方法1：初期値を変えて比較する",
-    "text": "方法1：初期値を変えて比較する\n\n\nまず3つの初期値から実行して比較する\n\n\n\\(x_0 = 0\\) からスタート\\(x_0 = 2\\) からスタート\\(x_0 = 6\\) からスタート\n\n\n\\[f'(0) = 0.4 \\times 0 - 3 \\times 0 + 4 \\times 0 = 0\\]\n\n傾きがゼロなので、勾配降下法は一歩も動かない\n\n\\(x = 0\\)、\\(f(0) = 1\\) ですぐに「収束」する\n\n\\(f''(0) = 4 &gt; 0\\) なので、ここは谷\n\nただし谷底から始めると、隣にもっと深い谷があっても気づけない\n\n\n\n\n\\[f'(2) = 0.4 \\times 8 - 3 \\times 4 + 4 \\times 2 = 3.2 - 12 + 8 = -0.8\\]\n傾きがマイナス（右下り坂）→ 一歩は右へ：\n\\[x_{\\text{new}} = 2 - 0.1 \\times (-0.8) = 2.08\\]\nそのまま坂を下り続けて、右の谷（グローバルミニマム）に着く\n\n\n\\[f'(6) = 0.4 \\times 216 - 3 \\times 36 + 4 \\times 6 = 86.4 - 108 + 24 = 2.4\\]\n傾きがプラス（右上り坂）→ 一歩は左へ：\n\\[x_{\\text{new}} = 6 - 0.1 \\times 2.4 = 5.76\\]\nこちらも右の谷に着く\n\n\n\n3つの結果を比較\n\n# 3つの初期値から実行して比較\nstarting_points = [0, 2, 6]\n\nprint(\"初期値を変えて比較（勾配降下法）\")\nprint(\"=\" * 60)\nprint(f\"{'x0':&gt;4}  →  {'到着地点':&gt;8}  →  {'f(x)':&gt;8}  →  どこの谷？\")\nprint(\"-\" * 60)\n\nresults_comparison = []\nfor x0 in starting_points:\n    x_final, f_final, _ = gradient_descent(f_poly, f_poly_prime, x0)\n    results_comparison.append((x0, x_final, f_final))\n\nbest_f = min(r[2] for r in results_comparison)\nfor x0, xf, fx in results_comparison:\n    where = \"左の谷\" if xf &lt; 3 else \"右の谷\"\n    marker = \" ← 最良！\" if fx == best_f else \"\"\n    print(f\"{x0:4.1f}  →  {xf:8.4f}  →  {fx:8.4f}  →  {where}{marker}\")\n\n初期値を変えて比較（勾配降下法）\n============================================================\n  x0  →      到着地点  →      f(x)  →  どこの谷？\n------------------------------------------------------------\n 0.0  →    0.0000  →    1.0000  →  左の谷\n 2.0  →    5.7656  →  -13.6726  →  右の谷 ← 最良！\n 6.0  →    5.7656  →  -13.6726  →  右の谷 ← 最良！\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n3つ試すと左右両方の谷が出た\n\\(f(x)\\) が最小のものを採用すると、その中で一番良い答えを選べる\n手間は3倍になるが、浅い谷の答えを信じてしまうよりずっとよい"
-  },
-  {
     "objectID": "robust-regression.html#練習問題ransac-の1周を計算する",
     "href": "robust-regression.html#練習問題ransac-の1周を計算する",
     "title": "外れ値に強い回帰",
     "section": "練習問題：RANSAC の1周を計算する",
-    "text": "練習問題：RANSAC の1周を計算する\n\n5 点：\\(A(0, 0)\\)、\\(B(1, 1)\\)、\\(C(2, 2)\\)、\\(D(3, 3)\\)、\\(E(2, 8)\\)。閾値は 0.5。1〜3 は手計算、4 と 5 はPythonコードで解け。\n\n\\(A\\) と \\(B\\) を通る直線を求め、直線からのズレが 0.5 未満の点（賛同者）を数えよ\n\\(A\\) と \\(E\\) を通る直線で同じことをせよ\nRANSAC が最終的に選ぶ直線と、その賛同者を答えよ\nPython：5 点に MSE の勾配降下法で直線を fit し（標準化なし、学習率 0.1、100 回）、ransac_line の直線と比較せよ（傾きと切片を表示）\nPython：4 の勾配を MAE の勾配に書き換えて fit せよ（学習率 0.001、10000 回、傾きと切片を表示）"
+    "text": "練習問題：RANSAC の1周を計算する\n\n5 点 \\(A(0, 0)\\)、\\(B(1, 1)\\)、\\(C(2, 2)\\)、\\(D(3, 3)\\)、\\(E(2, 8)\\) に、閾値 0.5 の RANSAC と勾配降下法で直線を fit せよ。1〜3 は手計算、4 と 5 はPythonコードで解け。\n\n\\(A\\) と \\(B\\) を通る直線と、直線からのズレが 0.5 未満の点（賛同者）の数\n\\(A\\) と \\(E\\) を通る直線で、1 と同じ計算\nRANSAC が最終的に選ぶ直線と、最後に残る賛同者\n5 点への MSE の勾配降下法（標準化なし、学習率 0.1、100 回）と、ransac_line の直線との比較（傾きと切片を表示）\n4 の勾配を MAE の勾配に書き換えた fit（学習率 0.001、10000 回、傾きと切片を表示）"
   },
   {
     "objectID": "linear-regression.html#peek-linear-regression",
@@ -4597,5 +4177,369 @@
     "title": "過学習と汎化",
     "section": "検証データ（Validation Data）",
     "text": "検証データ（Validation Data）\n\n\n訓練データをさらに分け、一部を検証データにする\n\nハイパーパラメータの比較に使う\nテストデータは最後の採点まで使わない\n\nvalidation：検証、正しいと確かめること"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#谷が1つとは限らない",
+    "href": "optimization-local-minima-appendix.html#谷が1つとは限らない",
+    "title": "ローカルミニマムの罠",
+    "section": "谷が1つとは限らない",
+    "text": "谷が1つとは限らない\n\n\n勾配降下法（gradient descent）で最小化した \\(f(x) = x^2 - 4x + 3\\) は、谷が1つの関数\n\nどこから始めても、同じ谷底 \\(x = 2\\) に着く\n\nニューラルネットワーク（neural network）の Loss のように、谷が1つとは限らない関数もある\n\n\n\n\n\n\n\n\n今回の主題\n\n\n谷が2つ以上ある関数では、勾配降下法はどの谷に着くのか"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#谷が2つある関数",
+    "href": "optimization-local-minima-appendix.html#谷が2つある関数",
+    "title": "ローカルミニマムの罠",
+    "section": "谷が2つある関数",
+    "text": "谷が2つある関数\n\n\\[f(x) = 0.1x^4 - x^3 + 2x^2 + 1\\]\n\n1次微分（first derivative、傾き）\n\n\\[f'(x) = 0.4x^3 - 3x^2 + 4x\\]\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndef f_poly(x):\n    return 0.1*x**4 - x**3 + 2*x**2 + 1\n\ndef f_poly_prime(x):\n    return 0.4*x**3 - 3*x**2 + 4*x"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#左の谷の近く-x_0-0.5-から始める",
+    "href": "optimization-local-minima-appendix.html#左の谷の近く-x_0-0.5-から始める",
+    "title": "ローカルミニマムの罠",
+    "section": "左の谷の近く \\(x_0 = 0.5\\) から始める",
+    "text": "左の谷の近く \\(x_0 = 0.5\\) から始める\n\n\n最初の1回を手で計算する\n\n\\[f'(0.5) = 0.4 \\times 0.5^3 - 3 \\times 0.5^2 + 4 \\times 0.5 = 0.05 - 0.75 + 2.0 = 1.3\\]\n\\[x_{\\text{new}} = 0.5 - 0.1 \\times 1.3 = 0.37\\]\n\n続きは Python で計算する\n\n\nx0_local = 0.5\nx_local_final, f_local_final, history_local = gradient_descent(\n    f_poly, f_poly_prime, x0_local)\n\nprint(\"first steps:\", [round(h, 4) for h in history_local[:4]])\nprint(f\"{len(history_local) - 1} updates: x = {x_local_final:.4f}, f(x) = {f_local_final:.4f}\")\n\nfirst steps: [0.5, 0.37, 0.261, 0.1764]\n30 updates: x = 0.0000, f(x) = 1.0000\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n傾きの逆へ少しずつ進み、左の谷の底 \\(x = 0\\) に収束（convergence）した"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#右の谷の近く-x_0-5.5-から始める",
+    "href": "optimization-local-minima-appendix.html#右の谷の近く-x_0-5.5-から始める",
+    "title": "ローカルミニマムの罠",
+    "section": "右の谷の近く \\(x_0 = 5.5\\) から始める",
+    "text": "右の谷の近く \\(x_0 = 5.5\\) から始める\n\n\nx0_global = 5.5\nx_global_final, f_global_final, history_global = gradient_descent(\n    f_poly, f_poly_prime, x0_global)\n\nprint(\"first steps:\", [round(h, 4) for h in history_global[:4]])\nprint(f\"{len(history_global) - 1} updates: x = {x_global_final:.4f}, f(x) = {f_global_final:.4f}\")\n\nfirst steps: [5.5, 5.72, 5.7616, 5.7653]\n6 updates: x = 5.7656, f(x) = -13.6726\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n傾きがマイナス（右下り坂）なので、右へ進んで右の谷の底に収束した\nそこでの \\(f(x)\\) は、左の谷の \\(f(0) = 1\\) よりずっと低い"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#スタート地点で着く谷が変わる",
+    "href": "optimization-local-minima-appendix.html#スタート地点で着く谷が変わる",
+    "title": "ローカルミニマムの罠",
+    "section": "スタート地点で、着く谷が変わる",
+    "text": "スタート地点で、着く谷が変わる\n\n\n\n\n\n\n\n\n\n\n\n\n同じ勾配降下法でも、スタート地点が違うと着く谷が変わる\n左の谷で止まった結果だけを見ても、もっと深い谷があることには気づけない"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#着く谷の境目はどこか",
+    "href": "optimization-local-minima-appendix.html#着く谷の境目はどこか",
+    "title": "ローカルミニマムの罠",
+    "section": "着く谷の境目はどこか",
+    "text": "着く谷の境目はどこか\n\n\n左の谷の近くから始めると左の谷、右の谷の近くから始めると右の谷に着いた\n\n\n\n\n\n\n\n\n質問\n\n\n「近く」の境目はどこにあるのか？\n\n\n\n\n\nスタート地点を \\(-1.5\\) から \\(7.5\\) まで200個並べて、全部試す\n\n\nx0_dense = np.linspace(-1.5, 7.5, 200)\ngd_points = np.array(\n    [gradient_descent(f_poly, f_poly_prime, x0)[0] for x0 in x0_dense])"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#スタート地点を変えて比べる",
+    "href": "optimization-local-minima-appendix.html#スタート地点を変えて比べる",
+    "title": "ローカルミニマムの罠",
+    "section": "スタート地点を変えて比べる",
+    "text": "スタート地点を変えて比べる\n\n\nどちらの谷が深いかは、降りてみるまでわからない\nそこで、スタート地点を変えて何回か実行し、\\(f(x)\\) が一番小さい結果を採る\n\n\n\\(x_0 = 0\\) からスタート\\(x_0 = 2\\) からスタート\\(x_0 = 6\\) からスタート\n\n\n\\[f'(0) = 0.4 \\times 0 - 3 \\times 0 + 4 \\times 0 = 0\\]\n\n傾きがゼロなので、勾配降下法は一歩も動かない\n\n\\(x = 0\\)、\\(f(0) = 1\\) ですぐに「収束」する\n\nグラフのとおり、ここは左の谷の底\n\nただし谷底から始めると、隣にもっと深い谷があっても気づけない\n\n\n\n\n\\[f'(2) = 0.4 \\times 8 - 3 \\times 4 + 4 \\times 2 = 3.2 - 12 + 8 = -0.8\\]\n傾きがマイナス（右下り坂）なので、一歩は右へ\n\\[x_{\\text{new}} = 2 - 0.1 \\times (-0.8) = 2.08\\]\nそのまま坂を下り続けて、右の谷（グローバルミニマム）に着く\n\n\n\\[f'(6) = 0.4 \\times 216 - 3 \\times 36 + 4 \\times 6 = 86.4 - 108 + 24 = 2.4\\]\n傾きがプラス（右上り坂）なので、一歩は左へ\n\\[x_{\\text{new}} = 6 - 0.1 \\times 2.4 = 5.76\\]\nこちらも右の谷に着く"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#つの結果から一番良いものを採る",
+    "href": "optimization-local-minima-appendix.html#つの結果から一番良いものを採る",
+    "title": "ローカルミニマムの罠",
+    "section": "3つの結果から一番良いものを採る",
+    "text": "3つの結果から一番良いものを採る\n\n\nresults = []\nfor x0 in [0.0, 2.0, 6.0]:\n    x_final, f_final, _ = gradient_descent(f_poly, f_poly_prime, x0)\n    results.append((x0, x_final, f_final))\n    print(f\"x0 = {x0:4.1f} -&gt; x = {x_final:7.4f}, f(x) = {f_final:8.4f}\")\n\nbest_x0, best_x, best_f = min(results, key=lambda r: r[2])   # smallest f(x)\nprint(f\"best: x0 = {best_x0}, x = {best_x:.4f}, f(x) = {best_f:.4f}\")\n\nx0 =  0.0 -&gt; x =  0.0000, f(x) =   1.0000\nx0 =  2.0 -&gt; x =  5.7656, f(x) = -13.6726\nx0 =  6.0 -&gt; x =  5.7656, f(x) = -13.6726\nbest: x0 = 2.0, x = 5.7656, f(x) = -13.6726\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n3つ試すと、左右両方の谷が出た\n\\(f(x)\\) が最小のものを採れば、深い右の谷が答えになる"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#スタート地点をたくさん用意する",
+    "href": "optimization-local-minima-appendix.html#スタート地点をたくさん用意する",
+    "title": "ローカルミニマムの罠",
+    "section": "スタート地点をたくさん用意する",
+    "text": "スタート地点をたくさん用意する\n\n\nスタート地点の用意のしかたは2通りある\n\nランダムリスタート（random restart）：スタート地点を乱数で選ぶ\nグリッドサーチ（grid search）：スタート地点を等間隔に並べる\n\nどちらも、全部から勾配降下法を実行し、\\(f(x)\\) が最小の結果を採る\n\n\nランダムリスタートグリッドサーチ\n\n\n\nrng = np.random.default_rng()\nx0_list = rng.uniform(-1, 7, 20)        # 20 random starts in [-1, 7]\n\nends = [gradient_descent(f_poly, f_poly_prime, x0) for x0 in x0_list]\nn_left = sum(x &lt; 3 for x, _, _ in ends)      # valleys are at x = 0 and x = 5.77\nprint(f\"left valley: {n_left}, right valley: {len(ends) - n_left}\")\nbest = min(range(len(ends)), key=lambda i: ends[i][1])\nprint(f\"best: x0 = {x0_list[best]:.2f} -&gt; x = {ends[best][0]:.4f}, f(x) = {ends[best][1]:.4f}\")\n\n\n\nleft valley: 6, right valley: 14\nbest: x0 = 6.74 -&gt; x = 5.7656, f(x) = -13.6726\n\n\n\nスタート地点は実行するたびに変わる（数が多いほど、深い谷の引力圏から始まる点が入りやすい）\n\n\n\n\nx0_grid = np.linspace(-1, 7, 9)          # -1, 0, 1, ..., 7\ngrid_results = [gradient_descent(f_poly, f_poly_prime, x0) for x0 in x0_grid]\nfor x0, (x_final, f_final, _) in zip(x0_grid, grid_results):\n    print(f\"x0 = {x0:4.1f} -&gt; x = {x_final:7.4f}, f(x) = {f_final:8.4f}\")\n\nx0 = -1.0 -&gt; x = -0.0000, f(x) =   1.0000\nx0 =  0.0 -&gt; x =  0.0000, f(x) =   1.0000\nx0 =  1.0 -&gt; x =  0.0000, f(x) =   1.0000\nx0 =  2.0 -&gt; x =  5.7656, f(x) = -13.6726\nx0 =  3.0 -&gt; x =  5.7656, f(x) = -13.6726\nx0 =  4.0 -&gt; x =  5.7656, f(x) = -13.6726\nx0 =  5.0 -&gt; x =  5.7656, f(x) = -13.6726\nx0 =  6.0 -&gt; x =  5.7656, f(x) = -13.6726\nx0 =  7.0 -&gt; x =  5.7656, f(x) = -13.6726\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n方法\n長所\n短所\n\n\n\n\nランダムリスタート\n簡単、範囲内で偏りが少ない\n深い谷の引力圏から始まる点が入る保証はない\n\n\nグリッドサーチ\n範囲内を漏れなく調べられる\nパラメータが多いと点の数が爆発する"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#ニューラルネットワークでも初期値で着く先が変わる",
+    "href": "optimization-local-minima-appendix.html#ニューラルネットワークでも初期値で着く先が変わる",
+    "title": "ローカルミニマムの罠",
+    "section": "ニューラルネットワークでも、初期値で着く先が変わる",
+    "text": "ニューラルネットワークでも、初期値で着く先が変わる\n\n\n隠れ層の幅が4のNNは、重みの初期値を作る乱数の種を変えただけで、分けきれる場合と分けきれない場合がある\n\n学習のしかたは同じでも、Loss の地形のどこから始めるかで着く先が変わる\n\n対策も同じ\n\n初期値を変えて何回か学習し、一番良いものを採る"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#練習問題新しい地形で複数の初期値から試す",
+    "href": "optimization-local-minima-appendix.html#練習問題新しい地形で複数の初期値から試す",
+    "title": "ローカルミニマムの罠",
+    "section": "練習問題：新しい地形で複数の初期値から試す",
+    "text": "練習問題：新しい地形で複数の初期値から試す\n\n関数 \\(g(x) = x^4 - 8x^2 + 3x\\) のグローバルミニマムを、複数のスタート地点からの勾配降下法で求めよ。導関数は手計算、残りは Python で解け。\n\n\\(-3.5 \\leq x \\leq 3.5\\) の範囲でグラフを描き、谷の数を確認\n導関数 \\(g'(x)\\) を手計算で導出\n初期値 \\(x_0 = -3, 0, 3\\) の3つから勾配降下法を実行（学習率 \\(\\alpha = 0.01\\)、到着地点と \\(g(x)\\) を表示）\n\\(g(x)\\) の値でグローバルミニマムがどちらの谷かを判定\n\nヒント：この資料の関数とは、深い谷の位置が違うかもしれない。"
+  },
+  {
+    "objectID": "optimization-local-minima-appendix.html#練習問題の解答例",
+    "href": "optimization-local-minima-appendix.html#練習問題の解答例",
+    "title": "ローカルミニマムの罠",
+    "section": "練習問題の解答例",
+    "text": "練習問題の解答例\n\n\\[g'(x) = 4x^3 - 16x + 3\\]\n\n\n解答例を見る\ndef g(x):\n    return x**4 - 8*x**2 + 3*x\n\ndef g_prime(x):\n    return 4*x**3 - 16*x + 3\n\n# 1. Plot to count the valleys\nxs = np.linspace(-3.5, 3.5, 300)\nplt.figure(figsize=(8, 3.2))\nplt.plot(xs, g(xs), \"b-\", linewidth=2)\nplt.xlabel(\"x\")\nplt.ylabel(\"g(x)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n# 3. Gradient descent from three starts\nresults = []\nfor x0 in [-3.0, 0.0, 3.0]:\n    x_final, g_final, _ = gradient_descent(g, g_prime, x0, lr=0.01)\n    results.append((x0, x_final, g_final))\n    print(f\"x0 = {x0:4.1f} -&gt; x = {x_final:7.4f}, g(x) = {g_final:8.4f}\")\n\n# 4. The smallest g(x) is the global minimum\nbest = min(results, key=lambda r: r[2])\nprint(f\"global minimum: x = {best[1]:.4f}, g(x) = {best[2]:.4f}\")\n\n\n\n\n\n\n\n\n\nx0 = -3.0 -&gt; x = -2.0879, g(x) = -22.1346\nx0 =  0.0 -&gt; x = -2.0879, g(x) = -22.1346\nx0 =  3.0 -&gt; x =  1.8987, g(x) = -10.1479\nglobal minimum: x = -2.0879, g(x) = -22.1346\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n\\(x_0 = -3, 0\\) は左の谷、\\(x_0 = 3\\) は右の谷に着く\n\n\\(x_0 = 0\\) は傾き \\(g'(0) = 3\\)（右上り坂）なので、左へ下る\n\n左の谷のほうが \\(g(x)\\) が小さいので、左の谷がグローバルミニマム\n\nこの資料の \\(f(x)\\) では、右の谷がグローバルミニマムだった"
+  },
+  {
+    "objectID": "newton-method-appendix.html#勾配降下法の一歩は学習率で決まる",
+    "href": "newton-method-appendix.html#勾配降下法の一歩は学習率で決まる",
+    "title": "Newton法",
+    "section": "勾配降下法の一歩は、学習率で決まる",
+    "text": "勾配降下法の一歩は、学習率で決まる\n\n\n勾配降下法（gradient descent）の一歩は「学習率 × 傾き」\n\n\\[x_{\\text{new}} = x - \\alpha \\cdot f'(x)\\]\n\n傾きの符号は、どちらへ進むかを決める\nどこまで進むかは、学習率（learning rate）\\(\\alpha\\) しだい\n\n小さいと遅く、大きすぎると発散する\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n一歩の長さを、関数の形から決められないか"
+  },
+  {
+    "objectID": "newton-method-appendix.html#谷が2つある関数で試す",
+    "href": "newton-method-appendix.html#谷が2つある関数で試す",
+    "title": "Newton法",
+    "section": "谷が2つある関数で試す",
+    "text": "谷が2つある関数で試す\n\n\\[f(x) = 0.1x^4 - x^3 + 2x^2 + 1, \\qquad f'(x) = 0.4x^3 - 3x^2 + 4x\\]\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndef f_poly(x):\n    return 0.1*x**4 - x**3 + 2*x**2 + 1\n\ndef f_poly_prime(x):\n    return 0.4*x**3 - 3*x**2 + 4*x\n\ndef gradient_descent(f, fp, x0, lr=0.1, tol=1e-6, max_iter=300):\n    \"\"\"勾配降下法：止まった場所・そこでの f(x)・通り道を返す\"\"\"\n    x = x0\n    history = [x]\n    for i in range(max_iter):\n        grad = fp(x)\n        if abs(grad) &lt; tol:      # Slope is almost zero: converged\n            break\n        x = x - lr * grad\n        history.append(x)\n    return x, f(x), history"
+  },
+  {
+    "objectID": "newton-method-appendix.html#学習率-0.1-では左の谷が遅い",
+    "href": "newton-method-appendix.html#学習率-0.1-では左の谷が遅い",
+    "title": "Newton法",
+    "section": "学習率 0.1 では、左の谷が遅い",
+    "text": "学習率 0.1 では、左の谷が遅い\n\n\n左の谷の近く \\(x_0 = 0.5\\) と、右の谷の近く \\(x_0 = 5.5\\) から、学習率 0.1 で始める\n\n\nfor x0 in [0.5, 5.5]:\n    x_end, _, history = gradient_descent(f_poly, f_poly_prime, x0, lr=0.1)\n    print(f\"x0 = {x0}: {len(history) - 1:3d} updates -&gt; x = {x_end:.4f}\")\n\nx0 = 0.5:  30 updates -&gt; x = 0.0000\nx0 = 5.5:   6 updates -&gt; x = 5.7656\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n右の谷にはすぐ着くが、左の谷に着くには何倍もの更新が要る"
+  },
+  {
+    "objectID": "newton-method-appendix.html#学習率を-0.25-に上げると右の谷で往復が止まらない",
+    "href": "newton-method-appendix.html#学習率を-0.25-に上げると右の谷で往復が止まらない",
+    "title": "Newton法",
+    "section": "学習率を 0.25 に上げると、右の谷で往復が止まらない",
+    "text": "学習率を 0.25 に上げると、右の谷で往復が止まらない\n\n\nfor x0 in [0.5, 5.5]:\n    x_end, _, history = gradient_descent(f_poly, f_poly_prime, x0, lr=0.25)\n    print(f\"x0 = {x0}: {len(history) - 1:3d} updates, last x:\",\n          [round(h, 3) for h in history[-3:]])\n\nx0 = 0.5:   4 updates, last x: [0.022, 0.0, 0.0]\nx0 = 5.5: 300 updates, last x: [4.9, 6.243, 4.9]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n左の谷には、少ない更新で着くようになった\n右の谷では、谷底をはさんで同じ2点を往復し続け、上限の300回でも止まらない\n\n\n\n\n\n\nちょうどよい学習率は、谷によって違う"
+  },
+  {
+    "objectID": "newton-method-appendix.html#違いは谷の曲がり具合",
+    "href": "newton-method-appendix.html#違いは谷の曲がり具合",
+    "title": "Newton法",
+    "section": "違いは、谷の曲がり具合",
+    "text": "違いは、谷の曲がり具合\n\n\n2次微分（second derivative）\\(f''(x)\\)：\\(f'(x)\\) をもう一度微分したもの\n\n傾きの変わり方で、グラフの曲がり具合を表す\n\n\n\\[f''(x) = 1.2x^2 - 6x + 4\\]\n\ndef f_poly_double_prime(x):\n    return 1.2*x**2 - 6*x + 4\n\nx_right = (3 + np.sqrt(2.6)) / 0.8      # bottom of the right valley (f' = 0)\nfor name, x in [(\"left valley \", 0.0), (\"right valley\", x_right)]:\n    print(f\"{name}: f'' = {f_poly_double_prime(x):.2f}, 1/f'' = {1 / f_poly_double_prime(x):.3f}\")\n\nleft valley : f'' = 4.00, 1/f'' = 0.250\nright valley: f'' = 9.30, 1/f'' = 0.108\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n右の谷は左の谷より \\(f''\\) が大きい（細い谷）\n\n傾きが急に変わるので、大きな一歩では谷底を飛び越える\n\n左の谷では、うまくいった学習率 0.25 が \\(1/f''\\) にちょうど一致する"
+  },
+  {
+    "objectID": "newton-method-appendix.html#放物線なら一歩で谷底に着く",
+    "href": "newton-method-appendix.html#放物線なら一歩で谷底に着く",
+    "title": "Newton法",
+    "section": "放物線なら、一歩で谷底に着く",
+    "text": "放物線なら、一歩で谷底に着く\n\n\n勾配降下法で最小化した放物線 \\(f(x) = x^2 - 4x + 3\\) で考える\n\n\\(f'(x) = 2x - 4\\)、\\(f''(x) = 2\\)（どこでも同じ曲がり具合）\n\n放物線の傾きは直線なので、いまの場所 \\(x_0\\) の傾きと曲がり具合から、傾きが 0 になる場所を計算できる\n\n\\[f'(x) = f'(x_0) + f''(x_0)(x - x_0) = 0\n\\quad\\Longrightarrow\\quad\nx = x_0 - \\frac{f'(x_0)}{f''(x_0)}\\]\n\n\\(x_0 = 0\\) なら \\(x = 0 - \\dfrac{-4}{2} = 2\\) で、一歩で谷底 \\(x = 2\\) に着く\n\n\n勾配降下法の学習率 \\(\\alpha\\) を \\(1/f''(x_0)\\) にした式と同じ"
+  },
+  {
+    "objectID": "newton-method-appendix.html#newton法を実装する",
+    "href": "newton-method-appendix.html#newton法を実装する",
+    "title": "Newton法",
+    "section": "Newton法を実装する",
+    "text": "Newton法を実装する\n\n\ndef newton(f, fp, fpp, x0, tol=1e-6, max_iter=100):\n    \"\"\"Newton法：止まった場所・そこでの f(x)・通り道を返す\"\"\"\n    x = x0\n    history = [x]\n    for i in range(max_iter):\n        grad = fp(x)\n        if abs(grad) &lt; tol:      # Slope is almost zero: converged\n            break\n        x = x - grad / fpp(x)    # Jump to the vertex of the fitted parabola\n        history.append(x)\n    return x, f(x), history\n\nfor x0 in [0.5, 5.5]:\n    x_n, _, hist_n = newton(f_poly, f_poly_prime, f_poly_double_prime, x0)\n    _, _, hist_g = gradient_descent(f_poly, f_poly_prime, x0, lr=0.1)\n    print(f\"x0 = {x0}: Newton {len(hist_n) - 1} updates, GD {len(hist_g) - 1} updates -&gt; x = {x_n:.4f}\")\n\nx0 = 0.5: Newton 5 updates, GD 30 updates -&gt; x = -0.0000\nx0 = 5.5: Newton 4 updates, GD 6 updates -&gt; x = 5.7656\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nどちらの谷でも、勾配降下法より少ない更新で同じ谷底に着く\n学習率を選ばずに済んでいる"
+  },
+  {
+    "objectID": "newton-method-appendix.html#谷底の近くではずれの桁数が倍々で増える",
+    "href": "newton-method-appendix.html#谷底の近くではずれの桁数が倍々で増える",
+    "title": "Newton法",
+    "section": "谷底の近くでは、ずれの桁数が倍々で増える",
+    "text": "谷底の近くでは、ずれの桁数が倍々で増える\n\n\n\\(x_0 = 7\\) から始め、各回の \\(x\\) と最後に着いた谷底とのずれを表示する\n\n\nx_n, _, hist_n = newton(f_poly, f_poly_prime, f_poly_double_prime, 7.0)\nfor i, x in enumerate(hist_n):\n    print(f\"update {i}: x = {x:.6f}, |x - bottom| = {abs(x - x_n):.1e}\")\n\nupdate 0: x = 7.000000, |x - bottom| = 1.2e+00\nupdate 1: x = 6.125000, |x - bottom| = 3.6e-01\nupdate 2: x = 5.809857, |x - bottom| = 4.4e-02\nupdate 3: x = 5.766369, |x - bottom| = 8.0e-04\nupdate 4: x = 5.765565, |x - bottom| = 2.7e-07\nupdate 5: x = 5.765564, |x - bottom| = 0.0e+00\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n谷底に近づくと、ずれの0の桁数が1回ごとにほぼ2倍になる\n2次収束（quadratic convergence）：1回の更新で、ずれがおよそ前のずれの2乗に比例する大きさまで減る収束のしかた\n\n勾配降下法のずれは、1回ごとにほぼ一定の割合でしか減らない"
+  },
+  {
+    "objectID": "newton-method-appendix.html#peek-newton-hilltop",
+    "href": "newton-method-appendix.html#peek-newton-hilltop",
+    "title": "Newton法",
+    "section": "丘の中腹 \\(x_0 = 1.5\\) から始める",
+    "text": "丘の中腹 \\(x_0 = 1.5\\) から始める\n\n\nx_n, _, hist_hill = newton(f_poly, f_poly_prime, f_poly_double_prime, 1.5)\nprint(\"path:\", [round(h, 4) for h in hist_hill])\nprint(f\"f''({x_n:.4f}) = {f_poly_double_prime(x_n):.2f}\")\n\npath: [1.5, 1.7609, 1.7347, 1.7344]\nf''(1.7344) = -2.80\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n左に下り坂があるのに、坂を登って丘のてっぺん（極大、local maximum）で止まった\n止まった場所の \\(f''\\) は負"
+  },
+  {
+    "objectID": "newton-method-appendix.html#坂を登る理由",
+    "href": "newton-method-appendix.html#坂を登る理由",
+    "title": "Newton法",
+    "section": "坂を登る理由",
+    "text": "坂を登る理由\n\n\n一歩は \\(-f'/f''\\)\n\n\\(x = 1.5\\) では \\(f'(1.5) = 0.6\\)（右上り坂）、\\(f''(1.5) = -2.3\\)（上に凸、concave）\n符号が打ち消し合って、一歩は \\(+0.26\\) で、傾きと同じ向き（登る向き）\n\n上に凸の場所に当てはめた放物線は逆さまなので、放物線の頂点は谷底ではなく山頂\nNewton法が探しているのは \\(f' = 0\\) の点だけで、そこが山か谷かは見ていない\n\n止まる条件（\\(|f'|\\) がほぼ 0）は、山頂でも満たされる\n\n\n\n\n\n\n\n\nヒント\n\n\n\n止まった場所の \\(f''\\) が正なら谷、負なら山\nただし、これがわかるのは止まった後"
+  },
+  {
+    "objectID": "newton-method-appendix.html#newton法の引力圏",
+    "href": "newton-method-appendix.html#newton法の引力圏",
+    "title": "Newton法",
+    "section": "Newton法の引力圏",
+    "text": "Newton法の引力圏\n\n\n勾配降下法の引力圏（basin of attraction）は、丘のてっぺんを境に2つに分かれた\nNewton法で、同じようにスタート地点を200個並べて全部試す\n\n\nx0_dense = np.linspace(-1.5, 7.5, 200)\nnewton_points = np.array(\n    [newton(f_poly, f_poly_prime, f_poly_double_prime, x0)[0] for x0 in x0_dense])\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n行き先は、左の谷（赤）・右の谷（緑）・山頂（橙）の3つ\n丘の上の広い範囲から始めると、山頂で止まる\n帯の並びは、丘のてっぺんを境にした2分割にならない\n\nグローバルミニマムのすぐ手前から始めても、左の谷へ飛ばされる帯がある"
+  },
+  {
+    "objectID": "newton-method-appendix.html#peek-newton-jump",
+    "href": "newton-method-appendix.html#peek-newton-jump",
+    "title": "Newton法",
+    "section": "グローバルミニマムの手前から、なぜ左へ飛ぶのか",
+    "text": "グローバルミニマムの手前から、なぜ左へ飛ぶのか\n\n\n\\(x_0 = 4\\) から始めたときの最初の一歩を見る\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n\\(x_0 = 4\\) は上に凸の区間の右端で、当てはめた放物線が逆さまになる\n\n逆さまの放物線の頂点は、左の遠くにある\n\n変曲点（inflection point、\\(f'' = 0\\) の点）の近くでは \\(f''\\) が 0 に近いので、\\(f'/f''\\) が大きくなり、飛距離が伸びる\n着地した場所は左の谷の下に凸（convex）の区間なので、あとは左の谷に着く\n\n\n\n\n\n\n\n大きく跳べるのが Newton法の強み\n放物線の近似が外れる場所では、同じジャンプが失敗の原因になる"
+  },
+  {
+    "objectID": "newton-method-appendix.html#section-1",
+    "href": "newton-method-appendix.html#section-1",
+    "title": "Newton法",
+    "section": "",
+    "text": "失敗を防ぐ検査"
+  },
+  {
+    "objectID": "newton-method-appendix.html#peek-newton-fix",
+    "href": "newton-method-appendix.html#peek-newton-fix",
+    "title": "Newton法",
+    "section": "2種類の失敗の原因",
+    "text": "2種類の失敗の原因\n\n\n山頂で止まる\n\n上に凸の場所では、一歩が登る向きになる\n\n反対側へ大きく飛ぶ\n\n変曲点の近くでは、一歩が大きすぎる\n\n原因はどちらも、当てはめた放物線の頂点へ、確かめずに跳ぶこと\n\n\n\n\n\n\n\n\n直し方\n\n\nNewton法の一歩を提案として扱い、検査1・2に通してから進む"
+  },
+  {
+    "objectID": "newton-method-appendix.html#検査1提案された一歩は下りか",
+    "href": "newton-method-appendix.html#検査1提案された一歩は下りか",
+    "title": "Newton法",
+    "section": "検査1：提案された一歩は下りか",
+    "text": "検査1：提案された一歩は下りか\n\n\n提案された一歩 \\(d = -f'/f''\\) が、傾きと同じ向き（\\(f' \\cdot d &gt; 0\\)）なら登りなので却下\n却下したら、必ず下りになる最急降下方向（steepest descent direction） \\(d = -f'\\) に差し替える\n\n勾配降下法の向き\n\n\\(x = 1.5\\) で確かめる\n\n提案は \\(d = +0.26\\)\n\\(f' \\cdot d = 0.6 \\times 0.26 &gt; 0\\) なので却下し、\\(d = -f' = -0.6\\)（左の下り）にする"
+  },
+  {
+    "objectID": "newton-method-appendix.html#検査2実際に-f-が下がるか",
+    "href": "newton-method-appendix.html#検査2実際に-f-が下がるか",
+    "title": "Newton法",
+    "section": "検査2：実際に \\(f\\) が下がるか",
+    "text": "検査2：実際に \\(f\\) が下がるか\n\n\n向きが正しくても、一歩が大きすぎると谷を飛び越えて高い場所に着くことがある\n進む前に、着地点の \\(f\\) の値を実際に計算する\n\n十分に下がっていれば採用\n下がっていなければ、一歩を半分にしてやり直す（バックトラッキング、backtracking）\n\n放物線の予測ではなく、実際の \\(f\\) の値で確かめる"
+  },
+  {
+    "objectID": "newton-method-appendix.html#検査入りの-newton法",
+    "href": "newton-method-appendix.html#検査入りの-newton法",
+    "title": "Newton法",
+    "section": "検査入りの Newton法",
+    "text": "検査入りの Newton法\n\n\ndef newton_safe(f, fp, fpp, x0, max_iter=100):\n    \"\"\"Newton法＋検査1（下りか）＋検査2（実際に下がるか）\"\"\"\n    x = x0\n    for _ in range(max_iter):\n        g = fp(x)\n        if abs(g) &lt; 1e-8:                  # Slope is almost zero: stop\n            break\n        h = fpp(x)\n        d = -g / h if h != 0 else -g       # Newton's proposal\n        if g * d &gt;= 0:                     # Check 1: uphill, so\n            d = -g                         #   use the steepest descent direction\n        step_size = 1.0\n        while f(x + step_size * d) &gt; f(x) - 1e-4 * step_size * abs(g * d):\n            step_size /= 2                 # Check 2: halve until f really decreases\n        x = x + step_size * d\n    return x, f(x)\n\nfor x0 in [1.5, 4.0]:\n    x_fin, f_fin = newton_safe(f_poly, f_poly_prime, f_poly_double_prime, x0)\n    print(f\"x0 = {x0} -&gt; x = {x_fin:.4f}, f(x) = {f_fin:.4f}\")\n\nx0 = 1.5 -&gt; x = -0.0000, f(x) = 1.0000\nx0 = 4.0 -&gt; x = 5.7656, f(x) = -13.6726\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n山頂に登っていた \\(x_0 = 1.5\\) は、左の谷へ降りた\n反対側へ飛んでいた \\(x_0 = 4\\) は、右の谷（グローバルミニマム）へ降りた"
+  },
+  {
+    "objectID": "newton-method-appendix.html#検査を入れた後の引力圏",
+    "href": "newton-method-appendix.html#検査を入れた後の引力圏",
+    "title": "Newton法",
+    "section": "検査を入れた後の引力圏",
+    "text": "検査を入れた後の引力圏\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n山頂の帯も、飛ばされる帯も消えた\n\nてっぺんより左なら左の谷、右なら右の谷\n\nどの谷に着くかは、勾配降下法と同じくスタート地点しだい\n\nローカルミニマムは、検査では避けられない"
+  },
+  {
+    "objectID": "newton-method-appendix.html#ライブラリには検査が組み込まれている",
+    "href": "newton-method-appendix.html#ライブラリには検査が組み込まれている",
+    "title": "Newton法",
+    "section": "ライブラリには検査が組み込まれている",
+    "text": "ライブラリには検査が組み込まれている\n\n\nscipy.optimize.minimize で、山頂に登っていた \\(x_0 = 1.5\\) から最小化する\n\n\nfrom scipy.optimize import minimize\n\nfor method in [\"BFGS\", \"Newton-CG\", \"trust-exact\"]:\n    options = {}\n    if method != \"BFGS\":                   # These two use f' and f''\n        options[\"jac\"] = lambda v: np.array([f_poly_prime(v[0])])\n        options[\"hess\"] = lambda v: np.array([[f_poly_double_prime(v[0])]])\n    res = minimize(lambda v: f_poly(v[0]), [1.5], method=method, **options)\n    print(f\"{method:12s} x = {res.x[0]:.4f}, f(x) = {res.fun:.4f}\")\n\nBFGS         x = 0.0000, f(x) = 1.0000\nNewton-CG    x = -0.0000, f(x) = 1.0000\ntrust-exact  x = -0.0000, f(x) = 1.0000\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nどの方法も山頂に登らず、左の谷に降りる\n\n\n\n\n\n\n方法は違っても、\\(f\\) が下がらない一歩は踏まない\n\nBFGS：\\(f''\\) を計算せず、傾きの変化から作った近似を使う（近似は、提案が必ず下り向きになるように作る）\nNewton-CG：上に凸（負の曲率、negative curvature）を見つけると、勾配の方向へ切り替える\n信頼領域法（trust region method）：放物線の近似を、信じてよい半径の中だけで使う"
+  },
+  {
+    "objectID": "newton-method-appendix.html#パラメータが多いと2次微分の数が爆発する",
+    "href": "newton-method-appendix.html#パラメータが多いと2次微分の数が爆発する",
+    "title": "Newton法",
+    "section": "パラメータが多いと、2次微分の数が爆発する",
+    "text": "パラメータが多いと、2次微分の数が爆発する\n\n\nパラメータが \\(n\\) 個あると、2次微分は \\(n \\times n\\) 個ある\nヘッセ行列（Hessian matrix）：2次微分を並べた行列（パラメータ \\(w_1, w_2\\) の場合）\n\n\\[H = \\begin{bmatrix}\n\\dfrac{\\partial^2 f}{\\partial w_1^2} & \\dfrac{\\partial^2 f}{\\partial w_1 \\partial w_2} \\\\[2mm]\n\\dfrac{\\partial^2 f}{\\partial w_2 \\partial w_1} & \\dfrac{\\partial^2 f}{\\partial w_2^2}\n\\end{bmatrix}\\]\n\n手書き数字を読むNNのパラメータは 101,770 個\n\n2次微分は約 \\(1.0 \\times 10^{10}\\) 個で、64ビットの小数で持つと約 83 GB\n\nNN の学習には、1次微分だけを使う勾配降下法や、Adam などの改良版を使う\nパラメータが少ないモデルでは、Newton法の仲間が使われる\n\nscikit-learn の LogisticRegression の既定は L-BFGS（BFGS のメモリ節約版）"
+  },
+  {
+    "objectID": "newton-method-appendix.html#まとめ",
+    "href": "newton-method-appendix.html#まとめ",
+    "title": "Newton法",
+    "section": "まとめ",
+    "text": "まとめ\n\n\n2次微分 \\(f''\\)：傾きの変わり方（グラフの曲がり具合）\nNewton法：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法\n\n\\[x_{\\text{new}} = x - \\frac{f'(x)}{f''(x)}\\]\n\n学習率の代わりに \\(1/f''\\) が一歩の長さを決めるので、学習率を選ばなくてよい\n\n谷底の近くでは、ずれの桁数が倍々で増える（2次収束）\n\n上に凸の場所では、山頂で止まったり、反対側へ大きく飛んだりする\n\n検査1（下りか）と検査2（実際に下がるか）で防げる\nライブラリには、この種の検査が組み込まれている\n\nパラメータが \\(n\\) 個なら2次微分は \\(n \\times n\\) 個あるので、NN の学習には使わない"
+  },
+  {
+    "objectID": "newton-method-appendix.html#練習問題勾配降下法と同じ関数を-newton法で解く",
+    "href": "newton-method-appendix.html#練習問題勾配降下法と同じ関数を-newton法で解く",
+    "title": "Newton法",
+    "section": "練習問題：勾配降下法と同じ関数を Newton法で解く",
+    "text": "練習問題：勾配降下法と同じ関数を Newton法で解く\n\n勾配降下法の練習問題と同じ関数 \\(f(x) = x^2 + 6x + 5\\) を、初期値 \\(x_0 = 0\\) の Newton法で最小化せよ。紙に書いて求めよ。\n\n\\(f'(x)\\) と \\(f''(x)\\) の導出\n1回目の更新（\\(f'(x)\\)、\\(f''(x)\\) と更新後の \\(x\\) を記載）\n2回目の更新前の \\(f'(x)\\) と、そこで止まるかの判定\n勾配降下法の解答例（\\(\\alpha = 0.2\\)、3回の更新）の \\(x\\) と比較"
+  },
+  {
+    "objectID": "newton-method-appendix.html#練習問題の解答例",
+    "href": "newton-method-appendix.html#練習問題の解答例",
+    "title": "Newton法",
+    "section": "練習問題の解答例",
+    "text": "練習問題の解答例\n\n\n\\(f'(x) = 2x + 6\\)、\\(f''(x) = 2\\)\n\\(f'(0) = 6\\)、\\(f''(0) = 2\\) なので\n\n\\[x_{\\text{new}} = 0 - \\frac{6}{2} = -3\\]\n\n\\(f'(-3) = 2 \\times (-3) + 6 = 0\\) なので、ここで止まる\n勾配降下法は3回の更新後も \\(x = -2.352\\) で、谷底 \\(x = -3\\) に届いていない\n\n\\(f\\) は放物線なので、Newton法は1回の更新で谷底に着く"
+  },
+  {
+    "objectID": "robust-regression.html#データアヤメの花弁の長さと幅",
+    "href": "robust-regression.html#データアヤメの花弁の長さと幅",
+    "title": "外れ値に強い回帰",
+    "section": "データ：アヤメの花弁の長さと幅",
+    "text": "データ：アヤメの花弁の長さと幅\n\n\nIris データセット：アヤメ 150 個の花の計測値で、scikit-learn に入っている（ダウンロードは要らない）\n花弁の長さ（cm）から、花弁の幅（cm）を予測する直線を考える\n\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\nfrom sklearn.datasets import load_iris\n\niris = load_iris()\nlengths = iris.data[:, 2]     # 花弁の長さ（cm）\nwidths  = iris.data[:, 3]     # 花弁の幅（cm）\nprint(iris.data.shape)\nprint(lengths[:5], widths[:5])\n\n(150, 4)\n[1.4 1.4 1.3 1.5 1.4] [0.2 0.2 0.2 0.2 0.2]\n\n\n\niris.data は 1 行が 1 個の花で、列は がく片の長さ・がく片の幅・花弁の長さ・花弁の幅"
+  },
+  {
+    "objectID": "robust-regression.html#別の対策賛同者が最多の直線を探すransac",
+    "href": "robust-regression.html#別の対策賛同者が最多の直線を探すransac",
+    "title": "外れ値に強い回帰",
+    "section": "別の対策：賛同者が最多の直線を探す（RANSAC）",
+    "text": "別の対策：賛同者が最多の直線を探す（RANSAC）\n\n\n全部の記録に合わせるのをやめ、多くの記録が賛同する直線を探す\n直線は 2 点で決まるので、2 個の記録を通る直線を引き、直線の近くにある記録を数える\n手順\n\n記録から 2 個をランダムに選ぶ\nその 2 点を通る直線を引く\n直線から 0.7 cm 以内にある記録（賛同者、インライア、inlier）を数える\n1〜3 を 200 回繰り返し、賛同者が最多だった直線を残す\n最多だった直線の賛同者だけで、最小二乗法をやり直す\n\nRANSAC（Random Sample Consensus / ランダムに選んだ標本の合意）：ランダムに選んだ 2 点で直線を引くことを繰り返し、賛同者が最多の直線を残す手法\n\n\n閾値（threshold）0.7 cm の根拠：正しい記録のズレの最大より少し広くとる"
+  },
+  {
+    "objectID": "dimensionality-pca.html#データアヤメの4つの特徴量",
+    "href": "dimensionality-pca.html#データアヤメの4つの特徴量",
+    "title": "次元削減と PCA",
+    "section": "データ：アヤメの4つの特徴量",
+    "text": "データ：アヤメの4つの特徴量\n\n\nIris データセット：アヤメ 150 個の花の計測値で、scikit-learn に入っている（ダウンロードは要らない）\n\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\nfrom sklearn.datasets import load_iris\n\niris = load_iris()\nX = iris.data          # 1 row = 1 flower, 4 features (cm)\ny = iris.target        # species: 0, 1, 2\nprint(X.shape)\nprint(iris.feature_names)\nprint(X[:3])\n\n(150, 4)\n['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)']\n[[5.1 3.5 1.4 0.2]\n [4.9 3.  1.4 0.2]\n [4.7 3.2 1.3 0.2]]\n\n\n\n特徴量は がく片の長さ・がく片の幅・花弁の長さ・花弁の幅、品種は setosa・versicolor・virginica の3種\n\n\n\n\n\n\n\n\n質問\n\n\n特徴量が 4 個あれば、データは 4 個ぶんの情報を持っていると思う？"
+  },
+  {
+    "objectID": "dimensionality-pca.html#peek-length-width",
+    "href": "dimensionality-pca.html#peek-length-width",
+    "title": "次元削減と PCA",
+    "section": "花弁の長さと幅を並べてみる",
+    "text": "花弁の長さと幅を並べてみる\n\n\nplt.figure(figsize=(5.5, 3.6))\nplt.scatter(X[:, 2], X[:, 3], alpha=0.6, s=40, c=\"#5dade2\", edgecolors=\"gray\")\nplt.xlabel(\"花弁の長さ (cm)\"); plt.ylabel(\"花弁の幅 (cm)\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\nprint(f\"correlation: {np.corrcoef(X[:, 2], X[:, 3])[0, 1]:.3f}\")\n\n\n\n\n\n\n\n\ncorrelation: 0.963\n\n\n\n\n\n\n\n\n\nここまでで分かること\n\n\n\nほぼ一直線に並ぶ\n\n長い花弁は幅も広い\n\n花弁の長さと幅は、ほぼ同じ情報を2回測っていた\nこの重複を自動で見つけてまとめる手法がある"
+  },
+  {
+    "objectID": "dimensionality-pca.html#peek-brute-force",
+    "href": "dimensionality-pca.html#peek-brute-force",
+    "title": "次元削減と PCA",
+    "section": "総当たりで探す：全方向の分散を測る",
+    "text": "総当たりで探す：全方向の分散を測る\n\n\n花弁の長さと幅（標準化）で、方向 \\(\\mathbf{v}\\) を1度刻みで全部試す\n\n\nP = X[:, 2:4]                                   # 花弁の長さと幅の2列\nP_sc = (P - P.mean(axis=0)) / P.std(axis=0)     # 標準化\n\nthetas = np.radians(np.arange(0, 181))\nproj_var = np.array([\n    np.var(P_sc @ np.array([np.cos(t), np.sin(t)]), ddof=1)\n    for t in thetas\n])\n\nprint(f\"max variance {proj_var.max():.4f} at {np.degrees(thetas[proj_var.argmax()]):.0f} deg\")\nprint(f\"min variance {proj_var.min():.4f} at {np.degrees(thetas[proj_var.argmin()]):.0f} deg\")\n\nmax variance 1.9760 at 45 deg\nmin variance 0.0374 at 135 deg\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n山の位置が PC1 の向き、谷の位置が PC2 の向き"
+  },
+  {
+    "objectID": "dimensionality-pca.html#次元が増えると総当たりは使えない",
+    "href": "dimensionality-pca.html#次元が増えると総当たりは使えない",
+    "title": "次元削減と PCA",
+    "section": "次元が増えると、総当たりは使えない",
+    "text": "次元が増えると、総当たりは使えない\n\n\n2次元の方向は、角度 1 つで決まる\n\n1度刻みなら 181 通り\n\n4次元の方向は、角度 3 つで決まる\n\n1度刻みでも数百万通り\n\n64次元なら角度 63 個で、1度刻みでも \\(10^{140}\\) 通りを超える\n\n\n総当たりせずに、分散が最大の方向を直接計算したい"
+  },
+  {
+    "objectID": "dimensionality-pca.html#peek-numpy-pca",
+    "href": "dimensionality-pca.html#peek-numpy-pca",
+    "title": "次元削減と PCA",
+    "section": "NumPy で固有値と固有ベクトルを求める",
+    "text": "NumPy で固有値と固有ベクトルを求める\n\n\n総当たりと同じ花弁のデータで、共分散行列を作って固有値分解する\n\n\nPc = P_sc - P_sc.mean(axis=0)           # 中心化 X~\nC  = Pc.T @ Pc / (len(Pc) - 1)          # C = X~^T X~ / (n-1)\n\nlam, V = np.linalg.eigh(C)              # 対称行列には eigh を使う\norder  = np.argsort(lam)[::-1]          # 固有値の大きい順に並べ替え → PC1, PC2\nlam, V = lam[order], V[:, order]\n\nprint(\"eigenvalues          :\", lam.round(4))\nprint(\"brute force max / min:\", proj_var.max().round(4), proj_var.min().round(4))\nprint(\"eigenvectors (columns = PC1, PC2):\")\nprint(V.round(4))\n\neigenvalues          : [1.976  0.0374]\nbrute force max / min: 1.976 0.0374\neigenvectors (columns = PC1, PC2):\n[[ 0.7071 -0.7071]\n [ 0.7071  0.7071]]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n固有値は、総当たりで測った分散の最大・最小に一致する\n固有ベクトルの向きは、総当たりの山と谷の角度（45° と 135°）\n\nベクトルの符号が逆に出ることがあるが、軸の向きが 180° 逆なだけで同じ軸\n\n\n\n\n\n\n\n\n\n\n\n\n\n（参考）SVD でも同じ答えが出る\n\n\n\n中心化したデータに SVD（特異値分解, Singular Value Decomposition） を適用すると、共分散行列を作らずに同じ分散が得られる\n\n\nU, S, Vt = np.linalg.svd(Pc)\nprint(\"variance from SVD:\", (S**2 / (len(Pc) - 1)).round(4))   # same as the eigenvalues\n\nvariance from SVD: [1.976  0.0374]"
+  },
+  {
+    "objectID": "dimensionality-pca.html#peek-pca-iris",
+    "href": "dimensionality-pca.html#peek-pca-iris",
+    "title": "次元削減と PCA",
+    "section": "4つの特徴量を PCA にかける",
+    "text": "4つの特徴量を PCA にかける\n\n\n4つの特徴量を標準化（standardization）し、共分散行列の固有値を大きい順に並べる\n寄与率（explained variance ratio）：各主成分の分散（固有値）が、全体の分散に占める割合\n\n\nX_sc = (X - X.mean(axis=0)) / X.std(axis=0)     # 4つの特徴量を標準化\n\nC4 = X_sc.T @ X_sc / (len(X_sc) - 1)            # 標準化で平均は 0 なので、そのまま使う\nlam4, V4 = np.linalg.eigh(C4)\norder = np.argsort(lam4)[::-1]\nlam4, V4 = lam4[order], V4[:, order]\n\nratio = lam4 / lam4.sum()                       # 寄与率\nfor i, r in enumerate(ratio):\n    print(f\"PC{i+1}: {r:.1%}\")\n\nPC1: 73.0%\nPC2: 22.9%\nPC3: 3.7%\nPC4: 0.5%\n\n\n\n\n\n\n\n\n\n質問\n\n\nPC3 と PC4 の寄与率がとても小さい。これは何を意味している？\n\n\n\n\n\n\n\n\n\n\n\n答え\n\n\n\n3本目と4本目の軸には、ばらつきがほとんど残っていない\nこのデータは、4次元に見えて、ばらつきのほとんどが2本の軸に収まる"
+  },
+  {
+    "objectID": "dimensionality-pca.html#ほぼ平らを目で確かめる",
+    "href": "dimensionality-pca.html#ほぼ平らを目で確かめる",
+    "title": "次元削減と PCA",
+    "section": "「ほぼ平ら」を目で確かめる",
+    "text": "「ほぼ平ら」を目で確かめる\n\n\nがく片の幅・花弁の長さ・花弁の幅（標準化）を、そのまま3Dで表示する\n\n\n\n\n\n\n\n\n\n\n\nここまでで分かること\n\n\n\nドラッグで回す\nある角度では立体的な雲に見える\n\n回していくと、ぺったんこな板に見える角度がある\n\n板の厚み方向には、ばらつきがほとんどない\n\n花弁の長さと幅が、ほぼ同じ情報だから"
+  },
+  {
+    "objectID": "dimensionality-pca.html#次元に圧縮しても品種の違いは残る",
+    "href": "dimensionality-pca.html#次元に圧縮しても品種の違いは残る",
+    "title": "次元削減と PCA",
+    "section": "2次元に圧縮しても、品種の違いは残る",
+    "text": "2次元に圧縮しても、品種の違いは残る\n\n\n各花を PC1 と PC2 の軸へ射影（影を取る）して、2次元の点にする\n\n\nZ = X_sc @ V4[:, :2]           # 150 x 2: coordinates on PC1 and PC2\n\nplt.figure(figsize=(6, 4.2))\nfor label, (name, col, m) in enumerate(zip(iris.target_names,\n                                           [\"#e74c3c\", \"#27ae60\", \"#2980b9\"], [\"o\", \"s\", \"^\"])):\n    mask = y == label\n    plt.scatter(Z[mask, 0], Z[mask, 1], c=col, marker=m, s=45, alpha=0.75, label=name)\nplt.xlabel(f\"PC1（寄与率 {ratio[0]:.1%}）\")\nplt.ylabel(f\"PC2（寄与率 {ratio[1]:.1%}）\")\nplt.legend(); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n次元を2つ捨てても、setosa は他の2種から離れている\n累積寄与率（cumulative explained variance ratio）：寄与率を PC1 から順に足した値\n\nPC1 と PC2 の累積寄与率が、全体のほとんどを占める"
+  },
+  {
+    "objectID": "dimensionality-pca.html#次元の手書き数字を圧縮する",
+    "href": "dimensionality-pca.html#次元の手書き数字を圧縮する",
+    "title": "次元削減と PCA",
+    "section": "64次元の手書き数字を圧縮する",
+    "text": "64次元の手書き数字を圧縮する\n\n\ndigits データセット：8×8 画素の手書き数字 1797 枚で、scikit-learn に入っている\n\n1 枚を 64 個の数の1行に並べたものが、1 行のデータ（MNIST の 784 個の小さい版）\n\n画素の値はどれも 0〜16 の同じ目盛りなので、標準化せずに使う\n\n\nfrom sklearn.datasets import load_digits\n\ndigits = load_digits()\nD = digits.data                 # 1797 x 64\ny_d = digits.target             # 0 ... 9\nprint(D.shape)\n\nDc = D - D.mean(axis=0)\nlam_d, V_d = np.linalg.eigh(Dc.T @ Dc / (len(Dc) - 1))\norder = np.argsort(lam_d)[::-1]\nlam_d, V_d = lam_d[order], V_d[:, order]\ncum_d = np.cumsum(lam_d) / lam_d.sum()          # 累積寄与率\n\nfor p in [0.8, 0.9, 0.95]:\n    print(f\"{p:.0%} of the variance: {np.argmax(cum_d &gt;= p) + 1} components\")\n\n(1797, 64)\n80% of the variance: 13 components\n90% of the variance: 21 components\n95% of the variance: 29 components\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n64 本の軸のうち、一部の軸で分散のほとんどを説明できる\n2本だけでは分散の一部しか残らないが、それでも数字ごとのまとまりが見える\n\n数字の位置は、各数字の点の中央値"
+  },
+  {
+    "objectID": "dimensionality-pca.html#何次元に減らすか",
+    "href": "dimensionality-pca.html#何次元に減らすか",
+    "title": "次元削減と PCA",
+    "section": "何次元に減らすか",
+    "text": "何次元に減らすか\n\n\n累積寄与率が 80〜95% を超える次元数を目安にすることが多い\n\nIris は PC1 と PC2 で、この目安を超える\ndigits は 64 次元のうち、20 本あまりで 90% に届く\n\n寄与率は分散の割合で、分類に役立つ度合いではない\n\n分類に使うなら、圧縮後のデータで精度を確かめる"
+  },
+  {
+    "objectID": "dimensionality-pca.html#参考scikit-learn-では",
+    "href": "dimensionality-pca.html#参考scikit-learn-では",
+    "title": "次元削減と PCA",
+    "section": "（参考）scikit-learn では",
+    "text": "（参考）scikit-learn では\n\n\n標準化から射影までをまとめてやってくれる PCA が scikit-learn にある\n\n\nfrom sklearn.decomposition import PCA\n\npca = PCA(n_components=2)\nZ_sk = pca.fit_transform(X_sc)          # X_sc @ V4[:, :2] と同じ（符号は逆のことがある）\nprint(pca.explained_variance_ratio_.round(4))\nprint(ratio[:2].round(4))\n\n[0.7296 0.2285]\n[0.7296 0.2285]\n\n\n\n\n\n\n\n\n\nNumPy のコード\nscikit-learn\n\n\n\n\nlam4, V4（np.linalg.eigh）\npca.explained_variance_, pca.components_.T\n\n\nratio\npca.explained_variance_ratio_\n\n\nX_sc @ V4[:, :2]\npca.fit_transform(X_sc)"
+  },
+  {
+    "objectID": "dimensionality-pca.html#練習問題4点の実質の次元を求める",
+    "href": "dimensionality-pca.html#練習問題4点の実質の次元を求める",
+    "title": "次元削減と PCA",
+    "section": "練習問題：4点の実質の次元を求める",
+    "text": "練習問題：4点の実質の次元を求める\n\n4点 \\((2, 1)\\)、\\((4, 2)\\)、\\((6, 3)\\)、\\((8, 4)\\) の実質の次元を、手計算で求めよ。\n\n\\(x\\) 方向の分散と \\(y\\) 方向の分散（\\(n - 1\\) で割る定義）\n第1主成分の方向の予想（プロットしてよい）\n1次元に圧縮したときに失われる情報の量と、実質的な次元"
+  },
+  {
+    "objectID": "dimensionality-pca.html#練習問題4点の-pca-を-numpy-で確かめる",
+    "href": "dimensionality-pca.html#練習問題4点の-pca-を-numpy-で確かめる",
+    "title": "次元削減と PCA",
+    "section": "練習問題：4点の PCA を NumPy で確かめる",
+    "text": "練習問題：4点の PCA を NumPy で確かめる\n\n前の練習問題の4点の共分散行列を np.linalg.eigh で固有値分解し、寄与率を表示して、前の練習問題の3の答えを確かめよ。"
+  },
+  {
+    "objectID": "dimensionality-pca.html#練習問題の解答例4点の実質の次元",
+    "href": "dimensionality-pca.html#練習問題の解答例4点の実質の次元",
+    "title": "次元削減と PCA",
+    "section": "練習問題の解答例：4点の実質の次元",
+    "text": "練習問題の解答例：4点の実質の次元\n\n\\(x\\) 方向：平均 \\(5\\)、分散 \\(= \\dfrac{(-3)^2 + (-1)^2 + 1^2 + 3^2}{4 - 1} = \\dfrac{20}{3} \\approx 6.67\\)\n\\(y\\) 方向：平均 \\(2.5\\)、分散 \\(= \\dfrac{2.25 + 0.25 + 0.25 + 2.25}{4 - 1} = \\dfrac{5}{3} \\approx 1.67\\)\n第1主成分：4点はすべて直線 \\(y = x/2\\) の上にある\n\n分散最大の方向は、この直線の方向 \\((2, 1)/\\sqrt{5}\\)\n\n実質的な次元：1\n\n直線に沿った1つの座標だけで4点を完全に表せる\n1次元に圧縮しても情報は何も失われない"
+  },
+  {
+    "objectID": "dimensionality-pca.html#練習問題の解答例numpy-で確かめる",
+    "href": "dimensionality-pca.html#練習問題の解答例numpy-で確かめる",
+    "title": "次元削減と PCA",
+    "section": "練習問題の解答例：NumPy で確かめる",
+    "text": "練習問題の解答例：NumPy で確かめる\n\n\n\n解答例を見る\nQ = np.array([[2.0, 1.0], [4.0, 2.0], [6.0, 3.0], [8.0, 4.0]])\nQc = Q - Q.mean(axis=0)\nlam_q, V_q = np.linalg.eigh(Qc.T @ Qc / (len(Qc) - 1))\norder = np.argsort(lam_q)[::-1]\nlam_q, V_q = lam_q[order], V_q[:, order]\nprint(\"eigenvalues:\", lam_q.round(4))\nprint(\"ratio      :\", (lam_q / lam_q.sum()).round(4))\nprint(\"PC1        :\", V_q[:, 0].round(3))\n\n\neigenvalues: [8.3333 0.    ]\nratio      : [1. 0.]\nPC1        : [-0.894 -0.447]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n寄与率は \\([1.0,\\; 0.0]\\)\n\n第1主成分だけで100% なので、手計算の予想どおり実質1次元\n\n第1主成分の方向も \\((2, 1)/\\sqrt{5} \\approx (0.894, 0.447)\\)（符号は逆でも同じ方向）\n花弁の幅が花弁の長さとほぼ同じ情報だったのと同じ構造\n\n軸の数と情報の次元は別物"
   }
 ]

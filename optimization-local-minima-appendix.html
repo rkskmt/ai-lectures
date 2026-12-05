@@ -258,7 +258,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="f8c67dd5d3cedc2385624216437eae66dd7aa38b">
+  <meta name="qmd-web-source" content="1f63d49b1305404de0cafa0421703b41b3175f69">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -277,44 +277,16 @@ rkskmt
 </div>
 
 </section>
-<section id="section" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>谷の数と勾配降下法</p>
-</div>
-</section>
-<section id="谷が1つの関数" class="slide level2">
-<h2>谷が1つの関数</h2>
+<section id="谷が1つとは限らない" class="slide level2">
+<h2>谷が1つとは限らない</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./optimization-gradient-descent.html#peek-gd-code" class="peek">勾配降下法</a>（<span class="en">gradient descent</span>）で最小化した <span class="math inline">\(f(x) = x^2 - 4x + 3\)</span> は<strong>2次関数</strong>（<span class="en">quadratic function</span>）
+<li><a href="./optimization-gradient-descent.html#peek-gd-code" class="peek">勾配降下法</a>（<span class="en">gradient descent</span>）で最小化した <span class="math inline">\(f(x) = x^2 - 4x + 3\)</span> は、谷が1つの関数
 <ul>
-<li><strong>谷が1つだけ</strong>のシンプルな形</li>
-<li>どこから始めても、同じ最小値 <span class="math inline">\(x = 2\)</span> にたどり着く</li>
+<li>どこから始めても、同じ谷底 <span class="math inline">\(x = 2\)</span> に着く</li>
 </ul></li>
+<li>ニューラルネットワーク（<span class="en">neural network</span>）の Loss のように、谷が1つとは限らない関数もある</li>
 </ul>
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ノート</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>勾配降下法：傾きを測り、逆方向に少し進む、を繰り返す</li>
-<li>学習率（<span class="en">learning rate</span>）が適切なら、谷の底にたどり着く</li>
-<li>スタート地点を変えても、<strong>たどり着く場所は同じ</strong></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="谷が2つ以上ある関数" class="slide level2">
-<h2>谷が2つ以上ある関数</h2>
-<div class="slide-body">
 <div title="今回の主題">
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -325,61 +297,38 @@ rkskmt
 <p><strong>今回の主題</strong></p>
 </div>
 <div class="callout-content">
-<p>谷が2つ以上ある関数では、勾配降下法はどうなるのか</p>
+<p>谷が2つ以上ある関数では、勾配降下法はどの谷に着くのか</p>
 </div>
 </div>
 </div>
 </div>
-<ul>
-<li>機械学習（<span class="en">machine learning</span>）でも、線形回帰やロジスティック回帰の損失は谷が1つ</li>
-<li>ニューラルネットワーク（<span class="en">neural network</span>）のようにパラメータが多いモデルでは、<strong>たくさんの谷</strong>が存在する</li>
-<li>谷が2つある関数で、勾配降下法の動きを確かめる</li>
-</ul>
 </div>
 </section>
-<section id="section-1" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>谷が2つある関数</p>
-</div>
-</section>
-<section id="関数の定義" class="slide level2">
-<h2>関数の定義</h2>
+<section id="谷が2つある関数" class="slide level2">
+<h2>谷が2つある関数</h2>
 <div class="slide-body">
-<p>今回使う関数：</p>
 <p><span class="math display">\[f(x) = 0.1x^4 - x^3 + 2x^2 + 1\]</span></p>
-<p>微分を計算しておく。</p>
-<p><strong>1次微分</strong>（<span class="en">first derivative</span>、傾き）： <span class="math display">\[f'(x) = 0.4x^3 - 3x^2 + 4x\]</span></p>
-<p><strong>2次微分</strong>（<span class="en">second derivative</span>、曲がり具合）： <span class="math display">\[f''(x) = 1.2x^2 - 6x + 4\]</span></p>
-</div>
-</section>
-<section id="pythonでの定義" class="slide level2">
-<h2>Pythonでの定義</h2>
-<div class="slide-body">
-<div id="306d5def" class="cell" data-execution_count="1">
+<ul>
+<li>1次微分（<span class="en">first derivative</span>、傾き）</li>
+</ul>
+<p><span class="math display">\[f'(x) = 0.4x^3 - 3x^2 + 4x\]</span></p>
+<div id="1be00b95" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb1-3"><a aria-label="3"></a><span class="im">import</span> japanize_matplotlib</span>
 <span id="cb1-4"><a aria-label="4"></a></span>
-<span id="cb1-5"><a aria-label="5"></a><span class="co"># 4次関数とその微分</span></span>
-<span id="cb1-6"><a aria-label="6"></a><span class="kw">def</span> f_poly(x):</span>
-<span id="cb1-7"><a aria-label="7"></a>    <span class="cf">return</span> <span class="fl">0.1</span><span class="op">*</span>x<span class="op">**</span><span class="dv">4</span> <span class="op">-</span> x<span class="op">**</span><span class="dv">3</span> <span class="op">+</span> <span class="dv">2</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb1-8"><a aria-label="8"></a></span>
-<span id="cb1-9"><a aria-label="9"></a><span class="kw">def</span> f_poly_prime(x):</span>
-<span id="cb1-10"><a aria-label="10"></a>    <span class="cf">return</span> <span class="fl">0.4</span><span class="op">*</span>x<span class="op">**</span><span class="dv">3</span> <span class="op">-</span> <span class="dv">3</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">4</span><span class="op">*</span>x</span>
-<span id="cb1-11"><a aria-label="11"></a></span>
-<span id="cb1-12"><a aria-label="12"></a><span class="kw">def</span> f_poly_double_prime(x):</span>
-<span id="cb1-13"><a aria-label="13"></a>    <span class="cf">return</span> <span class="fl">1.2</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> <span class="dv">6</span><span class="op">*</span>x <span class="op">+</span> <span class="dv">4</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-5"><a aria-label="5"></a><span class="kw">def</span> f_poly(x):</span>
+<span id="cb1-6"><a aria-label="6"></a>    <span class="cf">return</span> <span class="fl">0.1</span><span class="op">*</span>x<span class="op">**</span><span class="dv">4</span> <span class="op">-</span> x<span class="op">**</span><span class="dv">3</span> <span class="op">+</span> <span class="dv">2</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb1-7"><a aria-label="7"></a></span>
+<span id="cb1-8"><a aria-label="8"></a><span class="kw">def</span> f_poly_prime(x):</span>
+<span id="cb1-9"><a aria-label="9"></a>    <span class="cf">return</span> <span class="fl">0.4</span><span class="op">*</span>x<span class="op">**</span><span class="dv">3</span> <span class="op">-</span> <span class="dv">3</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">4</span><span class="op">*</span>x</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </section>
 <section id="まずグラフを描く" class="slide level2">
 <h2>まずグラフを描く</h2>
 <div class="slide-body">
-<ul>
-<li>どんな形の関数なのかを、<strong>まず目で見る</strong></li>
-</ul>
-<div id="383a00c3" class="cell" data-execution_count="2">
+<div id="35fd9b32" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -388,25 +337,9 @@ rkskmt
 </div>
 </div>
 </div>
-<div title="チェックポイント">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>チェックポイント</strong></p>
-</div>
-<div class="callout-content">
-<p>谷がいくつあるか、数えてみてください</p>
 <ul>
-<li><strong>左の谷</strong>：浅い谷</li>
-<li><strong>右の谷</strong>：深い谷</li>
+<li>左に浅い谷、右に深い谷がある</li>
 </ul>
-</div>
-</div>
-</div>
-</div>
 <div title="質問">
 <div class="callout callout-important callout-titled callout-style-default">
 <div class="callout-body">
@@ -417,17 +350,11 @@ rkskmt
 <p><strong>質問</strong></p>
 </div>
 <div class="callout-content">
-<p>勾配降下法を実行すると、どちらの谷に降りていくでしょうか？</p>
+<p><span class="math inline">\(x_0 = 0.5\)</span> と <span class="math inline">\(x_0 = 5.5\)</span> から勾配降下法を始めると、それぞれどの谷に着く？</p>
 </div>
 </div>
 </div>
 </div>
-</div>
-</section>
-<section id="section-2" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>初期値を変えて実行する</p>
 </div>
 </section>
 <section id="スタート地点だけを変える" class="slide level2">
@@ -438,176 +365,105 @@ rkskmt
 </ul>
 <p><span class="math display">\[x_{\text{new}} = x - \alpha \cdot f'(x)\]</span></p>
 <ul>
-<li>学習率は <span class="math inline">\(\alpha = 0.1\)</span> に固定する</li>
-<li><strong>スタート地点（初期値、<span class="en">initial value</span>）だけを変えて</strong>2回実験する</li>
+<li>学習率（<span class="en">learning rate</span>）は <span class="math inline">\(\alpha = 0.1\)</span> に固定</li>
+<li>スタート地点（初期値、<span class="en">initial value</span>）だけを変える</li>
 </ul>
-<div id="d863f8b9" class="cell" data-execution_count="3">
+<div id="fcc8297a" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="kw">def</span> gradient_descent(f, fp, x0, lr<span class="op">=</span><span class="fl">0.1</span>, tol<span class="op">=</span><span class="fl">1e-6</span>, max_iter<span class="op">=</span><span class="dv">10000</span>):</span>
 <span id="cb2-2"><a aria-label="2"></a>    <span class="co">"""勾配降下法：収束した場所・そこでの f(x)・通り道を返す"""</span></span>
 <span id="cb2-3"><a aria-label="3"></a>    x <span class="op">=</span> x0</span>
 <span id="cb2-4"><a aria-label="4"></a>    history <span class="op">=</span> [x]</span>
 <span id="cb2-5"><a aria-label="5"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
 <span id="cb2-6"><a aria-label="6"></a>        grad <span class="op">=</span> fp(x)</span>
-<span id="cb2-7"><a aria-label="7"></a>        <span class="cf">if</span> <span class="bu">abs</span>(grad) <span class="op">&lt;</span> tol:      <span class="co"># 傾きほぼゼロ → 収束</span></span>
+<span id="cb2-7"><a aria-label="7"></a>        <span class="cf">if</span> <span class="bu">abs</span>(grad) <span class="op">&lt;</span> tol:      <span class="co"># Slope is almost zero: converged</span></span>
 <span id="cb2-8"><a aria-label="8"></a>            <span class="cf">break</span></span>
-<span id="cb2-9"><a aria-label="9"></a>        x <span class="op">=</span> x <span class="op">-</span> lr <span class="op">*</span> grad     <span class="co"># Move a little against the gradient</span></span>
+<span id="cb2-9"><a aria-label="9"></a>        x <span class="op">=</span> x <span class="op">-</span> lr <span class="op">*</span> grad        <span class="co"># Move a little against the slope</span></span>
 <span id="cb2-10"><a aria-label="10"></a>        history.append(x)</span>
 <span id="cb2-11"><a aria-label="11"></a>    <span class="cf">return</span> x, f(x), history</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </section>
-<section id="実験1x_0-0.5-からスタート左の谷の近く" class="slide level2">
-<h2>実験1：<span class="math inline">\(x_0 = 0.5\)</span> からスタート（左の谷の近く）</h2>
+<section id="左の谷の近く-x_0-0.5-から始める" class="slide level2">
+<h2>左の谷の近く <span class="math inline">\(x_0 = 0.5\)</span> から始める</h2>
 <div class="slide-body">
-<div id="手計算で追う" class="slide-body-heading">
-手計算で追う
-</div>
-<div class="panel-tabset">
-<ul id="tabset-1" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-1-1">反復1</a></li><li><a href="#tabset-1-2">反復2</a></li><li><a href="#tabset-1-3">反復3</a></li></ul>
-<div class="tab-content">
-<div id="tabset-1-1">
-<p><strong>現在の位置</strong>: <span class="math inline">\(x = 0.5\)</span></p>
-<p><strong>傾きを計算:</strong> <span class="math display">\[f'(0.5) = 0.4 \times 0.5^3 - 3 \times 0.5^2 + 4 \times 0.5 = 0.05 - 0.75 + 2.0 = 1.3\]</span></p>
-<p><strong>更新（傾きの逆へ、少しだけ）:</strong> <span class="math display">\[x_{\text{new}} = 0.5 - 0.1 \times 1.3 = 0.5 - 0.13 = 0.37\]</span></p>
-</div>
-<div id="tabset-1-2">
-<p><strong>現在の位置</strong>: <span class="math inline">\(x = 0.37\)</span></p>
-<p><span class="math display">\[f'(0.37) \approx 1.090\]</span> <span class="math display">\[x_{\text{new}} = 0.37 - 0.109 = 0.261\]</span></p>
-</div>
-<div id="tabset-1-3">
-<p><strong>現在の位置</strong>: <span class="math inline">\(x = 0.261\)</span></p>
-<p><span class="math display">\[f'(0.261) \approx 0.847\]</span> <span class="math display">\[x_{\text{new}} = 0.261 - 0.085 = 0.176\]</span></p>
 <ul>
-<li>傾きの逆へ少しずつ、左の谷底 <span class="math inline">\(x = 0\)</span> に向かって降りている</li>
+<li>最初の1回を手で計算する</li>
+</ul>
+<p><span class="math display">\[f'(0.5) = 0.4 \times 0.5^3 - 3 \times 0.5^2 + 4 \times 0.5 = 0.05 - 0.75 + 2.0 = 1.3\]</span></p>
+<p><span class="math display">\[x_{\text{new}} = 0.5 - 0.1 \times 1.3 = 0.37\]</span></p>
+<ul>
 <li>続きは Python で計算する</li>
 </ul>
-</div>
-</div>
-</div>
-<div title="実験1の結果">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>実験1の結果</strong></p>
-</div>
-<div class="callout-content">
-<p><span class="math inline">\(x_0 = 0.5\)</span> からスタート → <span class="math inline">\(x = 0\)</span>（<strong>左の谷の底</strong>）に収束（<span class="en">convergence</span>）、<span class="math inline">\(f(0) = 1\)</span></p>
-</div>
-</div>
-</div>
-</div>
-<h3 id="pythonで確認">Pythonで確認</h3>
-<div id="a96d232c" class="cell" data-execution_count="4">
-<details class="code-fold">
-<summary>コードを表示</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a><span class="co"># 実験1: x0 = 0.5 からスタート</span></span>
-<span id="cb3-2"><a aria-label="2"></a>x0_local <span class="op">=</span> <span class="fl">0.5</span></span>
-<span id="cb3-3"><a aria-label="3"></a>x_local_final, f_local_final, history_local <span class="op">=</span> gradient_descent(</span>
-<span id="cb3-4"><a aria-label="4"></a>    f_poly, f_poly_prime, x0_local)</span>
-<span id="cb3-5"><a aria-label="5"></a></span>
-<span id="cb3-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="st">"実験1: x0 = 0.5 からスタート"</span>)</span>
-<span id="cb3-7"><a aria-label="7"></a><span class="bu">print</span>(<span class="st">"="</span> <span class="op">*</span> <span class="dv">60</span>)</span>
-<span id="cb3-8"><a aria-label="8"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
-<span id="cb3-9"><a aria-label="9"></a>    <span class="bu">print</span>(<span class="ss">f"反復 </span><span class="sc">{</span>i<span class="op">+</span><span class="dv">1</span><span class="sc">}</span><span class="ss">: x = </span><span class="sc">{</span>history_local[i]<span class="sc">:.4f}</span><span class="ss"> → </span><span class="sc">{</span>history_local[i<span class="op">+</span><span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">"</span></span>
-<span id="cb3-10"><a aria-label="10"></a>          <span class="ss">f"  (f' = </span><span class="sc">{</span>f_poly_prime(history_local[i])<span class="sc">:.4f}</span><span class="ss">)"</span>)</span>
-<span id="cb3-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="st">"  ...（あとは同じことの繰り返し）"</span>)</span>
-<span id="cb3-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">★ 反復 </span><span class="sc">{</span><span class="bu">len</span>(history_local)<span class="op">-</span><span class="dv">1</span><span class="sc">}</span><span class="ss"> 回で収束: "</span></span>
-<span id="cb3-13"><a aria-label="13"></a>      <span class="ss">f"x = </span><span class="sc">{</span>x_local_final<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_local_final<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+<div id="a6c7b39c" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a>x0_local <span class="op">=</span> <span class="fl">0.5</span></span>
+<span id="cb3-2"><a aria-label="2"></a>x_local_final, f_local_final, history_local <span class="op">=</span> gradient_descent(</span>
+<span id="cb3-3"><a aria-label="3"></a>    f_poly, f_poly_prime, x0_local)</span>
+<span id="cb3-4"><a aria-label="4"></a></span>
+<span id="cb3-5"><a aria-label="5"></a><span class="bu">print</span>(<span class="st">"first steps:"</span>, [<span class="bu">round</span>(h, <span class="dv">4</span>) <span class="cf">for</span> h <span class="kw">in</span> history_local[:<span class="dv">4</span>]])</span>
+<span id="cb3-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(history_local) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> updates: x = </span><span class="sc">{</span>x_local_final<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_local_final<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>実験1: x0 = 0.5 からスタート
-============================================================
-反復 1: x = 0.5000 → 0.3700  (f' = 1.3000)
-反復 2: x = 0.3700 → 0.2610  (f' = 1.0896)
-反復 3: x = 0.2610 → 0.1764  (f' = 0.8469)
-  ...（あとは同じことの繰り返し）
-
-★ 反復 30 回で収束: x = 0.0000, f(x) = 1.0000</code></pre>
+<pre><code>first steps: [0.5, 0.37, 0.261, 0.1764]
+30 updates: x = 0.0000, f(x) = 1.0000</code></pre>
 </div>
 </div>
-</div>
-</section>
-<section id="実験2x_0-5.5-からスタート右の谷の近く" class="slide level2">
-<h2>実験2：<span class="math inline">\(x_0 = 5.5\)</span> からスタート（右の谷の近く）</h2>
-<div class="slide-body">
-<div id="手計算で追う-1" class="slide-body-heading">
-手計算で追う
-</div>
-<div class="panel-tabset">
-<ul id="tabset-2" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-2-1">反復1</a></li><li><a href="#tabset-2-2">反復2</a></li><li><a href="#tabset-2-3">反復3</a></li></ul>
-<div class="tab-content">
-<div id="tabset-2-1">
-<p><strong>現在の位置</strong>: <span class="math inline">\(x = 5.5\)</span></p>
-<p><strong>傾きを計算:</strong> <span class="math display">\[f'(5.5) = 0.4 \times 5.5^3 - 3 \times 5.5^2 + 4 \times 5.5\]</span> <span class="math display">\[= 66.55 - 90.75 + 22.0 = -2.2\]</span></p>
-<p><strong>更新（傾きがマイナス＝右下り坂なので、右へ進む）:</strong> <span class="math display">\[x_{\text{new}} = 5.5 - 0.1 \times (-2.2) = 5.5 + 0.22 = 5.72\]</span></p>
-</div>
-<div id="tabset-2-2">
-<p><strong>現在の位置</strong>: <span class="math inline">\(x = 5.72\)</span></p>
-<p><span class="math display">\[f'(5.72) \approx -0.416\]</span> <span class="math display">\[x_{\text{new}} = 5.72 + 0.042 = 5.762\]</span></p>
-</div>
-<div id="tabset-2-3">
-<p><strong>現在の位置</strong>: <span class="math inline">\(x = 5.762\)</span></p>
-<p><span class="math display">\[f'(5.762) \approx -0.037\]</span></p>
-<p>傾きはほぼゼロで、<strong>谷底に到着した</strong></p>
-</div>
-</div>
-</div>
-<div title="実験2の結果">
-<div class="callout callout-important callout-titled callout-style-default">
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong>実験2の結果</strong></p>
+<p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
 <ul>
-<li><span class="math inline">\(x_0 = 5.5\)</span> からスタート → <strong>右の谷の底</strong>に収束
-<ul>
-<li>そこでの <span class="math inline">\(f(x)\)</span> は、実験1の <span class="math inline">\(f(0) = 1\)</span> より<strong>はるかに低い</strong></li>
-</ul></li>
+<li>傾きの逆へ少しずつ進み、左の谷の底 <span class="math inline">\(x = 0\)</span> に収束（<span class="en">convergence</span>）した</li>
 </ul>
 </div>
 </div>
 </div>
 </div>
-<h3 id="pythonで確認-1">Pythonで確認</h3>
-<div id="d7ff96b2" class="cell" data-execution_count="5">
-<details class="code-fold">
-<summary>コードを表示</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a><span class="co"># 実験2: x0 = 5.5 からスタート</span></span>
-<span id="cb5-2"><a aria-label="2"></a>x0_global <span class="op">=</span> <span class="fl">5.5</span></span>
-<span id="cb5-3"><a aria-label="3"></a>x_global_final, f_global_final, history_global <span class="op">=</span> gradient_descent(</span>
-<span id="cb5-4"><a aria-label="4"></a>    f_poly, f_poly_prime, x0_global)</span>
-<span id="cb5-5"><a aria-label="5"></a></span>
-<span id="cb5-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="st">"実験2: x0 = 5.5 からスタート"</span>)</span>
-<span id="cb5-7"><a aria-label="7"></a><span class="bu">print</span>(<span class="st">"="</span> <span class="op">*</span> <span class="dv">60</span>)</span>
-<span id="cb5-8"><a aria-label="8"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
-<span id="cb5-9"><a aria-label="9"></a>    <span class="bu">print</span>(<span class="ss">f"反復 </span><span class="sc">{</span>i<span class="op">+</span><span class="dv">1</span><span class="sc">}</span><span class="ss">: x = </span><span class="sc">{</span>history_global[i]<span class="sc">:.4f}</span><span class="ss"> → </span><span class="sc">{</span>history_global[i<span class="op">+</span><span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">"</span></span>
-<span id="cb5-10"><a aria-label="10"></a>          <span class="ss">f"  (f' = </span><span class="sc">{</span>f_poly_prime(history_global[i])<span class="sc">:.4f}</span><span class="ss">)"</span>)</span>
-<span id="cb5-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">★ 反復 </span><span class="sc">{</span><span class="bu">len</span>(history_global)<span class="op">-</span><span class="dv">1</span><span class="sc">}</span><span class="ss"> 回で収束: "</span></span>
-<span id="cb5-12"><a aria-label="12"></a>      <span class="ss">f"x = </span><span class="sc">{</span>x_global_final<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_global_final<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+</div>
+</section>
+<section id="右の谷の近く-x_0-5.5-から始める" class="slide level2">
+<h2>右の谷の近く <span class="math inline">\(x_0 = 5.5\)</span> から始める</h2>
+<div class="slide-body">
+<div id="deebd4b9" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a>x0_global <span class="op">=</span> <span class="fl">5.5</span></span>
+<span id="cb5-2"><a aria-label="2"></a>x_global_final, f_global_final, history_global <span class="op">=</span> gradient_descent(</span>
+<span id="cb5-3"><a aria-label="3"></a>    f_poly, f_poly_prime, x0_global)</span>
+<span id="cb5-4"><a aria-label="4"></a></span>
+<span id="cb5-5"><a aria-label="5"></a><span class="bu">print</span>(<span class="st">"first steps:"</span>, [<span class="bu">round</span>(h, <span class="dv">4</span>) <span class="cf">for</span> h <span class="kw">in</span> history_global[:<span class="dv">4</span>]])</span>
+<span id="cb5-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(history_global) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> updates: x = </span><span class="sc">{</span>x_global_final<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_global_final<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>実験2: x0 = 5.5 からスタート
-============================================================
-反復 1: x = 5.5000 → 5.7200  (f' = -2.2000)
-反復 2: x = 5.7200 → 5.7616  (f' = -0.4155)
-反復 3: x = 5.7616 → 5.7653  (f' = -0.0373)
-
-★ 反復 6 回で収束: x = 5.7656, f(x) = -13.6726</code></pre>
+<pre><code>first steps: [5.5, 5.72, 5.7616, 5.7653]
+6 updates: x = 5.7656, f(x) = -13.6726</code></pre>
+</div>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li>傾きがマイナス（右下り坂）なので、右へ進んで右の谷の底に収束した</li>
+<li>そこでの <span class="math inline">\(f(x)\)</span> は、左の谷の <span class="math inline">\(f(0) = 1\)</span> よりずっと低い</li>
+</ul>
+</div>
+</div>
 </div>
 </div>
 </div>
 </section>
-<section id="つの実験を並べる" class="slide level2">
-<h2>2つの実験を並べる</h2>
+<section id="スタート地点で着く谷が変わる" class="slide level2">
+<h2>スタート地点で、着く谷が変わる</h2>
 <div class="slide-body">
-<div id="84a55554" class="cell" data-execution_count="6">
+<div id="b984a94a" class="cell" data-execution_count="6">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -616,118 +472,69 @@ rkskmt
 </div>
 </div>
 </div>
-<div title="たどり着いた谷が違う">
-<div class="callout callout-warning callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>たどり着いた谷が違う</strong></p>
-</div>
-<div class="callout-content">
-<p><strong>同じ勾配降下法でも、初期値が違うとたどり着く谷が変わる</strong></p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th></th>
-<th>スタート地点</th>
-<th>到着地点</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>実験1</td>
-<td><span class="math inline">\(x_0 = 0.5\)</span></td>
-<td>谷（左）</td>
-</tr>
-<tr class="even">
-<td>実験2</td>
-<td><span class="math inline">\(x_0 = 5.5\)</span></td>
-<td>谷（右・もっと深い）</td>
-</tr>
-</tbody>
-</table>
+<div class="takeaway">
 <ul>
-<li>どちらも谷（<span class="math inline">\(f''&gt;0\)</span>）だが、<strong>深さがまったく違う</strong></li>
-<li>実験1の答えは、その周辺では最適でも全体では最適ではない
-<ul>
-<li>実行した結果だけを見ても、<strong>もっと深い谷があることには気づけない</strong></li>
-</ul></li>
+<li>同じ勾配降下法でも、スタート地点が違うと着く谷が変わる</li>
+<li>左の谷で止まった結果だけを見ても、もっと深い谷があることには気づけない</li>
 </ul>
 </div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="section-3" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>谷の種類</p>
 </div>
 </section>
 <section id="ローカルミニマムとグローバルミニマム" class="slide level2">
 <h2>ローカルミニマムとグローバルミニマム</h2>
 <div class="slide-body">
 <ul>
-<li><strong>ローカルミニマム（局所的最小値, <span class="en">local minimum</span>）</strong>：その周辺では一番低いが、関数全体で見ると<strong>もっと低い場所がある</strong>点
+<li><strong>ローカルミニマム（局所的最小値, <span class="en">local minimum</span>）</strong>：周辺では一番低いが、関数全体にはもっと低い場所がある点
 <ul>
-<li>実験1で到達した<strong>左の谷（<span class="math inline">\(x = 0\)</span>）</strong></li>
+<li><span class="math inline">\(x_0 = 0.5\)</span> から着いた左の谷 <span class="math inline">\(x = 0\)</span></li>
 </ul></li>
-<li><strong>グローバルミニマム（大域的最小値, <span class="en">global minimum</span>）</strong>：関数全体で<strong>一番低い</strong>点
+<li><strong>グローバルミニマム（大域的最小値, <span class="en">global minimum</span>）</strong>：関数全体で一番低い点
 <ul>
-<li>実験2で到達した<strong>右の谷</strong></li>
+<li><span class="math inline">\(x_0 = 5.5\)</span> から着いた右の谷</li>
 </ul></li>
 </ul>
-<div id="0d141bcd" class="cell" data-execution_count="7">
+<div id="71c71dac" class="cell" data-execution_count="7">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-8-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-8-output-1.png" class="quarto-figure quarto-figure-center" width="958" height="474"></a></p>
+<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-8-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-8-output-1.png" class="quarto-figure quarto-figure-center" width="958" height="434"></a></p>
 </figure>
 </div>
 </div>
 </div>
-<div title="たとえ話：山の中で一番低い場所を探す">
+<div title="たとえ：目隠しで一番低い場所を探す">
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong>たとえ話：山の中で一番低い場所を探す</strong></p>
+<p><strong>たとえ：目隠しで一番低い場所を探す</strong></p>
 </div>
 <div class="callout-content">
-<p>目隠しをして山の中に立ち、足元の傾きだけを頼りに一番低い場所を探す</p>
 <ul>
-<li>近くの谷には降りられる → <strong>ローカルミニマム</strong></li>
-<li>山の向こうに、もっと深い谷があるかもしれない → <strong>グローバルミニマム</strong></li>
-<li>目隠しをしているので、<strong>今いる谷が一番深いかどうかはわからない</strong></li>
+<li>目隠しをして山の中に立ち、足元の傾きだけを頼りに下る</li>
+<li>近くの谷には降りられる（ローカルミニマム）</li>
+<li>目隠しをしているので、今いる谷が一番深い（グローバルミニマム）かどうかはわからない</li>
+<li>勾配降下法も、いまいる場所の傾きしか見ていない</li>
 </ul>
-<p>勾配降下法も Newton法（<span class="en">Newton’s method</span>）も、この「目隠し」と同じ状況にある</p>
 </div>
 </div>
 </div>
 </div>
 </div>
 </section>
-<section id="section-4" class="slide level2 center break-slide" data-background-color="white">
+<section id="section" class="slide level2 center break-slide" data-background-color="white">
 <h2></h2>
 <div class="break-title">
-<p>初期値と引力圏</p>
+<p>引力圏</p>
 </div>
 </section>
-<section id="勾配降下法は目の前の坂しか見ない" class="slide level2">
-<h2>勾配降下法は「目の前の坂」しか見ない</h2>
+<section id="着く谷の境目はどこか" class="slide level2">
+<h2>着く谷の境目はどこか</h2>
 <div class="slide-body">
 <ul>
-<li>勾配降下法は、いまいる場所の傾きだけを見て一歩を決める
-<ul>
-<li>遠くにもっと深い谷があっても、<strong>目の前の坂を下ることしかできない</strong></li>
-</ul></li>
-<li><strong>左の谷の近くからスタート</strong> → 左の谷（ローカルミニマム）に落ちる（実験1）</li>
-<li><strong>右の谷の近くからスタート</strong> → 右の谷（グローバルミニマム）に落ちる（実験2）</li>
+<li>左の谷の近くから始めると左の谷、右の谷の近くから始めると右の谷に着いた</li>
 </ul>
 <div title="質問">
 <div class="callout callout-important callout-titled callout-style-default">
@@ -745,23 +552,19 @@ rkskmt
 </div>
 </div>
 <ul>
-<li>初期値を200個並べて、全部試す</li>
+<li>スタート地点を <span class="math inline">\(-1.5\)</span> から <span class="math inline">\(7.5\)</span> まで200個並べて、全部試す</li>
 </ul>
+<div id="4b958d60" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a aria-label="1"></a>x0_dense <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">7.5</span>, <span class="dv">200</span>)</span>
+<span id="cb7-2"><a aria-label="2"></a>gd_points <span class="op">=</span> np.array(</span>
+<span id="cb7-3"><a aria-label="3"></a>    [gradient_descent(f_poly, f_poly_prime, x0)[<span class="dv">0</span>] <span class="cf">for</span> x0 <span class="kw">in</span> x0_dense])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </div>
 </section>
 <section id="peek-gd-basin" class="slide level2">
-<h2>どの初期値が、どの谷に落ちるのか</h2>
+<h2>どのスタート地点が、どの谷に着くのか</h2>
 <div class="slide-body">
-<div id="e671bf6d" class="cell" data-execution_count="8">
-<details class="code-fold">
-<summary>コードを表示</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a aria-label="1"></a><span class="co"># 初期値を -1.5 から 7.5 まで細かく変えて、全部試す</span></span>
-<span id="cb7-2"><a aria-label="2"></a>x0_dense_gd <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">7.5</span>, <span class="dv">200</span>)</span>
-<span id="cb7-3"><a aria-label="3"></a>gd_points <span class="op">=</span> np.array(</span>
-<span id="cb7-4"><a aria-label="4"></a>    [gradient_descent(f_poly, f_poly_prime, x0)[<span class="dv">0</span>] <span class="cf">for</span> x0 <span class="kw">in</span> x0_dense_gd])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-<div id="0c3a8523" class="cell" data-execution_count="9">
+<div id="c3e06f82" class="cell" data-execution_count="9">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -770,32 +573,8 @@ rkskmt
 </div>
 </div>
 </div>
-<div title="図の見方（下のグラフ）">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>図の見方（下のグラフ）</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>横軸：<strong>スタート地点</strong> x0</li>
-<li>縦軸：そこから勾配降下法が<strong>最終的にたどり着いた場所</strong></li>
-<li>縦に1本選んで読む：「x0 = 1 から出発 → 点の高さは 0 → 左の谷に着いた」</li>
-<li>点は2つの高さのどちらかに集まる
-<ul>
-<li>行き先は<strong>左の谷（赤）か右の谷（緑）</strong>の2択</li>
-</ul></li>
-<li>背景の色の帯から出発すると、同じ色の谷に吸い込まれる
-<ul>
-<li>上下のグラフは横軸が揃えてある</li>
-</ul></li>
-</ul>
-</div>
-</div>
-</div>
+<div class="caption-note left">
+<p>下の図：横軸がスタート地点、縦軸がそこから勾配降下法がたどり着いた場所（上下の図は横軸がそろえてある）</p>
 </div>
 <div title="引力圏（[Basin of Attraction]{.en}）">
 <div class="callout callout-note callout-titled callout-style-default">
@@ -808,16 +587,12 @@ rkskmt
 </div>
 <div class="callout-content">
 <ul>
-<li><strong>引力圏</strong>：その範囲からスタートすると、その谷に吸い込まれる領域</li>
-<li>勾配降下法の引力圏は、<strong>丘のてっぺんを境に2つに分かれる</strong>
+<li><strong>引力圏</strong>：ある谷に着くスタート地点を集めた範囲</li>
+<li>勾配降下法の引力圏は、丘のてっぺんを境に2つに分かれる
 <ul>
 <li>てっぺんより左なら左の谷、右なら右の谷</li>
 </ul></li>
-<li><strong>答えはスタート地点を選んだ時点で決まる</strong></li>
-<li>どちらの谷が深いかは、降りてみるまでわからない
-<ul>
-<li>だから<strong>1回の実行の結果を信用してはいけない</strong></li>
-</ul></li>
+<li>着く谷は、スタート地点を選んだ時点で決まっている</li>
 </ul>
 </div>
 </div>
@@ -829,8 +604,8 @@ rkskmt
 <h2>引力圏を立体で見る</h2>
 <div class="slide-body">
 <ul>
-<li>パラメータが2個になると、地形は<strong>面</strong>になる</li>
-<li>谷が2つある地形 <span class="math inline">\(f(w_1, w_2) = (w_1^2 - 1)^2 + 0.5\, w_2^2\)</span>（谷底は <span class="math inline">\(w_1 = \pm 1\)</span>）で、<strong>少しだけ違う2地点</strong>からスタートする</li>
+<li>パラメータが2個になると、地形は面になる</li>
+<li>谷が2つある地形 <span class="math inline">\(f(w_1, w_2) = (w_1^2 - 1)^2 + 0.5\, w_2^2\)</span>（谷底は <span class="math inline">\(w_1 = \pm 1\)</span>）で、少しだけ違う2地点からスタートする</li>
 </ul>
 <div style="display:flex; justify-content:center;">
 <iframe src="iframes/basin_3d.html" width="900" height="510" style="border:none;" onload="try{var d=this.contentDocument;if(d){d.documentElement.style.margin='0';d.documentElement.style.padding='0';d.body.style.margin='0';d.body.style.padding='0';}}catch(e){}"></iframe>
@@ -846,17 +621,13 @@ rkskmt
 </div>
 <div class="callout-content">
 <ul>
-<li>スタートの差は <span class="math inline">\(w_1\)</span> が <span class="math inline">\(+0.1\)</span> か <span class="math inline">\(-0.1\)</span> か<strong>だけ</strong>
+<li>スタートの差は <span class="math inline">\(w_1\)</span> が <span class="math inline">\(+0.1\)</span> か <span class="math inline">\(-0.1\)</span> かだけ
 <ul>
-<li>それでも赤は右の谷、橙は左の谷に吸い込まれる</li>
+<li>それでも赤は右の谷、橙は左の谷に着く</li>
 </ul></li>
-<li><span class="hl">ドラッグで回して</span>、2つの谷の間の<strong>尾根</strong>を確認
+<li><span class="hl">ドラッグで回して</span>、谷の間の<strong>尾根</strong>を確認
 <ul>
-<li>尾根が引力圏の境界線</li>
-</ul></li>
-<li>実際の機械学習の地形は、こうした谷が多数ある高次元版
-<ul>
-<li>だから初期値しだいで別の答えに落ち着く</li>
+<li>尾根が引力圏の境界</li>
 </ul></li>
 </ul>
 </div>
@@ -865,107 +636,72 @@ rkskmt
 </div>
 </div>
 </section>
-<section id="section-5" class="slide level2 center break-slide" data-background-color="white">
+<section id="section-1" class="slide level2 center break-slide" data-background-color="white">
 <h2></h2>
 <div class="break-title">
 <p>グローバルミニマムの探し方</p>
 </div>
 </section>
-<section id="対策初期値を変えて何回も試す" class="slide level2">
-<h2>対策：初期値を変えて何回も試す</h2>
+<section id="スタート地点を変えて比べる" class="slide level2">
+<h2>スタート地点を変えて比べる</h2>
 <div class="slide-body">
 <ul>
-<li>勾配降下法は正しく動いている
-<ul>
-<li>ただし、<strong>どの谷に着くかはスタート地点で決まる</strong></li>
-</ul></li>
-<li>どちらの谷が深いかは、降りてみるまでわからない（目隠しの限界）</li>
-</ul>
-<div title="重要ポイント">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>重要ポイント</strong></p>
-</div>
-<div class="callout-content">
-<p>スタート地点を変えて何回も実行し、一番良い結果を選ぶ</p>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="方法1初期値を変えて比較する" class="slide level2">
-<h2>方法1：初期値を変えて比較する</h2>
-<div class="slide-body">
-<ul>
-<li>まず3つの初期値から実行して比較する</li>
+<li>どちらの谷が深いかは、降りてみるまでわからない</li>
+<li>そこで、スタート地点を変えて何回か実行し、<span class="math inline">\(f(x)\)</span> が一番小さい結果を採る</li>
 </ul>
 <div class="panel-tabset">
-<ul id="tabset-3" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-3-1"><span class="math inline">\(x_0 = 0\)</span> からスタート</a></li><li><a href="#tabset-3-2"><span class="math inline">\(x_0 = 2\)</span> からスタート</a></li><li><a href="#tabset-3-3"><span class="math inline">\(x_0 = 6\)</span> からスタート</a></li></ul>
+<ul id="tabset-1" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-1-1"><span class="math inline">\(x_0 = 0\)</span> からスタート</a></li><li><a href="#tabset-1-2"><span class="math inline">\(x_0 = 2\)</span> からスタート</a></li><li><a href="#tabset-1-3"><span class="math inline">\(x_0 = 6\)</span> からスタート</a></li></ul>
 <div class="tab-content">
-<div id="tabset-3-1">
+<div id="tabset-1-1">
 <p><span class="math display">\[f'(0) = 0.4 \times 0 - 3 \times 0 + 4 \times 0 = 0\]</span></p>
 <ul>
 <li>傾きがゼロなので、勾配降下法は<strong>一歩も動かない</strong>
 <ul>
 <li><span class="math inline">\(x = 0\)</span>、<span class="math inline">\(f(0) = 1\)</span> ですぐに「収束」する</li>
 </ul></li>
-<li><span class="math inline">\(f''(0) = 4 &gt; 0\)</span> なので、ここは谷
+<li>グラフのとおり、ここは左の谷の底
 <ul>
 <li>ただし<strong>谷底から始めると、隣にもっと深い谷があっても気づけない</strong></li>
 </ul></li>
 </ul>
 </div>
-<div id="tabset-3-2">
+<div id="tabset-1-2">
 <p><span class="math display">\[f'(2) = 0.4 \times 8 - 3 \times 4 + 4 \times 2 = 3.2 - 12 + 8 = -0.8\]</span></p>
-<p>傾きがマイナス（右下り坂）→ 一歩は<strong>右へ</strong>：</p>
+<p>傾きがマイナス（右下り坂）なので、一歩は<strong>右へ</strong></p>
 <p><span class="math display">\[x_{\text{new}} = 2 - 0.1 \times (-0.8) = 2.08\]</span></p>
 <p>そのまま坂を下り続けて、右の谷（グローバルミニマム）に着く</p>
 </div>
-<div id="tabset-3-3">
+<div id="tabset-1-3">
 <p><span class="math display">\[f'(6) = 0.4 \times 216 - 3 \times 36 + 4 \times 6 = 86.4 - 108 + 24 = 2.4\]</span></p>
-<p>傾きがプラス（右上り坂）→ 一歩は<strong>左へ</strong>：</p>
+<p>傾きがプラス（右上り坂）なので、一歩は<strong>左へ</strong></p>
 <p><span class="math display">\[x_{\text{new}} = 6 - 0.1 \times 2.4 = 5.76\]</span></p>
 <p>こちらも右の谷に着く</p>
 </div>
 </div>
 </div>
-<h3 id="つの結果を比較">3つの結果を比較</h3>
-<div id="eb6ff3c6" class="cell" data-execution_count="11">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a><span class="co"># 3つの初期値から実行して比較</span></span>
-<span id="cb8-2"><a aria-label="2"></a>starting_points <span class="op">=</span> [<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">6</span>]</span>
-<span id="cb8-3"><a aria-label="3"></a></span>
-<span id="cb8-4"><a aria-label="4"></a><span class="bu">print</span>(<span class="st">"初期値を変えて比較（勾配降下法）"</span>)</span>
-<span id="cb8-5"><a aria-label="5"></a><span class="bu">print</span>(<span class="st">"="</span> <span class="op">*</span> <span class="dv">60</span>)</span>
-<span id="cb8-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'x0'</span><span class="sc">:&gt;4}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'到着地点'</span><span class="sc">:&gt;8}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'f(x)'</span><span class="sc">:&gt;8}</span><span class="ss">  →  どこの谷？"</span>)</span>
-<span id="cb8-7"><a aria-label="7"></a><span class="bu">print</span>(<span class="st">"-"</span> <span class="op">*</span> <span class="dv">60</span>)</span>
-<span id="cb8-8"><a aria-label="8"></a></span>
-<span id="cb8-9"><a aria-label="9"></a>results_comparison <span class="op">=</span> []</span>
-<span id="cb8-10"><a aria-label="10"></a><span class="cf">for</span> x0 <span class="kw">in</span> starting_points:</span>
-<span id="cb8-11"><a aria-label="11"></a>    x_final, f_final, _ <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0)</span>
-<span id="cb8-12"><a aria-label="12"></a>    results_comparison.append((x0, x_final, f_final))</span>
-<span id="cb8-13"><a aria-label="13"></a></span>
-<span id="cb8-14"><a aria-label="14"></a>best_f <span class="op">=</span> <span class="bu">min</span>(r[<span class="dv">2</span>] <span class="cf">for</span> r <span class="kw">in</span> results_comparison)</span>
-<span id="cb8-15"><a aria-label="15"></a><span class="cf">for</span> x0, xf, fx <span class="kw">in</span> results_comparison:</span>
-<span id="cb8-16"><a aria-label="16"></a>    where <span class="op">=</span> <span class="st">"左の谷"</span> <span class="cf">if</span> xf <span class="op">&lt;</span> <span class="dv">3</span> <span class="cf">else</span> <span class="st">"右の谷"</span></span>
-<span id="cb8-17"><a aria-label="17"></a>    marker <span class="op">=</span> <span class="st">" ← 最良！"</span> <span class="cf">if</span> fx <span class="op">==</span> best_f <span class="cf">else</span> <span class="st">""</span></span>
-<span id="cb8-18"><a aria-label="18"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>x0<span class="sc">:4.1f}</span><span class="ss">  →  </span><span class="sc">{</span>xf<span class="sc">:8.4f}</span><span class="ss">  →  </span><span class="sc">{</span>fx<span class="sc">:8.4f}</span><span class="ss">  →  </span><span class="sc">{</span>where<span class="sc">}{</span>marker<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="つの結果から一番良いものを採る" class="slide level2">
+<h2>3つの結果から一番良いものを採る</h2>
+<div class="slide-body">
+<div id="9f7c89fb" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a>results <span class="op">=</span> []</span>
+<span id="cb8-2"><a aria-label="2"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">0.0</span>, <span class="fl">2.0</span>, <span class="fl">6.0</span>]:</span>
+<span id="cb8-3"><a aria-label="3"></a>    x_final, f_final, _ <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0)</span>
+<span id="cb8-4"><a aria-label="4"></a>    results.append((x0, x_final, f_final))</span>
+<span id="cb8-5"><a aria-label="5"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">:4.1f}</span><span class="ss"> -&gt; x = </span><span class="sc">{</span>x_final<span class="sc">:7.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_final<span class="sc">:8.4f}</span><span class="ss">"</span>)</span>
+<span id="cb8-6"><a aria-label="6"></a></span>
+<span id="cb8-7"><a aria-label="7"></a>best_x0, best_x, best_f <span class="op">=</span> <span class="bu">min</span>(results, key<span class="op">=</span><span class="kw">lambda</span> r: r[<span class="dv">2</span>])   <span class="co"># smallest f(x)</span></span>
+<span id="cb8-8"><a aria-label="8"></a><span class="bu">print</span>(<span class="ss">f"best: x0 = </span><span class="sc">{</span>best_x0<span class="sc">}</span><span class="ss">, x = </span><span class="sc">{</span>best_x<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>best_f<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>初期値を変えて比較（勾配降下法）
-============================================================
-  x0  →      到着地点  →      f(x)  →  どこの谷？
-------------------------------------------------------------
- 0.0  →    0.0000  →    1.0000  →  左の谷
- 2.0  →    5.7656  →  -13.6726  →  右の谷 ← 最良！
- 6.0  →    5.7656  →  -13.6726  →  右の谷 ← 最良！</code></pre>
+<pre><code>x0 =  0.0 -&gt; x =  0.0000, f(x) =   1.0000
+x0 =  2.0 -&gt; x =  5.7656, f(x) = -13.6726
+x0 =  6.0 -&gt; x =  5.7656, f(x) = -13.6726
+best: x0 = 2.0, x = 5.7656, f(x) = -13.6726</code></pre>
 </div>
 </div>
 <div title="結果">
-<div class="callout callout-important callout-titled callout-style-default">
+<div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <div class="callout-icon-container">
@@ -975,9 +711,8 @@ rkskmt
 </div>
 <div class="callout-content">
 <ul>
-<li>3つ試すと<strong>左右両方の谷</strong>が出た</li>
-<li><strong><span class="math inline">\(f(x)\)</span> が最小のものを採用する</strong>と、その中で一番良い答えを選べる</li>
-<li>手間は3倍になるが、浅い谷の答えを信じてしまうよりずっとよい</li>
+<li>3つ試すと、左右両方の谷が出た</li>
+<li><span class="math inline">\(f(x)\)</span> が最小のものを採れば、深い右の谷が答えになる</li>
 </ul>
 </div>
 </div>
@@ -985,114 +720,64 @@ rkskmt
 </div>
 </div>
 </section>
-<section id="方法2方法3たくさんの初期値を自動で試す" class="slide level2">
-<h2>方法2・方法3：たくさんの初期値を自動で試す</h2>
+<section id="スタート地点をたくさん用意する" class="slide level2">
+<h2>スタート地点をたくさん用意する</h2>
 <div class="slide-body">
 <ul>
-<li>コンピュータなら、初期値を<strong>多数</strong>試せる</li>
-<li>初期値の選び方は2通りある</li>
+<li>スタート地点の用意のしかたは2通りある
+<ul>
+<li><strong>ランダムリスタート（<span class="en">random restart</span>）</strong>：スタート地点を乱数で選ぶ</li>
+<li><strong>グリッドサーチ（<span class="en">grid search</span>）</strong>：スタート地点を等間隔に並べる</li>
+</ul></li>
+<li>どちらも、全部から勾配降下法を実行し、<span class="math inline">\(f(x)\)</span> が最小の結果を採る</li>
 </ul>
 <div class="panel-tabset">
-<ul id="tabset-4" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-4-1">方法2：ランダムリスタート</a></li><li><a href="#tabset-4-2">方法3：グリッドサーチ</a></li></ul>
+<ul id="tabset-2" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-2-1">ランダムリスタート</a></li><li><a href="#tabset-2-2">グリッドサーチ</a></li></ul>
 <div class="tab-content">
-<div id="tabset-4-1">
-<ul>
-<li><strong>ランダムリスタート（<span class="en">random restart</span>）</strong>：初期値を<strong>ランダムに</strong>選ぶ方法</li>
-</ul>
-<div id="050eaff9" class="cell" data-execution_count="12">
-<details class="code-fold">
-<summary>コードを表示</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a><span class="co"># 20個のランダムな初期値から試す</span></span>
-<span id="cb10-2"><a aria-label="2"></a>np.random.seed(<span class="dv">42</span>)</span>
-<span id="cb10-3"><a aria-label="3"></a>n_trials <span class="op">=</span> <span class="dv">20</span></span>
-<span id="cb10-4"><a aria-label="4"></a>results <span class="op">=</span> []</span>
-<span id="cb10-5"><a aria-label="5"></a></span>
-<span id="cb10-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="st">"ランダムリスタート：20個の初期値から試す"</span>)</span>
-<span id="cb10-7"><a aria-label="7"></a><span class="bu">print</span>(<span class="st">"="</span> <span class="op">*</span> <span class="dv">60</span>)</span>
-<span id="cb10-8"><a aria-label="8"></a></span>
-<span id="cb10-9"><a aria-label="9"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n_trials):</span>
-<span id="cb10-10"><a aria-label="10"></a>    x0 <span class="op">=</span> np.random.uniform(<span class="op">-</span><span class="dv">1</span>, <span class="dv">7</span>)</span>
-<span id="cb10-11"><a aria-label="11"></a>    x_final, f_final, _ <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0)</span>
-<span id="cb10-12"><a aria-label="12"></a>    results.append((x0, x_final, f_final))</span>
-<span id="cb10-13"><a aria-label="13"></a></span>
-<span id="cb10-14"><a aria-label="14"></a>    <span class="cf">if</span> i <span class="op">&lt;</span> <span class="dv">5</span>:</span>
-<span id="cb10-15"><a aria-label="15"></a>        <span class="bu">print</span>(<span class="ss">f"試行 </span><span class="sc">{</span>i<span class="op">+</span><span class="dv">1</span><span class="sc">:2d}</span><span class="ss">: x0=</span><span class="sc">{</span>x0<span class="sc">:5.2f}</span><span class="ss"> → x=</span><span class="sc">{</span>x_final<span class="sc">:6.2f}</span><span class="ss">, f(x)=</span><span class="sc">{</span>f_final<span class="sc">:7.4f}</span><span class="ss">"</span>)</span>
-<span id="cb10-16"><a aria-label="16"></a></span>
-<span id="cb10-17"><a aria-label="17"></a><span class="bu">print</span>(<span class="ss">f"  ... (残り</span><span class="sc">{</span>n_trials<span class="op">-</span><span class="dv">5</span><span class="sc">}</span><span class="ss">個)"</span>)</span>
-<span id="cb10-18"><a aria-label="18"></a></span>
-<span id="cb10-19"><a aria-label="19"></a><span class="co"># 最良の結果を見つける</span></span>
-<span id="cb10-20"><a aria-label="20"></a>results.sort(key<span class="op">=</span><span class="kw">lambda</span> r: r[<span class="dv">2</span>])</span>
-<span id="cb10-21"><a aria-label="21"></a>best_x0, best_x, best_f <span class="op">=</span> results[<span class="dv">0</span>]</span>
-<span id="cb10-22"><a aria-label="22"></a></span>
-<span id="cb10-23"><a aria-label="23"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">★ 最良の結果: x0=</span><span class="sc">{</span>best_x0<span class="sc">:.2f}</span><span class="ss"> → x=</span><span class="sc">{</span>best_x<span class="sc">:.4f}</span><span class="ss">, f(x)=</span><span class="sc">{</span>best_f<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+<div id="tabset-2-1">
+<div id="cd815626" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a>rng <span class="op">=</span> np.random.default_rng()</span>
+<span id="cb10-2"><a aria-label="2"></a>x0_list <span class="op">=</span> rng.uniform(<span class="op">-</span><span class="dv">1</span>, <span class="dv">7</span>, <span class="dv">20</span>)        <span class="co"># 20 random starts in [-1, 7]</span></span>
+<span id="cb10-3"><a aria-label="3"></a></span>
+<span id="cb10-4"><a aria-label="4"></a>ends <span class="op">=</span> [gradient_descent(f_poly, f_poly_prime, x0) <span class="cf">for</span> x0 <span class="kw">in</span> x0_list]</span>
+<span id="cb10-5"><a aria-label="5"></a>n_left <span class="op">=</span> <span class="bu">sum</span>(x <span class="op">&lt;</span> <span class="dv">3</span> <span class="cf">for</span> x, _, _ <span class="kw">in</span> ends)      <span class="co"># valleys are at x = 0 and x = 5.77</span></span>
+<span id="cb10-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="ss">f"left valley: </span><span class="sc">{</span>n_left<span class="sc">}</span><span class="ss">, right valley: </span><span class="sc">{</span><span class="bu">len</span>(ends) <span class="op">-</span> n_left<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-7"><a aria-label="7"></a>best <span class="op">=</span> <span class="bu">min</span>(<span class="bu">range</span>(<span class="bu">len</span>(ends)), key<span class="op">=</span><span class="kw">lambda</span> i: ends[i][<span class="dv">1</span>])</span>
+<span id="cb10-8"><a aria-label="8"></a><span class="bu">print</span>(<span class="ss">f"best: x0 = </span><span class="sc">{</span>x0_list[best]<span class="sc">:.2f}</span><span class="ss"> -&gt; x = </span><span class="sc">{</span>ends[best][<span class="dv">0</span>]<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>ends[best][<span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="d57061c3" class="cell" data-execution_count="13">
 <div class="cell-output cell-output-stdout">
-<pre><code>ランダムリスタート：20個の初期値から試す
-============================================================
-試行  1: x0= 2.00 → x=  5.77, f(x)=-13.6726
-試行  2: x0= 6.61 → x=  5.77, f(x)=-13.6726
-試行  3: x0= 4.86 → x=  5.77, f(x)=-13.6726
-試行  4: x0= 3.79 → x=  5.77, f(x)=-13.6726
-試行  5: x0= 0.25 → x=  0.00, f(x)= 1.0000
-  ... (残り15個)
-
-★ 最良の結果: x0=2.00 → x=5.7656, f(x)=-13.6726</code></pre>
+<pre><code>left valley: 6, right valley: 14
+best: x0 = 6.74 -&gt; x = 5.7656, f(x) = -13.6726</code></pre>
 </div>
 </div>
+<div class="caption-note left">
+<p>スタート地点は実行するたびに変わる（数が多いほど、深い谷の引力圏から始まる点が入りやすい）</p>
 </div>
-<div id="tabset-4-2">
-<ul>
-<li><strong>グリッドサーチ（<span class="en">grid search</span>）</strong>：初期値を<strong>等間隔に並べる</strong>方法</li>
-</ul>
-<div id="16ddceca" class="cell" data-execution_count="13">
-<details class="code-fold">
-<summary>コードを表示</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a><span class="co"># 等間隔に15個の初期値を用意</span></span>
-<span id="cb12-2"><a aria-label="2"></a>x0_candidates <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">1</span>, <span class="dv">7</span>, <span class="dv">15</span>)</span>
-<span id="cb12-3"><a aria-label="3"></a>grid_results <span class="op">=</span> []</span>
-<span id="cb12-4"><a aria-label="4"></a></span>
-<span id="cb12-5"><a aria-label="5"></a><span class="bu">print</span>(<span class="st">"グリッドサーチ：等間隔の15個の初期値"</span>)</span>
-<span id="cb12-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="st">"="</span> <span class="op">*</span> <span class="dv">55</span>)</span>
-<span id="cb12-7"><a aria-label="7"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'x0'</span><span class="sc">:&gt;5}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'到着地点'</span><span class="sc">:&gt;8}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'f(x)'</span><span class="sc">:&gt;8}</span><span class="ss">"</span>)</span>
-<span id="cb12-8"><a aria-label="8"></a><span class="bu">print</span>(<span class="st">"-"</span> <span class="op">*</span> <span class="dv">55</span>)</span>
-<span id="cb12-9"><a aria-label="9"></a></span>
-<span id="cb12-10"><a aria-label="10"></a><span class="cf">for</span> x0 <span class="kw">in</span> x0_candidates:</span>
-<span id="cb12-11"><a aria-label="11"></a>    x_final, f_final, _ <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0)</span>
-<span id="cb12-12"><a aria-label="12"></a>    grid_results.append((x0, x_final, f_final))</span>
-<span id="cb12-13"><a aria-label="13"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>x0<span class="sc">:5.2f}</span><span class="ss">  →  </span><span class="sc">{</span>x_final<span class="sc">:8.4f}</span><span class="ss">  →  </span><span class="sc">{</span>f_final<span class="sc">:8.4f}</span><span class="ss">"</span>)</span>
-<span id="cb12-14"><a aria-label="14"></a></span>
-<span id="cb12-15"><a aria-label="15"></a>best_grid <span class="op">=</span> <span class="bu">min</span>(grid_results, key<span class="op">=</span><span class="kw">lambda</span> r: r[<span class="dv">2</span>])</span>
-<span id="cb12-16"><a aria-label="16"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">★ 最良: x0=</span><span class="sc">{</span>best_grid[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss"> → x=</span><span class="sc">{</span>best_grid[<span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">, f(x)=</span><span class="sc">{</span>best_grid[<span class="dv">2</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+</div>
+<div id="tabset-2-2">
+<div id="7a4832b5" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a>x0_grid <span class="op">=</span> np.linspace(<span class="op">-</span><span class="dv">1</span>, <span class="dv">7</span>, <span class="dv">9</span>)          <span class="co"># -1, 0, 1, ..., 7</span></span>
+<span id="cb12-2"><a aria-label="2"></a>grid_results <span class="op">=</span> [gradient_descent(f_poly, f_poly_prime, x0) <span class="cf">for</span> x0 <span class="kw">in</span> x0_grid]</span>
+<span id="cb12-3"><a aria-label="3"></a><span class="cf">for</span> x0, (x_final, f_final, _) <span class="kw">in</span> <span class="bu">zip</span>(x0_grid, grid_results):</span>
+<span id="cb12-4"><a aria-label="4"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">:4.1f}</span><span class="ss"> -&gt; x = </span><span class="sc">{</span>x_final<span class="sc">:7.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_final<span class="sc">:8.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>グリッドサーチ：等間隔の15個の初期値
-=======================================================
-   x0  →      到着地点  →      f(x)
--------------------------------------------------------
--1.00  →   -0.0000  →    1.0000
--0.43  →   -0.0000  →    1.0000
- 0.14  →    0.0000  →    1.0000
- 0.71  →    0.0000  →    1.0000
- 1.29  →    0.0000  →    1.0000
- 1.86  →    5.7656  →  -13.6726
- 2.43  →    5.7656  →  -13.6726
- 3.00  →    5.7656  →  -13.6726
- 3.57  →    5.7656  →  -13.6726
- 4.14  →    5.7656  →  -13.6726
- 4.71  →    5.7656  →  -13.6726
- 5.29  →    5.7656  →  -13.6726
- 5.86  →    5.7656  →  -13.6726
- 6.43  →    5.7656  →  -13.6726
- 7.00  →    5.7656  →  -13.6726
-
-★ 最良: x0=3.57 → x=5.7656, f(x)=-13.6726</code></pre>
+<pre><code>x0 = -1.0 -&gt; x = -0.0000, f(x) =   1.0000
+x0 =  0.0 -&gt; x =  0.0000, f(x) =   1.0000
+x0 =  1.0 -&gt; x =  0.0000, f(x) =   1.0000
+x0 =  2.0 -&gt; x =  5.7656, f(x) = -13.6726
+x0 =  3.0 -&gt; x =  5.7656, f(x) = -13.6726
+x0 =  4.0 -&gt; x =  5.7656, f(x) = -13.6726
+x0 =  5.0 -&gt; x =  5.7656, f(x) = -13.6726
+x0 =  6.0 -&gt; x =  5.7656, f(x) = -13.6726
+x0 =  7.0 -&gt; x =  5.7656, f(x) = -13.6726</code></pre>
 </div>
 </div>
-<div id="0b87e399" class="cell" data-execution_count="14">
+<div id="f49e1e86" class="cell" data-execution_count="15">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-15-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-15-output-1.png" class="quarto-figure quarto-figure-center" width="958" height="336"></a></p>
+<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-16-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-16-output-1.png" class="quarto-figure quarto-figure-center" width="958" height="336"></a></p>
 </figure>
 </div>
 </div>
@@ -1100,27 +785,15 @@ rkskmt
 </div>
 </div>
 </div>
-<div title="ランダムリスタート vs グリッドサーチ">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ランダムリスタート vs グリッドサーチ</strong></p>
-</div>
-<div class="callout-content">
-<table class="caption-top" style="width:100%;">
+<table class="caption-top">
 <colgroup>
-<col style="width: 23%">
-<col style="width: 30%">
-<col style="width: 23%">
-<col style="width: 23%">
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>方法</th>
-<th>やり方</th>
 <th>長所</th>
 <th>短所</th>
 </tr>
@@ -1128,923 +801,124 @@ rkskmt
 <tbody>
 <tr class="odd">
 <td>ランダムリスタート</td>
-<td>初期値をランダムに選ぶ</td>
-<td>簡単、偏りが少ない</td>
-<td>運に左右される</td>
+<td>簡単、範囲内で偏りが少ない</td>
+<td>深い谷の引力圏から始まる点が入る保証はない</td>
 </tr>
 <tr class="even">
 <td>グリッドサーチ</td>
-<td>初期値を等間隔に並べる</td>
-<td>漏れが少ない</td>
-<td>数が多いと大変</td>
+<td>範囲内を漏れなく調べられる</td>
+<td>パラメータが多いと点の数が爆発する</td>
 </tr>
 </tbody>
 </table>
-<p>どちらも「<strong>何回も試して一番良いものを選ぶ</strong>」という考え方</p>
-</div>
-</div>
-</div>
-</div>
 </div>
 </section>
 <section id="k-means-のランダムリスタート" class="slide level2">
 <h2>k-means のランダムリスタート</h2>
 <div class="slide-body">
-<div title="`kmeans_best(xs, ys, k, n_init=10)` はランダムリスタート">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong><code>kmeans_best(xs, ys, k, n_init=10)</code> はランダムリスタート</strong></p>
-</div>
-<div class="callout-content">
 <ul>
-<li>k-means も、<strong>クラスタ中心の初期値</strong>しだいで変な分け方に落ち着く</li>
-<li><a href="./clustering-kmeans.html#初期値を変えて何度も回しsse-最小の答えを採る" class="peek"><code>kmeans_best(xs, ys, k, n_init=10)</code></a> は、初期値を変えて10回実行し、<a href="./clustering-kmeans.html#peek-sse" class="peek">SSE</a> が最小の結果を採用する</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
+<li>k-means も、クラスタ中心の初期値しだいで別の分け方に落ち着く</li>
+<li><a href="./clustering-kmeans.html#初期値を変えて何度も回しsse-最小の答えを採る" class="peek"><code>kmeans_best(xs, ys, k, n_init=10)</code></a> は、初期値を変えて10回実行し、<a href="./clustering-kmeans.html#peek-sse" class="peek">SSE</a> が最小の結果を採る
 <ul>
-<li>「初期値を変えて何回も試し、一番良いものを選ぶ」という考え方は、初期値の用意のしかた（人が選ぶ・ランダム・グリッド）によらず同じ
-<ul>
-<li>最適化（<span class="en">optimization</span>）の分野ではまとめて <span class="en">multi-start</span> と呼ぶこともある</li>
+<li>ランダムリスタートそのもの</li>
 </ul></li>
-<li>ニューラルネットワーク（<span class="en">neural network</span>）で「乱数シードを変えて学習し直す」のもランダムリスタート</li>
-<li>名前は違っても、やっていることは方法1〜3と同じ</li>
+<li>最適化（<span class="en">optimization</span>）の分野では、スタート地点を変えて何回も試す方法をまとめて <span class="en">multi-start</span> と呼ぶことも多い</li>
 </ul>
 </div>
 </section>
-<section id="section-6" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>最適化の手順</p>
-</div>
-</section>
-<section id="最適化の4ステップ" class="slide level2">
-<h2>最適化の4ステップ</h2>
+<section id="ニューラルネットワークでも初期値で着く先が変わる" class="slide level2">
+<h2>ニューラルネットワークでも、初期値で着く先が変わる</h2>
 <div class="slide-body">
 <ul>
-<li>最適化問題は、次の手順で解く</li>
-</ul>
-<div title="ステップ1：関数を可視化する">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ステップ1：関数を可視化する</strong></p>
-</div>
-<div class="callout-content">
+<li><a href="./nn-backprop.html#tweak-幅と初期値を変える" class="peek">隠れ層の幅が4のNN</a>は、重みの初期値を作る乱数の種を変えただけで、分けきれる場合と分けきれない場合がある
 <ul>
-<li>グラフを描いて、谷がいくつあるかを確認する</li>
-<li>谷が複数ありそうなら、ローカルミニマムに注意する</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div title="ステップ2：複数の初期値を用意する">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ステップ2：複数の初期値を用意する</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>最低でも3〜5個、余裕があれば10個以上</li>
-<li>グリッドサーチかランダムリスタートで用意する</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div title="ステップ3：全部実行して、結果を比較する">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ステップ3：全部実行して、結果を比較する</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>すべての初期値から最適化（勾配降下法など、手法は問わない）を実行する</li>
-<li><span class="math inline">\(f(x)\)</span> が<strong>一番小さい</strong>結果を選ぶ</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div title="ステップ4：2次微分で確認する">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ステップ4：2次微分で確認する</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>収束した点で <span class="math inline">\(f''(x) &gt; 0\)</span> なら谷（ローカルミニマム）</li>
-<li><span class="math inline">\(f''(x) &lt; 0\)</span> なら山なので捨てる</li>
-<li>勾配降下法が山で止まることはほとんどないが、確認は1行で済むので<strong>保険として常に入れておく</strong>
-<ul>
-<li><a href="#/peek-newton-hilltop" class="peek">Newton法</a>では必須</li>
+<li>学習のしかたは同じでも、Loss の地形のどこから始めるかで着く先が変わる</li>
 </ul></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="実装テンプレート" class="slide level2">
-<h2>実装テンプレート</h2>
-<div class="slide-body">
+<li>対策も同じ
 <ul>
-<li>4ステップをまとめたコード（コピーして使える）</li>
-</ul>
-<div id="8a16382d" class="cell" data-execution_count="15">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a><span class="kw">def</span> robust_optimization(f, fp, fpp, x0_list, lr<span class="op">=</span><span class="fl">0.1</span>, max_iter<span class="op">=</span><span class="dv">10000</span>):</span>
-<span id="cb14-2"><a aria-label="2"></a>    <span class="co">"""</span></span>
-<span id="cb14-3"><a aria-label="3"></a><span class="co">    複数の初期値を使ったロバストな最適化（勾配降下法版）</span></span>
-<span id="cb14-4"><a aria-label="4"></a></span>
-<span id="cb14-5"><a aria-label="5"></a><span class="co">    Parameters:</span></span>
-<span id="cb14-6"><a aria-label="6"></a><span class="co">    -----------</span></span>
-<span id="cb14-7"><a aria-label="7"></a><span class="co">    f, fp, fpp : functions</span></span>
-<span id="cb14-8"><a aria-label="8"></a><span class="co">        目的関数とその1次微分、2次微分（2次微分は谷の検品用）</span></span>
-<span id="cb14-9"><a aria-label="9"></a><span class="co">    x0_list : list</span></span>
-<span id="cb14-10"><a aria-label="10"></a><span class="co">        初期値のリスト</span></span>
-<span id="cb14-11"><a aria-label="11"></a><span class="co">    lr : float</span></span>
-<span id="cb14-12"><a aria-label="12"></a><span class="co">        学習率</span></span>
-<span id="cb14-13"><a aria-label="13"></a><span class="co">    max_iter : int</span></span>
-<span id="cb14-14"><a aria-label="14"></a><span class="co">        最大反復数</span></span>
-<span id="cb14-15"><a aria-label="15"></a></span>
-<span id="cb14-16"><a aria-label="16"></a><span class="co">    Returns:</span></span>
-<span id="cb14-17"><a aria-label="17"></a><span class="co">    --------</span></span>
-<span id="cb14-18"><a aria-label="18"></a><span class="co">    best_x : float</span></span>
-<span id="cb14-19"><a aria-label="19"></a><span class="co">        見つかった最良解</span></span>
-<span id="cb14-20"><a aria-label="20"></a><span class="co">    all_results : list</span></span>
-<span id="cb14-21"><a aria-label="21"></a><span class="co">        比較用のすべての結果</span></span>
-<span id="cb14-22"><a aria-label="22"></a><span class="co">    """</span></span>
-<span id="cb14-23"><a aria-label="23"></a>    all_results <span class="op">=</span> []</span>
-<span id="cb14-24"><a aria-label="24"></a></span>
-<span id="cb14-25"><a aria-label="25"></a>    <span class="cf">for</span> x0 <span class="kw">in</span> x0_list:</span>
-<span id="cb14-26"><a aria-label="26"></a>        x <span class="op">=</span> x0</span>
-<span id="cb14-27"><a aria-label="27"></a></span>
-<span id="cb14-28"><a aria-label="28"></a>        <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
-<span id="cb14-29"><a aria-label="29"></a>            grad <span class="op">=</span> fp(x)</span>
-<span id="cb14-30"><a aria-label="30"></a>            <span class="cf">if</span> <span class="bu">abs</span>(grad) <span class="op">&lt;</span> <span class="fl">1e-6</span>:       <span class="co"># 傾きほぼゼロ → 収束</span></span>
-<span id="cb14-31"><a aria-label="31"></a>                <span class="cf">break</span></span>
-<span id="cb14-32"><a aria-label="32"></a>            x <span class="op">=</span> x <span class="op">-</span> lr <span class="op">*</span> grad       <span class="co"># Move a little against the gradient</span></span>
-<span id="cb14-33"><a aria-label="33"></a></span>
-<span id="cb14-34"><a aria-label="34"></a>        all_results.append({</span>
-<span id="cb14-35"><a aria-label="35"></a>            <span class="st">"x0"</span>: x0,</span>
-<span id="cb14-36"><a aria-label="36"></a>            <span class="st">"x_final"</span>: x,</span>
-<span id="cb14-37"><a aria-label="37"></a>            <span class="st">"f_final"</span>: f(x),</span>
-<span id="cb14-38"><a aria-label="38"></a>            <span class="st">"is_minimum"</span>: fpp(x) <span class="op">&gt;</span> <span class="dv">0</span>   <span class="co"># ステップ4：谷の検品</span></span>
-<span id="cb14-39"><a aria-label="39"></a>        })</span>
-<span id="cb14-40"><a aria-label="40"></a></span>
-<span id="cb14-41"><a aria-label="41"></a>    <span class="co"># 谷（ローカルミニマム）だけを残して、一番良いのを選ぶ</span></span>
-<span id="cb14-42"><a aria-label="42"></a>    minima <span class="op">=</span> [r <span class="cf">for</span> r <span class="kw">in</span> all_results <span class="cf">if</span> r[<span class="st">"is_minimum"</span>]]</span>
-<span id="cb14-43"><a aria-label="43"></a>    <span class="cf">if</span> minima:</span>
-<span id="cb14-44"><a aria-label="44"></a>        best_result <span class="op">=</span> <span class="bu">min</span>(minima, key<span class="op">=</span><span class="kw">lambda</span> r: r[<span class="st">"f_final"</span>])</span>
-<span id="cb14-45"><a aria-label="45"></a>    <span class="cf">else</span>:</span>
-<span id="cb14-46"><a aria-label="46"></a>        best_result <span class="op">=</span> <span class="bu">min</span>(all_results, key<span class="op">=</span><span class="kw">lambda</span> r: r[<span class="st">"f_final"</span>])</span>
-<span id="cb14-47"><a aria-label="47"></a></span>
-<span id="cb14-48"><a aria-label="48"></a>    <span class="cf">return</span> best_result[<span class="st">"x_final"</span>], all_results</span>
-<span id="cb14-49"><a aria-label="49"></a></span>
-<span id="cb14-50"><a aria-label="50"></a><span class="co"># 使用例：5つの初期値から試す</span></span>
-<span id="cb14-51"><a aria-label="51"></a>initial_values <span class="op">=</span> [<span class="op">-</span><span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>]</span>
-<span id="cb14-52"><a aria-label="52"></a>best_x, all_results <span class="op">=</span> robust_optimization(f_poly, f_poly_prime, f_poly_double_prime,</span>
-<span id="cb14-53"><a aria-label="53"></a>                                          initial_values)</span>
-<span id="cb14-54"><a aria-label="54"></a></span>
-<span id="cb14-55"><a aria-label="55"></a><span class="bu">print</span>(<span class="st">"すべての結果:"</span>)</span>
-<span id="cb14-56"><a aria-label="56"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'x0'</span><span class="sc">:&gt;4}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'到着地点'</span><span class="sc">:&gt;8}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'f(x)'</span><span class="sc">:&gt;8}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'谷?'</span><span class="sc">:&gt;4}</span><span class="ss">"</span>)</span>
-<span id="cb14-57"><a aria-label="57"></a><span class="bu">print</span>(<span class="st">"-"</span> <span class="op">*</span> <span class="dv">50</span>)</span>
-<span id="cb14-58"><a aria-label="58"></a><span class="cf">for</span> r <span class="kw">in</span> all_results:</span>
-<span id="cb14-59"><a aria-label="59"></a>    valley <span class="op">=</span> <span class="st">"はい"</span> <span class="cf">if</span> r[<span class="st">"is_minimum"</span>] <span class="cf">else</span> <span class="st">"いいえ"</span></span>
-<span id="cb14-60"><a aria-label="60"></a>    marker <span class="op">=</span> <span class="st">" ← 最良！"</span> <span class="cf">if</span> r[<span class="st">"x_final"</span>] <span class="op">==</span> best_x <span class="cf">else</span> <span class="st">""</span></span>
-<span id="cb14-61"><a aria-label="61"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>r[<span class="st">'x0'</span>]<span class="sc">:4.1f}</span><span class="ss">  →  </span><span class="sc">{</span>r[<span class="st">'x_final'</span>]<span class="sc">:8.4f}</span><span class="ss">  →  </span><span class="sc">{</span>r[<span class="st">'f_final'</span>]<span class="sc">:8.4f}</span><span class="ss">  →  </span><span class="sc">{</span>valley<span class="sc">}{</span>marker<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb14-62"><a aria-label="62"></a></span>
-<span id="cb14-63"><a aria-label="63"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">★ 最良解: x = </span><span class="sc">{</span>best_x<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_poly(best_x)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>すべての結果:
-  x0  →      到着地点  →      f(x)  →    谷?
---------------------------------------------------
--1.0  →   -0.0000  →    1.0000  →  はい
- 0.0  →    0.0000  →    1.0000  →  はい
- 2.0  →    5.7656  →  -13.6726  →  はい ← 最良！
- 4.0  →    5.7656  →  -13.6726  →  はい
- 6.0  →    5.7656  →  -13.6726  →  はい
-
-★ 最良解: x = 5.7656, f(x) = -13.6726</code></pre>
-</div>
-</div>
-</div>
-</section>
-<section id="section-7" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>Newton法の場合</p>
-</div>
-</section>
-<section id="peek-newton-rerun" class="slide level2">
-<h2>Newton法でやり直す</h2>
-<div class="slide-body">
-<ul>
-<li><a href="./newton-method-appendix.html#peek-newton-update" class="peek">Newton法</a>：いまいる場所に放物線を当てはめて、<strong>その頂点へ一気にジャンプ</strong>する方法</li>
-</ul>
-<p><span class="math display">\[x_{\text{new}} = x - \frac{f'(x)}{f''(x)}\]</span></p>
-<ul>
-<li>実験1・実験2と同じ初期値で実行する</li>
-</ul>
-<div id="037e1fa9" class="cell" data-execution_count="16">
-<details class="code-fold">
-<summary>コードを表示</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a aria-label="1"></a><span class="kw">def</span> newton_naive(f, fp, fpp, x0, tol<span class="op">=</span><span class="fl">1e-6</span>, max_iter<span class="op">=</span><span class="dv">100</span>):</span>
-<span id="cb16-2"><a aria-label="2"></a>    <span class="co">"""素のNewton法：収束点と反復回数を返す"""</span></span>
-<span id="cb16-3"><a aria-label="3"></a>    x <span class="op">=</span> x0</span>
-<span id="cb16-4"><a aria-label="4"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
-<span id="cb16-5"><a aria-label="5"></a>        g <span class="op">=</span> fp(x)</span>
-<span id="cb16-6"><a aria-label="6"></a>        <span class="cf">if</span> <span class="bu">abs</span>(g) <span class="op">&lt;</span> tol:</span>
-<span id="cb16-7"><a aria-label="7"></a>            <span class="cf">return</span> x, f(x), i</span>
-<span id="cb16-8"><a aria-label="8"></a>        x <span class="op">=</span> x <span class="op">-</span> g <span class="op">/</span> fpp(x)</span>
-<span id="cb16-9"><a aria-label="9"></a>    <span class="cf">return</span> x, f(x), max_iter</span>
-<span id="cb16-10"><a aria-label="10"></a></span>
-<span id="cb16-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="st">"素のNewton法 vs 勾配降下法（反復回数）"</span>)</span>
-<span id="cb16-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="st">"="</span> <span class="op">*</span> <span class="dv">55</span>)</span>
-<span id="cb16-13"><a aria-label="13"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">5.5</span>]:</span>
-<span id="cb16-14"><a aria-label="14"></a>    xn, fn, it_newton <span class="op">=</span> newton_naive(f_poly, f_poly_prime, f_poly_double_prime, x0)</span>
-<span id="cb16-15"><a aria-label="15"></a>    _, _, hist_gd <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0)</span>
-<span id="cb16-16"><a aria-label="16"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">}</span><span class="ss">: Newton法 </span><span class="sc">{</span>it_newton<span class="sc">:2d}</span><span class="ss"> 回 / 勾配降下法 </span><span class="sc">{</span><span class="bu">len</span>(hist_gd)<span class="op">-</span><span class="dv">1</span><span class="sc">:2d}</span><span class="ss"> 回"</span></span>
-<span id="cb16-17"><a aria-label="17"></a>          <span class="ss">f"  →  x = </span><span class="sc">{</span>xn<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-stdout">
-<pre><code>素のNewton法 vs 勾配降下法（反復回数）
-=======================================================
-x0 = 0.5: Newton法  5 回 / 勾配降下法 30 回  →  x = -0.0000
-x0 = 5.5: Newton法  4 回 / 勾配降下法  6 回  →  x = 5.7656</code></pre>
-</div>
-</div>
-<div title="結果">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>結果</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>行き先は勾配降下法と同じ（左の谷か右の谷）</li>
-<li><strong>反復回数は勾配降下法より少ない</strong></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div title="質問">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>質問</strong></p>
-</div>
-<div class="callout-content">
-<p>それなら、いつも Newton法を使えばよいのか？</p>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="peek-newton-hilltop" class="slide level2">
-<h2>実験3：丘の中腹 <span class="math inline">\(x_0 = 1.5\)</span> から始める</h2>
-<div class="slide-body">
-<ul>
-<li>同じ更新式で計算すると：<span class="math inline">\(1.5 \rightarrow 1.761 \rightarrow 1.735 \rightarrow\)</span> 停止（<span class="math inline">\(f' \approx 0\)</span>）</li>
-<li>左に下り坂があるのに、<strong>坂を登って丘のてっぺんで止まった</strong></li>
-</ul>
-<div id="29a80cad" class="cell" data-execution_count="17">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-18-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-18-output-1.png" class="quarto-figure quarto-figure-center" width="959" height="308"></a></p>
-</figure>
-</div>
-</div>
-</div>
-<div title="坂を登る理由">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>坂を登る理由</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>一歩の向きは <span class="math inline">\(-f'/f''\)</span>
-<ul>
-<li><span class="math inline">\(f'(1.5) = +0.6\)</span>（右上り坂）、<span class="math inline">\(f''(1.5) = -2.3\)</span>（<strong>上に凸</strong>、<span class="en">concave</span>）</li>
+<li>初期値を変えて何回か学習し、一番良いものを採る</li>
 </ul></li>
-<li>符号が打ち消し合って、一歩は <span class="math inline">\(+0.26\)</span>
-<ul>
-<li><strong>傾きと同じ向き、つまり登る向き</strong>になる</li>
-</ul></li>
-<li>Newton法が探しているのは「<span class="math inline">\(f' = 0\)</span> の点」だけ
-<ul>
-<li>そこが山か谷かは<strong>見ていない</strong></li>
-</ul></li>
-<li>停止条件（<span class="math inline">\(|f'|\)</span> がほぼゼロ）は山頂でも満たされる
-<ul>
-<li><strong>山で止まる</strong></li>
-</ul></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div title="$f''$ チェックは「止まった後の検品」">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong><span class="math inline">\(f''\)</span> チェックは「止まった後の検品」</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>収束したら <span class="math inline">\(f''(x)\)</span> を確認する：<strong>正なら谷、負なら山</strong>
-<ul>
-<li>山なら結果を捨てる</li>
-</ul></li>
-<li>山か谷かを区別できるのは、止まった後
-<ul>
-<li>実行中の Newton法には、登りを避けるブレーキがない</li>
-</ul></li>
-<li>ブレーキは<a href="#/peek-newton-fix" class="peek">後から組み込める</a></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="newton法は近くの傾きゼロに落ちる" class="slide level2">
-<h2>Newton法は「近くの傾きゼロ」に落ちる</h2>
-<div class="slide-body">
-<ul>
-<li>Newton法が探しているのは「傾きゼロの点」
-<ul>
-<li>そこが谷か山頂かは<strong>見ていない</strong></li>
-</ul></li>
-<li>谷の近くから → その谷に落ちる（<a href="#/peek-newton-rerun" class="peek">実験1・2と同じ初期値での結果</a>）</li>
-<li>丘の上から → <strong>山頂に登って止まる</strong>（実験3）</li>
-<li><a href="#/peek-gd-basin" class="peek">勾配降下法のとき</a>と同じように、初期値200個で引力圏の地図を描く</li>
 </ul>
 </div>
 </section>
-<section id="newton法の引力圏" class="slide level2">
-<h2>Newton法の引力圏</h2>
-<div class="slide-body">
-<ul>
-<li><a href="#/peek-gd-basin" class="peek">勾配降下法の引力圏</a>は、丘のてっぺんを境に2つに分かれた</li>
-<li>Newton法ではどうなるか</li>
-</ul>
-<div id="59a948da" class="cell" data-execution_count="18">
-<details class="code-fold">
-<summary>コードを表示</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a aria-label="1"></a><span class="kw">def</span> newton_optimize(f, fp, fpp, x0, max_iter<span class="op">=</span><span class="dv">50</span>):</span>
-<span id="cb18-2"><a aria-label="2"></a>    <span class="co">"""Newton法を実行して結果を返す"""</span></span>
-<span id="cb18-3"><a aria-label="3"></a>    x <span class="op">=</span> x0</span>
-<span id="cb18-4"><a aria-label="4"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
-<span id="cb18-5"><a aria-label="5"></a>        grad <span class="op">=</span> fp(x)</span>
-<span id="cb18-6"><a aria-label="6"></a>        hess <span class="op">=</span> fpp(x)</span>
-<span id="cb18-7"><a aria-label="7"></a>        <span class="cf">if</span> <span class="bu">abs</span>(grad) <span class="op">&lt;</span> <span class="fl">1e-6</span>:</span>
-<span id="cb18-8"><a aria-label="8"></a>            <span class="cf">return</span> x, f(x), <span class="va">True</span></span>
-<span id="cb18-9"><a aria-label="9"></a>        <span class="cf">if</span> <span class="bu">abs</span>(hess) <span class="op">&lt;</span> <span class="fl">1e-10</span>:</span>
-<span id="cb18-10"><a aria-label="10"></a>            <span class="cf">return</span> x, f(x), <span class="va">False</span></span>
-<span id="cb18-11"><a aria-label="11"></a>        x <span class="op">=</span> x <span class="op">-</span> grad <span class="op">/</span> hess</span>
-<span id="cb18-12"><a aria-label="12"></a>    <span class="cf">return</span> x, f(x), <span class="va">False</span></span>
-<span id="cb18-13"><a aria-label="13"></a></span>
-<span id="cb18-14"><a aria-label="14"></a><span class="co"># 初期値を -1.5 から 7.5 まで細かく変えて、全部試す</span></span>
-<span id="cb18-15"><a aria-label="15"></a>x0_dense <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">7.5</span>, <span class="dv">200</span>)</span>
-<span id="cb18-16"><a aria-label="16"></a>convergence_points <span class="op">=</span> []</span>
-<span id="cb18-17"><a aria-label="17"></a>convergence_values <span class="op">=</span> []</span>
-<span id="cb18-18"><a aria-label="18"></a></span>
-<span id="cb18-19"><a aria-label="19"></a><span class="cf">for</span> x0 <span class="kw">in</span> x0_dense:</span>
-<span id="cb18-20"><a aria-label="20"></a>    x_final, f_final, _ <span class="op">=</span> newton_optimize(f_poly, f_poly_prime, f_poly_double_prime, x0)</span>
-<span id="cb18-21"><a aria-label="21"></a>    convergence_points.append(x_final)</span>
-<span id="cb18-22"><a aria-label="22"></a>    convergence_values.append(f_final)</span>
-<span id="cb18-23"><a aria-label="23"></a></span>
-<span id="cb18-24"><a aria-label="24"></a>convergence_points <span class="op">=</span> np.array(convergence_points)</span>
-<span id="cb18-25"><a aria-label="25"></a>convergence_values <span class="op">=</span> np.array(convergence_values)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-<div id="db3928f6" class="cell" data-execution_count="19">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-20-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-20-output-1.png" class="quarto-figure quarto-figure-center" width="719" height="538"></a></p>
-</figure>
-</div>
-</div>
-</div>
-<div title="図の見方（下のグラフ）">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>図の見方（下のグラフ）</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>横軸：<strong>スタート地点</strong> x0</li>
-<li>縦軸：そこから Newton法が<strong>最終的にたどり着いた場所</strong></li>
-<li>縦に1本選んで読む：「x0 = −1 から出発 → 点の高さは 0 → 左の谷に着いた」</li>
-<li>点は3つの高さのどれかに集まる
-<ul>
-<li>行き先は<strong>左の谷（赤）・右の谷（緑）・山頂（橙）</strong>の3択</li>
-</ul></li>
-<li>背景の色の帯が<strong>引力圏</strong>
-<ul>
-<li>同じ色の帯から出発すると、同じ場所に吸い込まれる</li>
-</ul></li>
-<li>上下のグラフは横軸が揃えてある
-<ul>
-<li>上の山谷と下の帯を見比べられる</li>
-</ul></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div title="結果">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>結果</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>赤い帯 → ローカルミニマム</li>
-<li>緑の帯 → グローバルミニマム</li>
-<li><strong>橙の帯 → 山のてっぺん（極大、<span class="en">local maximum</span>）に到着して止まる</strong>
-<ul>
-<li>Newton法が探しているのは「傾きゼロの場所」なので、谷と山頂を<strong>区別できない</strong></li>
-</ul></li>
-<li>帯の並びは、丘のてっぺんを境にした2分割にならない
-<ul>
-<li><strong>グローバルミニマムのすぐ手前から出発しても、左の谷へ飛ばされる</strong></li>
-</ul></li>
-<li>初期値が少し変わるだけで、行き先が大きく変わる
-<ul>
-<li><strong>1回の実行の結果を信用してはいけない</strong></li>
-</ul></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="peek-newton-jump" class="slide level2">
-<h2>なぜ「すぐ手前の帯」が左へ飛ぶのか</h2>
-<div class="slide-body">
-<ul>
-<li>x0 = 4.0 から始めたときの<strong>最初の1歩</strong>を詳しく見る</li>
-</ul>
-<div id="9ca90eea" class="cell" data-execution_count="20">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-21-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-21-output-1.png" class="quarto-figure quarto-figure-center" width="957" height="447"></a></p>
-</figure>
-</div>
-</div>
-</div>
-<div title="結果">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>結果</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>Newton法の1歩は「いまの場所に<strong>放物線を当てはめて、その頂点へジャンプする</strong>」（<span class="math inline">\(x - f'/f''\)</span> の意味）</li>
-<li>x0=4 は、2つの変曲点（<span class="en">inflection point</span>）x≈0.79 と x≈4.21 の間にある<strong>上に凸の区間</strong>の右端
-<ul>
-<li>当てはめた放物線が<strong>逆さま</strong>になり、頂点は左の遠く（x=−4）にある</li>
-</ul></li>
-<li>変曲点の近くでは <span class="math inline">\(f'' \approx 0\)</span> なので、割り算 <span class="math inline">\(f'/f''\)</span> の値が<strong>非常に大きく</strong>なり、飛距離が伸びる</li>
-<li>着地した x=−4 は左の谷の下に凸（<span class="en">convex</span>）の区間
-<ul>
-<li>あとは x=0 に収束する</li>
-</ul></li>
-<li>細い緑の帯は同じ現象の<strong>逆向き</strong>
-<ul>
-<li>左の変曲点のすぐ内側から右へ大きくジャンプして、右の谷に着く</li>
-</ul></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>重要</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li><strong>大きくジャンプできるのが Newton法の強み</strong>
-<ul>
-<li>放物線の近似が外れる場所では、同じジャンプが失敗の原因になる</li>
-</ul></li>
-<li>勾配降下法は「傾きの逆に少しずつ」進むので、x0=4 からは<a href="#/peek-gd-basin" class="peek">右の谷へ降りる</a></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="section-8" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>Newton法の修理</p>
-</div>
-</section>
-<section id="peek-newton-fix" class="slide level2">
-<h2>2種類の失敗の原因</h2>
-<div class="slide-body">
-<ul>
-<li><strong>山頂で止まる</strong>（<a href="#/peek-newton-hilltop" class="peek">実験3</a>）
-<ul>
-<li>上に凸の場所では、一歩が<strong>登る向き</strong>になる</li>
-</ul></li>
-<li><strong>反対側へ大きく飛ぶ</strong>（<a href="#/peek-newton-jump" class="peek">x0=4 の例</a>）
-<ul>
-<li>変曲点の近くでは、一歩が<strong>大きすぎる</strong></li>
-</ul></li>
-<li>原因はどちらも、当てはめた放物線の頂点へ<strong>検査なしでジャンプ</strong>すること</li>
-</ul>
-<div title="修理方針">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>修理方針</strong></p>
-</div>
-<div class="callout-content">
-<p>提案された一歩を、<strong>2つの検査</strong>に通してから踏む</p>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="検査1その方向は下りか" class="slide level2">
-<h2>検査1：その方向は「下り」か</h2>
-<div class="slide-body">
-<ul>
-<li>Newton法の一歩 <span class="math inline">\(d = -f'/f''\)</span> は<strong>提案</strong>として扱う</li>
-<li>踏む前に確認する：<span class="math inline">\(f' \cdot d \geq 0\)</span> なら、提案は<strong>傾きと同じ向き＝登り</strong>なので<strong>却下</strong></li>
-<li>却下したら、確実に下る<strong>最急降下方向（<span class="en">steepest descent direction</span>）</strong> <span class="math inline">\(d = -f'\)</span> に差し替える</li>
-<li>登りの提案が出るのは、<span class="math inline">\(f'' &lt; 0\)</span>（上に凸）の場所
-<ul>
-<li><a href="#/peek-newton-hilltop" class="peek">実験3</a>と<a href="#/peek-newton-jump" class="peek">x0=4 の例</a>は、どちらもこの場所</li>
-</ul></li>
-</ul>
-<p>実験3の <span class="math inline">\(x = 1.5\)</span> で確かめる：</p>
-<ul>
-<li>提案は <span class="math inline">\(d = +0.26\)</span></li>
-<li><span class="math inline">\(f' \cdot d = 0.6 \times 0.26 &gt; 0\)</span> → 登りなので却下 → <span class="math inline">\(d = -f' = -0.6\)</span>（左の下りへ）</li>
-</ul>
-</div>
-</section>
-<section id="検査2実際に-f-が下がるか" class="slide level2">
-<h2>検査2：実際に <span class="math inline">\(f\)</span> が下がるか</h2>
-<div class="slide-body">
-<ul>
-<li>向きが正しくても、<strong>歩幅が大きすぎる</strong>と谷を飛び越えて高い場所に着くことがある</li>
-<li>踏む前に、着地点の <strong><span class="math inline">\(f\)</span> の値を実際に計算</strong>する
-<ul>
-<li>十分下がっていれば採用</li>
-<li>下がっていなければ<strong>歩幅を半分</strong>にしてやり直す（バックトラッキング、<span class="en">backtracking</span>）</li>
-</ul></li>
-<li>放物線の予測ではなく、<strong>実際の <span class="math inline">\(f\)</span> の値</strong>を確かめてから進む</li>
-</ul>
-</div>
-</section>
-<section id="修理版newton法検査12入り" class="slide level2">
-<h2>修理版Newton法（検査1・2入り）</h2>
-<div class="slide-body">
-<div id="4443a419" class="cell" data-execution_count="21">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a aria-label="1"></a><span class="kw">def</span> newton_safe(f, fp, fpp, x0, max_iter<span class="op">=</span><span class="dv">100</span>):</span>
-<span id="cb19-2"><a aria-label="2"></a>    <span class="co">"""Newton法＋検査1（降下方向）＋検査2（実測バックトラッキング）"""</span></span>
-<span id="cb19-3"><a aria-label="3"></a>    x <span class="op">=</span> x0</span>
-<span id="cb19-4"><a aria-label="4"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
-<span id="cb19-5"><a aria-label="5"></a>        g <span class="op">=</span> fp(x)</span>
-<span id="cb19-6"><a aria-label="6"></a>        <span class="cf">if</span> <span class="bu">abs</span>(g) <span class="op">&lt;</span> <span class="fl">1e-8</span>:                  <span class="co"># 傾きほぼゼロ → 停止</span></span>
-<span id="cb19-7"><a aria-label="7"></a>            <span class="cf">break</span></span>
-<span id="cb19-8"><a aria-label="8"></a>        h <span class="op">=</span> fpp(x)</span>
-<span id="cb19-9"><a aria-label="9"></a>        d <span class="op">=</span> <span class="op">-</span>g <span class="op">/</span> h <span class="cf">if</span> h <span class="op">!=</span> <span class="dv">0</span> <span class="cf">else</span> <span class="op">-</span>g       <span class="co"># Newton法の「提案」</span></span>
-<span id="cb19-10"><a aria-label="10"></a>        <span class="cf">if</span> g <span class="op">*</span> d <span class="op">&gt;=</span> <span class="dv">0</span>:                     <span class="co"># 検査1：登りなら却下して</span></span>
-<span id="cb19-11"><a aria-label="11"></a>            d <span class="op">=</span> <span class="op">-</span>g                         <span class="co">#   最急降下に差し替え</span></span>
-<span id="cb19-12"><a aria-label="12"></a>        step_size <span class="op">=</span> <span class="fl">1.0</span></span>
-<span id="cb19-13"><a aria-label="13"></a>        <span class="cf">while</span> f(x <span class="op">+</span> step_size <span class="op">*</span> d) <span class="op">&gt;</span> f(x) <span class="op">-</span> <span class="fl">1e-4</span> <span class="op">*</span> step_size <span class="op">*</span> <span class="bu">abs</span>(g <span class="op">*</span> d):</span>
-<span id="cb19-14"><a aria-label="14"></a>            step_size <span class="op">/=</span> <span class="dv">2</span>                 <span class="co"># Halve the step until the value decreases</span></span>
-<span id="cb19-15"><a aria-label="15"></a>        x <span class="op">=</span> x <span class="op">+</span> step_size <span class="op">*</span> d</span>
-<span id="cb19-16"><a aria-label="16"></a>    <span class="cf">return</span> x, f(x)</span>
-<span id="cb19-17"><a aria-label="17"></a></span>
-<span id="cb19-18"><a aria-label="18"></a><span class="co"># 失敗していた2つの初期値で確認</span></span>
-<span id="cb19-19"><a aria-label="19"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">1.5</span>, <span class="fl">4.0</span>]:</span>
-<span id="cb19-20"><a aria-label="20"></a>    x_fin, f_fin <span class="op">=</span> newton_safe(f_poly, f_poly_prime, f_poly_double_prime, x0)</span>
-<span id="cb19-21"><a aria-label="21"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">}</span><span class="ss"> → x = </span><span class="sc">{</span>x_fin<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_fin<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>x0 = 1.5 → x = -0.0000, f(x) = 1.0000
-x0 = 4.0 → x = 5.7656, f(x) = -13.6726</code></pre>
-</div>
-</div>
-<div title="結果">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>結果</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>山頂に登っていた <span class="math inline">\(x_0 = 1.5\)</span> は<strong>左の谷</strong>へ降りた</li>
-<li>反対側へ飛んでいた <span class="math inline">\(x_0 = 4\)</span> は<strong>右の谷（グローバルミニマム）</strong>へ降りた</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="修理後の引力圏" class="slide level2">
-<h2>修理後の引力圏</h2>
-<div class="slide-body">
-<div id="06b079c6" class="cell" data-execution_count="22">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-23-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-23-output-1.png" class="quarto-figure quarto-figure-center" width="814" height="540"></a></p>
-</figure>
-</div>
-</div>
-</div>
-<div title="結果">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>結果</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li><strong>山頂の帯（橙）も、飛ばされる帯も消えた</strong>
-<ul>
-<li>てっぺんより左なら左の谷、右なら右の谷</li>
-</ul></li>
-<li>検査1・2で直せるのは、この2種類の失敗まで</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="ライブラリには検査が組み込まれている" class="slide level2">
-<h2>ライブラリには検査が組み込まれている</h2>
-<div class="slide-body">
-<ul>
-<li>scipy などの実用ソルバーは、この種の検査を<strong>毎回の更新</strong>に組み込んでいる
-<ul>
-<li><strong>BFGS</strong>：常に下り向きの提案が出るように作った近似 <span class="math inline">\(f''\)</span> を使う</li>
-<li><strong>Newton-CG</strong>：負の曲率（<span class="en">negative curvature</span>、上に凸）を検出すると計算を打ち切り、勾配方向へ切り替える</li>
-<li><strong>信頼領域法（<span class="en">trust region method</span>）</strong>：放物線を「信じる半径」の中でだけ使う</li>
-</ul></li>
-<li>実測：<span class="math inline">\(x_0 = 1.5\)</span> から <code>scipy.optimize.minimize</code> を呼ぶと、BFGS / Newton-CG / trust-exact のすべてが山頂に登らず <span class="math inline">\(x=0\)</span> の谷に降りる</li>
-<li>方法は違っても、考え方は同じ：<strong><span class="math inline">\(f\)</span> が下がらない一歩は踏まない</strong></li>
-</ul>
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ノート</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>教科書の Newton法は、もともと「<span class="math inline">\(f'=0\)</span> を解く」方法
-<ul>
-<li><strong>最小化に使うための検査</strong>は含まれていない</li>
-</ul></li>
-<li>ライブラリには、その検査が組み込まれている</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="newton法のまとめ検査で直るのは2種類の失敗だけ" class="slide level2">
-<h2>Newton法のまとめ：検査で直るのは2種類の失敗だけ</h2>
-<div class="slide-body">
-<ul>
-<li><strong>山頂で止まる・反対側へ飛ぶ</strong>失敗は、検査1・2で直せる
-<ul>
-<li>ライブラリにはこの検査が組み込まれている</li>
-</ul></li>
-<li>修理後も、行き先は<strong>2つ</strong>ある
-<ul>
-<li>どの谷に落ちるかは初期値しだいのまま</li>
-</ul></li>
-<li>これは Newton法の欠陥ではなく、<strong>目隠しで坂を下ること自体の限界</strong>（目の前の谷しか見えない）</li>
-<li>だから、複数の初期値から試す方法（方法1〜3）は<strong>どの手法でも必須</strong></li>
-</ul>
-</div>
-</section>
-<section id="section-9" class="slide level2 center break-slide" data-background-color="white">
-<h2></h2>
-<div class="break-title">
-<p>まとめ</p>
-</div>
-</section>
-<section id="まとめ" class="slide level2 scrollable">
+<section id="まとめ" class="slide level2">
 <h2>まとめ</h2>
 <div class="slide-body">
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ノート</strong></p>
-</div>
-<div class="callout-content">
-<ol type="1">
-<li><strong>谷が複数ある関数では、答えが初期値に依存する</strong>
 <ul>
-<li>勾配降下法は目の前の坂を下ることしかできず、近くの谷に落ちる</li>
-<li>どの初期値がどの谷に行くかの地図が<strong>引力圏</strong>（境界は丘のてっぺん）</li>
+<li><strong>谷が複数ある関数では、答えがスタート地点に依存する</strong>
+<ul>
+<li>勾配降下法は目の前の坂を下るので、近くの谷に着く</li>
+<li>どのスタート地点がどの谷に着くかの範囲が<strong>引力圏</strong></li>
 </ul></li>
-<li><strong>ローカルミニマムとグローバルミニマム</strong>
+<li><strong>ローカルミニマム</strong>：周辺では一番低いが、全体では最低ではない点</li>
+<li><strong>グローバルミニマム</strong>：全体で一番低い点</li>
+<li><strong>対策</strong>：スタート地点を変えて何回も実行し、一番良い結果を採る
 <ul>
-<li>ローカルミニマム：周辺では一番低いが、全体では最低ではない</li>
-<li>グローバルミニマム：全体で一番低い点</li>
+<li>スタート地点はランダムリスタートかグリッドサーチで用意する</li>
+<li>k-means の <code>kmeans_best</code> も、NN の学習のやり直しも同じ考え方</li>
 </ul></li>
-<li><strong>対策は「複数の初期値から試して、一番良い結果を選ぶ」</strong>
-<ul>
-<li>ランダムリスタートやグリッドサーチで初期値を用意する</li>
-<li>k-means の <code>kmeans_best(xs, ys, k, n_init=10)</code> も同じ方法</li>
-<li>2次微分の確認（<span class="math inline">\(f'' &gt; 0\)</span> なら谷）は保険として常に入れる</li>
-</ul></li>
-<li><strong>Newton法は速いが、山頂で止まる・反対側へ飛ぶという失敗も起こす</strong>
-<ul>
-<li>検査1（下り向きか）・検査2（実際に下がったか）で直せる
-<ul>
-<li>ライブラリにはこの検査が組み込まれている</li>
-</ul></li>
-<li>それでも「どの谷か」は初期値で決まるので、初期値を変えて試すしかない</li>
-</ul></li>
-</ol>
-</div>
-</div>
-</div>
-<div title="ニューラルネットワークの場合">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ニューラルネットワークの場合</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>ニューラルネットワークの損失関数は、パラメータが何万個もある<strong>谷だらけの地形</strong></li>
-<li>同じデータで学習し直すたびに結果が少し違うのは、初期値（乱数）しだいで<strong>別の谷に落ちる</strong>から</li>
-<li>「何回か学習して一番良いものを選ぶ」方法は、深層学習でも使われている</li>
 </ul>
 </div>
-</div>
-</div>
-</div>
-</div>
 </section>
-<section id="練習問題" class="slide level2 scrollable">
-<h2>練習問題</h2>
+<section id="練習問題新しい地形で複数の初期値から試す" class="slide level2 scrollable">
+<h2>練習問題：新しい地形で複数の初期値から試す</h2>
 <div class="slide-body">
-<p>以下の問題をPythonコードで解け（導関数だけ手計算）。</p>
-<h3 id="問題1新しい地形で複数の初期値から試す">問題1：新しい地形で複数の初期値から試す</h3>
-<p>関数 <span class="math inline">\(g(x) = x^4 - 8x^2 + 3x\)</span> について、次の問いに答えよ</p>
-<ol type="1">
-<li><span class="math inline">\(-3.5 \leq x \leq 3.5\)</span> の範囲でグラフを描き、谷の数を確認せよ</li>
-<li>導関数 <span class="math inline">\(g'(x)\)</span> を手計算で求めよ</li>
-<li>初期値 <span class="math inline">\(x_0 = -3, 0, 3\)</span> の3つから勾配降下法を実行せよ（学習率 <span class="math inline">\(\alpha = 0.01\)</span>、到着地点と <span class="math inline">\(g(x)\)</span> を表示）</li>
-<li>グローバルミニマムはどちらの谷か、<span class="math inline">\(g(x)\)</span> の値で判定せよ</li>
+<p>関数 <span class="math inline">\(g(x) = x^4 - 8x^2 + 3x\)</span> のグローバルミニマムを、複数のスタート地点からの勾配降下法で求めよ。導関数は手計算、残りは Python で解け。</p>
+<ol>
+<li><span class="math inline">\(-3.5 \leq x \leq 3.5\)</span> の範囲でグラフを描き、谷の数を確認</li>
+<li>導関数 <span class="math inline">\(g'(x)\)</span> を手計算で導出</li>
+<li>初期値 <span class="math inline">\(x_0 = -3, 0, 3\)</span> の3つから勾配降下法を実行（学習率 <span class="math inline">\(\alpha = 0.01\)</span>、到着地点と <span class="math inline">\(g(x)\)</span> を表示）</li>
+<li><span class="math inline">\(g(x)\)</span> の値でグローバルミニマムがどちらの谷かを判定</li>
 </ol>
-<p>ヒント：この資料の関数とは、<strong>深い谷の位置が違う</strong>かもしれない。</p>
+<p>ヒント：この資料の関数とは、深い谷の位置が違うかもしれない。</p>
 </div>
 </section>
-<section id="問題1の解答例" class="slide level2">
-<h2>問題1の解答例</h2>
+<section id="練習問題の解答例" class="slide level2">
+<h2>練習問題の解答例</h2>
 <div class="slide-body">
-<p><strong>導関数（手計算）:</strong> <span class="math display">\[g'(x) = 4x^3 - 16x + 3\]</span></p>
-<div id="5e345e98" class="cell" data-execution_count="23">
+<p><span class="math display">\[g'(x) = 4x^3 - 16x + 3\]</span></p>
+<div id="1caa58b1" class="cell" data-execution_count="16">
 <details class="code-fold">
 <summary>解答例を見る</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb21-2"><a aria-label="2"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb21-3"><a aria-label="3"></a><span class="im">import</span> japanize_matplotlib</span>
-<span id="cb21-4"><a aria-label="4"></a></span>
-<span id="cb21-5"><a aria-label="5"></a><span class="kw">def</span> g(x):</span>
-<span id="cb21-6"><a aria-label="6"></a>    <span class="cf">return</span> x<span class="op">**</span><span class="dv">4</span> <span class="op">-</span> <span class="dv">8</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">3</span><span class="op">*</span>x</span>
-<span id="cb21-7"><a aria-label="7"></a></span>
-<span id="cb21-8"><a aria-label="8"></a><span class="kw">def</span> g_prime(x):</span>
-<span id="cb21-9"><a aria-label="9"></a>    <span class="cf">return</span> <span class="dv">4</span><span class="op">*</span>x<span class="op">**</span><span class="dv">3</span> <span class="op">-</span> <span class="dv">16</span><span class="op">*</span>x <span class="op">+</span> <span class="dv">3</span></span>
-<span id="cb21-10"><a aria-label="10"></a></span>
-<span id="cb21-11"><a aria-label="11"></a><span class="co"># 1. グラフを描いて谷の数を確認</span></span>
-<span id="cb21-12"><a aria-label="12"></a>xs <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">3.5</span>, <span class="fl">3.5</span>, <span class="dv">300</span>)</span>
-<span id="cb21-13"><a aria-label="13"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.2</span>))</span>
-<span id="cb21-14"><a aria-label="14"></a>plt.plot(xs, g(xs), <span class="st">"b-"</span>, linewidth<span class="op">=</span><span class="dv">2</span>)</span>
-<span id="cb21-15"><a aria-label="15"></a>plt.xlabel(<span class="st">"x"</span>)</span>
-<span id="cb21-16"><a aria-label="16"></a>plt.ylabel(<span class="st">"g(x)"</span>)</span>
-<span id="cb21-17"><a aria-label="17"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
-<span id="cb21-18"><a aria-label="18"></a>plt.tight_layout()</span>
-<span id="cb21-19"><a aria-label="19"></a>plt.show()</span>
-<span id="cb21-20"><a aria-label="20"></a></span>
-<span id="cb21-21"><a aria-label="21"></a><span class="co"># 3. 3つの初期値から勾配降下法</span></span>
-<span id="cb21-22"><a aria-label="22"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'x0'</span><span class="sc">:&gt;4}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'到着地点'</span><span class="sc">:&gt;8}</span><span class="ss">  →  </span><span class="sc">{</span><span class="st">'g(x)'</span><span class="sc">:&gt;8}</span><span class="ss">"</span>)</span>
-<span id="cb21-23"><a aria-label="23"></a><span class="bu">print</span>(<span class="st">"-"</span> <span class="op">*</span> <span class="dv">40</span>)</span>
-<span id="cb21-24"><a aria-label="24"></a>results <span class="op">=</span> []</span>
-<span id="cb21-25"><a aria-label="25"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="op">-</span><span class="dv">3</span>, <span class="dv">0</span>, <span class="dv">3</span>]:</span>
-<span id="cb21-26"><a aria-label="26"></a>    x <span class="op">=</span> x0</span>
-<span id="cb21-27"><a aria-label="27"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">10000</span>):</span>
-<span id="cb21-28"><a aria-label="28"></a>        grad <span class="op">=</span> g_prime(x)</span>
-<span id="cb21-29"><a aria-label="29"></a>        <span class="cf">if</span> <span class="bu">abs</span>(grad) <span class="op">&lt;</span> <span class="fl">1e-6</span>:</span>
-<span id="cb21-30"><a aria-label="30"></a>            <span class="cf">break</span></span>
-<span id="cb21-31"><a aria-label="31"></a>        x <span class="op">=</span> x <span class="op">-</span> <span class="fl">0.01</span> <span class="op">*</span> grad</span>
-<span id="cb21-32"><a aria-label="32"></a>    results.append((x0, x, g(x)))</span>
-<span id="cb21-33"><a aria-label="33"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>x0<span class="sc">:4.1f}</span><span class="ss">  →  </span><span class="sc">{</span>x<span class="sc">:8.4f}</span><span class="ss">  →  </span><span class="sc">{</span>g(x)<span class="sc">:8.4f}</span><span class="ss">"</span>)</span>
-<span id="cb21-34"><a aria-label="34"></a></span>
-<span id="cb21-35"><a aria-label="35"></a><span class="co"># 4. g(x) が最小のものを採用</span></span>
-<span id="cb21-36"><a aria-label="36"></a>best <span class="op">=</span> <span class="bu">min</span>(results, key<span class="op">=</span><span class="kw">lambda</span> r: r[<span class="dv">2</span>])</span>
-<span id="cb21-37"><a aria-label="37"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">★ グローバルミニマム: x = </span><span class="sc">{</span>best[<span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">, g(x) = </span><span class="sc">{</span>best[<span class="dv">2</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a><span class="kw">def</span> g(x):</span>
+<span id="cb14-2"><a aria-label="2"></a>    <span class="cf">return</span> x<span class="op">**</span><span class="dv">4</span> <span class="op">-</span> <span class="dv">8</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">3</span><span class="op">*</span>x</span>
+<span id="cb14-3"><a aria-label="3"></a></span>
+<span id="cb14-4"><a aria-label="4"></a><span class="kw">def</span> g_prime(x):</span>
+<span id="cb14-5"><a aria-label="5"></a>    <span class="cf">return</span> <span class="dv">4</span><span class="op">*</span>x<span class="op">**</span><span class="dv">3</span> <span class="op">-</span> <span class="dv">16</span><span class="op">*</span>x <span class="op">+</span> <span class="dv">3</span></span>
+<span id="cb14-6"><a aria-label="6"></a></span>
+<span id="cb14-7"><a aria-label="7"></a><span class="co"># 1. Plot to count the valleys</span></span>
+<span id="cb14-8"><a aria-label="8"></a>xs <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">3.5</span>, <span class="fl">3.5</span>, <span class="dv">300</span>)</span>
+<span id="cb14-9"><a aria-label="9"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="fl">3.2</span>))</span>
+<span id="cb14-10"><a aria-label="10"></a>plt.plot(xs, g(xs), <span class="st">"b-"</span>, linewidth<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb14-11"><a aria-label="11"></a>plt.xlabel(<span class="st">"x"</span>)</span>
+<span id="cb14-12"><a aria-label="12"></a>plt.ylabel(<span class="st">"g(x)"</span>)</span>
+<span id="cb14-13"><a aria-label="13"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb14-14"><a aria-label="14"></a>plt.tight_layout()</span>
+<span id="cb14-15"><a aria-label="15"></a>plt.show()</span>
+<span id="cb14-16"><a aria-label="16"></a></span>
+<span id="cb14-17"><a aria-label="17"></a><span class="co"># 3. Gradient descent from three starts</span></span>
+<span id="cb14-18"><a aria-label="18"></a>results <span class="op">=</span> []</span>
+<span id="cb14-19"><a aria-label="19"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="op">-</span><span class="fl">3.0</span>, <span class="fl">0.0</span>, <span class="fl">3.0</span>]:</span>
+<span id="cb14-20"><a aria-label="20"></a>    x_final, g_final, _ <span class="op">=</span> gradient_descent(g, g_prime, x0, lr<span class="op">=</span><span class="fl">0.01</span>)</span>
+<span id="cb14-21"><a aria-label="21"></a>    results.append((x0, x_final, g_final))</span>
+<span id="cb14-22"><a aria-label="22"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">:4.1f}</span><span class="ss"> -&gt; x = </span><span class="sc">{</span>x_final<span class="sc">:7.4f}</span><span class="ss">, g(x) = </span><span class="sc">{</span>g_final<span class="sc">:8.4f}</span><span class="ss">"</span>)</span>
+<span id="cb14-23"><a aria-label="23"></a></span>
+<span id="cb14-24"><a aria-label="24"></a><span class="co"># 4. The smallest g(x) is the global minimum</span></span>
+<span id="cb14-25"><a aria-label="25"></a>best <span class="op">=</span> <span class="bu">min</span>(results, key<span class="op">=</span><span class="kw">lambda</span> r: r[<span class="dv">2</span>])</span>
+<span id="cb14-26"><a aria-label="26"></a><span class="bu">print</span>(<span class="ss">f"global minimum: x = </span><span class="sc">{</span>best[<span class="dv">1</span>]<span class="sc">:.4f}</span><span class="ss">, g(x) = </span><span class="sc">{</span>best[<span class="dv">2</span>]<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div>
 <figure>
-<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-24-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-24-output-1.png" width="757" height="296"></a></p>
+<p><a href="optimization-local-minima-appendix_files/figure-revealjs/cell-17-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="optimization-local-minima-appendix_files/figure-revealjs/cell-17-output-1.png" width="757" height="296"></a></p>
 </figure>
 </div>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>  x0  →      到着地点  →      g(x)
-----------------------------------------
--3.0  →   -2.0879  →  -22.1346
- 0.0  →   -2.0879  →  -22.1346
- 3.0  →    1.8987  →  -10.1479
-
-★ グローバルミニマム: x = -2.0879, g(x) = -22.1346</code></pre>
+<pre><code>x0 = -3.0 -&gt; x = -2.0879, g(x) = -22.1346
+x0 =  0.0 -&gt; x = -2.0879, g(x) = -22.1346
+x0 =  3.0 -&gt; x =  1.8987, g(x) = -10.1479
+global minimum: x = -2.0879, g(x) = -22.1346</code></pre>
 </div>
 </div>
 <div title="結果">
@@ -2058,16 +932,13 @@ x0 = 4.0 → x = 5.7656, f(x) = -13.6726</code></pre>
 </div>
 <div class="callout-content">
 <ul>
-<li><span class="math inline">\(x_0 = -3, 0\)</span> → <strong>左の谷</strong></li>
-<li><span class="math inline">\(x_0 = 3\)</span> → 右の谷</li>
-<li><span class="math inline">\(x_0 = 0\)</span> は傾き <span class="math inline">\(g'(0) = 3\)</span>（右上り坂）なので<strong>左へ</strong>下る</li>
-<li>左の谷のほうが <span class="math inline">\(g(x)\)</span> が小さいので、<strong>左の谷がグローバルミニマム</strong>
+<li><span class="math inline">\(x_0 = -3, 0\)</span> は左の谷、<span class="math inline">\(x_0 = 3\)</span> は右の谷に着く
+<ul>
+<li><span class="math inline">\(x_0 = 0\)</span> は傾き <span class="math inline">\(g'(0) = 3\)</span>（右上り坂）なので、左へ下る</li>
+</ul></li>
+<li>左の谷のほうが <span class="math inline">\(g(x)\)</span> が小さいので、左の谷がグローバルミニマム
 <ul>
 <li>この資料の <span class="math inline">\(f(x)\)</span> では、右の谷がグローバルミニマムだった</li>
-</ul></li>
-<li>どちらの谷が深いかは関数ごとに違う
-<ul>
-<li>だから毎回、複数の初期値で確かめる</li>
 </ul></li>
 </ul>
 </div>

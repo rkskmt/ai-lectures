@@ -258,7 +258,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="520992e828a343c05cd3ddecdec856550e107d4f">
+  <meta name="qmd-web-source" content="d012acc301709bef5a9d9c051b55d46900e06396">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -266,7 +266,7 @@
 
 <section id="title-slide" class="quarto-title-block center">
   <h1 class="title">Newton法</h1>
-  <p class="subtitle">2次微分で一気にジャンプ</p>
+  <p class="subtitle">曲がり具合から一歩の長さを決める</p>
 
 <div class="quarto-title-authors">
 <div class="quarto-title-author">
@@ -277,204 +277,270 @@ rkskmt
 </div>
 
 </section>
-<section id="newton法newtons-method" class="slide level2">
-<h2>Newton法（<span class="en">Newton’s Method</span>）</h2>
+<section id="勾配降下法の一歩は学習率で決まる" class="slide level2">
+<h2>勾配降下法の一歩は、学習率で決まる</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./optimization-gradient-descent.html#peek-gd-code" class="peek">勾配降下法</a>（<span class="en">gradient descent</span>）の弱点を、<strong>2次微分（<span class="en">second derivative</span>）</strong>で解決する手法
+<li><a href="./optimization-gradient-descent.html#peek-gd-code" class="peek">勾配降下法</a>（<span class="en">gradient descent</span>）の一歩は「学習率 × 傾き」</li>
+</ul>
+<p><span class="math display">\[x_{\text{new}} = x - \alpha \cdot f'(x)\]</span></p>
 <ul>
-<li>弱点：学習率（<span class="en">learning rate</span>）の調整、収束の遅さ</li>
-</ul></li>
-<li>ディープラーニング（<span class="en">deep learning</span>）では使われない
+<li>傾きの符号は、どちらへ進むかを決める</li>
+<li>どこまで進むかは、学習率（<span class="en">learning rate</span>）<span class="math inline">\(\alpha\)</span> しだい
 <ul>
-<li><code>scikit-learn</code> のロジスティック回帰（<span class="en">logistic regression</span>）などの中で使われている</li>
+<li><a href="./optimization-gradient-descent.html#peek-lr" class="peek">小さいと遅く、大きすぎると発散する</a></li>
 </ul></li>
 </ul>
-<div id="2e5c297f" class="cell" data-execution_count="1">
+<div title="今回の主題">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>今回の主題</strong></p>
+</div>
+<div class="callout-content">
+<p>一歩の長さを、関数の形から決められないか</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="谷が2つある関数で試す" class="slide level2">
+<h2>谷が2つある関数で試す</h2>
+<div class="slide-body">
+<p><span class="math display">\[f(x) = 0.1x^4 - x^3 + 2x^2 + 1, \qquad f'(x) = 0.4x^3 - 3x^2 + 4x\]</span></p>
+<div id="1bd98a76" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb1-3"><a aria-label="3"></a><span class="im">import</span> japanize_matplotlib</span>
 <span id="cb1-4"><a aria-label="4"></a></span>
-<span id="cb1-5"><a aria-label="5"></a>plt.rcParams[<span class="st">"font.size"</span>] <span class="op">=</span> <span class="dv">11</span></span>
-<span id="cb1-6"><a aria-label="6"></a>plt.rcParams[<span class="st">"figure.dpi"</span>] <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb1-5"><a aria-label="5"></a><span class="kw">def</span> f_poly(x):</span>
+<span id="cb1-6"><a aria-label="6"></a>    <span class="cf">return</span> <span class="fl">0.1</span><span class="op">*</span>x<span class="op">**</span><span class="dv">4</span> <span class="op">-</span> x<span class="op">**</span><span class="dv">3</span> <span class="op">+</span> <span class="dv">2</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">1</span></span>
 <span id="cb1-7"><a aria-label="7"></a></span>
-<span id="cb1-8"><a aria-label="8"></a><span class="kw">def</span> f(x):</span>
-<span id="cb1-9"><a aria-label="9"></a>    <span class="co">"""目的関数 f(x) = x^2 - 4x + 3"""</span></span>
-<span id="cb1-10"><a aria-label="10"></a>    <span class="cf">return</span> x<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> <span class="dv">4</span><span class="op">*</span>x <span class="op">+</span> <span class="dv">3</span></span>
-<span id="cb1-11"><a aria-label="11"></a></span>
-<span id="cb1-12"><a aria-label="12"></a><span class="kw">def</span> f_prime(x):</span>
-<span id="cb1-13"><a aria-label="13"></a>    <span class="co">"""1次微分 f'(x) = 2x - 4"""</span></span>
-<span id="cb1-14"><a aria-label="14"></a>    <span class="cf">return</span> <span class="dv">2</span><span class="op">*</span>x <span class="op">-</span> <span class="dv">4</span></span>
-<span id="cb1-15"><a aria-label="15"></a></span>
-<span id="cb1-16"><a aria-label="16"></a><span class="kw">def</span> f_double_prime(x):</span>
-<span id="cb1-17"><a aria-label="17"></a>    <span class="co">"""2次微分 f''(x) = 2"""</span></span>
-<span id="cb1-18"><a aria-label="18"></a>    <span class="cf">return</span> <span class="dv">2</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-8"><a aria-label="8"></a><span class="kw">def</span> f_poly_prime(x):</span>
+<span id="cb1-9"><a aria-label="9"></a>    <span class="cf">return</span> <span class="fl">0.4</span><span class="op">*</span>x<span class="op">**</span><span class="dv">3</span> <span class="op">-</span> <span class="dv">3</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">+</span> <span class="dv">4</span><span class="op">*</span>x</span>
+<span id="cb1-10"><a aria-label="10"></a></span>
+<span id="cb1-11"><a aria-label="11"></a><span class="kw">def</span> gradient_descent(f, fp, x0, lr<span class="op">=</span><span class="fl">0.1</span>, tol<span class="op">=</span><span class="fl">1e-6</span>, max_iter<span class="op">=</span><span class="dv">300</span>):</span>
+<span id="cb1-12"><a aria-label="12"></a>    <span class="co">"""勾配降下法：止まった場所・そこでの f(x)・通り道を返す"""</span></span>
+<span id="cb1-13"><a aria-label="13"></a>    x <span class="op">=</span> x0</span>
+<span id="cb1-14"><a aria-label="14"></a>    history <span class="op">=</span> [x]</span>
+<span id="cb1-15"><a aria-label="15"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
+<span id="cb1-16"><a aria-label="16"></a>        grad <span class="op">=</span> fp(x)</span>
+<span id="cb1-17"><a aria-label="17"></a>        <span class="cf">if</span> <span class="bu">abs</span>(grad) <span class="op">&lt;</span> tol:      <span class="co"># Slope is almost zero: converged</span></span>
+<span id="cb1-18"><a aria-label="18"></a>            <span class="cf">break</span></span>
+<span id="cb1-19"><a aria-label="19"></a>        x <span class="op">=</span> x <span class="op">-</span> lr <span class="op">*</span> grad</span>
+<span id="cb1-20"><a aria-label="20"></a>        history.append(x)</span>
+<span id="cb1-21"><a aria-label="21"></a>    <span class="cf">return</span> x, f(x), history</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="2d4d97dd" class="cell fig-medium" data-execution_count="2">
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="newton-method-appendix_files/figure-revealjs/cell-3-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img data-src="newton-method-appendix_files/figure-revealjs/cell-3-output-1.png" class="quarto-figure quarto-figure-center" width="949" height="334"></a></p>
+</figure>
+</div>
+</div>
 </div>
 </div>
 </section>
-<section id="なぜnewton法が必要か" class="slide level2">
-<h2>なぜNewton法が必要か</h2>
+<section id="学習率-0.1-では左の谷が遅い" class="slide level2">
+<h2>学習率 0.1 では、左の谷が遅い</h2>
 <div class="slide-body">
-<p>勾配降下法の問題：</p>
 <ul>
-<li>学習率を調整する必要がある</li>
-<li>収束（<span class="en">convergence</span>）が遅い</li>
+<li>左の谷の近く <span class="math inline">\(x_0 = 0.5\)</span> と、右の谷の近く <span class="math inline">\(x_0 = 5.5\)</span> から、学習率 0.1 で始める</li>
 </ul>
-<div title="Newton法のアイデア">
+<div id="aae54869" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">5.5</span>]:</span>
+<span id="cb2-2"><a aria-label="2"></a>    x_end, _, history <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0, lr<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb2-3"><a aria-label="3"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">len</span>(history) <span class="op">-</span> <span class="dv">1</span><span class="sc">:3d}</span><span class="ss"> updates -&gt; x = </span><span class="sc">{</span>x_end<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>x0 = 0.5:  30 updates -&gt; x = 0.0000
+x0 = 5.5:   6 updates -&gt; x = 5.7656</code></pre>
+</div>
+</div>
+<div title="結果">
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong>Newton法のアイデア</strong></p>
+<p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
-<p>「傾き」だけでなく「曲がり具合」も使えば、<strong>どこまで進めばいいかを計算できる</strong>のでは？</p>
+<ul>
+<li>右の谷にはすぐ着くが、左の谷に着くには何倍もの更新が要る</li>
+</ul>
 </div>
 </div>
 </div>
 </div>
 </div>
 </section>
-<section id="次微分の役割" class="slide level2">
-<h2>2次微分の役割</h2>
+<section id="学習率を-0.25-に上げると右の谷で往復が止まらない" class="slide level2">
+<h2>学習率を 0.25 に上げると、右の谷で往復が止まらない</h2>
 <div class="slide-body">
-<div id="次微分とは" class="slide-body-heading">
-2次微分とは
-</div>
-<p><strong>1次微分（<span class="en">first derivative</span>）</strong>：傾き（どちらに進むか） <span class="math display">\[f'(x) = 2x - 4\]</span></p>
-<p><strong>2次微分</strong>：曲率（<span class="en">curvature</span>、どれくらい曲がっているか） <span class="math display">\[f''(x) = \frac{d}{dx}(2x - 4) = 2\]</span></p>
-<div title="2次微分の計算">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>2次微分の計算</strong></p>
-</div>
-<div class="callout-content">
-<p>1次微分をもう一度微分する： <span class="math display">\[f'(x) = 2x - 4\]</span> <span class="math display">\[f''(x) = 2 \times 1 - 0 = 2\]</span></p>
+<div id="2401a2f9" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">5.5</span>]:</span>
+<span id="cb4-2"><a aria-label="2"></a>    x_end, _, history <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0, lr<span class="op">=</span><span class="fl">0.25</span>)</span>
+<span id="cb4-3"><a aria-label="3"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">len</span>(history) <span class="op">-</span> <span class="dv">1</span><span class="sc">:3d}</span><span class="ss"> updates, last x:"</span>,</span>
+<span id="cb4-4"><a aria-label="4"></a>          [<span class="bu">round</span>(h, <span class="dv">3</span>) <span class="cf">for</span> h <span class="kw">in</span> history[<span class="op">-</span><span class="dv">3</span>:]])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>x0 = 0.5:   4 updates, last x: [0.022, 0.0, 0.0]
+x0 = 5.5: 300 updates, last x: [4.9, 6.243, 4.9]</code></pre>
 </div>
 </div>
-</div>
-</div>
-<h3 id="ヘッセ行列hessian-matrixとは">ヘッセ行列（<span class="en">Hessian Matrix</span>）とは</h3>
-<p><strong>ヘッセ行列</strong>：2変数以上の関数の2次微分を並べた行列</p>
-<p><span class="math display">\[H = \begin{bmatrix}
-\frac{\partial^2 f}{\partial x^2} &amp; \frac{\partial^2 f}{\partial x \partial y} \\
-\frac{\partial^2 f}{\partial y \partial x} &amp; \frac{\partial^2 f}{\partial y^2}
-\end{bmatrix}\]</span></p>
+<div title="結果">
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong>ノート</strong></p>
+<p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
 <ul>
-<li>1変数：<span class="math inline">\(f''(x)\)</span> = 2次微分（スカラー、<span class="en">scalar</span>）</li>
-<li>2変数以上：<span class="math inline">\(H\)</span> = ヘッセ行列（行列）</li>
-<li>この資料は1変数なので「2次微分」と呼ぶ</li>
+<li>左の谷には、少ない更新で着くようになった</li>
+<li>右の谷では、谷底をはさんで同じ2点を往復し続け、上限の300回でも止まらない</li>
 </ul>
 </div>
 </div>
+</div>
+</div>
+<div class="takeaway">
+<p>ちょうどよい学習率は、谷によって違う</p>
+</div>
+</div>
+</section>
+<section id="違いは谷の曲がり具合" class="slide level2">
+<h2>違いは、谷の曲がり具合</h2>
+<div class="slide-body">
+<ul>
+<li><strong>2次微分（<span class="en">second derivative</span>）<span class="math inline">\(f''(x)\)</span></strong>：<span class="math inline">\(f'(x)\)</span> をもう一度微分したもの
+<ul>
+<li>傾きの変わり方で、グラフの曲がり具合を表す</li>
+</ul></li>
+</ul>
+<p><span class="math display">\[f''(x) = 1.2x^2 - 6x + 4\]</span></p>
+<div id="c316f16a" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a><span class="kw">def</span> f_poly_double_prime(x):</span>
+<span id="cb6-2"><a aria-label="2"></a>    <span class="cf">return</span> <span class="fl">1.2</span><span class="op">*</span>x<span class="op">**</span><span class="dv">2</span> <span class="op">-</span> <span class="dv">6</span><span class="op">*</span>x <span class="op">+</span> <span class="dv">4</span></span>
+<span id="cb6-3"><a aria-label="3"></a></span>
+<span id="cb6-4"><a aria-label="4"></a>x_right <span class="op">=</span> (<span class="dv">3</span> <span class="op">+</span> np.sqrt(<span class="fl">2.6</span>)) <span class="op">/</span> <span class="fl">0.8</span>      <span class="co"># bottom of the right valley (f' = 0)</span></span>
+<span id="cb6-5"><a aria-label="5"></a><span class="cf">for</span> name, x <span class="kw">in</span> [(<span class="st">"left valley "</span>, <span class="fl">0.0</span>), (<span class="st">"right valley"</span>, x_right)]:</span>
+<span id="cb6-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">: f'' = </span><span class="sc">{</span>f_poly_double_prime(x)<span class="sc">:.2f}</span><span class="ss">, 1/f'' = </span><span class="sc">{</span><span class="dv">1</span> <span class="op">/</span> f_poly_double_prime(x)<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>left valley : f'' = 4.00, 1/f'' = 0.250
+right valley: f'' = 9.30, 1/f'' = 0.108</code></pre>
+</div>
+</div>
+<div id="fc95b9e2" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="newton-method-appendix_files/figure-revealjs/cell-7-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img data-src="newton-method-appendix_files/figure-revealjs/cell-7-output-1.png" class="quarto-figure quarto-figure-center" width="949" height="516"></a></p>
+</figure>
+</div>
+</div>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li>右の谷は左の谷より <span class="math inline">\(f''\)</span> が大きい（細い谷）
+<ul>
+<li>傾きが急に変わるので、大きな一歩では谷底を飛び越える</li>
+</ul></li>
+<li>左の谷では、うまくいった学習率 0.25 が <span class="math inline">\(1/f''\)</span> にちょうど一致する</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="放物線なら一歩で谷底に着く" class="slide level2">
+<h2>放物線なら、一歩で谷底に着く</h2>
+<div class="slide-body">
+<ul>
+<li><a href="./optimization-gradient-descent.html#peek-gd-code" class="peek">勾配降下法で最小化した</a>放物線 <span class="math inline">\(f(x) = x^2 - 4x + 3\)</span> で考える
+<ul>
+<li><span class="math inline">\(f'(x) = 2x - 4\)</span>、<span class="math inline">\(f''(x) = 2\)</span>（どこでも同じ曲がり具合）</li>
+</ul></li>
+<li>放物線の傾きは直線なので、いまの場所 <span class="math inline">\(x_0\)</span> の傾きと曲がり具合から、傾きが 0 になる場所を計算できる</li>
+</ul>
+<p><span class="math display">\[f'(x) = f'(x_0) + f''(x_0)(x - x_0) = 0
+\quad\Longrightarrow\quad
+x = x_0 - \frac{f'(x_0)}{f''(x_0)}\]</span></p>
+<ul>
+<li><span class="math inline">\(x_0 = 0\)</span> なら <span class="math inline">\(x = 0 - \dfrac{-4}{2} = 2\)</span> で、一歩で谷底 <span class="math inline">\(x = 2\)</span> に着く</li>
+</ul>
+<div class="takeaway">
+<p>勾配降下法の学習率 <span class="math inline">\(\alpha\)</span> を <span class="math inline">\(1/f''(x_0)\)</span> にした式と同じ</p>
 </div>
 </div>
 </section>
 <section id="peek-newton-update" class="slide level2">
-<h2>Newton法のアルゴリズム</h2>
+<h2>Newton法（<span class="en">Newton’s Method</span>）</h2>
 <div class="slide-body">
-<div id="更新式" class="slide-body-heading">
-更新式
-</div>
+<ul>
+<li>放物線でない関数でも、いまの場所 <span class="math inline">\(x_0\)</span> のまわりは放物線で近似できる（2次近似、<span class="en">quadratic approximation</span>）</li>
+</ul>
+<p><span class="math display">\[f(x) \approx f(x_0) + f'(x_0)(x-x_0) + \frac{1}{2}f''(x_0)(x-x_0)^2\]</span></p>
+<ul>
+<li><strong>Newton法</strong>：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法</li>
+</ul>
 <p><span class="math display">\[x_{\text{new}} = x - \frac{f'(x)}{f''(x)}\]</span></p>
-<ul>
-<li><span class="math inline">\(f'(x)\)</span>：1次微分（勾配、<span class="en">gradient</span>）</li>
-<li><span class="math inline">\(f''(x)\)</span>：2次微分（曲率）</li>
-<li><strong>学習率は不要</strong></li>
-</ul>
-<h3 id="更新式の導出">更新式の導出</h3>
-<p>現在地点 <span class="math inline">\(x_0\)</span> のまわりを2次関数で近似する： <span class="math display">\[f(x) \approx f(x_0) + f'(x_0)(x-x_0) + \frac{1}{2}f''(x_0)(x-x_0)^2\]</span></p>
-<p>この2次関数の最小値を求めると： <span class="math display">\[x_{\text{min}} = x_0 - \frac{f'(x_0)}{f''(x_0)}\]</span></p>
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>重要</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li><strong>2次関数の最小値は解析的に求められる</strong>
-<ul>
-<li>一気にそこまでジャンプできる</li>
-</ul></li>
-</ul>
+<div id="10acd47b" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="newton-method-appendix_files/figure-revealjs/cell-8-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img data-src="newton-method-appendix_files/figure-revealjs/cell-8-output-1.png" class="quarto-figure quarto-figure-center" width="949" height="392"></a></p>
+</figure>
 </div>
 </div>
+</div>
+<div class="caption-note">
+<p>一歩の長さを <span class="math inline">\(1/f''(x)\)</span> が決めるので、学習率は要らない</p>
 </div>
 </div>
 </section>
-<section id="newton法手計算で実行" class="slide level2">
-<h2>Newton法：手計算で実行</h2>
+<section id="newton法を実装する" class="slide level2">
+<h2>Newton法を実装する</h2>
 <div class="slide-body">
-<div id="設定" class="slide-body-heading">
-設定
-</div>
-<ul>
-<li>関数: <span class="math inline">\(f(x) = x^2 - 4x + 3\)</span></li>
-<li>1次微分: <span class="math inline">\(f'(x) = 2x - 4\)</span></li>
-<li><strong>2次微分: <span class="math inline">\(f''(x) = 2\)</span></strong></li>
-<li>初期値: <span class="math inline">\(x_0 = 0\)</span></li>
-</ul>
-<div class="panel-tabset">
-<ul id="tabset-1" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-1-1">反復1</a></li><li><a href="#tabset-1-2">反復2：収束確認</a></li></ul>
-<div class="tab-content">
-<div id="tabset-1-1">
-<h4 id="ステップ1現在の位置">ステップ1：現在の位置</h4>
-<p><span class="math display">\[x = 0\]</span></p>
-<h4 id="ステップ2関数値">ステップ2：関数値</h4>
-<p><span class="math display">\[f(0) = 0^2 - 4 \times 0 + 3 = 3\]</span></p>
-<h4 id="ステップ31次微分勾配">ステップ3：1次微分（勾配）</h4>
-<p><span class="math display">\[f'(0) = 2 \times 0 - 4 = -4\]</span></p>
-<h4 id="ステップ42次微分曲率">ステップ4：2次微分（曲率）</h4>
-<p><span class="math display">\[f''(0) = 2\]</span></p>
-<h4 id="ステップ5newton法で更新">ステップ5：Newton法で更新</h4>
-<p><strong>更新式:</strong> <span class="math display">\[x_{\text{new}} = x - \frac{f'(x)}{f''(x)}\]</span></p>
-<p><strong>代入:</strong> <span class="math display">\[x_{\text{new}} = 0 - \frac{-4}{2}\]</span></p>
-<p><strong>計算:</strong> <span class="math display">\[\begin{align}
-&amp;= 0 - (-2) \\
-&amp;= 0 + 2 \\
-&amp;= 2
-\end{align}\]</span></p>
-<div title="結果">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>結果</strong></p>
-</div>
-<div class="callout-content">
-<p>反復1で <span class="math inline">\(x = 0 \rightarrow x = 2\)</span></p>
+<div id="1546ada2" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a><span class="kw">def</span> newton(f, fp, fpp, x0, tol<span class="op">=</span><span class="fl">1e-6</span>, max_iter<span class="op">=</span><span class="dv">100</span>):</span>
+<span id="cb8-2"><a aria-label="2"></a>    <span class="co">"""Newton法：止まった場所・そこでの f(x)・通り道を返す"""</span></span>
+<span id="cb8-3"><a aria-label="3"></a>    x <span class="op">=</span> x0</span>
+<span id="cb8-4"><a aria-label="4"></a>    history <span class="op">=</span> [x]</span>
+<span id="cb8-5"><a aria-label="5"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
+<span id="cb8-6"><a aria-label="6"></a>        grad <span class="op">=</span> fp(x)</span>
+<span id="cb8-7"><a aria-label="7"></a>        <span class="cf">if</span> <span class="bu">abs</span>(grad) <span class="op">&lt;</span> tol:      <span class="co"># Slope is almost zero: converged</span></span>
+<span id="cb8-8"><a aria-label="8"></a>            <span class="cf">break</span></span>
+<span id="cb8-9"><a aria-label="9"></a>        x <span class="op">=</span> x <span class="op">-</span> grad <span class="op">/</span> fpp(x)    <span class="co"># Jump to the vertex of the fitted parabola</span></span>
+<span id="cb8-10"><a aria-label="10"></a>        history.append(x)</span>
+<span id="cb8-11"><a aria-label="11"></a>    <span class="cf">return</span> x, f(x), history</span>
+<span id="cb8-12"><a aria-label="12"></a></span>
+<span id="cb8-13"><a aria-label="13"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">5.5</span>]:</span>
+<span id="cb8-14"><a aria-label="14"></a>    x_n, _, hist_n <span class="op">=</span> newton(f_poly, f_poly_prime, f_poly_double_prime, x0)</span>
+<span id="cb8-15"><a aria-label="15"></a>    _, _, hist_g <span class="op">=</span> gradient_descent(f_poly, f_poly_prime, x0, lr<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb8-16"><a aria-label="16"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">}</span><span class="ss">: Newton </span><span class="sc">{</span><span class="bu">len</span>(hist_n) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> updates, GD </span><span class="sc">{</span><span class="bu">len</span>(hist_g) <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> updates -&gt; x = </span><span class="sc">{</span>x_n<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>x0 = 0.5: Newton 5 updates, GD 30 updates -&gt; x = -0.0000
+x0 = 5.5: Newton 4 updates, GD 6 updates -&gt; x = 5.7656</code></pre>
 </div>
 </div>
-</div>
-</div>
-</div>
-<div id="tabset-1-2">
-<h4 id="ステップ1現在の位置-1">ステップ1：現在の位置</h4>
-<p><span class="math display">\[x = 2\]</span></p>
-<h4 id="ステップ2関数値-1">ステップ2：関数値</h4>
-<p><span class="math display">\[f(2) = 2^2 - 4 \times 2 + 3 = 4 - 8 + 3 = -1\]</span></p>
-<h4 id="ステップ31次微分">ステップ3：1次微分</h4>
-<p><span class="math display">\[f'(2) = 2 \times 2 - 4 = 4 - 4 = 0\]</span></p>
 <div title="結果">
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -486,111 +552,50 @@ rkskmt
 </div>
 <div class="callout-content">
 <ul>
-<li><strong>勾配が 0</strong> なので、極値（<span class="en">extremum</span>）に到達した
-<ul>
-<li>これ以上の更新は不要</li>
-</ul></li>
+<li>どちらの谷でも、勾配降下法より少ない更新で同じ谷底に着く</li>
+<li>学習率を選ばずに済んでいる</li>
 </ul>
 </div>
 </div>
 </div>
 </div>
 </div>
-</div>
-</div>
-<h3 id="答え">答え</h3>
-<p><span class="math display">\[x = 2, \quad f(2) = -1\]</span></p>
-<p><strong>1回の反復で最適解に到達した</strong></p>
-</div>
 </section>
-<section id="newton法python実装" class="slide level2">
-<h2>Newton法：Python実装</h2>
+<section id="谷底の近くではずれの桁数が倍々で増える" class="slide level2">
+<h2>谷底の近くでは、ずれの桁数が倍々で増える</h2>
 <div class="slide-body">
-<div id="44922326" class="cell" data-execution_count="2">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="co"># 初期値</span></span>
-<span id="cb2-2"><a aria-label="2"></a>x <span class="op">=</span> <span class="fl">0.0</span></span>
-<span id="cb2-3"><a aria-label="3"></a></span>
-<span id="cb2-4"><a aria-label="4"></a><span class="bu">print</span>(<span class="st">"Newton法で最小値を求める"</span>)</span>
-<span id="cb2-5"><a aria-label="5"></a><span class="bu">print</span>(<span class="st">"="</span> <span class="op">*</span> <span class="dv">60</span>)</span>
-<span id="cb2-6"><a aria-label="6"></a></span>
-<span id="cb2-7"><a aria-label="7"></a><span class="cf">for</span> iteration <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">6</span>):</span>
-<span id="cb2-8"><a aria-label="8"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">--- 反復 </span><span class="sc">{</span>iteration<span class="sc">}</span><span class="ss"> ---"</span>)</span>
-<span id="cb2-9"><a aria-label="9"></a>    <span class="bu">print</span>(<span class="ss">f"現在の x = </span><span class="sc">{</span>x<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb2-10"><a aria-label="10"></a></span>
-<span id="cb2-11"><a aria-label="11"></a>    <span class="co"># 関数値</span></span>
-<span id="cb2-12"><a aria-label="12"></a>    fx <span class="op">=</span> f(x)</span>
-<span id="cb2-13"><a aria-label="13"></a>    <span class="bu">print</span>(<span class="ss">f"f(x) = </span><span class="sc">{</span>fx<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb2-14"><a aria-label="14"></a></span>
-<span id="cb2-15"><a aria-label="15"></a>    <span class="co"># 1次微分（勾配）</span></span>
-<span id="cb2-16"><a aria-label="16"></a>    fp <span class="op">=</span> f_prime(x)</span>
-<span id="cb2-17"><a aria-label="17"></a>    <span class="bu">print</span>(<span class="ss">f"f'(x) = </span><span class="sc">{</span>fp<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb2-18"><a aria-label="18"></a></span>
-<span id="cb2-19"><a aria-label="19"></a>    <span class="co"># 2次微分（曲率）</span></span>
-<span id="cb2-20"><a aria-label="20"></a>    fpp <span class="op">=</span> f_double_prime(x)</span>
-<span id="cb2-21"><a aria-label="21"></a>    <span class="bu">print</span>(<span class="ss">f"f''(x) = </span><span class="sc">{</span>fpp<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb2-22"><a aria-label="22"></a></span>
-<span id="cb2-23"><a aria-label="23"></a>    <span class="co"># Newton法の更新</span></span>
-<span id="cb2-24"><a aria-label="24"></a>    step <span class="op">=</span> fp <span class="op">/</span> fpp</span>
-<span id="cb2-25"><a aria-label="25"></a>    x_new <span class="op">=</span> x <span class="op">-</span> step</span>
-<span id="cb2-26"><a aria-label="26"></a></span>
-<span id="cb2-27"><a aria-label="27"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">更新:"</span>)</span>
-<span id="cb2-28"><a aria-label="28"></a>    <span class="bu">print</span>(<span class="ss">f"  ステップ幅 = f'(x)/f''(x) = </span><span class="sc">{</span>fp<span class="sc">:.4f}</span><span class="ss">/</span><span class="sc">{</span>fpp<span class="sc">:.4f}</span><span class="ss"> = </span><span class="sc">{</span>step<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb2-29"><a aria-label="29"></a>    <span class="bu">print</span>(<span class="ss">f"  x_new = </span><span class="sc">{</span>x<span class="sc">:.4f}</span><span class="ss"> - </span><span class="sc">{</span>step<span class="sc">:.4f}</span><span class="ss"> = </span><span class="sc">{</span>x_new<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb2-30"><a aria-label="30"></a></span>
-<span id="cb2-31"><a aria-label="31"></a>    x <span class="op">=</span> x_new</span>
-<span id="cb2-32"><a aria-label="32"></a></span>
-<span id="cb2-33"><a aria-label="33"></a>    <span class="co"># 収束チェック</span></span>
-<span id="cb2-34"><a aria-label="34"></a>    <span class="cf">if</span> <span class="bu">abs</span>(fp) <span class="op">&lt;</span> <span class="fl">0.0001</span>:</span>
-<span id="cb2-35"><a aria-label="35"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">★ 収束！ f'(x) ≈ 0"</span>)</span>
-<span id="cb2-36"><a aria-label="36"></a>        <span class="cf">break</span></span>
-<span id="cb2-37"><a aria-label="37"></a></span>
-<span id="cb2-38"><a aria-label="38"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span> <span class="op">+</span> <span class="st">"="</span> <span class="op">*</span> <span class="dv">60</span>)</span>
-<span id="cb2-39"><a aria-label="39"></a><span class="bu">print</span>(<span class="ss">f"最終結果: x = </span><span class="sc">{</span>x<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f(x)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><span class="math inline">\(x_0 = 7\)</span> から始め、各回の <span class="math inline">\(x\)</span> と最後に着いた谷底とのずれを表示する</li>
+</ul>
+<div id="ff4bb28f" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a>x_n, _, hist_n <span class="op">=</span> newton(f_poly, f_poly_prime, f_poly_double_prime, <span class="fl">7.0</span>)</span>
+<span id="cb10-2"><a aria-label="2"></a><span class="cf">for</span> i, x <span class="kw">in</span> <span class="bu">enumerate</span>(hist_n):</span>
+<span id="cb10-3"><a aria-label="3"></a>    <span class="bu">print</span>(<span class="ss">f"update </span><span class="sc">{</span>i<span class="sc">}</span><span class="ss">: x = </span><span class="sc">{</span>x<span class="sc">:.6f}</span><span class="ss">, |x - bottom| = </span><span class="sc">{</span><span class="bu">abs</span>(x <span class="op">-</span> x_n)<span class="sc">:.1e}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Newton法で最小値を求める
-============================================================
-
---- 反復 1 ---
-現在の x = 0.0000
-f(x) = 3.0000
-f'(x) = -4.0000
-f''(x) = 2.0000
-
-更新:
-  ステップ幅 = f'(x)/f''(x) = -4.0000/2.0000 = -2.0000
-  x_new = 0.0000 - -2.0000 = 2.0000
-
---- 反復 2 ---
-現在の x = 2.0000
-f(x) = -1.0000
-f'(x) = 0.0000
-f''(x) = 2.0000
-
-更新:
-  ステップ幅 = f'(x)/f''(x) = 0.0000/2.0000 = 0.0000
-  x_new = 2.0000 - 0.0000 = 2.0000
-
-★ 収束！ f'(x) ≈ 0
-
-============================================================
-最終結果: x = 2.0000, f(x) = -1.0000</code></pre>
+<pre><code>update 0: x = 7.000000, |x - bottom| = 1.2e+00
+update 1: x = 6.125000, |x - bottom| = 3.6e-01
+update 2: x = 5.809857, |x - bottom| = 4.4e-02
+update 3: x = 5.766369, |x - bottom| = 8.0e-04
+update 4: x = 5.765565, |x - bottom| = 2.7e-07
+update 5: x = 5.765564, |x - bottom| = 0.0e+00</code></pre>
 </div>
 </div>
-<div title="微分を計算して関数定義">
-<div class="callout callout-tip callout-titled callout-style-default">
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
-<p><strong>微分を計算して関数定義</strong></p>
+<p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>計算の結果を関数として定義</strong>している：</p>
 <ul>
-<li><span class="math inline">\(f(x) = x^2 - 4x + 3\)</span></li>
-<li><span class="math inline">\(f'(x) = 2x - 4\)</span></li>
-<li><span class="math inline">\(f''(x) = 2\)</span></li>
+<li>谷底に近づくと、ずれの0の桁数が1回ごとにほぼ2倍になる</li>
+<li><strong>2次収束（<span class="en">quadratic convergence</span>）</strong>：1回の更新で、ずれがおよそ前のずれの2乗に比例する大きさまで減る収束のしかた
+<ul>
+<li>勾配降下法のずれは、1回ごとにほぼ一定の割合でしか減らない</li>
+</ul></li>
 </ul>
 </div>
 </div>
@@ -601,186 +606,30 @@ f''(x) = 2.0000
 <section id="section" class="slide level2 center break-slide" data-background-color="white">
 <h2></h2>
 <div class="break-title">
-<p>勾配降下法との比較</p>
+<p>Newton法が失敗する場所</p>
 </div>
 </section>
-<section id="可視化で比較" class="slide level2">
-<h2>可視化で比較</h2>
+<section id="peek-newton-hilltop" class="slide level2">
+<h2>丘の中腹 <span class="math inline">\(x_0 = 1.5\)</span> から始める</h2>
 <div class="slide-body">
-<div id="ccbe9472" class="cell" data-execution_count="3">
+<div id="29c1441f" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a>x_n, _, hist_hill <span class="op">=</span> newton(f_poly, f_poly_prime, f_poly_double_prime, <span class="fl">1.5</span>)</span>
+<span id="cb12-2"><a aria-label="2"></a><span class="bu">print</span>(<span class="st">"path:"</span>, [<span class="bu">round</span>(h, <span class="dv">4</span>) <span class="cf">for</span> h <span class="kw">in</span> hist_hill])</span>
+<span id="cb12-3"><a aria-label="3"></a><span class="bu">print</span>(<span class="ss">f"f''(</span><span class="sc">{</span>x_n<span class="sc">:.4f}</span><span class="ss">) = </span><span class="sc">{</span>f_poly_double_prime(x_n)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>path: [1.5, 1.7609, 1.7347, 1.7344]
+f''(1.7344) = -2.80</code></pre>
+</div>
+</div>
+<div id="383ab158" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="newton-method-appendix_files/figure-revealjs/cell-4-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img data-src="newton-method-appendix_files/figure-revealjs/cell-4-output-1.png" class="quarto-figure quarto-figure-center" width="955" height="311"></a></p>
+<p><a href="newton-method-appendix_files/figure-revealjs/cell-12-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img data-src="newton-method-appendix_files/figure-revealjs/cell-12-output-1.png" class="quarto-figure quarto-figure-center" width="959" height="308"></a></p>
 </figure>
 </div>
 </div>
 </div>
-</div>
-</section>
-<section id="比較まとめ" class="slide level2">
-<h2>比較まとめ</h2>
-<div class="slide-body">
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>項目</th>
-<th>勾配降下法</th>
-<th>Newton法</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>使う情報</strong></td>
-<td>1次微分のみ</td>
-<td>1次微分 + 2次微分</td>
-</tr>
-<tr class="even">
-<td><strong>学習率</strong></td>
-<td>必要（α）</td>
-<td>不要</td>
-</tr>
-<tr class="odd">
-<td><strong>収束速度</strong></td>
-<td>遅い</td>
-<td>非常に速い</td>
-</tr>
-<tr class="even">
-<td><strong>1回の計算量</strong></td>
-<td>小</td>
-<td>大</td>
-</tr>
-<tr class="odd">
-<td><strong>パラメータ調整</strong></td>
-<td>必要</td>
-<td>不要</td>
-</tr>
-<tr class="even">
-<td><strong>適用場面</strong></td>
-<td>大規模問題</td>
-<td>小〜中規模問題</td>
-</tr>
-<tr class="odd">
-<td><strong>実例</strong></td>
-<td>PyTorch、TensorFlow</td>
-<td>scikit-learn</td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="なぜnewton法は速いのか" class="slide level2">
-<h2>なぜNewton法は速いのか</h2>
-<div class="slide-body">
-<div id="次近似quadratic-approximation" class="slide-body-heading">
-2次近似（<span class="en">Quadratic Approximation</span>）
-</div>
-<div id="5c05b137" class="cell" data-execution_count="4">
-<div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><a href="newton-method-appendix_files/figure-revealjs/cell-5-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img data-src="newton-method-appendix_files/figure-revealjs/cell-5-output-1.png" class="quarto-figure quarto-figure-center" width="902" height="537"></a></p>
-</figure>
-</div>
-</div>
-</div>
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>ノート</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li><strong>勾配降下法</strong>：1次近似（<span class="en">linear approximation</span>、接線）だけを使う
-<ul>
-<li>どちらに進むかはわかるが、どこまで進むかは手探り</li>
-</ul></li>
-<li><strong>Newton法</strong>：2次近似（放物線）を使う
-<ul>
-<li>放物線の最小値を計算して、一気にジャンプする</li>
-</ul></li>
-</ul>
-</div>
-</div>
-</div>
-<div title="放物線が上に凸だと失敗する">
-<div class="callout callout-warning callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>放物線が上に凸だと失敗する</strong></p>
-</div>
-<div class="callout-content">
-<ul>
-<li>放物線の頂点へのジャンプがうまくいくのは、<strong>当てはめた放物線が下に凸（<span class="en">convex</span>、お椀型）のときだけ</strong></li>
-<li>谷が複数ある関数では、上に凸（<span class="en">concave</span>）の場所で放物線が逆さまになる
-<ul>
-<li><strong>山に登ったり、反対側へ大きく飛んだり</strong>する</li>
-</ul></li>
-<li><a href="./optimization-local-minima-appendix.html#peek-newton-fix" class="peek">この失敗の原因と直し方</a></li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="使い分けの指針" class="slide level2">
-<h2>使い分けの指針</h2>
-<div class="slide-body">
-<div title="どちらを使うべきか">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>どちらを使うべきか</strong></p>
-</div>
-<div class="callout-content">
-<p><strong>勾配降下法を使う場合</strong></p>
-<ul>
-<li>パラメータ数が多い（数万〜数百万）</li>
-<li>メモリが限られている</li>
-<li>オンライン学習（<span class="en">online learning</span>、データが逐次的に来る）</li>
-<li>例：ディープラーニング</li>
-</ul>
-<p><strong>Newton法を使う場合</strong></p>
-<ul>
-<li>パラメータ数が少ない（数個〜数千）</li>
-<li>高精度な解が必要</li>
-<li>バッチ学習（<span class="en">batch learning</span>）</li>
-<li>例：ロジスティック回帰、一般化線形モデル（<span class="en">generalized linear model</span>）</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section id="練習問題" class="slide level2 scrollable">
-<h2>練習問題</h2>
-<div class="slide-body">
-<p><a href="./optimization-gradient-descent.html#練習問題" class="peek">勾配降下法の練習問題</a>と同じ関数 <span class="math inline">\(f(x) = x^2 + 6x + 5\)</span> について、次の問いに答えよ</p>
-<ol type="1">
-<li>2次微分を求めよ</li>
-<li>初期値 <span class="math inline">\(x_0 = 0\)</span> でNewton法を実行せよ</li>
-<li>反復1、反復2を手計算で示せ</li>
-<li><a href="./optimization-gradient-descent.html#練習問題の解答例" class="peek">勾配降下法の解答例</a>（<span class="math inline">\(\alpha = 0.2\)</span>）の結果と比較して、何回で収束したか、どちらが速かったかを述べよ</li>
-</ol>
-</div>
-</section>
-<section id="解答例" class="slide level2">
-<h2>解答例</h2>
-<div class="slide-body">
-<p><strong>2次微分:</strong> <span class="math display">\[f'(x) = 2x + 6, \qquad f''(x) = 2\]</span></p>
-<p><strong>反復1:</strong> <span class="math display">\[x_{\text{new}} = 0 - \frac{f'(0)}{f''(0)} = 0 - \frac{6}{2} = -3\]</span></p>
-<p><strong>反復2（収束確認）:</strong> <span class="math display">\[f'(-3) = 2 \times (-3) + 6 = 0\]</span></p>
 <div title="結果">
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -792,16 +641,415 @@ f''(x) = 2.0000
 </div>
 <div class="callout-content">
 <ul>
-<li>勾配が 0 なので収束した
-<ul>
-<li>理論値 <span class="math inline">\(x = -3\)</span> に<strong>1回</strong>で到達</li>
-</ul></li>
-<li>勾配降下法は3回の反復後も <span class="math inline">\(x = -2.352\)</span> で、まだ収束していない</li>
+<li>左に下り坂があるのに、坂を登って丘のてっぺん（極大、<span class="en">local maximum</span>）で止まった</li>
+<li>止まった場所の <span class="math inline">\(f''\)</span> は負</li>
 </ul>
 </div>
 </div>
 </div>
 </div>
+</div>
+</section>
+<section id="坂を登る理由" class="slide level2">
+<h2>坂を登る理由</h2>
+<div class="slide-body">
+<ul>
+<li>一歩は <span class="math inline">\(-f'/f''\)</span>
+<ul>
+<li><span class="math inline">\(x = 1.5\)</span> では <span class="math inline">\(f'(1.5) = 0.6\)</span>（右上り坂）、<span class="math inline">\(f''(1.5) = -2.3\)</span>（上に凸、<span class="en">concave</span>）</li>
+<li>符号が打ち消し合って、一歩は <span class="math inline">\(+0.26\)</span> で、傾きと同じ向き（登る向き）</li>
+</ul></li>
+<li>上に凸の場所に当てはめた放物線は逆さまなので、放物線の頂点は谷底ではなく山頂</li>
+<li>Newton法が探しているのは <span class="math inline">\(f' = 0\)</span> の点だけで、そこが山か谷かは見ていない
+<ul>
+<li>止まる条件（<span class="math inline">\(|f'|\)</span> がほぼ 0）は、山頂でも満たされる</li>
+</ul></li>
+</ul>
+<div class="callout callout-tip callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>ヒント</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li>止まった場所の <span class="math inline">\(f''\)</span> が正なら谷、負なら山</li>
+<li>ただし、これがわかるのは止まった後</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="newton法の引力圏" class="slide level2">
+<h2>Newton法の引力圏</h2>
+<div class="slide-body">
+<ul>
+<li><a href="./optimization-local-minima-appendix.html#peek-gd-basin" class="peek">勾配降下法の引力圏</a>（<span class="en">basin of attraction</span>）は、丘のてっぺんを境に2つに分かれた</li>
+<li>Newton法で、同じようにスタート地点を200個並べて全部試す</li>
+</ul>
+<div id="14fd691c" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a>x0_dense <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">7.5</span>, <span class="dv">200</span>)</span>
+<span id="cb14-2"><a aria-label="2"></a>newton_points <span class="op">=</span> np.array(</span>
+<span id="cb14-3"><a aria-label="3"></a>    [newton(f_poly, f_poly_prime, f_poly_double_prime, x0)[<span class="dv">0</span>] <span class="cf">for</span> x0 <span class="kw">in</span> x0_dense])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="bbf5be89" class="cell" data-execution_count="13">
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="newton-method-appendix_files/figure-revealjs/cell-14-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="newton-method-appendix_files/figure-revealjs/cell-14-output-1.png" class="quarto-figure quarto-figure-center" width="719" height="538"></a></p>
+</figure>
+</div>
+</div>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li>行き先は、左の谷（赤）・右の谷（緑）・山頂（橙）の3つ</li>
+<li>丘の上の広い範囲から始めると、山頂で止まる</li>
+<li>帯の並びは、丘のてっぺんを境にした2分割にならない
+<ul>
+<li>グローバルミニマムのすぐ手前から始めても、左の谷へ飛ばされる帯がある</li>
+</ul></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="peek-newton-jump" class="slide level2">
+<h2>グローバルミニマムの手前から、なぜ左へ飛ぶのか</h2>
+<div class="slide-body">
+<ul>
+<li><span class="math inline">\(x_0 = 4\)</span> から始めたときの最初の一歩を見る</li>
+</ul>
+<div id="dea88858" class="cell" data-execution_count="14">
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="newton-method-appendix_files/figure-revealjs/cell-15-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="newton-method-appendix_files/figure-revealjs/cell-15-output-1.png" class="quarto-figure quarto-figure-center" width="957" height="447"></a></p>
+</figure>
+</div>
+</div>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li><span class="math inline">\(x_0 = 4\)</span> は上に凸の区間の右端で、当てはめた放物線が逆さまになる
+<ul>
+<li>逆さまの放物線の頂点は、左の遠くにある</li>
+</ul></li>
+<li>変曲点（<span class="en">inflection point</span>、<span class="math inline">\(f'' = 0\)</span> の点）の近くでは <span class="math inline">\(f''\)</span> が 0 に近いので、<span class="math inline">\(f'/f''\)</span> が大きくなり、飛距離が伸びる</li>
+<li>着地した場所は左の谷の下に凸（<span class="en">convex</span>）の区間なので、あとは左の谷に着く</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="takeaway">
+<ul>
+<li>大きく跳べるのが Newton法の強み</li>
+<li>放物線の近似が外れる場所では、同じジャンプが失敗の原因になる</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="section-1" class="slide level2 center break-slide" data-background-color="white">
+<h2></h2>
+<div class="break-title">
+<p>失敗を防ぐ検査</p>
+</div>
+</section>
+<section id="peek-newton-fix" class="slide level2">
+<h2>2種類の失敗の原因</h2>
+<div class="slide-body">
+<ul>
+<li><a href="#/peek-newton-hilltop" class="peek">山頂で止まる</a>
+<ul>
+<li>上に凸の場所では、一歩が登る向きになる</li>
+</ul></li>
+<li><a href="#/peek-newton-jump" class="peek">反対側へ大きく飛ぶ</a>
+<ul>
+<li>変曲点の近くでは、一歩が大きすぎる</li>
+</ul></li>
+<li>原因はどちらも、当てはめた放物線の頂点へ、確かめずに跳ぶこと</li>
+</ul>
+<div title="直し方">
+<div class="callout callout-tip callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>直し方</strong></p>
+</div>
+<div class="callout-content">
+<p>Newton法の一歩を<strong>提案</strong>として扱い、検査1・2に通してから進む</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="検査1提案された一歩は下りか" class="slide level2">
+<h2>検査1：提案された一歩は下りか</h2>
+<div class="slide-body">
+<ul>
+<li>提案された一歩 <span class="math inline">\(d = -f'/f''\)</span> が、傾きと同じ向き（<span class="math inline">\(f' \cdot d &gt; 0\)</span>）なら登りなので却下</li>
+<li>却下したら、必ず下りになる<strong>最急降下方向（<span class="en">steepest descent direction</span>）</strong> <span class="math inline">\(d = -f'\)</span> に差し替える
+<ul>
+<li>勾配降下法の向き</li>
+</ul></li>
+<li><span class="math inline">\(x = 1.5\)</span> で確かめる
+<ul>
+<li>提案は <span class="math inline">\(d = +0.26\)</span></li>
+<li><span class="math inline">\(f' \cdot d = 0.6 \times 0.26 &gt; 0\)</span> なので却下し、<span class="math inline">\(d = -f' = -0.6\)</span>（左の下り）にする</li>
+</ul></li>
+</ul>
+</div>
+</section>
+<section id="検査2実際に-f-が下がるか" class="slide level2">
+<h2>検査2：実際に <span class="math inline">\(f\)</span> が下がるか</h2>
+<div class="slide-body">
+<ul>
+<li>向きが正しくても、一歩が大きすぎると谷を飛び越えて高い場所に着くことがある</li>
+<li>進む前に、着地点の <span class="math inline">\(f\)</span> の値を実際に計算する
+<ul>
+<li>十分に下がっていれば採用</li>
+<li>下がっていなければ、一歩を半分にしてやり直す（バックトラッキング、<span class="en">backtracking</span>）</li>
+</ul></li>
+<li>放物線の予測ではなく、実際の <span class="math inline">\(f\)</span> の値で確かめる</li>
+</ul>
+</div>
+</section>
+<section id="検査入りの-newton法" class="slide level2">
+<h2>検査入りの Newton法</h2>
+<div class="slide-body">
+<div id="ca826efb" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a aria-label="1"></a><span class="kw">def</span> newton_safe(f, fp, fpp, x0, max_iter<span class="op">=</span><span class="dv">100</span>):</span>
+<span id="cb15-2"><a aria-label="2"></a>    <span class="co">"""Newton法＋検査1（下りか）＋検査2（実際に下がるか）"""</span></span>
+<span id="cb15-3"><a aria-label="3"></a>    x <span class="op">=</span> x0</span>
+<span id="cb15-4"><a aria-label="4"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(max_iter):</span>
+<span id="cb15-5"><a aria-label="5"></a>        g <span class="op">=</span> fp(x)</span>
+<span id="cb15-6"><a aria-label="6"></a>        <span class="cf">if</span> <span class="bu">abs</span>(g) <span class="op">&lt;</span> <span class="fl">1e-8</span>:                  <span class="co"># Slope is almost zero: stop</span></span>
+<span id="cb15-7"><a aria-label="7"></a>            <span class="cf">break</span></span>
+<span id="cb15-8"><a aria-label="8"></a>        h <span class="op">=</span> fpp(x)</span>
+<span id="cb15-9"><a aria-label="9"></a>        d <span class="op">=</span> <span class="op">-</span>g <span class="op">/</span> h <span class="cf">if</span> h <span class="op">!=</span> <span class="dv">0</span> <span class="cf">else</span> <span class="op">-</span>g       <span class="co"># Newton's proposal</span></span>
+<span id="cb15-10"><a aria-label="10"></a>        <span class="cf">if</span> g <span class="op">*</span> d <span class="op">&gt;=</span> <span class="dv">0</span>:                     <span class="co"># Check 1: uphill, so</span></span>
+<span id="cb15-11"><a aria-label="11"></a>            d <span class="op">=</span> <span class="op">-</span>g                         <span class="co">#   use the steepest descent direction</span></span>
+<span id="cb15-12"><a aria-label="12"></a>        step_size <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb15-13"><a aria-label="13"></a>        <span class="cf">while</span> f(x <span class="op">+</span> step_size <span class="op">*</span> d) <span class="op">&gt;</span> f(x) <span class="op">-</span> <span class="fl">1e-4</span> <span class="op">*</span> step_size <span class="op">*</span> <span class="bu">abs</span>(g <span class="op">*</span> d):</span>
+<span id="cb15-14"><a aria-label="14"></a>            step_size <span class="op">/=</span> <span class="dv">2</span>                 <span class="co"># Check 2: halve until f really decreases</span></span>
+<span id="cb15-15"><a aria-label="15"></a>        x <span class="op">=</span> x <span class="op">+</span> step_size <span class="op">*</span> d</span>
+<span id="cb15-16"><a aria-label="16"></a>    <span class="cf">return</span> x, f(x)</span>
+<span id="cb15-17"><a aria-label="17"></a></span>
+<span id="cb15-18"><a aria-label="18"></a><span class="cf">for</span> x0 <span class="kw">in</span> [<span class="fl">1.5</span>, <span class="fl">4.0</span>]:</span>
+<span id="cb15-19"><a aria-label="19"></a>    x_fin, f_fin <span class="op">=</span> newton_safe(f_poly, f_poly_prime, f_poly_double_prime, x0)</span>
+<span id="cb15-20"><a aria-label="20"></a>    <span class="bu">print</span>(<span class="ss">f"x0 = </span><span class="sc">{</span>x0<span class="sc">}</span><span class="ss"> -&gt; x = </span><span class="sc">{</span>x_fin<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>f_fin<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>x0 = 1.5 -&gt; x = -0.0000, f(x) = 1.0000
+x0 = 4.0 -&gt; x = 5.7656, f(x) = -13.6726</code></pre>
+</div>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li>山頂に登っていた <span class="math inline">\(x_0 = 1.5\)</span> は、左の谷へ降りた</li>
+<li>反対側へ飛んでいた <span class="math inline">\(x_0 = 4\)</span> は、右の谷（グローバルミニマム）へ降りた</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="検査を入れた後の引力圏" class="slide level2">
+<h2>検査を入れた後の引力圏</h2>
+<div class="slide-body">
+<div id="45fa2a36" class="cell" data-execution_count="16">
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="newton-method-appendix_files/figure-revealjs/cell-17-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="newton-method-appendix_files/figure-revealjs/cell-17-output-1.png" class="quarto-figure quarto-figure-center" width="814" height="540"></a></p>
+</figure>
+</div>
+</div>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li>山頂の帯も、飛ばされる帯も消えた
+<ul>
+<li>てっぺんより左なら左の谷、右なら右の谷</li>
+</ul></li>
+<li>どの谷に着くかは、勾配降下法と同じくスタート地点しだい
+<ul>
+<li><a href="./optimization-local-minima-appendix.html#peek-gd-basin" class="peek">ローカルミニマム</a>は、検査では避けられない</li>
+</ul></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="ライブラリには検査が組み込まれている" class="slide level2">
+<h2>ライブラリには検査が組み込まれている</h2>
+<div class="slide-body">
+<ul>
+<li><code>scipy.optimize.minimize</code> で、山頂に登っていた <span class="math inline">\(x_0 = 1.5\)</span> から最小化する</li>
+</ul>
+<div id="9893d64a" class="cell" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a aria-label="1"></a><span class="im">from</span> scipy.optimize <span class="im">import</span> minimize</span>
+<span id="cb17-2"><a aria-label="2"></a></span>
+<span id="cb17-3"><a aria-label="3"></a><span class="cf">for</span> method <span class="kw">in</span> [<span class="st">"BFGS"</span>, <span class="st">"Newton-CG"</span>, <span class="st">"trust-exact"</span>]:</span>
+<span id="cb17-4"><a aria-label="4"></a>    options <span class="op">=</span> {}</span>
+<span id="cb17-5"><a aria-label="5"></a>    <span class="cf">if</span> method <span class="op">!=</span> <span class="st">"BFGS"</span>:                   <span class="co"># These two use f' and f''</span></span>
+<span id="cb17-6"><a aria-label="6"></a>        options[<span class="st">"jac"</span>] <span class="op">=</span> <span class="kw">lambda</span> v: np.array([f_poly_prime(v[<span class="dv">0</span>])])</span>
+<span id="cb17-7"><a aria-label="7"></a>        options[<span class="st">"hess"</span>] <span class="op">=</span> <span class="kw">lambda</span> v: np.array([[f_poly_double_prime(v[<span class="dv">0</span>])]])</span>
+<span id="cb17-8"><a aria-label="8"></a>    res <span class="op">=</span> minimize(<span class="kw">lambda</span> v: f_poly(v[<span class="dv">0</span>]), [<span class="fl">1.5</span>], method<span class="op">=</span>method, <span class="op">**</span>options)</span>
+<span id="cb17-9"><a aria-label="9"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>method<span class="sc">:12s}</span><span class="ss"> x = </span><span class="sc">{</span>res<span class="sc">.</span>x[<span class="dv">0</span>]<span class="sc">:.4f}</span><span class="ss">, f(x) = </span><span class="sc">{</span>res<span class="sc">.</span>fun<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>BFGS         x = 0.0000, f(x) = 1.0000
+Newton-CG    x = -0.0000, f(x) = 1.0000
+trust-exact  x = -0.0000, f(x) = 1.0000</code></pre>
+</div>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<ul>
+<li>どの方法も山頂に登らず、左の谷に降りる</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<ul>
+<li>方法は違っても、<span class="math inline">\(f\)</span> が下がらない一歩は踏まない
+<ul>
+<li><strong>BFGS</strong>：<span class="math inline">\(f''\)</span> を計算せず、傾きの変化から作った近似を使う（近似は、提案が必ず下り向きになるように作る）</li>
+<li><strong>Newton-CG</strong>：上に凸（負の曲率、<span class="en">negative curvature</span>）を見つけると、勾配の方向へ切り替える</li>
+<li><strong>信頼領域法（<span class="en">trust region method</span>）</strong>：放物線の近似を、信じてよい半径の中だけで使う</li>
+</ul></li>
+</ul>
+</div>
+</section>
+<section id="パラメータが多いと2次微分の数が爆発する" class="slide level2">
+<h2>パラメータが多いと、2次微分の数が爆発する</h2>
+<div class="slide-body">
+<ul>
+<li>パラメータが <span class="math inline">\(n\)</span> 個あると、2次微分は <span class="math inline">\(n \times n\)</span> 個ある</li>
+<li><strong>ヘッセ行列（<span class="en">Hessian matrix</span>）</strong>：2次微分を並べた行列（パラメータ <span class="math inline">\(w_1, w_2\)</span> の場合）</li>
+</ul>
+<p><span class="math display">\[H = \begin{bmatrix}
+\dfrac{\partial^2 f}{\partial w_1^2} &amp; \dfrac{\partial^2 f}{\partial w_1 \partial w_2} \\[2mm]
+\dfrac{\partial^2 f}{\partial w_2 \partial w_1} &amp; \dfrac{\partial^2 f}{\partial w_2^2}
+\end{bmatrix}\]</span></p>
+<ul>
+<li><a href="./mnist-project.html#peek-mnist-train" class="peek">手書き数字を読むNN</a>のパラメータは 101,770 個
+<ul>
+<li>2次微分は約 <span class="math inline">\(1.0 \times 10^{10}\)</span> 個で、64ビットの小数で持つと約 83 GB</li>
+</ul></li>
+<li>NN の学習には、1次微分だけを使う勾配降下法や、Adam などの改良版を使う</li>
+<li>パラメータが少ないモデルでは、Newton法の仲間が使われる
+<ul>
+<li>scikit-learn の <code>LogisticRegression</code> の既定は L-BFGS（BFGS のメモリ節約版）</li>
+</ul></li>
+</ul>
+</div>
+</section>
+<section id="まとめ" class="slide level2">
+<h2>まとめ</h2>
+<div class="slide-body">
+<ul>
+<li><strong>2次微分 <span class="math inline">\(f''\)</span></strong>：傾きの変わり方（グラフの曲がり具合）</li>
+<li><strong>Newton法</strong>：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法</li>
+</ul>
+<p><span class="math display">\[x_{\text{new}} = x - \frac{f'(x)}{f''(x)}\]</span></p>
+<ul>
+<li>学習率の代わりに <span class="math inline">\(1/f''\)</span> が一歩の長さを決めるので、学習率を選ばなくてよい
+<ul>
+<li>谷底の近くでは、ずれの桁数が倍々で増える（2次収束）</li>
+</ul></li>
+<li>上に凸の場所では、山頂で止まったり、反対側へ大きく飛んだりする
+<ul>
+<li>検査1（下りか）と検査2（実際に下がるか）で防げる</li>
+<li>ライブラリには、この種の検査が組み込まれている</li>
+</ul></li>
+<li>パラメータが <span class="math inline">\(n\)</span> 個なら2次微分は <span class="math inline">\(n \times n\)</span> 個あるので、NN の学習には使わない</li>
+</ul>
+</div>
+</section>
+<section id="練習問題勾配降下法と同じ関数を-newton法で解く" class="slide level2 scrollable">
+<h2>練習問題：勾配降下法と同じ関数を Newton法で解く</h2>
+<div class="slide-body">
+<p><a href="./optimization-gradient-descent.html#練習問題" class="peek">勾配降下法の練習問題</a>と同じ関数 <span class="math inline">\(f(x) = x^2 + 6x + 5\)</span> を、初期値 <span class="math inline">\(x_0 = 0\)</span> の Newton法で最小化せよ。紙に書いて求めよ。</p>
+<ol>
+<li><span class="math inline">\(f'(x)\)</span> と <span class="math inline">\(f''(x)\)</span> の導出</li>
+<li>1回目の更新（<span class="math inline">\(f'(x)\)</span>、<span class="math inline">\(f''(x)\)</span> と更新後の <span class="math inline">\(x\)</span> を記載）</li>
+<li>2回目の更新前の <span class="math inline">\(f'(x)\)</span> と、そこで止まるかの判定</li>
+<li><a href="./optimization-gradient-descent.html#練習問題の解答例" class="peek">勾配降下法の解答例</a>（<span class="math inline">\(\alpha = 0.2\)</span>、3回の更新）の <span class="math inline">\(x\)</span> と比較</li>
+</ol>
+</div>
+</section>
+<section id="練習問題の解答例" class="slide level2 scrollable">
+<h2>練習問題の解答例</h2>
+<div class="slide-body">
+<ol>
+<li><span class="math inline">\(f'(x) = 2x + 6\)</span>、<span class="math inline">\(f''(x) = 2\)</span></li>
+<li><span class="math inline">\(f'(0) = 6\)</span>、<span class="math inline">\(f''(0) = 2\)</span> なので</li>
+</ol>
+<p><span class="math display">\[x_{\text{new}} = 0 - \frac{6}{2} = -3\]</span></p>
+<ol start="3">
+<li><span class="math inline">\(f'(-3) = 2 \times (-3) + 6 = 0\)</span> なので、ここで止まる</li>
+<li>勾配降下法は3回の更新後も <span class="math inline">\(x = -2.352\)</span> で、谷底 <span class="math inline">\(x = -3\)</span> に届いていない
+<ul>
+<li><span class="math inline">\(f\)</span> は放物線なので、Newton法は1回の更新で谷底に着く</li>
+</ul></li>
+</ol>
 
 
 <div id="3ade8a4a-fb1d-4a6c-8409-ac45482d5fc9" class="hidden">
