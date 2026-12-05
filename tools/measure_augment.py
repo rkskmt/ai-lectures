@@ -11,8 +11,11 @@
 #   sample     not a measurement: writes explorer/data_more.js, the second sample
 #              entrant of explorer/arena.html (the network of `both`); run by name
 #
-# Changed copies and changed test images are centred again by their centre of
-# mass; the original images are used as they are.
+# Training uses the first 50,000 training images; every comparison is made on
+# the last 10,000 (the validation data), as in the decks. Only `sample` reports
+# a test accuracy, for the network it ships.
+# Changed copies and changed validation images are centred again by their
+# centre of mass; the original images are used as they are.
 # The lying 6 is data/lying-six.png, a digit written in the app.
 #
 # Log the printed numbers in doc/measured-log.md before a slide states them.
@@ -30,6 +33,8 @@ from explorer_export import MNIST, ROOT, backward, forward, load_model, one_hot,
 data = np.load(MNIST)
 x_train, y_train = data["x_train"], data["y_train"]
 x_test, y_test = data["x_test"], data["y_test"]
+x_val, y_val = x_train[50000:], y_train[50000:]
+x_train, y_train = x_train[:50000], y_train[:50000]
 six = np.array(Image.open(ROOT / "data" / "lying-six.png").convert("L"))
 
 
@@ -96,21 +101,21 @@ def predict(x, params):
     return forward(x.reshape(-1, 784) / 255, *params)[2]
 
 
-TESTS = {"as is": x_test}
+TESTS = {"as is": x_val}
 for deg in (15, 30, 45, 60, 90):
     for sign in (1, -1):
-        TESTS[f"turned {sign * deg:+d}"] = turn(x_test, np.full(len(x_test), sign * deg))
-TESTS["thick"] = center(np.stack([thick(a) for a in x_test]))
-TESTS["thin (half-way)"] = center(np.stack([(a.astype(int) + thin(a)) // 2 for a in x_test]).astype(np.uint8))
-TESTS["thin"] = center(np.stack([thin(a) for a in x_test]))
+        TESTS[f"turned {sign * deg:+d}"] = turn(x_val, np.full(len(x_val), sign * deg))
+TESTS["thick"] = center(np.stack([thick(a) for a in x_val]))
+TESTS["thin (half-way)"] = center(np.stack([(a.astype(int) + thin(a)) // 2 for a in x_val]).astype(np.uint8))
+TESTS["thin"] = center(np.stack([thin(a) for a in x_val]))
 
 
 def report(name, params):
     print(f"[{name}]")
     for t, x in TESTS.items():
         pred = np.argmax(predict(x, params), axis=1)
-        six_nine = np.mean(pred[y_test == 6] == 9), np.mean(pred[y_test == 9] == 6)
-        print(f"    {t:16s} accuracy {np.mean(pred == y_test):.2%}   6 read as 9 {six_nine[0]:.2%}   9 read as 6 {six_nine[1]:.2%}")
+        six_nine = np.mean(pred[y_val == 6] == 9), np.mean(pred[y_val == 9] == 6)
+        print(f"    {t:16s} accuracy {np.mean(pred == y_val):.2%}   6 read as 9 {six_nine[0]:.2%}   9 read as 6 {six_nine[1]:.2%}")
     p = predict(six[None], params)[0]
     print("    lying 6          " + "  ".join(f"{k}: {p[k]:.3f}" for k in np.argsort(-p)[:3]), flush=True)
 

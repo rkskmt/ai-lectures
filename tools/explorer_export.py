@@ -14,7 +14,10 @@
 #                              4000 epochs, default_rng(0), weights N(0, 1)
 #   mnist : mnist-project.qmd  784-128-10, data/mnist.npz, softmax + cross
 #                              entropy, batch 128, lr 0.5, 5 epochs,
-#                              default_rng(0), weights N(0, 0.01)
+#                              default_rng(0), weights N(0, 0.01); trained on
+#                              the first 50,000 training images, the last
+#                              10,000 are the validation data, the test data
+#                              is read once after training
 #
 # The functions repeat the decks' student code line for line. The deck's data
 # and training cells are `eval: false` and its hidden cells read the npz, so
@@ -216,6 +219,11 @@ def export_mnist():
     Y_train = one_hot(y_train)
     onehot_lines = [f"{Y_train.shape}", f"{y_train[0]} {Y_train[0]}"]
 
+    # 検証データを分ける
+    X_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]
+    X_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]
+    split_lines = [f"{X_train.shape} {X_val.shape}"]
+
     # 重みの初期値：weighted sums and Loss before training, for two scales
     init_lines = []
     for scale in [1.0, 0.01]:
@@ -257,9 +265,9 @@ def export_mnist():
             d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
             W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
 
-        Z1, H, P = forward(X_test, W1, b1, W2, b2)
-        acc = np.mean(np.argmax(P, axis=1) == y_test)
-        epoch_lines.append(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | テスト正答率: {acc:.2%}")
+        Z1, H, P = forward(X_val, W1, b1, W2, b2)
+        acc = np.mean(np.argmax(P, axis=1) == y_val)
+        epoch_lines.append(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}")
         print(f"[mnist] {epoch_lines[-1]}")
     print(f"[mnist] largest |Z2| seen in training: {z2_max:.1f} (exp overflows near 709)")
 
@@ -270,6 +278,7 @@ def export_mnist():
     P_train = forward(X_train, W1, b1, W2, b2)[2]
     train_acc = float(np.mean(np.argmax(P_train, axis=1) == y_train))
     print(f"[mnist] accuracy: test {acc_full:.2%} ({int(np.sum(pred != y_test))} mistakes), train {train_acc:.2%}")
+    test_lines = [f"テスト正答率: {acc_full:.2%}"]
 
     # 混同行列
     conf = np.zeros((10, 10), dtype=int)
@@ -304,8 +313,8 @@ def export_mnist():
     np.savez_compressed(
         FROZEN,
         load_lines=np.array(load_lines), scale_lines=np.array(scale_lines),
-        onehot_lines=np.array(onehot_lines), init_lines=np.array(init_lines),
-        epoch_lines=np.array(epoch_lines), digit_lines=np.array(digit_lines),
+        onehot_lines=np.array(onehot_lines), split_lines=np.array(split_lines), init_lines=np.array(init_lines),
+        epoch_lines=np.array(epoch_lines), test_lines=np.array(test_lines), digit_lines=np.array(digit_lines),
         first16=x_train[:16], first16_label=y_train[:16],
         test16=x_test[:16], test16_pred=pred[:16], test16_true=y_test[:16],
         wrong8=x_test[wrong[:8]], wrong8_pred=pred[wrong[:8]], wrong8_true=y_test[wrong[:8]],

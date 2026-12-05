@@ -53,6 +53,7 @@ frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
 自分のNNが読めなかった字を1つ選び、次の順に原因を調べよ
 :::
 
+0. その字を[アプリ](digit-app.qmd#peek-app){.peek}でもう一度書き、「学習用に保存」で 28×28 の画像にする（ファイル名を `mine.png` に変え、`data` フォルダに置く）
 1. 入力：28×28 の画像にした時点で、人が読める形になっているか
 2. 前処理：位置と大きさはそろっているか
 3. 訓練データ：似た字（傾き、太さ、書き方）が入っているか
@@ -96,6 +97,22 @@ import japanize_matplotlib
 
 data = np.load("data/mnist.npz")
 x_test, y_test = data["x_test"], data["y_test"]
+x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証データ
+```
+
+```{python}
+#| echo: true
+#| eval: false
+from PIL import Image
+
+# 「学習用に保存」の画像は白い背景に黒い字なので、反転して背景を 0 にする
+mine = 255 - np.array(Image.open("data/mine.png").convert("L"))
+P = predict(mine, W1, b1, W2, b2)
+print("予測:", np.argmax(P, axis=1)[0])
+print("確率:", P[0].round(2))
+
+plt.imshow(mine, cmap="gray_r")    # NNに入った 28×28 の画像
+plt.show()
 ```
 
 
@@ -259,13 +276,14 @@ plt.show()
 ## 確率が低いときは答えない {#peek-reject}
 
 - 最大の確率が閾値（[threshold]{.en}）に届かない画像には答えず、人に確認を任せる
+- 閾値を比べるので、[検証データ](mnist-project.qmd#peek-mnist-val){.peek}を使う
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-reject
-P = predict(x_test, W1, b1, W2, b2)
-correct = np.argmax(P, axis=1) == y_test
+P = predict(x_val, W1, b1, W2, b2)
+correct = np.argmax(P, axis=1) == y_val
 top = np.max(P, axis=1)            # 画像ごとの、最大の確率
 for t in [0.5, 0.7, 0.9, 0.99]:
     answered = top >= t
@@ -282,7 +300,7 @@ print(frozen["frz-reject"], end="")
 ::: {.callout-note title="結果"}
 - 閾値を上げるほど、答えた画像の正答率は上がり、答える割合は下がる
    - どこで止めるかは、[間違いの損失と人手のコスト](classification-basics-1d.qmd#peek-cost){.peek}で決まる
-- 上の雑音のように高い確率で間違える画像は、閾値では防げない
+- 上の全部黒の画像のように高い確率で間違える画像は、閾値では防げない
 :::
 
 
@@ -359,9 +377,9 @@ plt.show()
 #| eval: false
 #| label: frz-round
 for d in [4, 3, 2, 1, 0]:
-    P = predict(x_test, W1.round(d), b1.round(d), W2.round(d), b2.round(d))
-    acc = np.mean(np.argmax(P, axis=1) == y_test)
-    print(f"小数点以下 {d} 桁 | テスト正答率: {acc:.2%}")
+    P = predict(x_val, W1.round(d), b1.round(d), W2.round(d), b2.round(d))
+    acc = np.mean(np.argmax(P, axis=1) == y_val)
+    print(f"小数点以下 {d} 桁 | 検証正答率: {acc:.2%}")
 ```
 
 ```{python}
@@ -371,7 +389,8 @@ print(frozen["frz-round"], end="")
 ```
 
 ::: {.callout-note title="結果"}
-- 小数点以下1桁まで減らしても、正答率はほとんど変わらない
+- 小数点以下2桁までは、正答率は変わらない
+   - 1桁にすると少し下がる
 - 整数にすると読めなくなる
 :::
 

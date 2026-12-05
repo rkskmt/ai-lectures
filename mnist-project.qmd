@@ -68,7 +68,8 @@ _show("load_lines")
 `np.load`：array を保存したファイルを読み込む関数（`.npz` は、複数の array に名前を付けてまとめたファイル）
 :::
 
-- 訓練データ6万枚で学習し、[学習に使わないテストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek}1万枚で正答率を測る
+- 訓練データ6万枚のうち5万枚で学習し、残りの1万枚を[検証データ](classification-evaluation.qmd#peek-validation-data){.peek}にする
+- [テストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek}1万枚は、最後の採点にだけ使う
 
 
 ## 画像は 28×28 個の数
@@ -449,7 +450,28 @@ print(np.mean(pred == y))      # 正答率
 :::
 
 
-## 重みの初期値：標準偏差 1 では重み付き和が大きすぎる {#peek-mnist-init}
+## 検証データを分ける {#peek-mnist-val}
+
+- 重みの初期値、隠れ層の幅、エポック数などの比較には、[検証データ](classification-evaluation.qmd#peek-validation-data){.peek}を使う
+   - [テストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek}は、最後の採点まで使わない
+- 訓練データの最後の1万枚を、検証データにする
+
+```{python}
+#| echo: true
+#| eval: false
+X_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]          # 検証データ
+X_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]    # 学習に使う5万枚
+
+print(X_train.shape, X_val.shape)
+```
+
+```{python}
+#| echo: false
+_show("split_lines")
+```
+
+
+## 重みの初期値：標準偏差 1 と 0.01 を比べる {#peek-mnist-init}
 
 - [2クラスの点のNN](nn-backprop.qmd#peek-numpy-nn-train){.peek}と同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる
 
@@ -488,8 +510,8 @@ _show("init_lines")
 
 ## ミニバッチで学習する {#peek-mnist-train}
 
-- 訓練データは6万枚あり、フルバッチでは1エポックに1回しか更新できない
-- [ミニバッチ](nn-backprop.qmd#peek-mini-batch-train){.peek}を128枚にすると、1エポックに469回更新できる
+- 学習に使う画像は5万枚あり、フルバッチでは1エポックに1回しか更新できない
+- [ミニバッチ](nn-backprop.qmd#peek-mini-batch-train){.peek}を128枚にすると、1エポックに391回更新できる
 
 ```{python}
 #| echo: true
@@ -501,7 +523,7 @@ W2 = rng.normal(0, 0.01, (128, 10))
 b2 = np.zeros(10)
 lr = 0.5
 batch_size = 128
-idx = np.arange(len(X_train))                    # 画像の番号 0〜59999
+idx = np.arange(len(X_train))                    # 画像の番号 0〜49999
 
 for epoch in range(5):
     rng.shuffle(idx)                             # 番号をランダムに並べ替える
@@ -514,10 +536,10 @@ for epoch in range(5):
         d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
         W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
 
-    # 学習に使っていないテストデータで正答率を測る
-    Z1, H, P = forward(X_test, W1, b1, W2, b2)
-    acc = np.mean(np.argmax(P, axis=1) == y_test)
-    print(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | テスト正答率: {acc:.2%}")
+    # 学習に使っていない検証データで正答率を測る
+    Z1, H, P = forward(X_val, W1, b1, W2, b2)
+    acc = np.mean(np.argmax(P, axis=1) == y_val)
+    print(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}")
 ```
 
 ```{python}
@@ -567,20 +589,35 @@ save_model("data/model.json", "見本", W1, b1, W2, b2)
 | やりたいこと | コード |
 |--|--|
 | 重みの初期値を標準偏差 1 にする | `W1` と `W2` の `0.01` を `1.0` に |
-| フルバッチにする | `batch_size = 60000` |
+| フルバッチにする | `batch_size = 50000` |
 | 隠れ層の幅を変える | `128` を3か所とも `8` に、次に `512` に |
 | 長く学習する | `range(5)` を `range(20)` に |
 :::
 
 ::: {.callout-tip title="チェックポイント"}
-- 標準偏差 1：テスト正答率が下がる
+- 標準偏差 1：検証正答率が下がる
 - フルバッチ：5エポックで更新は5回だけになり、正答率は低いまま
 - 幅 8 でも9割を超えるか？ 幅 512 でどれだけ上がるか？
-- 20エポック：訓練 Loss は下がり続けるのに、テスト正答率は途中からほとんど上がらなくなる（[汎化ギャップ](classification-evaluation.qmd#peek-generalization-gap){.peek}）
+- 20エポック：訓練 Loss は下がり続けるのに、検証正答率は途中からほとんど上がらなくなる（[汎化ギャップ](classification-evaluation.qmd#peek-generalization-gap){.peek}）
 :::
 
 
-## テストデータを読ませる
+## テストデータを読ませる {#peek-mnist-test}
+
+- 設定を決めて学習したNNに、テストデータを1回だけ読ませる
+
+```{python}
+#| echo: true
+#| eval: false
+Z1, H, P = forward(X_test, W1, b1, W2, b2)
+pred = np.argmax(P, axis=1)
+print(f"テスト正答率: {np.mean(pred == y_test):.2%}")
+```
+
+```{python}
+#| echo: false
+_show("test_lines")
+```
 
 ```{python}
 #| echo: false
@@ -607,9 +644,6 @@ plt.show()
 ```{python}
 #| echo: true
 #| eval: false
-Z1, H, P = forward(X_test, W1, b1, W2, b2)
-pred = np.argmax(P, axis=1)
-
 conf = np.zeros((10, 10), dtype=int)
 for i in range(len(y_test)):
     conf[y_test[i], pred[i]] += 1    # 正解の行、予測の列に 1 を足す
@@ -651,8 +685,8 @@ plt.show()
 ```
 
 ::: {.callout-note title="結果"}
-- 7 を 2 と読む間違いと、9 を 4 と読む間違いが多い
-   - 4 と 9 は、どちらの向きにも間違える
+- 9 を 4 と読む間違いが最も多く、次に 7 を 2 と読む間違いが多い
+   - 逆向き（4 を 9 と読む）の間違いは起きていない
 - 間違いはどの組にも同じように起きるのではなく、形の似た組に集まる
 :::
 
@@ -753,7 +787,7 @@ plt.show()
 - [`model.json`](#peek-save-model){.peek} をドロップすると、自分で学習したNNの重みに替わる
 - 1マスが、隠れ層のノード1個の重み（クリックで拡大）
 - 右の棒：選んだノードから出力層へ向かう重み `W2`（10個）
-   - 赤い棒の数字は、選んだノードの出力が大きいほど確率が上がる
+   - 赤い棒の数字は、選んだノードの出力が大きいほど、その数字の重み付き和が増える
 - 1個選び、どんな筆跡で出力が大きくなるノードかを、隣の人に説明せよ
 :::
 
@@ -775,12 +809,13 @@ plt.show()
 
 | 部品 | 中身 | 作ったスライド |
 |---|---|---|
-| `forward` | 重み付き和 → ReLU → 重み付き和 → 確率 | [2層NNの `forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek} |
+| `forward` | 重み付き和 → ReLU → 重み付き和 → ソフトマックス | [2層NNの `forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek} |
 | `backward` | 出力側から順に連鎖律で勾配を求める | [2層NNの `backward`](nn-backprop.qmd#peek-matrix-backward){.peek} |
 | `update` | 勾配の逆向きにパラメータを動かす | [勾配降下法](optimization-gradient-descent.qmd#peek-gd-code){.peek} |
-| Loss | 正解のクラスの確率に $-\log$ | [交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek} |
+| Loss | 正解のクラスの確率に $-\log$ | [多クラスの交差エントロピー](#peek-multi-cross-entropy){.peek} |
 | ミニバッチ | 一部のデータの勾配の平均で更新 | [ミニバッチ](nn-backprop.qmd#peek-mini-batch){.peek} |
-| テストデータ | 学習に使わないデータで正答率を測る | [テストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek} |
+| 検証データ | 学習に使わないデータで、設定を比べる | [検証データを分ける](#peek-mnist-val){.peek} |
+| テストデータ | 設定を決めたあとに1回だけ、正答率を測る | [テストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek} |
 
 ::: {.takeaway}
 手書きの数字を読むNNの計算は、すべて自分で書いた NumPy のコード

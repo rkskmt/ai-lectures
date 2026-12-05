@@ -3,7 +3,10 @@
 #
 # The functions repeat the deck's student code line for line: 784-128-10,
 # ReLU, softmax + cross entropy, mini-batch gradient descent with
-# np.random.default_rng(seed), weights N(0, scale), biases 0.
+# np.random.default_rng(seed), weights N(0, scale), biases 0. It trains on the
+# first 50,000 training images and reports the accuracy on the last 10,000
+# (the validation data) after every epoch; the test accuracy after the last
+# epoch is printed for the log only, as the deck reads the test data once.
 #
 #   recipe   the deck's run (scale 0.01, lr 0.5, batch 128, 5 epochs, seed 0)
 #   init     weighted sums and Loss before training for scale 1.0 and 0.01,
@@ -31,6 +34,8 @@ if not MNIST.exists():
 data = np.load(MNIST)
 x_train, y_train = data["x_train"], data["y_train"]
 x_test, y_test = data["x_test"], data["y_test"]
+x_val, y_val = x_train[50000:], y_train[50000:]
+x_train, y_train = x_train[:50000], y_train[:50000]
 
 
 def relu(Z):
@@ -86,6 +91,7 @@ Y_train = one_hot(y_train)
 
 def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=255, label=""):
     X_train = x_train.reshape(-1, 784) / divide
+    X_val = x_val.reshape(-1, 784) / divide
     X_test = x_test.reshape(-1, 784) / divide
     rng = np.random.default_rng(seed)
     W1 = rng.normal(0, scale, (784, width))
@@ -106,16 +112,18 @@ def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=
                 loss_sum += np.sum(cross_entropy(Yb, P))
                 d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
                 W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
-            Z1, H, P = forward(X_test, W1, b1, W2, b2)
-            rows.append((loss_sum / len(X_train), np.mean(np.argmax(P, axis=1) == y_test)))
+            Z1, H, P = forward(X_val, W1, b1, W2, b2)
+            rows.append((loss_sum / len(X_train), np.mean(np.argmax(P, axis=1) == y_val)))
         Z1, H, P = forward(X_train, W1, b1, W2, b2)
         train_acc = np.mean(np.argmax(P, axis=1) == y_train)
+        Z1, H, P = forward(X_test, W1, b1, W2, b2)
+        test_acc = np.mean(np.argmax(P, axis=1) == y_test)
     shown = rows if epochs <= 5 else [rows[i] for i in (0, 4, 9, 14, 19)]
     print(f"[{label or 'run'}] scale={scale} lr={lr} seed={seed} width={width} batch={batch_size} "
           f"epochs={epochs} divide={divide}\n"
           f"    train Loss {' '.join(f'{r[0]:.4f}' for r in shown)}\n"
-          f"    test acc   {' '.join(f'{r[1]:.2%}' for r in shown)}"
-          f"   final train acc {train_acc:.2%}   max|Z2| {z2_max:.1f}", flush=True)
+          f"    val acc    {' '.join(f'{r[1]:.2%}' for r in shown)}"
+          f"   final train acc {train_acc:.2%}   final test acc {test_acc:.2%}   max|Z2| {z2_max:.1f}", flush=True)
 
 
 def before_training(scale):
@@ -144,7 +152,7 @@ def arm_init():
 
 
 def arm_tweak():
-    run(batch_size=60000, label="tweak full batch")
+    run(batch_size=50000, label="tweak full batch")
     run(lr=2.0, label="tweak lr 2.0")
     for width in (8, 32, 512):
         run(width=width, label="tweak width")

@@ -35,7 +35,7 @@ frozen = json.load(open("frozen/digit-app.json", encoding="utf-8"))
 direction: right
 T: "学習" {
   style.font-size: 28
-  D: "訓練データ\n6万枚" { style.fill: "#e1f5ff"; style.font-size: 24 }
+  D: "訓練データ\n5万枚" { style.fill: "#e1f5ff"; style.font-size: 24 }
   L: "forward\nbackward\nupdate" { style.fill: "#fff4e1"; style.font-size: 24 }
   D -> L
 }
@@ -109,7 +109,7 @@ print(frozen["frz-test"], end="")
 ```
 
 ::: {.callout-note title="結果"}
-学習したときと同じ正答率になる
+[学習したNNにテストデータを読ませたとき](mnist-project.qmd#peek-mnist-test){.peek}と同じ正答率になる
 :::
 
 
@@ -128,7 +128,7 @@ print(frozen["frz-test"], end="")
 #| label: frz-shift-images
 fig, axes = plt.subplots(1, 5, figsize=(11, 2.7))
 for ax, s in zip(axes, [0, 1, 2, 3, 4]):
-    ax.imshow(np.roll(x_test[0], s, axis=1), cmap="gray_r")
+    ax.imshow(np.roll(data["x_train"][50000], s, axis=1), cmap="gray_r")    # the first validation image
     ax.set_title(f"{s} 画素"); ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
 plt.show()
@@ -137,11 +137,13 @@ plt.show()
 ![](frozen/digit-app-frz-shift-images-1.png){fig-align="center"}
 
 ::: {.callout-important title="質問"}
-テスト画像を全部 4 画素だけ右へずらすと、正答率はどうなるか？
+検証データの画像を全部 4 画素だけ右へずらすと、正答率はどうなるか？
 :::
 
 
 ## ずらした画像の正答率 {#peek-shift}
+
+- 比べる実験には、[検証データ](mnist-project.qmd#peek-mnist-val){.peek}（訓練データの最後の1万枚）を使う
 
 ```{python}
 #| echo: true
@@ -150,20 +152,22 @@ plt.show()
 import matplotlib.pyplot as plt
 import japanize_matplotlib
 
+x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証データ
+
 shifts = [0, 1, 2, 3, 4]
 accs = []
 for s in shifts:
-    x_moved = np.roll(x_test, s, axis=2)    # 全部の画像を右へ s 画素ずらす
+    x_moved = np.roll(x_val, s, axis=2)    # 全部の画像を右へ s 画素ずらす
     P = predict(x_moved, W1, b1, W2, b2)
-    accs.append(np.mean(np.argmax(P, axis=1) == y_test))
-    print(f"{s} 画素 | テスト正答率: {accs[-1]:.2%}")
+    accs.append(np.mean(np.argmax(P, axis=1) == y_val))
+    print(f"{s} 画素 | 検証正答率: {accs[-1]:.2%}")
 
 plt.figure(figsize=(6.0, 3.2))
 plt.plot(shifts, accs, "o-")
 plt.xticks(shifts)
 plt.ylim(0, 1)
 plt.xlabel("右へずらした画素数")
-plt.ylabel("テスト正答率")
+plt.ylabel("検証正答率")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -192,10 +196,10 @@ print(frozen["frz-shift"], end="")
 #| label: frz-shift-why
 # The first correctly read image whose answer changes when it is moved by 4 pixels,
 # and the hidden neuron whose weighted sum falls most
-_p0 = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
-_p4 = np.argmax(predict(np.roll(x_test, 4, axis=2), W1, b1, W2, b2), axis=1)
-_i = int(np.where((_p0 == y_test) & (_p4 != y_test))[0][0])
-_x = x_test[_i] / 255
+_p0 = np.argmax(predict(x_val, W1, b1, W2, b2), axis=1)
+_p4 = np.argmax(predict(np.roll(x_val, 4, axis=2), W1, b1, W2, b2), axis=1)
+_i = int(np.where((_p0 == y_val) & (_p4 != y_val))[0][0])
+_x = x_val[_i] / 255
 _z = [np.roll(_x, s, axis=1).reshape(1, 784) @ W1 + b1 for s in (0, 4)]
 _j = int(np.argmax(_z[0] - _z[1]))
 _w = W1[:, _j].reshape(28, 28)
@@ -241,10 +245,10 @@ def center(x):
         out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))
     return out
 
-x_moved = np.roll(x_test, 4, axis=2)
+x_moved = np.roll(x_val, 4, axis=2)
 for name, x in [("ずらしたまま", x_moved), ("重心をそろえる", center(x_moved))]:
     P = predict(x, W1, b1, W2, b2)
-    print(f"{name} | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}")
+    print(f"{name} | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}")
 ```
 
 ```{python}
@@ -344,7 +348,7 @@ plt.show()
 ## 回した画像の正答率 {#peek-turn}
 
 - 訓練データには、大きく傾いた字がほとんどない
-- テスト画像を全部同じ角度だけ回して、正答率を測る
+- 検証データの画像を全部同じ角度だけ回して、正答率を測る
 
 ```{python}
 #| echo: true
@@ -359,9 +363,9 @@ def turn(x, angles):
     return center(out)
 
 for deg in [0, 15, 30, 45]:
-    x = turn(x_test, np.full(len(x_test), deg))
+    x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1, b1, W2, b2)
-    print(f"{deg} 度 | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}")
+    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}")
 ```
 
 ```{python}
@@ -378,7 +382,7 @@ print(frozen["frz-turned"], end="")
 ## 回した字を訓練データに足す {#peek-augment}
 
 - 訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回した画像を作る
-- もとの画像と合わせた12万枚で、はじめから学習する
+- もとの画像と合わせた10万枚で、はじめから学習する
 
 ```{python}
 #| echo: true
@@ -428,7 +432,7 @@ def train(x, y):
 #| echo: true
 #| eval: false
 #| label: frz-augment
-x_train, y_train = data["x_train"], data["y_train"]
+x_train, y_train = data["x_train"][:50000], data["y_train"][:50000]    # 学習に使う5万枚
 
 angles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度
 x_more = np.concatenate([x_train, turn(x_train, angles)])
@@ -436,9 +440,9 @@ y_more = np.concatenate([y_train, y_train])
 W1_more, b1_more, W2_more, b2_more = train(x_more, y_more)
 
 for deg in [0, 15, 30, 45]:
-    x = turn(x_test, np.full(len(x_test), deg))
+    x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1_more, b1_more, W2_more, b2_more)
-    print(f"{deg} 度 | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}")
+    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}")
 ```
 
 ```{python}
@@ -470,10 +474,10 @@ for limit in [15, 30, 45, 90, 180]:
     x_more = np.concatenate([x_train, turn(x_train, angles)])
     params = train(x_more, y_more)
 
-    pred = np.argmax(predict(x_test, *params), axis=1)
-    six_to_nine = np.mean(pred[y_test == 6] == 9)
+    pred = np.argmax(predict(x_val, *params), axis=1)
+    six_to_nine = np.mean(pred[y_val == 6] == 9)
     answer = np.argmax(predict(six, *params))
-    print(f"±{limit} 度 | テスト正答率: {np.mean(pred == y_test):.2%} "
+    print(f"±{limit} 度 | 検証正答率: {np.mean(pred == y_val):.2%} "
           f"| 6 を 9 と読む割合: {six_to_nine:.2%} | 寝た 6 の予測: {answer}")
 ```
 
@@ -488,7 +492,7 @@ print(frozen["frz-limit"], end="")
 :::
 
 ::: {.callout-note title="結果"}
-- 広い範囲で回すほど、回していない画像の正答率は下がる
+- ±30 度より広く回すほど、回していない画像の正答率は下がる
 - 180 度まで回すと、6 を回した形と 9 の区別がなくなり、回していない 6 まで 9 と読み始める
 :::
 
@@ -530,7 +534,7 @@ for name, p in [("もとのNN", (W1, b1, W2, b2)), ("自分の字を足したNN"
 
 ::: {.caption-note .left}
 - `permutation(n)`：0 から n−1 までの番号を、ランダムに並べ替えた array
-- `np.repeat(x, 100, axis=0)`：1枚ずつを100回くり返す（6万枚の中に数十枚では、学習への影響が小さいため）
+- `np.repeat(x, 100, axis=0)`：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）
 :::
 
 ::: {.callout-important title="重要ポイント"}
@@ -566,11 +570,11 @@ def save_model(path, name, W1, b1, W2, b2):
 ```{python}
 #| echo: true
 #| eval: false
-save_model("my_model.json", "ニックネーム", *params)
+save_model("my_model.json", "ニックネーム", *params)    # 自分の字を足したNN
 ```
 
 ::: {.caption-note .left}
-`params`：最後に学習したパラメータ（別のものを保存するときは、`params = (W1_more, b1_more, W2_more, b2_more)` のように入れ替える）
+`*params`：[自分の字を足して学習した](#peek-own-data){.peek}4つのパラメータを、順に引数として渡す
 :::
 
 ::: {.callout-important title="重要ポイント"}
@@ -595,23 +599,33 @@ save_model("my_model.json", "ニックネーム", *params)
 
 ## **Tweak** 読める字を増やす {.badge-practice}
 
-- [回した字を足すコード](#peek-augment){.peek}を**書き換えて実行**し、[保存したパラメータ](#peek-save-again){.peek}を[アプリ](#peek-app){.peek}にドロップする
+1. [回した字を足すコード](#peek-augment){.peek}を**書き換えて実行**
+2. 学習したパラメータを保存：`save_model("my_model.json", "ニックネーム", W1_more, b1_more, W2_more, b2_more)`
+3. 保存した `my_model.json` を[アプリ](#peek-app){.peek}にドロップする
 
 ::: {.tweak}
 | やりたいこと | コード |
 |--|--|
 | 回す範囲を変える | `-30, 30` を `-15, 15` に |
-| 線を太くした画像も足す | `img.filter(ImageFilter.MaxFilter(3))` |
+| 線を太くした画像も足す | `x_more` に `thicken(x_train)` を、`y_more` に `y_train` を足す |
 | 隠れ層の幅を増やす | `train` の `W1`、`b1`、`W2` の `128` を `256` に |
 :::
 
-::: {.caption-note .left}
-- `img`：`turn` の中で `Image.fromarray(x[i])` から作った画像（`rotate` の代わりに使う）
-- `ImageFilter`：`from PIL import ImageFilter` で読み込む（`MaxFilter(3)` は、まわり 3×3 画素の最大値に置き換える）
-:::
+```{python}
+#| echo: true
+#| eval: false
+from PIL import ImageFilter
+
+def thicken(x):
+    """画像（N枚）を1枚ずつ、線を太くする（まわり 3×3 画素の最大値に置き換える）"""
+    out = np.zeros_like(x)
+    for i in range(len(x)):
+        out[i] = np.array(Image.fromarray(x[i]).filter(ImageFilter.MaxFilter(3)))
+    return out
+```
 
 ::: {.callout-tip title="チェックポイント"}
-- 太くした画像を足すと、太い字だけでなく、もとの画像の正答率はどう変わるか？
+- 太くした画像を足すと、`thicken(x_val)` と `x_val` の正答率はそれぞれどう変わるか？
 - 隣の人の `my_model.json` を読み込んで字を書き、読めない書き方を探せ
    - 読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？
 :::
