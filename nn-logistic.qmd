@@ -13,7 +13,7 @@ direction: right
 X: "入力\nx₁, x₂" { style.fill: "#e1f5ff"; style.font-size: 24 }
 Z: "線形結合＋バイアス\nz = w₁x₁ + w₂x₂ + b" { style.fill: "#fff4e1"; style.font-size: 24 }
 S: "ロジスティック関数\np = σ(z)" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 24 }
-L: "損失 ℓ" { style.fill: "#f5eef8"; style.font-size: 24 }
+L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 24 }
 X -> Z -> S -> L
 ```
 
@@ -197,7 +197,7 @@ direction: right
 X1: "x₁ = 1.0" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 X2: "x₂ = 0.5" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 N: "z = 0.3\np = 0.5744" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-L: "損失\nℓ = 0.5544" { style.fill: "#f5eef8"; style.font-size: 26 }
+L: "Loss\nℓ = 0.5544" { style.fill: "#f5eef8"; style.font-size: 26 }
 X1 -> N: "× 0.3" { style.font-size: 26 }
 X2 -> N: "× (−0.2)" { style.font-size: 26 }
 N -> L: "p" { style.font-size: 26 }
@@ -221,16 +221,16 @@ p &= \sigma(0.3) = 0.5744\\
 
 ```{.d2 sketch="true" width="88%"}
 direction: left
-L: "損失 ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
+L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
 N: "delta\n= −0.4256" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
 X1: "x₁ = 1.0" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 X2: "x₂ = 0.5" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 L -> N: "p − y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-N -> X1: "d_w₁ = −0.4256" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-N -> X2: "d_w₂ = −0.2128" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+N -- X1: "d_w₁ = −0.4256" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+N -- X2: "d_w₂ = −0.2128" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
 ```
 
-- `delta`：損失 $\ell$ を $z$ で微分した値（[$p - y$ になる理由](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
+- `delta`：Loss $\ell$ を $z$ で微分した値（[$p - y$ になる理由](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
 
 $$\begin{aligned}
 \delta &= p - y = 0.5744 - 1 = -0.4256\\
@@ -272,7 +272,7 @@ $$p:\ 0.5744 \longrightarrow 0.6854,
 \qquad \ell:\ 0.5544 \longrightarrow 0.3777$$
 
 ::: {.takeaway}
-$p$ が正解の $y = 1$ に近づき、損失が下がった
+$p$ が正解の $y = 1$ に近づき、Loss が下がった
 :::
 
 
@@ -287,8 +287,8 @@ F -> B -> U
 U -> F: "繰り返す"
 ```
 
-- 損失の値は、学習の進み具合を確かめるために計算する
-   - [更新に使うのは勾配で、損失の値ではない](logistic-regression.qmd#peek-monitor-loop){.peek}
+- Loss の値は、学習の進み具合を確かめるために計算する
+   - [更新に使うのは勾配で、Loss の値ではない](logistic-regression.qmd#peek-monitor-loop){.peek}
 
 
 ## {background-color="white" .center .break-slide}
@@ -310,7 +310,7 @@ def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 
 def binary_cross_entropy(y, p):
-    """1データ分の損失 ℓ を、データの数だけまとめて計算する"""
+    """1データ分の Loss ℓ を、データの数だけまとめて計算する"""
     eps = 1e-10
     # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする
     p = np.clip(p, eps, 1 - eps)
@@ -460,14 +460,14 @@ plt.show()
 
 ::: {.callout-note title="結果"}
 - Loss は全体としては下がるが、更新のたびに上下する
-   - 更新に使ったデータの損失 $\ell$ は下がる
-   - ほかのデータの損失は、上がることもある
+   - 更新に使ったデータの Loss $\ell$ は下がる
+   - ほかのデータの Loss は、上がることもある
 :::
 
 
 ## 全データの勾配を平均して更新する {#peek-batch-average}
 
-- 下げたいのは、全データの平均損失 $L$
+- 下げたいのは、全データの Loss の平均 $L$
 - [$L$ の勾配は、1データ分の勾配の平均](logistic-regression.qmd#peek-one-at-a-time){.peek}
 
 $$\frac{\partial L}{\partial w_j}
@@ -610,7 +610,7 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- フルバッチ：全データの平均損失 $L$ の勾配で更新するので、Loss は上下せずに下がる
+- フルバッチ：全データの Loss の平均 $L$ の勾配で更新するので、Loss は上下せずに下がる
 - 1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する
    - フルバッチの1回の更新には、200件すべての計算が必要
 :::

@@ -27,7 +27,7 @@ def backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):
 ```
 
 - `forward` と `update` も、層の数に合わせて書き直す
-- 活性化関数や損失を変えると、微分の式を導くところからやり直す
+- 活性化関数や損失関数を変えると、微分の式を導くところからやり直す
 
 ::: {.takeaway}
 [連鎖律を出力側から順に使う](nn-backprop.qmd#peek-backprop-idea){.peek}作業は決まった手順なので、プログラムに任せられる
@@ -182,7 +182,7 @@ model = nn.Sequential(
     nn.ReLU(),
     nn.Linear(16, 1),     # 出力層の重み付き和
 )
-loss_fn = nn.BCEWithLogitsLoss()    # sigmoid と損失をまとめて計算
+loss_fn = nn.BCEWithLogitsLoss()    # sigmoid と Loss をまとめて計算
 optimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法
 
 for epoch in range(4000):
@@ -225,7 +225,7 @@ X_test = torch.tensor(data["x_test"].reshape(-1, 784) / 255, dtype=torch.float32
 y_test = torch.tensor(data["y_test"], dtype=torch.long)
 
 def train(model, epochs=5, lr=0.5, batch_size=128):
-    loss_fn = nn.CrossEntropyLoss()        # softmax と損失をまとめて計算する
+    loss_fn = nn.CrossEntropyLoss()        # softmax と Loss をまとめて計算する
     optimizer = torch.optim.SGD(model.parameters(), lr=lr)
     for epoch in range(epochs):
         idx = torch.randperm(len(X_train))               # 番号を並べ替える
@@ -293,7 +293,7 @@ print(frozen["frz-deeper"], end="")
 
 - autograd：Forward の計算を記録し、`backward()` で連鎖律を自動で適用する
    - 求まる勾配は、自分で書いた `backward` と同じ
-- `torch.nn` と `torch.optim` の部品は、NumPy で書いた `forward`、損失、`update` に対応する
+- `torch.nn` と `torch.optim` の部品は、NumPy で書いた `forward`、Loss、`update` に対応する
 - 学習ループは Forward、`zero_grad()`、`backward()`、`step()` の繰り返し
 - 層を増やしても、書き換えるのはモデルの定義だけ
 
