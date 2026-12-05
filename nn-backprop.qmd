@@ -88,14 +88,22 @@ $$\ell = -\log P = -\log \sigma\bigl(\,\mathrm{ReLU}(XW_1 + b_1)\,W_2 + b_2\,\bi
 ## 連鎖律で、出力側から順に求める {#peek-backprop-idea}
 
 - [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}：入れ子になった式の微分は、途中の値ごとの微分の積
+- $x_1 \to h_1 \to$ 出力 の1本の経路で考える
+   - $u$：$x_1$ から $h_1$ への接続の重み、$v$：$h_1$ から出力層への接続の重み
 
-$$\frac{\partial \ell}{\partial W_2}
-= \underbrace{\frac{\partial \ell}{\partial Z_2}}_{\delta_2}\frac{\partial Z_2}{\partial W_2},
-\qquad
-\frac{\partial \ell}{\partial W_1}
-= \underbrace{\frac{\partial \ell}{\partial Z_2}\frac{\partial Z_2}{\partial H}\frac{\partial H}{\partial Z_1}}_{\delta_1}\frac{\partial Z_1}{\partial W_1}$$
+$$\frac{\partial \ell}{\partial v}
+= \underbrace{\frac{\partial \ell}{\partial Z_2}}_{\delta_2}\frac{\partial Z_2}{\partial v}
+= \delta_2\, h_1$$
 
-- どちらの勾配にも、$\dfrac{\partial \ell}{\partial Z_2}$ が入っている
+$$\frac{\partial \ell}{\partial u}
+= \underbrace{\underbrace{\frac{\partial \ell}{\partial Z_2}}_{\delta_2}\frac{\partial Z_2}{\partial h_1}\frac{\partial h_1}{\partial z_1}}_{\delta_1 \text{ の左の列}}\frac{\partial z_1}{\partial u}
+= \delta_2\, v\, \mathrm{ReLU}'(z_1)\, x_1$$
+
+::: {.caption-note}
+$z_1$：$h_1$ の重み付き和（$Z_1$ の左の列）、$h_1 = \mathrm{ReLU}(z_1)$
+:::
+
+- どちらの勾配にも、$\delta_2 = \dfrac{\partial \ell}{\partial Z_2}$ が入っている
 
 | 記号 | コード | 意味 |
 |---|---|---|
@@ -139,7 +147,7 @@ plt.show()
 
 $$\delta_2 = P - Y = 0.5125 - 1 = -0.4875$$
 
-- 重みの勾配 ＝ 接続の先のノードの `delta` × 接続を通った値
+- 重みの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
 $$\frac{\partial \ell}{\partial W_2} = H^{\mathsf T}\delta_2
 = \begin{pmatrix} 0.3 \\ 0 \end{pmatrix}\times(-0.4875)
@@ -155,7 +163,7 @@ $$\frac{\partial \ell}{\partial b_2} = \delta_2 = -0.4875$$
 
 ## 隠れ層へ：`delta` が出力層の接続を逆向きに通る {#peek-delta-hidden}
 
-- $Z_2 = HW_2 + b_2$ なので、$H$ を少し増やすと、$Z_2$ は重み $W_2$ を掛けた分だけ増える
+- $Z_2 = HW_2 + b_2$ なので、$H$ を少し増やすと、$Z_2$ は増やした量に重み $W_2$ を掛けた分だけ変わる
 
 $$\frac{\partial \ell}{\partial H} = \delta_2 W_2^{\mathsf T}
 = -0.4875 \times (0.5\ \ \ {-0.3})
@@ -208,7 +216,7 @@ Forward で ReLU が 0 にしたノードより手前には、勾配が届かな
 
 ## 隠れ層の重みの勾配も、同じ規則で決まる {#peek-all-gradients}
 
-- 重みの勾配 ＝ 接続の先のノードの `delta` × 接続を通った値
+- 重みの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
 $$\frac{\partial \ell}{\partial W_1} = X^{\mathsf T}\delta_1
 = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}(-0.2438\ \ \ 0)
@@ -309,7 +317,7 @@ B: "2層NNの Backward" {
 | Backward の計算 | [ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek} | 2層NN |
 |---|---|---|
 | 出力層の `delta` | $\delta = p - y$ | $\delta_2 = P - Y$ |
-| 重みの勾配 | `delta` × 接続を通った値 | 同じ規則（$H^{\mathsf T}\delta_2$、$X^{\mathsf T}\delta_1$） |
+| 重みの勾配 | `delta` × 接続の元のノードの値 | 同じ規則（$H^{\mathsf T}\delta_2$、$X^{\mathsf T}\delta_1$） |
 | 手前の層の `delta` | なし（手前は入力層） | $\delta_1 = (\delta_2 W_2^{\mathsf T}) \odot [Z_1 > 0]$ |
 
 ::: {.callout-important title="重要ポイント"}
@@ -360,7 +368,7 @@ $k$：層の番号、$f'$：第 $k$ 層の活性化関数の微分
 
 - [フルバッチの勾配](nn-logistic.qmd#peek-batch-average){.peek}と同じく、各データの勾配を平均する
 - $\delta_2$ と $\delta_1$ は、1行に1データ分が入った行列になる
-- [$X^{\mathsf T}\delta$](nn-logistic.qmd#peek-batch-backward){.peek} と同じく、行列の積が「接続を通った値 × `delta`」を全データで足す
+- [$X^{\mathsf T}\delta$](nn-logistic.qmd#peek-batch-backward){.peek} と同じく、行列の積が「接続の元のノードの値 × `delta`」を全データで足す
 
 ::: {.table-style widths="36%,12%,52%"}
 | 計算 | 形 | コード |
@@ -563,7 +571,7 @@ print(frozen["frz-zero-init"], end="")
    - 隠れ層の出力 $H$ がすべて 0 になるので、$W_2$ の勾配 $H^{\mathsf T}\delta_2$ は 0
    - $W_2$ が 0 なので、$\delta_1 = (\delta_2 W_2^{\mathsf T}) \odot [Z_1 > 0]$ も 0 で、$W_1$ と $b_1$ の勾配も 0
    - $W_1$、$b_1$、$W_2$ は、何回更新しても 0 のまま
-- 0 以外でも、隠れ層のノードを同じ重みから始めると、出力も勾配も同じになり、何回更新しても同じ重みのまま
+- 0 以外でも、入ってくる接続の重み、バイアス、出ていく接続の重みが隠れ層のノードどうしですべて同じだと、出力も勾配も同じになり、何回更新しても同じ値のまま
 
 ::: {.takeaway}
 重みは乱数で初期化し、隠れ層のノードを別々の値から始める（バイアスは 0 でよい）
@@ -761,7 +769,7 @@ print(frozen["frz-mini-batch"], end="")
 - バックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
 - 出力層の `delta2` は、ニューロン1個のNNと同じ $P - Y$
 - 隠れ層の `delta1`：`delta2` に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける
-- 重みの勾配 ＝ 接続の先のノードの `delta` × 接続を通った値
+- 重みの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
    - $N$ 件のデータでは、行列の積で全データ分を足して $N$ で割る
 - 重みは乱数で初期化する
 - ミニバッチ：全データの一部を取り出したバッチ
