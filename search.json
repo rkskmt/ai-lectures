@@ -4,14 +4,14 @@
     "href": "pytorch-intro.html#peek-train-loop",
     "title": "PyTorch入門",
     "section": "学習ループ：Forward、backward()、step()",
-    "text": "学習ループ：Forward、backward()、step()\n\n\nmoons.csv を data フォルダに置き、NumPy で学習したNNと同じ構成で学習する\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = torch.tensor(data[:, :2], dtype=torch.float32)\nY = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(2, 16),     # 隠れ層の重み付き和\n    nn.ReLU(),\n    nn.Linear(16, 1),     # 出力層の重み付き和\n)\nloss_fn = nn.BCEWithLogitsLoss()    # sigmoid と損失をまとめて計算\noptimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法\n\nfor epoch in range(4000):\n    Z2 = model(X)              # Forward\n    L = loss_fn(Z2, Y)\n    optimizer.zero_grad()      # 残っている勾配を 0 に戻す\n    L.backward()               # 勾配を計算する\n    optimizer.step()           # パラメータを更新する\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        acc = torch.mean(((Z2 &gt;= 0) == (Y == 1)).float())\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {acc:.1%}\")\n\n\n\n1エポック | Loss: 0.6807 | 正答率: 50.0%\n10エポック | Loss: 0.4715 | 正答率: 81.5%\n100エポック | Loss: 0.2652 | 正答率: 85.5%\n1000エポック | Loss: 0.0146 | 正答率: 100.0%\n4000エポック | Loss: 0.0024 | 正答率: 100.0%\n\n\n\n\nモデルの出力は \\(\\sigma\\) に通す前の Z2（Z2 &gt;= 0 は \\(P \\geq 0.5\\) と同じ判定）\nbackward() は勾配を .grad に足していくので、毎回 zero_grad() で 0 に戻す\n重みの初期値が NumPy のコードと違うので、Loss の値は一致しない"
+    "text": "学習ループ：Forward、backward()、step()\n\n\nmoons.csv を data フォルダに置き、NumPy で学習したNNと同じ構成で学習する\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = torch.tensor(data[:, :2], dtype=torch.float32)\nY = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(2, 16),     # 隠れ層の重み付き和\n    nn.ReLU(),\n    nn.Linear(16, 1),     # 出力層の重み付き和\n)\nloss_fn = nn.BCEWithLogitsLoss()    # sigmoid と Loss をまとめて計算\noptimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法\n\nfor epoch in range(4000):\n    Z2 = model(X)              # Forward\n    L = loss_fn(Z2, Y)\n    optimizer.zero_grad()      # 残っている勾配を 0 に戻す\n    L.backward()               # 勾配を計算する\n    optimizer.step()           # パラメータを更新する\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        acc = torch.mean(((Z2 &gt;= 0) == (Y == 1)).float())\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {acc:.1%}\")\n\n\n\n1エポック | Loss: 0.6807 | 正答率: 50.0%\n10エポック | Loss: 0.4715 | 正答率: 81.5%\n100エポック | Loss: 0.2652 | 正答率: 85.5%\n1000エポック | Loss: 0.0146 | 正答率: 100.0%\n4000エポック | Loss: 0.0024 | 正答率: 100.0%\n\n\n\n\nモデルの出力は \\(\\sigma\\) に通す前の Z2（Z2 &gt;= 0 は \\(P \\geq 0.5\\) と同じ判定）\nbackward() は勾配を .grad に足していくので、毎回 zero_grad() で 0 に戻す\n重みの初期値が NumPy のコードと違うので、Loss の値は一致しない"
   },
   {
     "objectID": "pytorch-intro.html#まとめ",
     "href": "pytorch-intro.html#まとめ",
     "title": "PyTorch入門",
     "section": "まとめ",
-    "text": "まとめ\n\n\nautograd：Forward の計算を記録し、backward() で連鎖律を自動で適用する\n\n求まる勾配は、自分で書いた backward と同じ\n\ntorch.nn と torch.optim の部品は、NumPy で書いた forward、損失、update に対応する\n学習ループは Forward、zero_grad()、backward()、step() の繰り返し\n層を増やしても、書き換えるのはモデルの定義だけ"
+    "text": "まとめ\n\n\nautograd：Forward の計算を記録し、backward() で連鎖律を自動で適用する\n\n求まる勾配は、自分で書いた backward と同じ\n\ntorch.nn と torch.optim の部品は、NumPy で書いた forward、Loss、update に対応する\n学習ループは Forward、zero_grad()、backward()、step() の繰り返し\n層を増やしても、書き換えるのはモデルの定義だけ"
   },
   {
     "objectID": "optimization-gradient-descent.html#section",
@@ -72,37 +72,37 @@
   {
     "objectID": "nn-logistic.html#section",
     "href": "nn-logistic.html#section",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "",
     "text": "ForwardとBackward\n\n\n学習中に接続を通る値"
   },
   {
     "objectID": "nn-logistic.html#peek-one-layer-structure",
     "href": "nn-logistic.html#peek-one-layer-structure",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "ニューロンをつなぐとニューラルネットワーク",
-    "text": "ニューロンをつなぐとニューラルネットワーク\n\n\n\n\n\nロジスティック回帰\n\n\n\n\nニューロンを増やしてつないだ例\n\n\n\nニューラルネットワーク：ニューロンを接続でつないだ計算モデル\n層（layer）：同じ段に並ぶ丸のまとまり\n\n入力層（input layer）：入力の値を置く\n出力層（output layer）：最終的な出力を計算するニューロンが並ぶ\n\n\n\nロジスティック回帰：入力層と、ニューロン1個の出力層でできたNN"
+    "text": "ニューロンをつなぐとニューラルネットワーク\n\n\n\n\n\nロジスティック回帰\n\n\n\n\nニューロンを増やしてつないだ例\n\n\n\nニューラルネットワーク：ニューロンを接続でつないだ計算モデル\nノード（node）：NNの図の丸（入力層の丸と、ニューロン）\n層（layer）：同じ段に並ぶノードのまとまり\n\n入力層（input layer）：入力の値を置く\n出力層（output layer）：最終的な出力を計算するノードが並ぶ\n\n\n\nロジスティック回帰：入力層と、ニューロン1個の出力層でできたNN"
   },
   {
     "objectID": "nn-logistic.html#section-1",
     "href": "nn-logistic.html#section-1",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "",
     "text": "関数に分けて実装する"
   },
   {
     "objectID": "nn-logistic.html#peek-nn-learning-cycle",
     "href": "nn-logistic.html#peek-nn-learning-cycle",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "学習は Forward → Backward → Update の繰り返し",
-    "text": "学習は Forward → Backward → Update の繰り返し\n\n\n\n損失の値は、学習の進み具合を確かめるために計算する\n\n更新に使うのは勾配で、損失の値ではない"
+    "text": "学習は Forward → Backward → Update の繰り返し\n\n\n\nLoss の値は、学習の進み具合を確かめるために計算する\n\n更新に使うのは勾配で、Loss の値ではない"
   },
   {
     "objectID": "nn-logistic.html#まとめ",
     "href": "nn-logistic.html#まとめ",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "まとめ",
-    "text": "まとめ\n\n\nロジスティック回帰は、ニューロン1個のニューラルネットワーク\n\nニューロン：重み付き和 → 活性化関数\n\nForward：入力の値が接続を通り、重みを掛けられて出力へ進む\nBackward：出力側の delta から、接続ごとに重みの勾配を求める\n\n重みの勾配 ＝ 接続の先の delta × 接続を通った値\n\n学習：forward → backward → update の繰り返し\nバッチ：1回の更新に使うデータのまとまり\n\nフルバッチの勾配：全データの勾配の平均（X.T @ delta / len(X)）\n\nエポック：全データを一通り使う1周\nニューロン1個で作れる決定境界は直線だけ"
+    "text": "まとめ\n\n\nロジスティック回帰は、ニューロン1個のニューラルネットワーク\n\nニューロン：重み付き和 → 活性化関数\n\nForward：入力の値が接続を通り、重みを掛けられて出力へ進む\nBackward：出力側の delta から、接続ごとに重みの勾配を求める\n\n重みの勾配 ＝ 接続の先の delta × 接続の元のノードの値\n\n学習：forward → backward → update の繰り返し\nバッチ：1回の更新に使うデータのまとまり\n\nフルバッチの勾配：全データの勾配の平均（X.T @ delta / len(X)）\n\nエポック：全データを一通り使う1周\nニューロン1個で作れる決定境界は直線だけ"
   },
   {
     "objectID": "newton-method-appendix.html#なぜnewton法が必要か",
@@ -241,8 +241,8 @@
     "objectID": "logistic-regression.html#peek-cross-entropy",
     "href": "logistic-regression.html#peek-cross-entropy",
     "title": "ロジスティック回帰",
-    "section": "【参考】多クラスの交差エントロピー（Cross Entropy）",
-    "text": "【参考】多クラスの交差エントロピー（Cross Entropy）\n\n\n3クラス以上の分類（手書き数字の 0〜9 など）で使う\nクラス \\(c\\) ごとに、正解ラベル \\(y_c\\) と予測確率 \\(p_c\\) を用意する\n\n正解クラスだけ \\(y_c=1\\)、それ以外は \\(y_c=0\\)\n\n\n\\[\\ell(\\mathbf{y},\\mathbf{p})=-\\sum_c y_c\\log p_c\\]\n\n\\(y_c=0\\) の項は消えるので、正解クラスの項 \\(-\\log q\\) だけが残る\n2クラスで \\(\\mathbf{y}=(y,\\,1-y)\\)、\\(\\mathbf{p}=(p,\\,1-p)\\) とおくと、二値交差エントロピーになる\n\n\n交差エントロピー：正解クラスに出した確率 \\(q\\) を \\(-\\log q\\) で採点する損失関数（loss function）"
+    "section": "（参考）多クラスの交差エントロピー（Cross Entropy）",
+    "text": "（参考）多クラスの交差エントロピー（Cross Entropy）\n\n\n3クラス以上の分類（手書き数字の 0〜9 など）で使う\nクラス \\(c\\) ごとに、正解ラベル \\(y_c\\) と予測確率 \\(p_c\\) を用意する\n\n正解クラスだけ \\(y_c=1\\)、それ以外は \\(y_c=0\\)\n\n\n\\[\\ell(\\mathbf{y},\\mathbf{p})=-\\sum_c y_c\\log p_c\\]\n\n\\(y_c=0\\) の項は消えるので、正解クラスの項 \\(-\\log q\\) だけが残る\n2クラスで \\(\\mathbf{y}=(y,\\,1-y)\\)、\\(\\mathbf{p}=(p,\\,1-p)\\) とおくと、二値交差エントロピーになる\n\n\n交差エントロピー：正解クラスに出した確率 \\(q\\) を \\(-\\log q\\) で採点する損失関数（loss function）"
   },
   {
     "objectID": "logistic-regression.html#peek-binary-cross-entropy",
@@ -311,15 +311,15 @@
     "objectID": "logistic-regression.html#peek-exp-derivative",
     "href": "logistic-regression.html#peek-exp-derivative",
     "title": "ロジスティック回帰",
-    "section": "【参考】\\(e^x\\) は微分しても \\(e^x\\)",
-    "text": "【参考】\\(e^x\\) は微分しても \\(e^x\\)\n\n\n一般の指数関数（exponential function）\\(a^x\\) を微分すると\n\n\\[\\frac{d}{dx}a^x=(\\log a)a^x\\]\n\n\\(\\log a=1\\) になる特別な底が \\(e\\approx2.718\\)\n\n\\[\\frac{d}{dx}e^x=e^x\\]\n\n\n\n\n\n\n\n\n\n\n指数が \\(-z\\) のときは、合成関数になっている\n\n内側 \\(g\\) で先に \\(-z\\) を作り、外側 \\(h\\) で \\(e\\) の右肩に乗せる\n\n\n\\[g(z) = -z, \\qquad h(u) = e^{u} \\qquad\\Longrightarrow\\qquad h(g(z)) = e^{g(z)} = e^{-z}\\]\n\n連鎖律で、内側の微分 \\(-1\\) が掛かる\n\n\\[\\frac{d}{dz}e^{-z}=e^{-z}\\frac{d(-z)}{dz}=-e^{-z}\\]\n\n\\(e\\) は、指数関数の値と傾きが同じになるように選ばれた数"
+    "section": "（参考）\\(e^x\\) は微分しても \\(e^x\\)",
+    "text": "（参考）\\(e^x\\) は微分しても \\(e^x\\)\n\n\n一般の指数関数（exponential function）\\(a^x\\) を微分すると\n\n\\[\\frac{d}{dx}a^x=(\\log a)a^x\\]\n\n\\(\\log a=1\\) になる特別な底が \\(e\\approx2.718\\)\n\n\\[\\frac{d}{dx}e^x=e^x\\]\n\n\n\n\n\n\n\n\n\n\n指数が \\(-z\\) のときは、合成関数になっている\n\n内側 \\(g\\) で先に \\(-z\\) を作り、外側 \\(h\\) で \\(e\\) の右肩に乗せる\n\n\n\\[g(z) = -z, \\qquad h(u) = e^{u} \\qquad\\Longrightarrow\\qquad h(g(z)) = e^{g(z)} = e^{-z}\\]\n\n連鎖律で、内側の微分 \\(-1\\) が掛かる\n\n\\[\\frac{d}{dz}e^{-z}=e^{-z}\\frac{d(-z)}{dz}=-e^{-z}\\]\n\n\\(e\\) は、指数関数の値と傾きが同じになるように選ばれた数"
   },
   {
     "objectID": "index.html#人工知能",
     "href": "index.html#人工知能",
     "title": "AI Lectures",
     "section": "人工知能",
-    "text": "人工知能\n\nPDF\n\n\n\n\n\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習・クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰をNNとして描き直す\n隠れ層とReLUで曲がる境界をつくる\nバックプロパゲーション\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
+    "text": "人工知能\n\nPDF\n\n\n\n\n\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰は超単純なNN\n隠れ層とReLUで曲がる境界\n誤差逆伝播法\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
   },
   {
     "objectID": "dimensionality-pca.html#section",
@@ -544,13 +544,6 @@
     "title": "過学習と汎化",
     "section": "",
     "text": "交差検証"
-  },
-  {
-    "objectID": "classification-evaluation.html#検証データvalidation-data",
-    "href": "classification-evaluation.html#検証データvalidation-data",
-    "title": "過学習と汎化",
-    "section": "検証データ（Validation Data）",
-    "text": "検証データ（Validation Data）\n\n\n訓練データをさらに分け、一部を検証データにする\n\nハイパーパラメータの比較に使う\nテストデータは最後の採点まで使わない\n\nvalidation：検証、正しいと確かめること"
   },
   {
     "objectID": "classification-evaluation.html#回分けるだけでは揺れる",
@@ -1628,77 +1621,77 @@
     "href": "mnist-project.html#peek-mnist-train",
     "title": "手書き文字分類",
     "section": "ミニバッチで学習する",
-    "text": "ミニバッチで学習する\n\n\n訓練データは6万枚あり、フルバッチでは1エポックに1回しか更新できない\nミニバッチを128枚にすると、1エポックに469回更新できる\n\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 0.01, (784, 128))\nb1 = np.zeros(128)\nW2 = rng.normal(0, 0.01, (128, 10))\nb2 = np.zeros(10)\nlr = 0.5\nbatch_size = 128\nidx = np.arange(len(X_train))                    # 画像の番号 0〜59999\n\nfor epoch in range(5):\n    rng.shuffle(idx)                             # 番号をランダムに並べ替える\n    loss_sum = 0.0\n    for start in range(0, len(X_train), batch_size):\n        batch = idx[start:start + batch_size]    # 128枚分の番号\n        Xb, Yb = X_train[batch], Y_train[batch]\n        Z1, H, P = forward(Xb, W1, b1, W2, b2)\n        loss_sum += np.sum(cross_entropy(Yb, P))\n        d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)\n        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    # 学習に使っていないテストデータで正答率を測る\n    Z1, H, P = forward(X_test, W1, b1, W2, b2)\n    acc = np.mean(np.argmax(P, axis=1) == y_test)\n    print(f\"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | テスト正答率: {acc:.2%}\")\n\n\n\n1エポック | 訓練Loss: 0.3846 | テスト正答率: 94.91%\n2エポック | 訓練Loss: 0.1467 | テスト正答率: 96.46%\n3エポック | 訓練Loss: 0.1033 | テスト正答率: 97.17%\n4エポック | 訓練Loss: 0.0811 | テスト正答率: 97.02%\n5エポック | 訓練Loss: 0.0668 | テスト正答率: 97.44%\n\n\n\n2クラスの点を分類したコードと同じループで、手書きの数字を読めるようになった"
+    "text": "ミニバッチで学習する\n\n\n学習に使う画像は5万枚あり、フルバッチでは1エポックに1回しか更新できない\nミニバッチを128枚にすると、1エポックに391回更新できる\n\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 0.01, (784, 128))\nb1 = np.zeros(128)\nW2 = rng.normal(0, 0.01, (128, 10))\nb2 = np.zeros(10)\nlr = 0.5\nbatch_size = 128\nidx = np.arange(len(X_train))                    # 画像の番号 0〜49999\n\nfor epoch in range(5):\n    rng.shuffle(idx)                             # 番号をランダムに並べ替える\n    loss_sum = 0.0\n    for start in range(0, len(X_train), batch_size):\n        batch = idx[start:start + batch_size]    # 128枚分の番号\n        Xb, Yb = X_train[batch], Y_train[batch]\n        Z1, H, P = forward(Xb, W1, b1, W2, b2)\n        loss_sum += np.sum(cross_entropy(Yb, P))\n        d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)\n        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    # 学習に使っていない検証データで正答率を測る\n    Z1, H, P = forward(X_val, W1, b1, W2, b2)\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}\")\n\n\n\n1エポック | 訓練Loss: 0.4331 | 検証正答率: 94.74%\n2エポック | 訓練Loss: 0.1606 | 検証正答率: 96.27%\n3エポック | 訓練Loss: 0.1138 | 検証正答率: 96.64%\n4エポック | 訓練Loss: 0.0866 | 検証正答率: 97.10%\n5エポック | 訓練Loss: 0.0713 | 検証正答率: 97.24%\n\n\n\n2クラスの点を分類したコードと同じループで、手書きの数字を読めるようになった"
   },
   {
     "objectID": "nn-backprop.html#peek-handcalc",
     "href": "nn-backprop.html#peek-handcalc",
     "title": "バックプロパゲーション",
     "section": "例に使う値：Forward の結果",
-    "text": "例に使う値：Forward の結果\n\n\n\n\n\n\n\n\n\n\n\nForward を計算した例と同じNN、同じデータ \\(X = (1.0\\ \\ \\ 0.5)\\) を使う\n正解ラベルは \\(Y = (1)\\) とする\n\n\\(Y\\) は \\(P\\) と同じ形の行列（行はデータ、列は出力層のニューロン）\n\n損失は \\(\\ell = -\\log P = -\\log 0.5125 = 0.6685\\)"
+    "text": "例に使う値：Forward の結果\n\n\n\n\n\n\n\n\n\n\n\nForward を計算した例と同じNN、同じデータ \\(X = (1.0\\ \\ \\ 0.5)\\) を使う\n正解ラベルは \\(Y = (1)\\) とする\n\n\\(Y\\) は \\(P\\) と同じ形の行列（行はデータ、列は出力層のノード）\n\nLoss は \\(\\ell = -\\log P = -\\log 0.5125 = 0.6685\\)"
   },
   {
     "objectID": "nn-backprop.html#peek-matrix-backward",
     "href": "nn-backprop.html#peek-matrix-backward",
     "title": "バックプロパゲーション",
     "section": "2層NNの backward",
-    "text": "2層NNの backward\n\n\n\nここまでに作った関数（クリックして展開）\nimport numpy as np\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = X @ W1 + b1     # 隠れ層の重み付き和\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = H @ W2 + b2     # 出力層の重み付き和\n    P = sigmoid(Z2)      # 出力\n    return Z1, H, P\n\ndef binary_cross_entropy(y, p):\n    \"\"\"1データ分の損失 ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする\n    p = np.clip(p, eps, 1 - eps)\n    return -(y * np.log(p) + (1 - y) * np.log(1 - p))\n\ndef accuracy(y, p):\n    return np.mean((p &gt;= 0.5) == y)\n\n\n\ndef backward(X, Y, Z1, H, P, W2):\n    delta2 = P - Y                            # 出力層の delta\n    d_W2 = H.T @ delta2 / len(X)\n    d_b2 = np.sum(delta2, axis=0) / len(X)\n\n    delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)       # 隠れ層の delta（Z1 &gt; 0 の位置だけ残す）\n    d_W1 = X.T @ delta1 / len(X)\n    d_b1 = np.sum(delta1, axis=0) / len(X)\n    return d_W1, d_b1, d_W2, d_b2\n\nX = np.array([[1.0, 0.5]])       # 1行＝1データ\nY = np.array([[1.0]])            # P と同じ形にした正解ラベル\nW1 = np.array([[0.3, -0.4],\n               [-0.2, 0.6]])\nb1 = np.array([0.1, 0.0])\nW2 = np.array([[0.5],\n               [-0.3]])\nb2 = np.array([-0.1])\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nd_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)\nprint(\"d_W1:\", d_W1.round(4))\nprint(\"d_b1:\", d_b1.round(4))\nprint(\"d_W2:\", d_W2.round(4))\nprint(\"d_b2:\", d_b2.round(4))\n\nd_W1: [[-0.2438  0.    ]\n [-0.1219  0.    ]]\nd_b1: [-0.2438  0.    ]\nd_W2: [[-0.1463]\n [ 0.    ]]\nd_b2: [-0.4875]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n行列で計算した勾配と一致する\n(Z1 &gt; 0) は True / False の array で、掛け算では True が 1、False が 0 として扱われる"
+    "text": "2層NNの backward\n\n\n\nここまでに作った関数（クリックして展開）\nimport numpy as np\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = X @ W1 + b1     # 隠れ層の重み付き和\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = H @ W2 + b2     # 出力層の重み付き和\n    P = sigmoid(Z2)      # 出力\n    return Z1, H, P\n\ndef binary_cross_entropy(y, p):\n    \"\"\"1データ分の Loss ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする\n    p = np.clip(p, eps, 1 - eps)\n    return -(y * np.log(p) + (1 - y) * np.log(1 - p))\n\ndef accuracy(y, p):\n    return np.mean((p &gt;= 0.5) == y)\n\n\n\ndef backward(X, Y, Z1, H, P, W2):\n    delta2 = P - Y                            # 出力層の delta\n    d_W2 = H.T @ delta2 / len(X)\n    d_b2 = np.sum(delta2, axis=0) / len(X)\n\n    delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)       # 隠れ層の delta（Z1 &gt; 0 の位置だけ残す）\n    d_W1 = X.T @ delta1 / len(X)\n    d_b1 = np.sum(delta1, axis=0) / len(X)\n    return d_W1, d_b1, d_W2, d_b2\n\nX = np.array([[1.0, 0.5]])       # 1行＝1データ\nY = np.array([[1.0]])            # P と同じ形にした正解ラベル\nW1 = np.array([[0.3, -0.4],\n               [-0.2, 0.6]])\nb1 = np.array([0.1, 0.0])\nW2 = np.array([[0.5],\n               [-0.3]])\nb2 = np.array([-0.1])\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nd_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)\nprint(\"d_W1:\", d_W1.round(4))\nprint(\"d_b1:\", d_b1.round(4))\nprint(\"d_W2:\", d_W2.round(4))\nprint(\"d_b2:\", d_b2.round(4))\n\nd_W1: [[-0.2438  0.    ]\n [-0.1219  0.    ]]\nd_b1: [-0.2438  0.    ]\nd_W2: [[-0.1463]\n [ 0.    ]]\nd_b2: [-0.4875]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n行列で計算した勾配と一致する\n(Z1 &gt; 0) は True / False の array で、掛け算では True が 1、False が 0 として扱われる"
   },
   {
     "objectID": "nn-backprop.html#peek-numpy-nn-train",
     "href": "nn-backprop.html#peek-numpy-nn-train",
     "title": "バックプロパゲーション",
     "section": "フルバッチで学習する",
-    "text": "フルバッチで学習する\n\n\nmoons.csv を data フォルダに置いて読み込む\n隠れ層のニューロンは16個とする\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]\ny = data[:, 2]\nY = y.reshape(-1, 1)                  # P と同じ N行1列にする\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 1.0, (2, 16))      # 入力2個 → 隠れ層16個\nb1 = np.zeros(16)\nW2 = rng.normal(0, 1.0, (16, 1))      # 隠れ層16個 → 出力1個\nb2 = np.zeros(1)\nlr = 0.5\n\nfor epoch in range(4000):\n    Z1, H, P = forward(X, W1, b1, W2, b2)\n    d_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)\n    W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        Z1, H, P = forward(X, W1, b1, W2, b2)\n        L = np.mean(binary_cross_entropy(Y, P))\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {accuracy(Y, P):.1%}\")\n\n\n\n1エポック | Loss: 0.6158 | 正答率: 67.0%\n10エポック | Loss: 0.3384 | 正答率: 83.5%\n100エポック | Loss: 0.1733 | 正答率: 93.5%\n1000エポック | Loss: 0.0136 | 正答率: 100.0%\n4000エポック | Loss: 0.0023 | 正答率: 100.0%\n\n\n\n\nrng.normal(0, 1.0, (2, 16))：平均 0、標準偏差 1 の乱数を2行16列に並べた行列\ny.reshape(-1, 1)：200個のラベルを、200行1列の行列にする\n全データで1回更新するので、1エポックに1回の更新"
+    "text": "フルバッチで学習する\n\n\n重みを乱数で初期化し、0 から始めたときと同様に学習する\n\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 1.0, (2, 16))      # 入力2個 → 隠れ層のノード16個\nb1 = np.zeros(16)\nW2 = rng.normal(0, 1.0, (16, 1))      # 隠れ層のノード16個 → 出力1個\nb2 = np.zeros(1)\nlr = 0.5\n\nfor epoch in range(4000):\n    Z1, H, P = forward(X, W1, b1, W2, b2)\n    d_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)\n    W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        Z1, H, P = forward(X, W1, b1, W2, b2)\n        L = np.mean(binary_cross_entropy(Y, P))\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {accuracy(Y, P):.1%}\")\n\n\n\n1エポック | Loss: 0.6158 | 正答率: 67.0%\n10エポック | Loss: 0.3384 | 正答率: 83.5%\n100エポック | Loss: 0.1733 | 正答率: 93.5%\n1000エポック | Loss: 0.0136 | 正答率: 100.0%\n4000エポック | Loss: 0.0023 | 正答率: 100.0%\n\n\n\n\nrng.normal(0, 1.0, (2, 16))：平均 0、標準偏差 1 の乱数を2行16列に並べた行列"
   },
   {
     "objectID": "nn-backprop.html#まとめ",
     "href": "nn-backprop.html#まとめ",
     "title": "バックプロパゲーション",
     "section": "まとめ",
-    "text": "まとめ\n\n\nバックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法\n出力層の delta2 は、ニューロン1個のNNと同じ \\(P - Y\\)\n隠れ層の delta1：delta2 に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける\n重みの勾配 ＝ 接続の先のニューロンの delta × 接続を通った値\n\n\\(N\\) 件のデータでは、行列の積で全データ分を足して \\(N\\) で割る\n\n重みは乱数で初期化する\nミニバッチ：全データの一部を取り出したバッチ\n\nbackward は書き換えずに使える"
+    "text": "まとめ\n\n\nバックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法\n出力層の delta2 は、ニューロン1個のNNと同じ \\(P - Y\\)\n隠れ層の delta1：delta2 に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける\n重みの勾配 ＝ 接続の先のノードの delta × 接続の元のノードの値\n\n\\(N\\) 件のデータでは、行列の積で全データ分を足して \\(N\\) で割る\n\n重みは乱数で初期化する\nミニバッチ：全データの一部を取り出したバッチ\n\nbackward は書き換えずに使える"
   },
   {
     "objectID": "nn-multilayer.html#peek-relu-definition",
     "href": "nn-multilayer.html#peek-relu-definition",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "隠れ層の活性化関数：ReLU（Rectified Linear Unit）",
-    "text": "隠れ層の活性化関数：ReLU（Rectified Linear Unit）\n\n\n隠れ層のニューロンにも活性化関数を入れると、展開しても1個の重み付き和にまとまらない\n隠れ層の活性化関数には、ReLU がよく使われる\n\n\\[\\mathrm{ReLU}(z) = \\max(0,\\ z)\\]\n\n\n\n\n\n\n\n\n\n\nimport numpy as np\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\nprint(relu(np.array([-2.0, 0.0, 3.0])))\n\n[0. 0. 3.]\n\n\n\n\nnp.maximum(0, Z)：要素ごとに、0 と比べて大きいほうを残す\nグラフが \\(z = 0\\) で折れ曲がるので、ReLU は線形ではない\nロジスティック関数も隠れ層に使える（ReLU が選ばれる理由）"
+    "text": "隠れ層の活性化関数：ReLU（Rectified Linear Unit）\n\n\n隠れ層のノードにも活性化関数を入れると、展開しても1個の重み付き和にまとまらない\n隠れ層の活性化関数には、ReLU がよく使われる\n\n「レルゥ / レリュー」（reh-loo / rel-you）\n\n\n\\[\\mathrm{ReLU}(z) = \\max(0,\\ z)\\]\n\n\n\n\n\n\n\n\n\n\nimport numpy as np\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\nprint(relu(np.array([-2.0, 0.0, 3.0])))\n\n[0. 0. 3.]\n\n\n\n\nnp.maximum(0, Z)：要素ごとに、0 と比べて大きいほうを残す\nグラフが \\(z = 0\\) で折れ曲がるので、ReLU は線形ではない\nロジスティック関数も隠れ層に使える（ReLU が選ばれる理由）"
   },
   {
     "objectID": "nn-multilayer.html#peek-two-layer-structure",
     "href": "nn-multilayer.html#peek-two-layer-structure",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "2層ニューラルネットワーク",
     "text": "2層ニューラルネットワーク\n\n\n\n層は、重みを持つ隠れ層と出力層を数えて2層\n出力層はニューロン1個のNNと同じ計算で、入力が \\(x_1, x_2\\) から \\(h_1, h_2\\) に変わる\n\n\n\n\n記号\n意味\n\n\n\n\n\\(W_1,\\ b_1\\)\n第1層（隠れ層）の重みとバイアス\n\n\n\\(W_2,\\ b_2\\)\n第2層（出力層）の重みとバイアス\n\n\n\n\n\\(W\\) と \\(b\\) に付く数字は、層の番号"
   },
   {
     "objectID": "nn-multilayer.html#peek-two-layer-shapes",
     "href": "nn-multilayer.html#peek-two-layer-shapes",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "データが何件でも、同じ forward で計算できる",
-    "text": "データが何件でも、同じ forward で計算できる\n\n\nmoons.csv を data フォルダに置いて読み込み、200件をまとめて Forward する\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nprint(X.shape, Z1.shape, H.shape, P.shape)\n\n(200, 2) (200, 2) (200, 2) (200, 1)\n\n\n\n\n\n配列\n形\n行\n列\n\n\n\n\nX\n\\((N,\\ 2)\\)\nデータ\n特徴量\n\n\nW1\n\\((2,\\ m)\\)\n特徴量\n隠れ層のニューロン\n\n\nZ1、H\n\\((N,\\ m)\\)\nデータ\n隠れ層のニューロン\n\n\nW2\n\\((m,\\ 1)\\)\n隠れ層のニューロン\n出力層のニューロン\n\n\nP\n\\((N,\\ 1)\\)\nデータ\n出力層のニューロン\n\n\n\n\n\n\\(N\\)：データの数、\\(m\\)：隠れ層のニューロンの数\nb1 は長さ \\(m\\)、b2 は長さ 1（ニューロンごとに1個）\n\n\n\n隠れ層のニューロンの数を変えても、forward は書き換えなくてよい"
+    "text": "データが何件でも、同じ forward で計算できる\n\n\nmoons.csv を data フォルダに置いて読み込み、200件をまとめて Forward する\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nprint(X.shape, Z1.shape, H.shape, P.shape)\n\n(200, 2) (200, 2) (200, 2) (200, 1)\n\n\n\n\n\n配列\n形\n行\n列\n\n\n\n\nX\n\\((N,\\ 2)\\)\nデータ\n特徴量\n\n\nW1\n\\((2,\\ m)\\)\n特徴量\n隠れ層のノード\n\n\nZ1、H\n\\((N,\\ m)\\)\nデータ\n隠れ層のノード\n\n\nW2\n\\((m,\\ 1)\\)\n隠れ層のノード\n出力層のノード\n\n\nP\n\\((N,\\ 1)\\)\nデータ\n出力層のノード\n\n\n\n\n\n\\(N\\)：データの数、\\(m\\)：隠れ層のノードの数\nb1 は長さ \\(m\\)、b2 は長さ 1（ノードごとに1個）\n\n\n\n隠れ層のノードの数を変えても、forward は書き換えなくてよい"
   },
   {
     "objectID": "nn-multilayer.html#peek-multilayer-forward",
     "href": "nn-multilayer.html#peek-multilayer-forward",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "2層NNの forward",
     "text": "2層NNの forward\n\n\\[\\begin{aligned}\nZ_1 &= XW_1 + b_1, & H &= \\mathrm{ReLU}(Z_1)\\\\\nZ_2 &= HW_2 + b_2, & P &= \\sigma(Z_2)\n\\end{aligned}\\]\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = X @ W1 + b1     # 隠れ層の重み付き和\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = H @ W2 + b2     # 出力層の重み付き和\n    P = sigmoid(Z2)      # 出力\n    return Z1, H, P\n\nX = np.array([[1.0, 0.5]])       # 1行＝1データ\nW1 = np.array([[0.3, -0.4],\n               [-0.2, 0.6]])\nb1 = np.array([0.1, 0.0])\nW2 = np.array([[0.5],\n               [-0.3]])\nb2 = np.array([-0.1])\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nprint(\"Z1:\", Z1)\nprint(\"H :\", H)\nprint(\"P :\", P.round(4))\n\nZ1: [[ 0.3 -0.1]]\nH : [[0.3 0. ]]\nP : [[0.5125]]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n行列で計算した値と一致する\nZ1 と H も返すのは、勾配の計算で使うため"
   },
   {
     "objectID": "nn-multilayer.html#peek-curved-boundary",
     "href": "nn-multilayer.html#peek-curved-boundary",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
-    "section": "隠れ層のニューロンを増やすと、決定境界が細かく折れる",
-    "text": "隠れ層のニューロンを増やすと、決定境界が細かく折れる\n\n\n\n\n\n\n\n\n灰色の線：隠れ層の各ニューロンの折り目\n重みは勾配降下法で学習した値（勾配の求め方：バックプロパゲーション）\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n決定境界は、折り目を横切る場所で折れる\n隠れ層のニューロンが多いほど折り目が増え、決定境界を細かく折れる\n\n\n\n\n\n\n曲がって見える決定境界は、細かく折れた折れ線"
+    "title": "隠れ層とReLUで曲がる境界",
+    "section": "隠れ層のノードを増やすと、決定境界を細かく折れるようになる",
+    "text": "隠れ層のノードを増やすと、決定境界を細かく折れるようになる\n\n\n\n\n\n\n\n\n灰色の線：隠れ層の各ノードの折り目\n重みは勾配降下法で学習した値（勾配の求め方：バックプロパゲーション）\n乱数で決めた重みの初期値は、幅ごとに異なる\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n決定境界が折れるのは、折り目を横切る場所\n隠れ層のノードが多いほど折り目が増え、決定境界を細かく折れるようになる\n\n\n\n\n\n\n曲がって見える決定境界は、細かく折れた折れ線"
   },
   {
     "objectID": "nn-multilayer.html#まとめ",
     "href": "nn-multilayer.html#まとめ",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "まとめ",
-    "text": "まとめ\n\n\nニューロン1個の決定境界は直線で、重み付き和だけを重ねても直線のまま\n隠れ層の活性化関数 ReLU：\\(z = 0\\) の直線を折り目にして、片側を 0 にする\n2層NNの Forward：\\(Z_1 = XW_1 + b_1\\) → \\(H = \\mathrm{ReLU}(Z_1)\\) → \\(Z_2 = HW_2 + b_2\\) → \\(P = \\sigma(Z_2)\\)\n\n\\(W\\) と \\(b\\) に付く数字は層の番号\n行列の行はデータ、列はニューロン\n\n隠れ層のニューロンを増やすと折り目が増え、決定境界を細かく折れる\n幅：同じ層に並ぶニューロンの数\n深さ：層の数"
+    "text": "まとめ\n\n\nニューロン1個のNNの決定境界は直線で、重み付き和だけを重ねても直線のまま\n隠れ層の活性化関数 ReLU：\\(z = 0\\) の直線を折り目にして、片側を 0 にする\n2層NNの Forward：\\(Z_1 = XW_1 + b_1\\) → \\(H = \\mathrm{ReLU}(Z_1)\\) → \\(Z_2 = HW_2 + b_2\\) → \\(P = \\sigma(Z_2)\\)\n\n\\(W\\) と \\(b\\) に付く数字は層の番号\n行列の行はデータ、列はノード\n\n隠れ層のノードを増やすと折り目が増え、決定境界を細かく折れるようになる\n幅：同じ層に並ぶノードの数\n深さ：層の数"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#section",
@@ -3565,252 +3558,245 @@
   {
     "objectID": "nn-logistic.html#ここまで",
     "href": "nn-logistic.html#ここまで",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "ここまで",
-    "text": "ここまで\n\n\nロジスティック回帰：\\(z = w_1x_1 + w_2x_2 + b\\) を \\(p = \\sigma(z)\\) で確率に変換\n学習：1データ分の勾配 delta、d_w、d_b でパラメータを更新\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\nこの計算は、ニューラルネットワーク（neural network、NN）の最小の構成になっている\n同じ計算をNNの図と用語で描き直す\n全データの勾配の平均で更新する学習（フルバッチ）を実装する"
+    "text": "ここまで\n\n\nロジスティック回帰：\\(z = w_1x_1 + w_2x_2 + b\\) を \\(p = \\sigma(z)\\) で確率に変換\n学習：1データ分の勾配 delta、d_w、d_b でパラメータを更新\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\nこの計算は、ニューラルネットワーク（neural network、NN）の最小の構成になっている\n同じ計算をNNの図と用語で描き直す\n学習の1回を Forward → Backward → Update に分ける\n全データの勾配の平均で更新する学習（フルバッチ）を実装する"
   },
   {
     "objectID": "nn-logistic.html#同じ計算を丸と矢印で描く",
     "href": "nn-logistic.html#同じ計算を丸と矢印で描く",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "同じ計算を丸と矢印で描く",
     "text": "同じ計算を丸と矢印で描く\n\n\n\n丸：値を置く場所、または値を計算する場所\n矢印：値の受け渡し\n\n係数 \\(w_1, w_2\\) は矢印に付く（通る値に掛ける数）\n\n右の丸：届いた値と \\(b\\) を足して \\(z\\) を作り、\\(\\sigma\\) で \\(p\\) に変換"
   },
   {
     "objectID": "nn-logistic.html#peek-neuron",
     "href": "nn-logistic.html#peek-neuron",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "ニューロン（Neuron）",
     "text": "ニューロン（Neuron）\n\n\n\nニューロン：届いた値の重み付き和に活性化関数を適用し、値を1個出す計算の単位\n\n\n\n\n\n\n\n\n図の部分\nNNでの用語\n\n\n\n\n矢印\n接続（connection）\n\n\n係数 \\(w_1, w_2\\)\n重み（weight）：接続ごとに持つ\n\n\n\\(b\\)\nバイアス（bias）：ニューロンごとに持つ\n\n\n\\(z\\)\n重み付き和（weighted sum）\n\n\n\\(\\sigma\\)\n活性化関数（activation function）：重み付き和に適用する関数"
   },
   {
     "objectID": "nn-logistic.html#ニューロンの名前は脳の神経細胞から",
     "href": "nn-logistic.html#ニューロンの名前は脳の神経細胞から",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "ニューロンの名前は脳の神経細胞から",
     "text": "ニューロンの名前は脳の神経細胞から\n\n\n\n\n\n出典: Wikimedia Commons, Christy Krames / NIA\n\n\n\n\n神経細胞（ニューロン）は、ほかの神経細胞から信号を受け取る\n受け取った信号の合計が大きいと、次の神経細胞へ信号を送る\n重み付き和 → 活性化関数 は、この働きを単純にした計算"
   },
   {
     "objectID": "nn-logistic.html#peek-forward",
     "href": "nn-logistic.html#peek-forward",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "Forward：入力の値が接続を通って出力へ進む",
-    "text": "Forward：入力の値が接続を通って出力へ進む\n\n\n例に使う値を次のように決める\n\n入力 \\(x = (1.0,\\ 0.5)\\)、正解 \\(y = 1\\)\n重み \\(w = (0.3,\\ -0.2)\\)、バイアス \\(b = 0.1\\)\n\n\n\n\n接続：通る値に重みを掛けて、先のニューロンへ渡す\nニューロン：届いた値とバイアスを足して \\(z\\) を作り、活性化関数で \\(p\\) に変換\n\n\\[\\begin{aligned}\nz &= 1.0\\times0.3 + 0.5\\times(-0.2) + 0.1 = 0.3\\\\\np &= \\sigma(0.3) = 0.5744\\\\\n\\ell &= -\\log p = 0.5544 \\qquad \\text{（正解が } y = 1 \\text{ のとき）}\n\\end{aligned}\\]\n\nForward（forward pass、順伝播）：入力から出力へ向かう計算"
+    "text": "Forward：入力の値が接続を通って出力へ進む\n\n\n例に使う値を次のように決める\n\n入力 \\(x = (1.0,\\ 0.5)\\)、正解 \\(y = 1\\)\n重み \\(w = (0.3,\\ -0.2)\\)、バイアス \\(b = 0.1\\)\n\n\n\n\n接続：通る値に重みを掛けて、先のノードへ渡す\n出力層のノード：届いた値とバイアスを足して \\(z\\) を作り、活性化関数で \\(p\\) に変換\n\n\\[\\begin{aligned}\nz &= 1.0\\times0.3 + 0.5\\times(-0.2) + 0.1 = 0.3\\\\\np &= \\sigma(0.3) = 0.5744\\\\\n\\ell &= -\\log p = 0.5544 \\qquad \\text{（正解が } y = 1 \\text{ のとき）}\n\\end{aligned}\\]\n\nForward（forward pass、順伝播）：入力から出力へ向かう計算"
   },
   {
     "objectID": "nn-logistic.html#peek-backward",
     "href": "nn-logistic.html#peek-backward",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "Backward：delta から接続ごとの重みの勾配を求める",
-    "text": "Backward：delta から接続ごとの重みの勾配を求める\n\n\n\ndelta：損失 \\(\\ell\\) を \\(z\\) で微分した値（\\(p - y\\) になる理由）\n\n\\[\\begin{aligned}\n\\delta &= p - y = 0.5744 - 1 = -0.4256\\\\\n\\frac{\\partial \\ell}{\\partial w} &= \\delta\\,x = -0.4256\\times(1.0,\\ 0.5) = (-0.4256,\\ -0.2128)\\\\\n\\frac{\\partial \\ell}{\\partial b} &= \\delta = -0.4256\n\\end{aligned}\\]\n\n\\(\\delta\\)、\\(\\dfrac{\\partial \\ell}{\\partial w}\\)、\\(\\dfrac{\\partial \\ell}{\\partial b}\\)：コードの delta、d_w、d_b\n\n\nBackward（backward pass、逆伝播）：出力側から入力側へ向かって勾配を求める計算\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n重みの勾配 ＝ 接続の先のニューロンの delta × 接続を通った値"
+    "text": "Backward：delta から接続ごとの重みの勾配を求める\n\n\n\ndelta：Loss \\(\\ell\\) を \\(z\\) で微分した値（\\(p - y\\) になる理由）\n\n\\[\\begin{aligned}\n\\delta &= p - y = 0.5744 - 1 = -0.4256\\\\\n\\frac{\\partial \\ell}{\\partial w} &= \\delta\\,x = -0.4256\\times(1.0,\\ 0.5) = (-0.4256,\\ -0.2128)\\\\\n\\frac{\\partial \\ell}{\\partial b} &= \\delta = -0.4256\n\\end{aligned}\\]\n\n\\(\\delta\\)、\\(\\dfrac{\\partial \\ell}{\\partial w}\\)、\\(\\dfrac{\\partial \\ell}{\\partial b}\\)：コードの delta、d_w、d_b\n\n\nBackward（backward pass、逆伝播）：出力側から入力側へ向かって勾配を求める計算\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n重みの勾配 ＝ 接続の先のノードの delta × 接続の元のノードの値"
   },
   {
     "objectID": "nn-logistic.html#update勾配の逆向きにパラメータを動かす",
     "href": "nn-logistic.html#update勾配の逆向きにパラメータを動かす",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "Update：勾配の逆向きにパラメータを動かす",
-    "text": "Update：勾配の逆向きにパラメータを動かす\n\n\\[w_j \\leftarrow w_j - \\alpha\\frac{\\partial \\ell}{\\partial w_j},\n\\qquad b \\leftarrow b - \\alpha\\frac{\\partial \\ell}{\\partial b}\\]\n\n学習率は \\(\\alpha = 0.5\\) とする\n\n\n\n\nパラメータ\n更新前\n勾配\n更新後\n\n\n\n\n\\(w_1\\)\n\\(0.3\\)\n\\(-0.4256\\)\n\\(0.5128\\)\n\n\n\\(w_2\\)\n\\(-0.2\\)\n\\(-0.2128\\)\n\\(-0.0936\\)\n\n\n\\(b\\)\n\\(0.1\\)\n\\(-0.4256\\)\n\\(0.3128\\)\n\n\n\n\n更新後のパラメータで、同じデータをもう一度 Forward する\n\n\\[p:\\ 0.5744 \\longrightarrow 0.6854,\n\\qquad \\ell:\\ 0.5544 \\longrightarrow 0.3777\\]\n\n\\(p\\) が正解の \\(y = 1\\) に近づき、損失が下がった"
+    "text": "Update：勾配の逆向きにパラメータを動かす\n\n\\[w_j \\leftarrow w_j - \\alpha\\frac{\\partial \\ell}{\\partial w_j},\n\\qquad b \\leftarrow b - \\alpha\\frac{\\partial \\ell}{\\partial b}\\]\n\n学習率は \\(\\alpha = 0.5\\) とする\n\n\n\n\nパラメータ\n更新前\n勾配\n更新後\n\n\n\n\n\\(w_1\\)\n\\(0.3\\)\n\\(-0.4256\\)\n\\(0.5128\\)\n\n\n\\(w_2\\)\n\\(-0.2\\)\n\\(-0.2128\\)\n\\(-0.0936\\)\n\n\n\\(b\\)\n\\(0.1\\)\n\\(-0.4256\\)\n\\(0.3128\\)\n\n\n\n\n更新後のパラメータで、同じデータをもう一度 Forward する\n\n\\[p:\\ 0.5744 \\longrightarrow 0.6854,\n\\qquad \\ell:\\ 0.5544 \\longrightarrow 0.3777\\]\n\n\\(p\\) が正解の \\(y = 1\\) に近づき、Loss が下がった"
   },
   {
     "objectID": "nn-logistic.html#peek-nn-functions",
     "href": "nn-logistic.html#peek-nn-functions",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "Forward・Backward・Update を関数にする",
-    "text": "Forward・Backward・Update を関数にする\n\n\n\nロジスティック回帰で作った関数（クリックして展開）\nimport numpy as np\n\ndef sigmoid(z):\n    return 1 / (1 + np.exp(-z))\n\ndef binary_cross_entropy(y, p):\n    \"\"\"1データ分の損失 ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする\n    p = np.clip(p, eps, 1 - eps)\n    return -(y * np.log(p) + (1 - y) * np.log(1 - p))\n\ndef accuracy(y, p):\n    return np.mean((p &gt;= 0.5) == y)\n\n\n\ndef forward(x, w, b):\n    z = x @ w + b\n    p = sigmoid(z)\n    return p\n\ndef backward(x, y, p):\n    delta = p - y\n    d_w = delta * x\n    d_b = delta\n    return d_w, d_b\n\ndef update(w, b, d_w, d_b, lr):\n    w = w - lr * d_w\n    b = b - lr * d_b\n    return w, b\n\n\n\n\n\n\n\n\n\n関数\n受け取る値\n返す値\n\n\n\n\nforward\n入力 x、パラメータ w, b\n確率 p\n\n\nbackward\n入力 x、正解 y、確率 p\n勾配 d_w, d_b\n\n\nupdate\nパラメータ w, b、勾配 d_w, d_b、学習率 lr\n更新後の w, b\n\n\n\n\n\nforward の中身は predict と同じ\nbackward の中身は勾配の3行と同じ"
+    "text": "Forward・Backward・Update を関数にする\n\n\n\nロジスティック回帰で作った関数（クリックして展開）\nimport numpy as np\n\ndef sigmoid(z):\n    return 1 / (1 + np.exp(-z))\n\ndef binary_cross_entropy(y, p):\n    \"\"\"1データ分の Loss ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする\n    p = np.clip(p, eps, 1 - eps)\n    return -(y * np.log(p) + (1 - y) * np.log(1 - p))\n\ndef accuracy(y, p):\n    return np.mean((p &gt;= 0.5) == y)\n\n\n\ndef forward(x, w, b):\n    z = x @ w + b\n    p = sigmoid(z)\n    return p\n\ndef backward(x, y, p):\n    delta = p - y\n    d_w = delta * x\n    d_b = delta\n    return d_w, d_b\n\ndef update(w, b, d_w, d_b, lr):\n    w = w - lr * d_w\n    b = b - lr * d_b\n    return w, b\n\n\n\n\n\n\n\n\n\n関数\n受け取る値\n返す値\n\n\n\n\nforward\n入力 x、パラメータ w, b\n確率 p\n\n\nbackward\n入力 x、正解 y、確率 p\n勾配 d_w, d_b\n\n\nupdate\nパラメータ w, b、勾配 d_w, d_b、学習率 lr\n更新後の w, b\n\n\n\n\n\nforward の中身は predict と同じ\nbackward の中身は勾配の3行と同じ"
   },
   {
     "objectID": "nn-logistic.html#peek-one-step-code",
     "href": "nn-logistic.html#peek-one-step-code",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "関数で1回更新する",
     "text": "関数で1回更新する\n\n\nx = np.array([1.0, 0.5])     # 入力\ny = 1                        # 正解\nw = np.array([0.3, -0.2])    # 重み\nb = 0.1                      # バイアス\nlr = 0.5                     # 学習率\n\np = forward(x, w, b)\nd_w, d_b = backward(x, y, p)\nw, b = update(w, b, d_w, d_b, lr)\n\nprint(f\"p = {p:.4f}\")\nprint(f\"d_w = {d_w.round(4)}, d_b = {d_b:.4f}\")\nprint(f\"更新後 w = {w.round(4)}, b = {b:.4f}\")\nprint(f\"更新後の p = {forward(x, w, b):.4f}\")\n\np = 0.5744\nd_w = [-0.4256 -0.2128], d_b = -0.4256\n更新後 w = [ 0.5128 -0.0936], b = 0.3128\n更新後の p = 0.6854\n\n\n\n\n\n\n\n\n\n結果\n\n\nForward、Backward、Update で計算した値と一致する"
   },
   {
     "objectID": "nn-logistic.html#section-2",
     "href": "nn-logistic.html#section-2",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "",
     "text": "データ全体で学習する"
   },
   {
     "objectID": "nn-logistic.html#peek-moons-data",
     "href": "nn-logistic.html#peek-moons-data",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "データ：2クラスの点 200件",
     "text": "データ：2クラスの点 200件\n\n\nmoons.csv をダウンロードし、data フォルダに置く\n1行が1データで、列は特徴量 x1、x2 とラベル y（0 か 1）\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]    # 0列目と1列目：特徴量 x1, x2\ny = data[:, 2]     # 2列目：ラベル\n\nprint(X.shape, y.shape)\nprint(X[:3])\nprint(y[:3])\n\n(200, 2) (200,)\n[[-1.049  0.084]\n [ 0.923  0.457]\n [ 0.657  0.7  ]]\n[0. 0. 0.]\n\n\n\n\nnp.loadtxt：数値だけの CSV ファイルを array として読み込む関数\n\ndelimiter=\",\"：値の区切りはカンマ\nskiprows=1：列名の書かれた1行目を読み飛ばす"
   },
   {
     "objectID": "nn-logistic.html#peek-one-by-one",
     "href": "nn-logistic.html#peek-one-by-one",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "まず1件ずつ更新する",
-    "text": "まず1件ずつ更新する\n\n\n1データずつ学習するループを、3つの関数で書く\n更新のたびに、全データの Loss を記録してグラフにする\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nw = np.array([0.0, 0.0])\nb = 0.0\nlr = 0.5\nlosses = []    # 更新のたびに、全データの Loss を入れていく\n\nfor i in range(len(X)):\n    p = forward(X[i], w, b)\n    d_w, d_b = backward(X[i], y[i], p)\n    w, b = update(w, b, d_w, d_b, lr)\n    losses.append(np.mean(binary_cross_entropy(y, forward(X, w, b))))\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(losses)\nplt.xlabel(\"更新回数\")\nplt.ylabel(\"Loss\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nLoss は全体としては下がるが、更新のたびに上下する\n\n更新に使ったデータの損失 \\(\\ell\\) は下がる\nほかのデータの損失は、上がることもある"
+    "text": "まず1件ずつ更新する\n\n\n1データずつ学習するループを、forward → backward → update で書く\n更新のたびに、全データの Loss を記録してグラフにする\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nw = np.array([0.0, 0.0])\nb = 0.0\nlr = 0.5\nlosses = []    # 更新のたびに、全データの Loss を入れていく\n\nfor i in range(len(X)):\n    p = forward(X[i], w, b)\n    d_w, d_b = backward(X[i], y[i], p)\n    w, b = update(w, b, d_w, d_b, lr)\n    losses.append(np.mean(binary_cross_entropy(y, forward(X, w, b))))\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(losses)\nplt.xlabel(\"更新回数\")\nplt.ylabel(\"Loss\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nLoss は全体としては下がるが、更新のたびに上下する\n\n更新に使ったデータの Loss \\(\\ell\\) は下がる\nほかのデータの Loss は、上がることもある"
   },
   {
     "objectID": "nn-logistic.html#peek-batch-average",
     "href": "nn-logistic.html#peek-batch-average",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "全データの勾配を平均して更新する",
-    "text": "全データの勾配を平均して更新する\n\n\n下げたいのは、全データの平均損失 \\(L\\)\n\\(L\\) の勾配は、1データ分の勾配の平均\n\n\\[\\frac{\\partial L}{\\partial w_j}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\frac{\\partial \\ell^{(i)}}{\\partial w_j}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\delta^{(i)} x^{(i)}_j,\n\\qquad\n\\frac{\\partial L}{\\partial b}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\delta^{(i)}\\]\n\n\n右肩の \\((i)\\)：\\(i\\) 番目のデータの値\n\\(\\delta^{(i)} = p^{(i)} - y^{(i)}\\)：\\(i\\) 番目のデータの delta\n\\(N\\)：データの数\n\n\n\n全データの勾配を平均してから、パラメータを1回更新する"
+    "text": "全データの勾配を平均して更新する\n\n\n下げたいのは、全データの Loss の平均 \\(L\\)\n\\(L\\) の勾配は、1データ分の勾配の平均\n\n\\[\\frac{\\partial L}{\\partial w_j}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\frac{\\partial \\ell^{(i)}}{\\partial w_j}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\delta^{(i)} x^{(i)}_j,\n\\qquad\n\\frac{\\partial L}{\\partial b}\n= \\frac{1}{N}\\sum_{i=1}^{N}\\delta^{(i)}\\]\n\n\n右肩の \\((i)\\)：\\(i\\) 番目のデータの値\n\\(\\delta^{(i)} = p^{(i)} - y^{(i)}\\)：\\(i\\) 番目のデータの delta\n\\(N\\)：データの数\n\n\n\nBackward で全データの勾配の平均を求めてから、Update を1回行う"
   },
   {
     "objectID": "nn-logistic.html#peek-batch-backward",
     "href": "nn-logistic.html#peek-batch-backward",
-    "title": "ロジスティック回帰をNNとして描き直す",
-    "section": "平均した勾配は行列の積で計算できる",
-    "text": "平均した勾配は行列の積で計算できる\n\n\n全データの p は X @ w + b で一度に計算できるので、全データの delta も一度に求まる\n\\(X^{\\mathsf T}\\)（X.T、\\(X\\) の行と列を入れ替えた行列）と \\(\\delta\\) の積は、delta × 入力を全データで足した値になる\n\n\\[X^{\\mathsf T}\\delta\n=\\begin{pmatrix} x^{(1)}_1 & \\cdots & x^{(N)}_1 \\\\ x^{(1)}_2 & \\cdots & x^{(N)}_2 \\end{pmatrix}\n\\begin{pmatrix} \\delta^{(1)} \\\\ \\vdots \\\\ \\delta^{(N)} \\end{pmatrix}\n=\\begin{pmatrix} \\sum_i \\delta^{(i)} x^{(i)}_1 \\\\ \\sum_i \\delta^{(i)} x^{(i)}_2 \\end{pmatrix}\\]\n\ndef backward(X, y, p):\n    delta = p - y                   # 全データの delta（N個）\n    d_w = X.T @ delta / len(X)      # delta × 入力を全データで足し、データの数で割る\n    d_b = np.sum(delta) / len(X)    # delta を全データで足し、データの数で割る\n    return d_w, d_b\n\nw = np.array([0.0, 0.0])\nb = 0.0\np = forward(X, w, b)                # 全データの p（N個）\nd_w, d_b = backward(X, y, p)\nprint(d_w, d_b)\n\n# for で1件ずつ勾配を足して、最後にデータの数で割るようなもの\nsum_w = np.array([0.0, 0.0])\nsum_b = 0.0\nfor i in range(len(X)):\n    delta_i = forward(X[i], w, b) - y[i]\n    sum_w = sum_w + delta_i * X[i]\n    sum_b = sum_b + delta_i\nprint(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一\n\n[-0.249555  0.189175] 0.0\n[-0.249555  0.189175] 0.0\n\n\n\nforward と update は書き換えなくてよい"
+    "title": "ロジスティック回帰はニューロン1個のNN",
+    "section": "全データの Backward は行列の積で計算できる",
+    "text": "全データの Backward は行列の積で計算できる\n\n\n全データの p は X @ w + b で一度に計算できるので、全データの delta も一度に求まる\n\\(X^{\\mathsf T}\\)（X.T、\\(X\\) の行と列を入れ替えた行列）と \\(\\delta\\) の積は、delta × 入力を全データで足した値になる\n\n\\[X^{\\mathsf T}\\delta\n=\\begin{pmatrix} x^{(1)}_1 & \\cdots & x^{(N)}_1 \\\\ x^{(1)}_2 & \\cdots & x^{(N)}_2 \\end{pmatrix}\n\\begin{pmatrix} \\delta^{(1)} \\\\ \\vdots \\\\ \\delta^{(N)} \\end{pmatrix}\n=\\begin{pmatrix} \\sum_i \\delta^{(i)} x^{(i)}_1 \\\\ \\sum_i \\delta^{(i)} x^{(i)}_2 \\end{pmatrix}\\]\n\ndef backward(X, y, p):\n    delta = p - y                   # 全データの delta（N個）\n    d_w = X.T @ delta / len(X)      # delta × 入力を全データで足し、データの数で割る\n    d_b = np.sum(delta) / len(X)    # delta を全データで足し、データの数で割る\n    return d_w, d_b\n\nw = np.array([0.0, 0.0])\nb = 0.0\np = forward(X, w, b)                # 全データの p（N個）\nd_w, d_b = backward(X, y, p)\nprint(d_w, d_b)\n\n# for で1件ずつ勾配を足して、最後にデータの数で割るようなもの\nsum_w = np.array([0.0, 0.0])\nsum_b = 0.0\nfor i in range(len(X)):\n    delta_i = forward(X[i], w, b) - y[i]\n    sum_w = sum_w + delta_i * X[i]\n    sum_b = sum_b + delta_i\nprint(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一\n\n[-0.249555  0.189175] 0.0\n[-0.249555  0.189175] 0.0\n\n\n\n書き換えるのは backward だけ（forward と update はそのまま）"
   },
   {
     "objectID": "nn-logistic.html#peek-batch",
     "href": "nn-logistic.html#peek-batch",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "バッチ（Batch）",
     "text": "バッチ（Batch）\n\n\nバッチ：1回の更新に使うデータのまとまり\nバッチサイズ（batch size）：バッチに入っているデータの数\n\n\n\n\n更新のしかた\nバッチサイズ\n更新に使う勾配\n\n\n\n\n1件ずつ\n1\n1件分の勾配\n\n\n全データをまとめて\n200（データの数）\n全データの勾配の平均\n\n\n\n\nフルバッチ（full batch）：全データをまとめてバッチにする方法"
   },
   {
     "objectID": "nn-logistic.html#peek-epoch",
     "href": "nn-logistic.html#peek-epoch",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "エポック（Epoch）",
     "text": "エポック（Epoch）\n\n\nエポック：全データを一通り使う1周\n\n\n\n\n更新のしかた\n1エポックの更新回数\n\n\n\n\n1件ずつ（バッチサイズ 1）\n200回\n\n\nフルバッチ（バッチサイズ 200）\n1回\n\n\n\n\n1件ずつ更新したループは、1エポック分の学習\n線形回帰で15匹を30周したループは、30エポック分の学習\nフルバッチでは1エポックに1回しか更新しないので、エポックを何度も繰り返す"
   },
   {
     "objectID": "nn-logistic.html#peek-full-batch-train",
     "href": "nn-logistic.html#peek-full-batch-train",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "フルバッチで学習する",
-    "text": "フルバッチで学習する\n\n\nw = np.array([0.0, 0.0])\nb = 0.0\nlr = 0.5\nlosses_full = []\n\nfor epoch in range(1000):\n    p = forward(X, w, b)                 # 全データを一度に Forward\n    d_w, d_b = backward(X, y, p)         # 全データの勾配の平均\n    w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回の更新\n\n    p = forward(X, w, b)\n    L = np.mean(binary_cross_entropy(y, p))\n    losses_full.append(L)\n    if epoch + 1 in [1, 10, 100, 500, 1000]:\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {accuracy(y, p):.1%}\")\n\n\n\n1エポック | Loss: 0.6466 | 正答率: 78.5%\n10エポック | Loss: 0.4575 | 正答率: 80.0%\n100エポック | Loss: 0.2994 | 正答率: 85.0%\n500エポック | Loss: 0.2728 | 正答率: 87.0%\n1000エポック | Loss: 0.2721 | 正答率: 86.5%\n\n\n\n\n\n\n\n\n\n結果\n\n\n500エポックを過ぎると、Loss はほとんど下がらない"
+    "text": "フルバッチで学習する\n\n\nw = np.array([0.0, 0.0])\nb = 0.0\nlr = 0.5\nlosses_full = []\n\nfor epoch in range(1000):\n    p = forward(X, w, b)                 # 全データを一度に Forward\n    d_w, d_b = backward(X, y, p)         # 全データを一度に Backward（勾配の平均）\n    w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回 Update\n\n    p = forward(X, w, b)\n    L = np.mean(binary_cross_entropy(y, p))\n    losses_full.append(L)\n    if epoch + 1 in [1, 10, 100, 500, 1000]:\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {accuracy(y, p):.1%}\")\n\n\n\n1エポック | Loss: 0.6466 | 正答率: 78.5%\n10エポック | Loss: 0.4575 | 正答率: 80.0%\n100エポック | Loss: 0.2994 | 正答率: 85.0%\n500エポック | Loss: 0.2728 | 正答率: 87.0%\n1000エポック | Loss: 0.2721 | 正答率: 86.5%\n\n\n\n\n\n\n\n\n\n結果\n\n\n500エポックを過ぎると、Loss はほとんど下がらない"
   },
   {
     "objectID": "nn-logistic.html#loss-の下がり方を比べる",
     "href": "nn-logistic.html#loss-の下がり方を比べる",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "Loss の下がり方を比べる",
-    "text": "Loss の下がり方を比べる\n\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(losses, label=\"1件ずつ\")\nplt.plot(losses_full[:200], label=\"フルバッチ\")\nplt.xlabel(\"更新回数\")\nplt.ylabel(\"Loss\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nフルバッチ：全データの平均損失 \\(L\\) の勾配で更新するので、Loss は上下せずに下がる\n1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する\n\nフルバッチの1回の更新には、200件すべての計算が必要"
+    "text": "Loss の下がり方を比べる\n\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(losses, label=\"1件ずつ\")\nplt.plot(losses_full[:200], label=\"フルバッチ\")\nplt.xlabel(\"更新回数\")\nplt.ylabel(\"Loss\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nフルバッチ：この学習率では、Loss は上下せずに下がる\n\n更新に使う勾配が、全データの Loss の平均 \\(L\\) の勾配\n\n1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する\n\nフルバッチの1回の更新には、200件すべての計算が必要"
   },
   {
     "objectID": "nn-logistic.html#peek-line-boundary",
     "href": "nn-logistic.html#peek-line-boundary",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "学習した決定境界は直線",
     "text": "学習した決定境界は直線\n\n\n\n決定境界を描くコード（クリックして展開）\n# 平面全体の格子点で p を計算し、p &gt;= 0.5 かどうかで塗り分ける\nxx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))\ngrid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])    # 1行＝1個の格子点\nregion = (forward(grid, w, b) &gt;= 0.5).astype(int).reshape(xx.shape)\n\nplt.figure(figsize=(5.8, 3.9))\nplt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=[\"#5dade2\", \"#f5b7b1\"])\nplt.scatter(X[y == 0, 0], X[y == 0, 1], c=\"#2980b9\", marker=\"s\", s=22, label=\"y = 0\")\nplt.scatter(X[y == 1, 0], X[y == 1, 1], c=\"#e74c3c\", marker=\"o\", s=22, label=\"y = 1\")\nplt.title(f\"正答率 {accuracy(y, forward(X, w, b)):.1%}\")\nplt.legend()\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nLoss が下がらなくなるまで学習しても、分けきれないデータが残る\n決定境界は \\(z = w_1x_1 + w_2x_2 + b = 0\\) の直線\n\n\n\n\n\n\nニューロン1個で作れる決定境界は直線だけ"
   },
   {
     "objectID": "nn-logistic.html#練習問題バッチの勾配でパラメータを更新する",
     "href": "nn-logistic.html#練習問題バッチの勾配でパラメータを更新する",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "練習問題：バッチの勾配でパラメータを更新する",
     "text": "練習問題：バッチの勾配でパラメータを更新する\n\nデータA・Bをバッチにして、パラメータを1回更新せよ。関数電卓を用いてよい。\n\n初期パラメータ：\\(w = (0.3,\\ -0.2)\\)、\\(b = 0.1\\)\n学習率：\\(\\alpha = 0.5\\)\n\n\n\n\n\n\n\\(x_1\\)\n\\(x_2\\)\n正解 \\(y\\)\n\n\n\n\nデータA\n\\(1.0\\)\n\\(0.5\\)\n\\(1\\)\n\n\nデータB\n\\(-1.0\\)\n\\(2.0\\)\n\\(0\\)\n\n\n\n\n\nデータA・Bそれぞれの \\(z\\)、\\(p\\)、delta を計算（データAはForwardとBackwardの値と照合）\nデータA・Bの勾配を平均して d_w、d_b を計算\n更新後の \\(w\\)、\\(b\\) を計算\n全データ用の backward を使ったコードで、手計算と一致することを確認（d_w、d_b、更新後の w、b を表示）"
   },
   {
     "objectID": "nn-logistic.html#解答例バッチの勾配でパラメータを更新する",
     "href": "nn-logistic.html#解答例バッチの勾配でパラメータを更新する",
-    "title": "ロジスティック回帰をNNとして描き直す",
+    "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "解答例：バッチの勾配でパラメータを更新する",
     "text": "解答例：バッチの勾配でパラメータを更新する\n\n\n\n\n\n\\(z\\)\n\\(p\\)\ndelta \\(= p - y\\)\n\n\n\n\nデータA\n\\(0.3 - 0.1 + 0.1 = 0.3\\)\n\\(0.5744\\)\n\\(-0.4256\\)\n\n\nデータB\n\\(-0.3 - 0.4 + 0.1 = -0.6\\)\n\\(0.3543\\)\n\\(0.3543\\)\n\n\n\n\nd_w：delta × 入力の平均\n\n\\[\\frac{1}{2}\\Bigl(-0.4256\\times(1.0,\\ 0.5) + 0.3543\\times(-1.0,\\ 2.0)\\Bigr) = (-0.3900,\\ 0.2480)\\]\n\nd_b：delta の平均\n\n\\[\\frac{1}{2}\\bigl(-0.4256 + 0.3543\\bigr) = -0.0356\\]\n\n更新後の \\(w\\)、\\(b\\)\n\n\\[\\begin{aligned}\nw &\\leftarrow (0.3,\\ -0.2) - 0.5\\times(-0.3900,\\ 0.2480) = (0.4950,\\ -0.3240)\\\\\nb &\\leftarrow 0.1 - 0.5\\times(-0.0356) = 0.1178\n\\end{aligned}\\]\n\n\n解答例を見る\nX_ab = np.array([[1.0, 0.5],      # データA\n                 [-1.0, 2.0]])    # データB\ny_ab = np.array([1, 0])\nw = np.array([0.3, -0.2])\nb = 0.1\nlr = 0.5\n\np = forward(X_ab, w, b)\nd_w, d_b = backward(X_ab, y_ab, p)\nw, b = update(w, b, d_w, d_b, lr)\n\nprint(f\"p = {p.round(4)}\")\nprint(f\"d_w = {d_w.round(4)}, d_b = {d_b:.4f}\")\nprint(f\"更新後 w = {w.round(4)}, b = {b:.4f}\")\n\n\np = [0.5744 0.3543]\nd_w = [-0.39   0.248], d_b = -0.0356\n更新後 w = [ 0.495 -0.324], b = 0.1178"
   },
   {
     "objectID": "nn-multilayer.html#直線の決定境界では分けきれない",
     "href": "nn-multilayer.html#直線の決定境界では分けきれない",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "直線の決定境界では分けきれない",
-    "text": "直線の決定境界では分けきれない\n\n\n\n\n\n\n\n\n\nニューロン1個のNNをフルバッチで学習した結果\n重み \\(w_1, w_2\\) とバイアス \\(b\\) をどう変えても、決定境界 \\(w_1x_1 + w_2x_2 + b = 0\\) は直線のまま\n\n変わるのは直線の向きと位置\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\nニューロンを増やして、曲がった決定境界を作る"
+    "text": "直線の決定境界では分けきれない\n\n\n\n\n\n\n\n\n\nニューロン1個のNNをフルバッチで学習した結果\n重み \\(w_1, w_2\\) とバイアス \\(b\\) をどう変えても、決定境界 \\(w_1x_1 + w_2x_2 + b = 0\\) は直線のまま\n\n変わるのは直線の向きと位置\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\nノードを増やして、曲がった決定境界を作る"
   },
   {
     "objectID": "nn-multilayer.html#peek-hidden-layer",
     "href": "nn-multilayer.html#peek-hidden-layer",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
-    "section": "ニューロンを増やして、間に層を作る",
-    "text": "ニューロンを増やして、間に層を作る\n\n\n\nニューロン1個が持つ直線は1本なので、ニューロンを並べて直線を増やす\n並べたニューロンの出力 \\(h_1, h_2\\) を、出力層のニューロンが入力として受け取る\n隠れ層（hidden layer）：入力層と出力層の間にある層"
+    "title": "隠れ層とReLUで曲がる境界",
+    "section": "ノードを増やして、間に層を作る",
+    "text": "ノードを増やして、間に層を作る\n\n\n\nノード1個が持つ直線は1本なので、ノードを並べて直線を増やす\n並べたノードの出力 \\(h_1, h_2\\) を、出力層のノードが入力として受け取る\n隠れ層（hidden layer）：入力層と出力層の間にある層"
   },
   {
     "objectID": "nn-multilayer.html#重み付き和を重ねても決定境界は直線のまま",
     "href": "nn-multilayer.html#重み付き和を重ねても決定境界は直線のまま",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "重み付き和を重ねても、決定境界は直線のまま",
-    "text": "重み付き和を重ねても、決定境界は直線のまま\n\n\n隠れ層のニューロンが、重み付き和をそのまま出力するとした場合\n\n隠れ層：\\(h_1 = x_1 + x_2\\)、\\(h_2 = x_1 - x_2 + 1\\)\n出力層の重み付き和：\\(z = 2h_1 + 3h_2 - 1\\)\n\n\n\\[z = 2(x_1 + x_2) + 3(x_1 - x_2 + 1) - 1 = 5x_1 - x_2 + 2\\]\n\n展開すると、ニューロン1個の重み付き和と同じ形になる\n\n\n\n\n\n\n\n\n\n隠れ層にニューロンを16個並べ、活性化関数なしで学習した結果\n\n\n重み付き和だけを何層重ねても、作れる決定境界はニューロン1個と同じ直線"
+    "text": "重み付き和を重ねても、決定境界は直線のまま\n\n\n隠れ層のノードが、重み付き和をそのまま出力するとした場合\n\n隠れ層：\\(h_1 = x_1 + x_2\\)、\\(h_2 = x_1 - x_2 + 1\\)\n出力層の重み付き和：\\(z = 2h_1 + 3h_2 - 1\\)\n\n\n\\[z = 2(x_1 + x_2) + 3(x_1 - x_2 + 1) - 1 = 5x_1 - x_2 + 2\\]\n\n展開すると、ノード1個の重み付き和と同じ形になる\n\n\n\n\n\n\n\n\n\n隠れ層にノードを16個並べ、活性化関数なしで学習した結果\n\n\n重み付き和だけを何層重ねても、作れる決定境界はニューロン1個のNNと同じ直線"
   },
   {
     "objectID": "nn-multilayer.html#peek-fold",
     "href": "nn-multilayer.html#peek-fold",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "ReLU を通すと、直線の片側だけ値が残る",
-    "text": "ReLU を通すと、直線の片側だけ値が残る\n\n\n\n\n\n\n\n\n\n\n\n黒い線：\\(z = 0\\) の直線（ニューロン1個の決定境界と同じ式）\n直線の片側ではどこでも \\(h = 0\\)、反対側では直線から離れるほど \\(h\\) が大きい\n\n\n隠れ層のニューロンは、\\(z = 0\\) の直線を折り目にして平面を折る"
+    "text": "ReLU を通すと、直線の片側だけ値が残る\n\n\n\n\n\n\n\n\n\n\n\n黒い線：\\(z = 0\\) の直線（ニューロン1個のNNの決定境界と同じ式）\n直線の片側ではどこでも \\(h = 0\\)、反対側では直線から離れるほど \\(h\\) が大きい\n\n\n隠れ層のノードは、\\(z = 0\\) の直線を折り目にして平面を折る"
   },
   {
     "objectID": "nn-multilayer.html#section",
     "href": "nn-multilayer.html#section",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "",
     "text": "2層ニューラルネットワークを作る"
   },
   {
     "objectID": "nn-multilayer.html#peek-weight-matrix",
     "href": "nn-multilayer.html#peek-weight-matrix",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "隠れ層の重みは行列になる",
-    "text": "隠れ層の重みは行列になる\n\n\n\n\n\n\n\n\n\n\n\n隠れ層のニューロンは、それぞれ自分の重みとバイアスを持つ（値は例として決めたもの）\n\n\\(h_1\\) の重みとバイアスは、直線の片側だけ値が残る図のニューロンと同じ\n\nニューロンごとの重みを列にして並べた行列が \\(W_1\\)\n\n\\[W_1 = \\begin{pmatrix} 0.3 & -0.4 \\\\ -0.2 & 0.6 \\end{pmatrix},\n\\qquad b_1 = (0.1\\ \\ \\ 0)\\]\n\n\n\\(W_1\\) の行：入力（上の行が \\(x_1\\)、下の行が \\(x_2\\) から出る接続の重み）\n\\(W_1\\) の列：隠れ層のニューロン（左の列が \\(h_1\\)、右の列が \\(h_2\\) に入る接続の重み）"
+    "text": "隠れ層の重みは行列になる\n\n\n\n\n\n\n\n\n\n\n\n隠れ層のノードは、それぞれ自分の重みとバイアスを持つ（値は例として決めたもの）\n\n\\(h_1\\) の重みとバイアスは、直線の片側だけ値が残る図のノードと同じ\n\nノードごとの重みを列にして並べた行列が \\(W_1\\)\n\n\\[W_1 = \\begin{pmatrix} 0.3 & -0.4 \\\\ -0.2 & 0.6 \\end{pmatrix},\n\\qquad b_1 = (0.1\\ \\ \\ 0)\\]\n\n\n\\(W_1\\) の行：入力（上の行が \\(x_1\\)、下の行が \\(x_2\\) から出る接続の重み）\n\\(W_1\\) の列：隠れ層のノード（左の列が \\(h_1\\)、右の列が \\(h_2\\) に入る接続の重み）"
   },
   {
     "objectID": "nn-multilayer.html#peek-two-layer-forward-hand",
     "href": "nn-multilayer.html#peek-two-layer-forward-hand",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "1データを Forward する：隠れ層",
-    "text": "1データを Forward する：隠れ層\n\n\n入力は、1行に1データを書いた行列 \\(X = (1.0\\ \\ \\ 0.5)\\) とする\n\n\\[Z_1 = XW_1 + b_1\n= (1.0\\ \\ \\ 0.5)\\begin{pmatrix} 0.3 & -0.4 \\\\ -0.2 & 0.6 \\end{pmatrix} + (0.1\\ \\ \\ 0)\n= (0.3\\ \\ \\ {-0.1})\\]\n\n\\(Z_1\\) の列ごとに、ニューロン1個の重み付き和を計算している\n\n左の列：\\(1.0\\times0.3 + 0.5\\times(-0.2) + 0.1 = 0.3\\)\n右の列：\\(1.0\\times(-0.4) + 0.5\\times0.6 + 0 = -0.1\\)\n\n\n\\[H = \\mathrm{ReLU}(Z_1) = (0.3\\ \\ \\ 0)\\]\n\n\n\\(Z_1\\)：隠れ層の重み付き和\n\\(H\\)：隠れ層の出力"
+    "text": "1データを Forward する：隠れ層\n\n\n入力は、1行に1データを書いた行列 \\(X = (1.0\\ \\ \\ 0.5)\\) とする\n\n\\[Z_1 = XW_1 + b_1\n= (1.0\\ \\ \\ 0.5)\\begin{pmatrix} 0.3 & -0.4 \\\\ -0.2 & 0.6 \\end{pmatrix} + (0.1\\ \\ \\ 0)\n= (0.3\\ \\ \\ {-0.1})\\]\n\n\\(Z_1\\) の列ごとに、ノード1個の重み付き和を計算している\n\n左の列：\\(1.0\\times0.3 + 0.5\\times(-0.2) + 0.1 = 0.3\\)\n右の列：\\(1.0\\times(-0.4) + 0.5\\times0.6 + 0 = -0.1\\)\n\n\n\\[H = \\mathrm{ReLU}(Z_1) = (0.3\\ \\ \\ 0)\\]\n\n\n\\(Z_1\\)：隠れ層の重み付き和\n\\(H\\)：隠れ層の出力"
   },
   {
     "objectID": "nn-multilayer.html#データを-forward-する出力層",
     "href": "nn-multilayer.html#データを-forward-する出力層",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "1データを Forward する：出力層",
     "text": "1データを Forward する：出力層\n\n\n出力層の重みとバイアスを \\(W_2 = \\begin{pmatrix} 0.5 \\\\ -0.3 \\end{pmatrix}\\)、\\(b_2 = -0.1\\) とする\n\n\\[Z_2 = HW_2 + b_2\n= (0.3\\ \\ \\ 0)\\begin{pmatrix} 0.5 \\\\ -0.3 \\end{pmatrix} - 0.1\n= 0.05\\]\n\\[P = \\sigma(Z_2) = \\sigma(0.05) = 0.5125\\]\n\n\n\n\n\n\n\n\n\n\n\n\\(Z_2\\)：出力層の重み付き和\n\\(P\\)：出力（\\(y = 1\\) である確率）"
   },
   {
     "objectID": "nn-multilayer.html#折り目を1本ずつ取り出す",
     "href": "nn-multilayer.html#折り目を1本ずつ取り出す",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "折り目を1本ずつ取り出す",
-    "text": "折り目を1本ずつ取り出す\n\n\n隠れ層のニューロン16個の、学習済みのNN\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nマスをクリックすると、対応するニューロンの折り目だけが表示される\n\n矢印の側：\\(z &gt; 0\\) の側（ReLU が値をそのまま出す側）\nマスの下の色の棒：出力層の重み（赤は \\(p\\) を上げる向き、青は下げる向き）\n\n「すべての折り目」をオンにして、決定境界が折れる場所と折り目を照合せよ"
-  },
-  {
-    "objectID": "nn-multilayer.html#隠れ層のニューロンの数を変えて学習するtensorflow-playground",
-    "href": "nn-multilayer.html#隠れ層のニューロンの数を変えて学習するtensorflow-playground",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
-    "section": "隠れ層のニューロンの数を変えて学習する（TensorFlow Playground）",
-    "text": "隠れ層のニューロンの数を変えて学習する（TensorFlow Playground）\n\n\n\nTensorFlow Playground を別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n▶ を押すと学習が始まる\n隠れ層のニューロンを 4個 → 3個 → 2個 → 1個 と減らすと、決定境界の形はどう変わる？\n\nカーソルを乗せたニューロンの折り目が表示される"
+    "text": "折り目を1本ずつ取り出す\n\n\n隠れ層のノード16個の、学習済みのNN\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nマスをクリックすると、対応するノードの折り目だけが表示される\n\n矢印の側：\\(z &gt; 0\\) の側（ReLU が値をそのまま出す側）\nマスの下の色の棒：出力層の重み（赤は \\(p\\) を上げる向き、青は下げる向き）\n\n「すべての折り目」をオンにして、決定境界が折れる場所と折り目を照合せよ"
   },
   {
     "objectID": "nn-multilayer.html#peek-width-depth",
     "href": "nn-multilayer.html#peek-width-depth",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "幅（Width）と深さ（Depth）",
-    "text": "幅（Width）と深さ（Depth）\n\n\n\n幅：同じ層に並ぶニューロンの数\n\n幅を増やすと、同じ入力に対する折り目が増える\n\n深さ：層の数\n\n隠れ層を重ねると、手前の層の出力を次の層がさらに折る\n\nディープラーニング（deep learning）：層を深く重ねたNNの学習\n\n\n\n\n\n\n\n\nパラメータの数\n\n\n入力2個、隠れ層の幅16、出力1個のNNでは \\(\\underbrace{2\\times16}_{W_1} + \\underbrace{16}_{b_1} + \\underbrace{16\\times1}_{W_2} + \\underbrace{1}_{b_2} = 65\\) 個"
+    "text": "幅（Width）と深さ（Depth）\n\n\n\n幅：同じ層に並ぶノードの数\n\n幅を増やすと、同じ入力に対する折り目が増える\n\n深さ：層の数\n\n隠れ層を重ねると、手前の層の出力を次の層がさらに折る\n\nディープラーニング（deep learning）：層を深く重ねたNNの学習\n\n\n\n\n\n\n\n\nパラメータの数\n\n\n入力2個、隠れ層の幅16、出力1個のNNでは \\(\\underbrace{2\\times16}_{W_1} + \\underbrace{16}_{b_1} + \\underbrace{16\\times1}_{W_2} + \\underbrace{1}_{b_2} = 65\\) 個"
   },
   {
     "objectID": "nn-multilayer.html#練習問題別のデータを-forward-する",
     "href": "nn-multilayer.html#練習問題別のデータを-forward-する",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "練習問題：別のデータを Forward する",
     "text": "練習問題：別のデータを Forward する\n\nForward の例と同じ \\(W_1\\)、\\(b_1\\)、\\(W_2\\)、\\(b_2\\) のNNに、入力 \\(X = (-1.0\\ \\ \\ 1.0)\\) を与えたときの出力を求めよ。関数電卓を用いてよい。\n\n\\(Z_1\\) と \\(H\\) を計算\n\\(Z_2\\) と \\(P\\) を計算（\\(P\\) は小数第4位まで）\nforward を使ったコードで、計算した値と一致することを確認（Z1、H、P を表示）"
   },
   {
     "objectID": "nn-multilayer.html#解答例別のデータを-forward-する",
     "href": "nn-multilayer.html#解答例別のデータを-forward-する",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "解答例：別のデータを Forward する",
     "text": "解答例：別のデータを Forward する\n\n\\[Z_1 = (-1.0\\ \\ \\ 1.0)\\begin{pmatrix} 0.3 & -0.4 \\\\ -0.2 & 0.6 \\end{pmatrix} + (0.1\\ \\ \\ 0)\n= (-0.4\\ \\ \\ 1.0)\\]\n\\[H = \\mathrm{ReLU}(Z_1) = (0\\ \\ \\ 1.0)\\]\n\\[Z_2 = (0\\ \\ \\ 1.0)\\begin{pmatrix} 0.5 \\\\ -0.3 \\end{pmatrix} - 0.1 = -0.4,\n\\qquad P = \\sigma(-0.4) = 0.4013\\]\n\n\n解答例を見る\nX_new = np.array([[-1.0, 1.0]])\nZ1, H, P = forward(X_new, W1, b1, W2, b2)\nprint(\"Z1:\", Z1)\nprint(\"H :\", H)\nprint(\"P :\", P.round(4))\n\n\nZ1: [[-0.4  1. ]]\nH : [[0. 1.]]\nP : [[0.4013]]\n\n\n\n\n\n\n\n\n\n結果\n\n\nこのデータでは、\\(h_1\\) の側が ReLU で 0 になる"
   },
   {
     "objectID": "nn-multilayer.html#練習問題relu-で折れ線を作る",
     "href": "nn-multilayer.html#練習問題relu-で折れ線を作る",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "練習問題：ReLU で折れ線を作る",
-    "text": "練習問題：ReLU で折れ線を作る\n\n入力が \\(x\\) だけのNNを考える。隠れ層のニューロンの出力を \\(h_1 = \\mathrm{ReLU}(x)\\)、\\(h_2 = \\mathrm{ReLU}(x - 1)\\)、出力層の重み付き和を \\(z = h_1 - 2h_2\\) とする。\n\n\\(x = -1,\\ 0,\\ 1,\\ 2,\\ 3\\) での \\(h_1\\)、\\(h_2\\)、\\(z\\) を計算\n\\(z\\) のグラフが折れる \\(x\\) の値と、それぞれの折り目を作るニューロンを解答\n\\(-2 \\leq x \\leq 3\\) の範囲で \\(z\\) のグラフを描き、1 で計算した5点を重ねて表示"
+    "text": "練習問題：ReLU で折れ線を作る\n\n入力が \\(x\\) だけのNNを考える。隠れ層のノードの出力を \\(h_1 = \\mathrm{ReLU}(x)\\)、\\(h_2 = \\mathrm{ReLU}(x - 1)\\)、出力層の重み付き和を \\(z = h_1 - 2h_2\\) とする。\n\n\\(x = -1,\\ 0,\\ 1,\\ 2,\\ 3\\) での \\(h_1\\)、\\(h_2\\)、\\(z\\) を計算\n\\(z\\) のグラフが折れる \\(x\\) の値と、それぞれの折り目を作るノードを解答\n\\(-2 \\leq x \\leq 3\\) の範囲で \\(z\\) のグラフを描き、1 で計算した5点を重ねて表示"
   },
   {
     "objectID": "nn-multilayer.html#解答例relu-で折れ線を作る",
     "href": "nn-multilayer.html#解答例relu-で折れ線を作る",
-    "title": "隠れ層とReLUで曲がる境界をつくる",
+    "title": "隠れ層とReLUで曲がる境界",
     "section": "解答例：ReLU で折れ線を作る",
     "text": "解答例：ReLU で折れ線を作る\n\n\n\n\n\n\n\n\n\n\n\\(x\\)\n\\(h_1 = \\mathrm{ReLU}(x)\\)\n\\(h_2 = \\mathrm{ReLU}(x-1)\\)\n\\(z = h_1 - 2h_2\\)\n\n\n\n\n\\(-1\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(1\\)\n\\(1\\)\n\\(0\\)\n\\(1\\)\n\n\n\\(2\\)\n\\(2\\)\n\\(1\\)\n\\(0\\)\n\n\n\\(3\\)\n\\(3\\)\n\\(2\\)\n\\(-1\\)\n\n\n\n\nグラフが折れるのは \\(x = 0\\)（\\(h_1\\) の折り目）と \\(x = 1\\)（\\(h_2\\) の折り目）\n\n\n\n解答例を見る\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx = np.linspace(-2, 3, 300)\nz = relu(x) - 2 * relu(x - 1)\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(x, z, color=\"#e74c3c\")\nplt.plot([-1, 0, 1, 2, 3], [0, 0, 1, 0, -1], \"ko\")    # 計算した5点\nplt.axvline(x=0, color=\"gray\", linestyle=\":\")\nplt.axvline(x=1, color=\"gray\", linestyle=\":\")\nplt.xlabel(\"x\")\nplt.ylabel(\"z\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n折り目は、ReLU に入る値がちょうど 0 になる場所にできる\n2次元の入力で決定境界が折れるのも、同じ仕組み"
   },
@@ -3822,32 +3808,25 @@
     "text": "ここまで\n\n\n2層NN：隠れ層（ReLU）と出力層（\\(\\sigma\\)）\nforward：\\(W_1, b_1, W_2, b_2\\) の値が決まっていれば、出力 \\(P\\) を計算できる\n学習には、すべてのパラメータの勾配が必要\n\n\n\n\n\n\n\n\n\n今回の主題\n\n\n\n隠れ層の重み \\(W_1, b_1\\) の勾配を求める\nbackward を実装して、2層NNを学習する"
   },
   {
-    "objectID": "nn-backprop.html#隠れ層の重みは損失の式の奥にある",
-    "href": "nn-backprop.html#隠れ層の重みは損失の式の奥にある",
-    "title": "バックプロパゲーション",
-    "section": "隠れ層の重みは、損失の式の奥にある",
-    "text": "隠れ層の重みは、損失の式の奥にある\n\n\n正解が \\(y = 1\\) のデータの損失に、Forward の式を代入してまとめる\n\n\\[\\ell = -\\log P = -\\log \\sigma\\bigl(\\,\\mathrm{ReLU}(XW_1 + b_1)\\,W_2 + b_2\\,\\bigr)\\]\n\nロジスティック回帰と同じように、この式をパラメータで微分すれば勾配になる\nただし \\(W_1\\) と \\(b_1\\) は、ReLU、出力層、\\(\\sigma\\)、\\(\\log\\) の奥にある\n\nパラメータごとに式の外側から微分し直すと、同じ計算を何度も繰り返す\n層を増やすほど、式は長くなる"
-  },
-  {
     "objectID": "nn-backprop.html#peek-backprop-idea",
     "href": "nn-backprop.html#peek-backprop-idea",
     "title": "バックプロパゲーション",
     "section": "連鎖律で、出力側から順に求める",
-    "text": "連鎖律で、出力側から順に求める\n\n\n連鎖律：入れ子になった式の微分は、途中の値ごとの微分の積\n\n\\[\\frac{\\partial \\ell}{\\partial W_2}\n= \\underbrace{\\frac{\\partial \\ell}{\\partial Z_2}}_{\\delta_2}\\frac{\\partial Z_2}{\\partial W_2},\n\\qquad\n\\frac{\\partial \\ell}{\\partial W_1}\n= \\underbrace{\\frac{\\partial \\ell}{\\partial Z_2}\\frac{\\partial Z_2}{\\partial H}\\frac{\\partial H}{\\partial Z_1}}_{\\delta_1}\\frac{\\partial Z_1}{\\partial W_1}\\]\n\nどちらの勾配にも、\\(\\dfrac{\\partial \\ell}{\\partial Z_2}\\) が入っている\n出力側で求めた値を残しておき、入力側の勾配の計算に使う\n\n\n\n\n\n\n\n\n\n記号\nコード\n意味\n\n\n\n\n\\(\\delta_2\\)\ndelta2\n損失の、出力層の重み付き和 \\(Z_2\\) についての勾配\n\n\n\\(\\delta_1\\)\ndelta1\n損失の、隠れ層の重み付き和 \\(Z_1\\) についての勾配\n\n\n\n\nバックプロパゲーション（backpropagation、誤差逆伝播法）：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法"
+    "text": "連鎖律で、出力側から順に求める\n\n\n連鎖律：入れ子になった式の微分は、途中の値ごとの微分の積\n\\(x_1 \\to h_1 \\to\\) 出力 の1本の経路で考える\n\n\\(u\\)：\\(x_1\\) から \\(h_1\\) への接続の重み、\\(v\\)：\\(h_1\\) から出力層への接続の重み\n\n\n\\[\\frac{\\partial \\ell}{\\partial v}\n= \\underbrace{\\frac{\\partial \\ell}{\\partial Z_2}}_{\\delta_2}\\frac{\\partial Z_2}{\\partial v}\n= \\delta_2\\, h_1\\]\n\\[\\frac{\\partial \\ell}{\\partial u}\n= \\underbrace{\\underbrace{\\frac{\\partial \\ell}{\\partial Z_2}}_{\\delta_2}\\frac{\\partial Z_2}{\\partial h_1}\\frac{\\partial h_1}{\\partial z_1}}_{\\delta_1 \\text{ の左の列}}\\frac{\\partial z_1}{\\partial u}\n= \\delta_2\\, v\\, \\mathrm{ReLU}'(z_1)\\, x_1\\]\n\n\\(z_1\\)：\\(h_1\\) の重み付き和（\\(Z_1\\) の左の列）、\\(h_1 = \\mathrm{ReLU}(z_1)\\)\n\n\nどちらの勾配にも、\\(\\delta_2 = \\dfrac{\\partial \\ell}{\\partial Z_2}\\) が入っている\n\n\n\n\n\n\n\n\n\n記号\nコード\n意味\n\n\n\n\n\\(\\delta_2\\)\ndelta2\nLoss の、出力層の重み付き和 \\(Z_2\\) についての勾配\n\n\n\\(\\delta_1\\)\ndelta1\nLoss の、隠れ層の重み付き和 \\(Z_1\\) についての勾配\n\n\n\n\n出力側で求めた値を残しておき、入力側の勾配の計算に使う"
   },
   {
     "objectID": "nn-backprop.html#peek-delta-hidden",
     "href": "nn-backprop.html#peek-delta-hidden",
     "title": "バックプロパゲーション",
     "section": "隠れ層へ：delta が出力層の接続を逆向きに通る",
-    "text": "隠れ層へ：delta が出力層の接続を逆向きに通る\n\n\n\\(Z_2 = HW_2 + b_2\\) なので、\\(H\\) を少し増やすと、\\(Z_2\\) は重み \\(W_2\\) を掛けた分だけ増える\n\n\\[\\frac{\\partial \\ell}{\\partial H} = \\delta_2 W_2^{\\mathsf T}\n= -0.4875 \\times (0.5\\ \\ \\ {-0.3})\n= (-0.2438\\ \\ \\ 0.1463)\\]\n\n\n\n\n接続を通る値\n掛ける数\n\n\n\n\nForward\n\\(H\\)（隠れ層 → 出力層）\n重み \\(W_2\\)\n\n\nBackward\n\\(\\delta_2\\)（出力層 → 隠れ層）\n同じ重み \\(W_2\\)\n\n\n\n\n\\(W_2^{\\mathsf T}\\)：\\(W_2\\) の行と列を入れ替えた行列（縦に並んだ重みを横に並べる）"
+    "text": "隠れ層へ：delta が出力層の接続を逆向きに通る\n\n\n\\(Z_2 = HW_2 + b_2\\) なので、\\(H\\) を少し増やすと、\\(Z_2\\) は増やした量に重み \\(W_2\\) を掛けた分だけ変わる\n\n\\[\\frac{\\partial \\ell}{\\partial H} = \\delta_2 W_2^{\\mathsf T}\n= -0.4875 \\times (0.5\\ \\ \\ {-0.3})\n= (-0.2438\\ \\ \\ 0.1463)\\]\n\n\n\n\n接続を通る値\n掛ける数\n\n\n\n\nForward\n\\(H\\)（隠れ層 → 出力層）\n重み \\(W_2\\)\n\n\nBackward\n\\(\\delta_2\\)（出力層 → 隠れ層）\n同じ重み \\(W_2\\)\n\n\n\n\n\\(W_2^{\\mathsf T}\\)：\\(W_2\\) の行と列を入れ替えた行列（縦に並んだ重みを横に並べる）"
   },
   {
     "objectID": "nn-backprop.html#peek-relu-derivative",
     "href": "nn-backprop.html#peek-relu-derivative",
     "title": "バックプロパゲーション",
     "section": "ReLU の微分は 0 か 1",
-    "text": "ReLU の微分は 0 か 1\n\n\n\n\n\n\n\n\n\n\n\n\\(H = \\mathrm{ReLU}(Z_1)\\) の微分は、\\(Z_1 &gt; 0\\) なら 1、\\(Z_1 &lt; 0\\) なら 0\n\n\\(Z_1 = 0\\) では折れ曲がっていて微分できないので、実装では 0 とする\n\n\n\\[\\delta_1 = \\frac{\\partial \\ell}{\\partial H} \\odot [Z_1 &gt; 0]\n= (-0.2438\\ \\ \\ 0.1463) \\odot (1\\ \\ \\ 0)\n= (-0.2438\\ \\ \\ 0)\\]\n\n\n\\(\\odot\\)：同じ位置の要素どうしの掛け算\n\\([Z_1 &gt; 0]\\)：\\(Z_1\\) の要素が正の位置は 1、それ以外は 0\n\n\n\nForward で ReLU が 0 にしたニューロンより手前には、勾配が届かない"
+    "text": "ReLU の微分は 0 か 1\n\n\n\n\n\n\n\n\n\n\n\n\\(H = \\mathrm{ReLU}(Z_1)\\) の微分は、\\(Z_1 &gt; 0\\) なら 1、\\(Z_1 &lt; 0\\) なら 0\n\n\\(Z_1 = 0\\) では折れ曲がっていて微分できないので、実装では 0 とする\n\n\n\\[\\delta_1 = \\frac{\\partial \\ell}{\\partial H} \\odot [Z_1 &gt; 0]\n= (-0.2438\\ \\ \\ 0.1463) \\odot (1\\ \\ \\ 0)\n= (-0.2438\\ \\ \\ 0)\\]\n\n\n\\(\\odot\\)：同じ位置の要素どうしの掛け算\n\\([Z_1 &gt; 0]\\)：\\(Z_1\\) の要素が正の位置は 1、それ以外は 0\n\n\n\nForward で ReLU が 0 にしたノードより手前には、勾配が届かない"
   },
   {
     "objectID": "nn-backprop.html#section",
@@ -3861,14 +3840,14 @@
     "href": "nn-backprop.html#peek-backward-batch",
     "title": "バックプロパゲーション",
     "section": "データが \\(N\\) 件のときは、勾配を平均する",
-    "text": "データが \\(N\\) 件のときは、勾配を平均する\n\n\nフルバッチの勾配と同じく、各データの勾配を平均する\n\\(\\delta_2\\) と \\(\\delta_1\\) は、1行に1データ分が入った行列になる\n\\(X^{\\mathsf T}\\delta\\) と同じく、行列の積が「接続を通った値 × delta」を全データで足す\n\n\n\n\n\n計算\n形\nコード\n\n\n\n\n\\(\\delta_2 = P - Y\\)\n\\((N,\\ 1)\\)\ndelta2 = P - Y\n\n\n\\(\\dfrac{\\partial L}{\\partial W_2} = \\dfrac{1}{N}H^{\\mathsf T}\\delta_2\\)\n\\((m,\\ 1)\\)\nH.T @ delta2 / len(X)\n\n\n\\(\\dfrac{\\partial L}{\\partial b_2}\\)：\\(\\delta_2\\) の列ごとの平均\n\\((1,)\\)\nnp.sum(delta2, axis=0) / len(X)\n\n\n\\(\\delta_1 = (\\delta_2 W_2^{\\mathsf T}) \\odot [Z_1 &gt; 0]\\)\n\\((N,\\ m)\\)\n(delta2 @ W2.T) * (Z1 &gt; 0)\n\n\n\\(\\dfrac{\\partial L}{\\partial W_1} = \\dfrac{1}{N}X^{\\mathsf T}\\delta_1\\)\n\\((2,\\ m)\\)\nX.T @ delta1 / len(X)\n\n\n\\(\\dfrac{\\partial L}{\\partial b_1}\\)：\\(\\delta_1\\) の列ごとの平均\n\\((m,)\\)\nnp.sum(delta1, axis=0) / len(X)\n\n\n\n\n\n\n\\(L\\)：全データの平均損失、\\(N\\)：データの数、\\(m\\)：隠れ層のニューロンの数\naxis=0：列ごとに、全部の行を足す"
+    "text": "データが \\(N\\) 件のときは、勾配を平均する\n\n\nフルバッチの勾配と同じく、各データの勾配を平均する\n\\(\\delta_2\\) と \\(\\delta_1\\) は、1行に1データ分が入った行列になる\n\\(X^{\\mathsf T}\\delta\\) と同じく、行列の積が「接続の元のノードの値 × delta」を全データで足す\n\n\n\n\n\n計算\n形\nコード\n\n\n\n\n\\(\\delta_2 = P - Y\\)\n\\((N,\\ 1)\\)\ndelta2 = P - Y\n\n\n\\(\\dfrac{\\partial L}{\\partial W_2} = \\dfrac{1}{N}H^{\\mathsf T}\\delta_2\\)\n\\((m,\\ 1)\\)\nH.T @ delta2 / len(X)\n\n\n\\(\\dfrac{\\partial L}{\\partial b_2}\\)：\\(\\delta_2\\) の列ごとの平均\n\\((1,)\\)\nnp.sum(delta2, axis=0) / len(X)\n\n\n\\(\\delta_1 = (\\delta_2 W_2^{\\mathsf T}) \\odot [Z_1 &gt; 0]\\)\n\\((N,\\ m)\\)\n(delta2 @ W2.T) * (Z1 &gt; 0)\n\n\n\\(\\dfrac{\\partial L}{\\partial W_1} = \\dfrac{1}{N}X^{\\mathsf T}\\delta_1\\)\n\\((2,\\ m)\\)\nX.T @ delta1 / len(X)\n\n\n\\(\\dfrac{\\partial L}{\\partial b_1}\\)：\\(\\delta_1\\) の列ごとの平均\n\\((m,)\\)\nnp.sum(delta1, axis=0) / len(X)\n\n\n\n\n\n\n\\(L\\)：全データの Loss の平均、\\(N\\)：データの数、\\(m\\)：隠れ層のノードの数\naxis=0：列ごとに、全部の行を足す"
   },
   {
     "objectID": "nn-backprop.html#peek-numerical-gradient",
     "href": "nn-backprop.html#peek-numerical-gradient",
     "title": "バックプロパゲーション",
     "section": "検算：数値微分（Numerical Differentiation）",
-    "text": "検算：数値微分（Numerical Differentiation）\n\n\n数値微分：パラメータを1個だけ少し動かし、損失の変化の割合から勾配を求める方法\n\n\\[\\frac{\\partial L}{\\partial \\theta} \\approx \\frac{L(\\theta + \\varepsilon) - L(\\theta)}{\\varepsilon}\\]\n\n\\(\\theta\\)：パラメータのうちのどれか1個、\\(\\varepsilon\\)：小さな正の数\n\n\neps = 1e-6\nL = np.mean(binary_cross_entropy(Y, P))\n\nW1_moved = W1.copy()              # W1 のコピーを作る\nW1_moved[0, 0] += eps             # 左上の重みだけを少し動かす\nZ1_moved, H_moved, P_moved = forward(X, W1_moved, b1, W2, b2)\nL_moved = np.mean(binary_cross_entropy(Y, P_moved))\n\nprint(f\"数値微分: {(L_moved - L) / eps:.4f}\")\nprint(f\"backward: {d_W1[0, 0]:.4f}\")\n\n数値微分: -0.2438\nbackward: -0.2438\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nbackward の値と一致する\n数値微分は、パラメータ1個ごとに Forward が1回必要\n\nbackward は、1回ですべてのパラメータの勾配を求める"
+    "text": "検算：数値微分（Numerical Differentiation）\n\n\n数値微分：パラメータを1個だけ少し動かし、Loss の変化の割合から勾配を求める方法\n\n\\[\\frac{\\partial L}{\\partial \\theta} \\approx \\frac{L(\\theta + \\varepsilon) - L(\\theta)}{\\varepsilon}\\]\n\n\\(\\theta\\)：パラメータのうちのどれか1個、\\(\\varepsilon\\)：小さな正の数\n\n\neps = 1e-6\nL = np.mean(binary_cross_entropy(Y, P))\n\nW1_moved = W1.copy()              # W1 のコピーを作る\nW1_moved[0, 0] += eps             # 左上の重みだけを少し動かす\nZ1_moved, H_moved, P_moved = forward(X, W1_moved, b1, W2, b2)\nL_moved = np.mean(binary_cross_entropy(Y, P_moved))\n\nprint(f\"数値微分: {(L_moved - L) / eps:.4f}\")\nprint(f\"backward: {d_W1[0, 0]:.4f}\")\n\n数値微分: -0.2438\nbackward: -0.2438\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nbackward の値と一致する\n数値微分は、パラメータ1個ごとに Forward が1回必要\n\nbackward は、1回ですべてのパラメータの勾配を求める"
   },
   {
     "objectID": "nn-backprop.html#peek-two-layer-update",
@@ -3889,7 +3868,7 @@
     "href": "nn-backprop.html#peek-random-initialization",
     "title": "バックプロパゲーション",
     "section": "重みは乱数で初期化する（Random Initialization）",
-    "text": "重みは乱数で初期化する（Random Initialization）\n\n\nロジスティック回帰と同じように、重みをすべて 0 から始めた場合\n\n隠れ層の出力 \\(H\\) がすべて 0 になるので、\\(W_2\\) の勾配 \\(H^{\\mathsf T}\\delta_2\\) は 0\n\\(W_2\\) が 0 なので、\\(\\delta_1 = (\\delta_2 W_2^{\\mathsf T}) \\odot [Z_1 &gt; 0]\\) も 0 で、\\(W_1\\) と \\(b_1\\) の勾配も 0\n\\(W_1\\)、\\(b_1\\)、\\(W_2\\) は、何回更新しても 0 のまま\n\n0 以外でも、隠れ層のニューロンを同じ重みから始めると、出力も勾配も同じになり、何回更新しても同じ重みのまま\n\n\n重みは乱数で初期化し、隠れ層のニューロンを別々の値から始める（バイアスは 0 でよい）"
+    "text": "重みは乱数で初期化する（Random Initialization）\n\n\n重みがすべて 0 だと\n\n隠れ層の出力 \\(H\\) がすべて 0 になるので、\\(W_2\\) の勾配 \\(H^{\\mathsf T}\\delta_2\\) は 0\n\\(W_2\\) が 0 なので、\\(\\delta_1 = (\\delta_2 W_2^{\\mathsf T}) \\odot [Z_1 &gt; 0]\\) も 0 で、\\(W_1\\) と \\(b_1\\) の勾配も 0\n\\(W_1\\)、\\(b_1\\)、\\(W_2\\) は、何回更新しても 0 のまま\n\n0 以外でも、入ってくる接続の重み、バイアス、出ていく接続の重みが隠れ層のノードどうしですべて同じだと、出力も勾配も同じになり、何回更新しても同じ値のまま\n\n\n重みは乱数で初期化し、隠れ層のノードを別々の値から始める（バイアスは 0 でよい）"
   },
   {
     "objectID": "nn-backprop.html#peek-trained-boundary",
@@ -3910,7 +3889,7 @@
     "href": "nn-backprop.html#tweak-幅と初期値を変える",
     "title": "バックプロパゲーション",
     "section": "Tweak 幅と初期値を変える",
-    "text": "Tweak 幅と初期値を変える\n\n\nフルバッチで学習するコードを書き換えて実行（決定境界の図まで続けて実行）\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n隠れ層の幅を 4 にする\nW1、b1、W2 の 16 を 4 に\n\n\n幅 4 のまま、乱数の種を変える\nnp.random.default_rng(4)\n\n\n重みを 0 で初期化する\nW1 = np.zeros((2, 16))、W2 = np.zeros((16, 1))\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n幅 4：分けきれないデータが残る\n幅 4 のまま種を変えると、分けきれる\n\n同じ幅でも、初期値によって着く先が変わる（ローカルミニマム）\n\n0 で初期化すると、Loss が動かない（理由）"
+    "text": "Tweak 幅と初期値を変える\n\n\nフルバッチで学習するコードを書き換えて実行（決定境界の図まで続けて実行）\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n隠れ層の幅を 4 にする\nW1、b1、W2 の 16 を 4 に\n\n\n幅 4 のまま、乱数の種を変える\nnp.random.default_rng(4)\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n幅 4：分けきれないデータが残る\n幅 4 のまま種を変えると、分けきれる\n\n同じ幅でも、初期値によって着く先が変わる（ローカルミニマム）"
   },
   {
     "objectID": "nn-backprop.html#peek-mini-batch",
@@ -3931,21 +3910,21 @@
     "href": "nn-backprop.html#peek-deep-backward",
     "title": "バックプロパゲーション",
     "section": "層が増えても、同じ計算の繰り返し",
-    "text": "層が増えても、同じ計算の繰り返し\n\n\n\nどの層でも、Backward で行う計算は同じ\n\n重みの勾配：層に入ってきた値と、層の delta の積\n手前の層の delta：delta に重みを掛け、手前の層の活性化関数の微分を掛ける\n\n\n\\[\\delta_k = (\\delta_{k+1} W_{k+1}^{\\mathsf T}) \\odot f'(Z_k)\\]\n\n\\(k\\)：層の番号、\\(f'\\)：第 \\(k\\) 層の活性化関数の微分\n\n\n出力層のニューロンが複数あるときは、行列の積 delta2 @ W2.T が、各ニューロンから届く値を足し合わせる"
+    "text": "層が増えても、同じ計算の繰り返し\n\n\n\nどの層でも、Backward で行う計算は同じ\n\n重みの勾配：層に入ってきた値と、層の delta の積\n手前の層の delta：delta に重みを掛け、手前の層の活性化関数の微分を掛ける\n\n\n\\[\\delta_k = (\\delta_{k+1} W_{k+1}^{\\mathsf T}) \\odot f'(Z_k)\\]\n\n\\(k\\)：層の番号、\\(f'\\)：第 \\(k\\) 層の活性化関数の微分\n\n\n出力層のノードが複数あるときは、行列の積 \\(\\delta_2 W_2^{\\mathsf T}\\) が、各ノードから届く値を足し合わせる"
   },
   {
     "objectID": "nn-backprop.html#peek-vanishing-gradient",
     "href": "nn-backprop.html#peek-vanishing-gradient",
     "title": "バックプロパゲーション",
-    "section": "【参考】隠れ層に ReLU を使う理由",
-    "text": "【参考】隠れ層に ReLU を使う理由\n\n\ndelta は、層を1つ手前へ進むたびに、活性化関数の微分を掛けられる\n\nロジスティック関数の微分 \\(p(1-p)\\) は最大でも 0.25\nReLU の微分は、\\(Z &gt; 0\\) の側で 1\n\n勾配消失（vanishing gradient）：層を重ねるうちに、入力側の層の勾配が小さくなりすぎて学習が進まなくなること\n\n\n\n\n\n\n\n\n\n\n\n右の図は活性化関数の微分だけを掛けた値で、実際の delta には各層の重みも掛かる"
+    "section": "（参考）隠れ層に ReLU を使う理由",
+    "text": "（参考）隠れ層に ReLU を使う理由\n\n\ndelta は、層を1つ手前へ進むたびに、活性化関数の微分を掛けられる\n\nロジスティック関数の微分 \\(p(1-p)\\) は最大でも 0.25\nReLU の微分は、\\(Z &gt; 0\\) の側で 1\n\n勾配消失（vanishing gradient）：層を重ねるうちに、入力側の層の勾配が小さくなりすぎて学習が進まなくなること\n\n\n\n\n\n\n\n\n\n\n\n右の図は活性化関数の微分だけを掛けた値で、実際の delta には各層の重みも掛かる"
   },
   {
     "objectID": "nn-backprop.html#解答例データa",
     "href": "nn-backprop.html#解答例データa",
     "title": "バックプロパゲーション",
     "section": "解答例：データA",
-    "text": "解答例：データA\n\n\\[\\begin{aligned}\nZ_1 &= (-0.4\\ \\ \\ 1.0), & H &= (0\\ \\ \\ 1.0)\\\\\nZ_2 &= -0.4, & P &= \\sigma(-0.4) = 0.4013\n\\end{aligned}\\]\n\\[\\delta_2 = P - Y = 0.4013\\]\n\\[\\frac{\\partial \\ell}{\\partial W_2} = \\begin{pmatrix} 0 \\\\ 1.0 \\end{pmatrix}\\times 0.4013\n= \\begin{pmatrix} 0 \\\\ 0.4013 \\end{pmatrix},\n\\qquad\n\\frac{\\partial \\ell}{\\partial b_2} = 0.4013\\]\n\\[\\delta_1 = \\bigl(0.4013 \\times (0.5\\ \\ \\ {-0.3})\\bigr) \\odot (0\\ \\ \\ 1)\n= (0\\ \\ \\ {-0.1204})\\]\n\\[\\frac{\\partial \\ell}{\\partial W_1}\n= \\begin{pmatrix} -1.0 \\\\ 1.0 \\end{pmatrix}(0\\ \\ \\ {-0.1204})\n= \\begin{pmatrix} 0 & 0.1204 \\\\ 0 & -0.1204 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial b_1} = (0\\ \\ \\ {-0.1204})\\]\n\n左の列のニューロンは ReLU で 0 になったので、左の列の勾配はすべて 0\n\\(W_2\\) の重み \\(-0.3\\) が負なので、\\(\\delta_1\\) は \\(\\delta_2\\) と符号が逆になる"
+    "text": "解答例：データA\n\n\\[\\begin{aligned}\nZ_1 &= (-0.4\\ \\ \\ 1.0), & H &= (0\\ \\ \\ 1.0)\\\\\nZ_2 &= -0.4, & P &= \\sigma(-0.4) = 0.4013\n\\end{aligned}\\]\n\\[\\delta_2 = P - Y = 0.4013\\]\n\\[\\frac{\\partial \\ell}{\\partial W_2} = \\begin{pmatrix} 0 \\\\ 1.0 \\end{pmatrix}\\times 0.4013\n= \\begin{pmatrix} 0 \\\\ 0.4013 \\end{pmatrix},\n\\qquad\n\\frac{\\partial \\ell}{\\partial b_2} = 0.4013\\]\n\\[\\delta_1 = \\bigl(0.4013 \\times (0.5\\ \\ \\ {-0.3})\\bigr) \\odot (0\\ \\ \\ 1)\n= (0\\ \\ \\ {-0.1204})\\]\n\\[\\frac{\\partial \\ell}{\\partial W_1}\n= \\begin{pmatrix} -1.0 \\\\ 1.0 \\end{pmatrix}(0\\ \\ \\ {-0.1204})\n= \\begin{pmatrix} 0 & 0.1204 \\\\ 0 & -0.1204 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial b_1} = (0\\ \\ \\ {-0.1204})\\]\n\n左の列のノードは ReLU で 0 になったので、左の列の勾配はすべて 0\n\\(W_2\\) の重み \\(-0.3\\) が負なので、\\(\\delta_1\\) は \\(\\delta_2\\) と符号が逆になる"
   },
   {
     "objectID": "nn-backprop.html#解答例データb",
@@ -3959,21 +3938,21 @@
     "href": "nn-backprop.html#peek-output-gradient",
     "title": "バックプロパゲーション",
     "section": "出力層の勾配：ニューロン1個のNNと同じ計算",
-    "text": "出力層の勾配：ニューロン1個のNNと同じ計算\n\n\n出力層は、入力が \\(H\\) に変わったニューロン1個のNN\n\n\\[\\delta_2 = P - Y = 0.5125 - 1 = -0.4875\\]\n\n重みの勾配 ＝ 接続の先のニューロンの delta × 接続を通った値\n\n\\[\\frac{\\partial \\ell}{\\partial W_2} = H^{\\mathsf T}\\delta_2\n= \\begin{pmatrix} 0.3 \\\\ 0 \\end{pmatrix}\\times(-0.4875)\n= \\begin{pmatrix} -0.1463 \\\\ 0 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial b_2} = \\delta_2 = -0.4875\\]\n\n\n\\(H^{\\mathsf T}\\)：\\(H\\) の行と列を入れ替えた行列（横に並んだ値を縦に並べる）\n\\(H\\) の右の列は 0 なので、右の列のニューロンから出る接続の重みは勾配が 0"
+    "text": "出力層の勾配：ニューロン1個のNNと同じ計算\n\n\n出力層は、入力が \\(H\\) に変わったニューロン1個のNN\n\n\\[\\delta_2 = P - Y = 0.5125 - 1 = -0.4875\\]\n\n重みの勾配 ＝ 接続の先のノードの delta × 接続の元のノードの値\n\n\\[\\frac{\\partial \\ell}{\\partial W_2} = H^{\\mathsf T}\\delta_2\n= \\begin{pmatrix} 0.3 \\\\ 0 \\end{pmatrix}\\times(-0.4875)\n= \\begin{pmatrix} -0.1463 \\\\ 0 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial b_2} = \\delta_2 = -0.4875\\]\n\n\n\\(H^{\\mathsf T}\\)：\\(H\\) の行と列を入れ替えた行列（横に並んだ値を縦に並べる）\n\\(H\\) の右の列は 0 なので、右の列のノードから出る接続の重みは勾配が 0"
   },
   {
     "objectID": "nn-backprop.html#peek-all-gradients",
     "href": "nn-backprop.html#peek-all-gradients",
     "title": "バックプロパゲーション",
     "section": "隠れ層の重みの勾配も、同じ規則で決まる",
-    "text": "隠れ層の重みの勾配も、同じ規則で決まる\n\n\n重みの勾配 ＝ 接続の先のニューロンの delta × 接続を通った値\n\n\\[\\frac{\\partial \\ell}{\\partial W_1} = X^{\\mathsf T}\\delta_1\n= \\begin{pmatrix} 1.0 \\\\ 0.5 \\end{pmatrix}(-0.2438\\ \\ \\ 0)\n= \\begin{pmatrix} -0.2438 & 0 \\\\ -0.1219 & 0 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial b_1} = \\delta_1 = (-0.2438\\ \\ \\ 0)\\]\n\n\n\n\n\n\n\n\n\n\n\n丸の中：各ニューロンの delta\n接続の上の数：接続ごとの重みの勾配（灰色は勾配が 0 の接続）\n\n\n\n勾配は、パラメータと同じ形の行列になる"
+    "text": "隠れ層の重みの勾配も、同じ規則で決まる\n\n\n重みの勾配 ＝ 接続の先のノードの delta × 接続の元のノードの値\n\n\\[\\frac{\\partial \\ell}{\\partial W_1} = X^{\\mathsf T}\\delta_1\n= \\begin{pmatrix} 1.0 \\\\ 0.5 \\end{pmatrix}(-0.2438\\ \\ \\ 0)\n= \\begin{pmatrix} -0.2438 & 0 \\\\ -0.1219 & 0 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial b_1} = \\delta_1 = (-0.2438\\ \\ \\ 0)\\]\n\n\n\n\n\n\n\n\n\n\n\n丸の中：各ノードの delta\n接続の上の数：接続ごとの重みの勾配（灰色は勾配が 0 の接続）\n\n\n\n勾配は、パラメータと同じ形の行列になる"
   },
   {
     "objectID": "nn-backprop.html#peek-update-check",
     "href": "nn-backprop.html#peek-update-check",
     "title": "バックプロパゲーション",
-    "section": "更新して、損失が下がることを確かめる",
-    "text": "更新して、損失が下がることを確かめる\n\n\n学習率 \\(\\alpha = 0.5\\) で、すべてのパラメータを同じ時点の勾配で更新する\n\n\\[\\begin{aligned}\nW_1 &\\leftarrow \\begin{pmatrix} 0.3 & -0.4 \\\\ -0.2 & 0.6 \\end{pmatrix}\n- 0.5\\begin{pmatrix} -0.2438 & 0 \\\\ -0.1219 & 0 \\end{pmatrix}\n= \\begin{pmatrix} 0.4219 & -0.4 \\\\ -0.1391 & 0.6 \\end{pmatrix}\\\\\nb_1 &\\leftarrow (0.1\\ \\ \\ 0) - 0.5\\,(-0.2438\\ \\ \\ 0) = (0.2219\\ \\ \\ 0)\\\\\nW_2 &\\leftarrow \\begin{pmatrix} 0.5 \\\\ -0.3 \\end{pmatrix}\n- 0.5\\begin{pmatrix} -0.1463 \\\\ 0 \\end{pmatrix}\n= \\begin{pmatrix} 0.5731 \\\\ -0.3 \\end{pmatrix}\\\\\nb_2 &\\leftarrow -0.1 - 0.5 \\times (-0.4875) = 0.1438\n\\end{aligned}\\]\n\n更新後のパラメータで、同じデータをもう一度 Forward する\n\n\\[P:\\ 0.5125 \\longrightarrow 0.6161,\n\\qquad \\ell:\\ 0.6685 \\longrightarrow 0.4844\\]\n\n\\(P\\) が正解の 1 に近づき、損失が下がった"
+    "section": "更新して、Loss が下がることを確かめる",
+    "text": "更新して、Loss が下がることを確かめる\n\n\n学習率 \\(\\alpha = 0.5\\) で、すべてのパラメータを同じ時点の勾配で更新する\n\n\\[\\begin{aligned}\nW_1 &\\leftarrow \\begin{pmatrix} 0.3 & -0.4 \\\\ -0.2 & 0.6 \\end{pmatrix}\n- 0.5\\begin{pmatrix} -0.2438 & 0 \\\\ -0.1219 & 0 \\end{pmatrix}\n= \\begin{pmatrix} 0.4219 & -0.4 \\\\ -0.1391 & 0.6 \\end{pmatrix}\\\\\nb_1 &\\leftarrow (0.1\\ \\ \\ 0) - 0.5\\,(-0.2438\\ \\ \\ 0) = (0.2219\\ \\ \\ 0)\\\\\nW_2 &\\leftarrow \\begin{pmatrix} 0.5 \\\\ -0.3 \\end{pmatrix}\n- 0.5\\begin{pmatrix} -0.1463 \\\\ 0 \\end{pmatrix}\n= \\begin{pmatrix} 0.5731 \\\\ -0.3 \\end{pmatrix}\\\\\nb_2 &\\leftarrow -0.1 - 0.5 \\times (-0.4875) = 0.1438\n\\end{aligned}\\]\n\n更新後のパラメータで、同じデータをもう一度 Forward する\n\n\\[P:\\ 0.5125 \\longrightarrow 0.6161,\n\\qquad \\ell:\\ 0.6685 \\longrightarrow 0.4844\\]\n\n\\(P\\) が正解の 1 に近づき、Loss が下がった"
   },
   {
     "objectID": "nn-backprop.html#peek-backprop-exercise",
@@ -3994,7 +3973,7 @@
     "href": "mnist-project.html#peek-mnist-data",
     "title": "手書き文字分類",
     "section": "データ：MNIST",
-    "text": "データ：MNIST\n\n\n手書きの数字の画像7万枚と、書かれた数字（0〜9）のラベル\nmnist.npz をダウンロードし、data フォルダに置く\n\n\nimport numpy as np\n\ndata = np.load(\"data/mnist.npz\")\nx_train, y_train = data[\"x_train\"], data[\"y_train\"]    # 訓練データ\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]        # テストデータ\n\nprint(x_train.shape, y_train.shape)\nprint(x_test.shape, y_test.shape)\nprint(y_train[:8])\n\n\n\n(60000, 28, 28) (60000,)\n(10000, 28, 28) (10000,)\n[5 0 4 1 9 2 1 3]\n\n\n\nnp.load：array を保存したファイルを読み込む関数（.npz は、複数の array に名前を付けてまとめたファイル）\n\n\n訓練データ6万枚で学習し、学習に使わないテストデータ1万枚で正答率を測る"
+    "text": "データ：MNIST\n\n\n手書きの数字の画像7万枚と、書かれた数字（0〜9）のラベル\nmnist.npz をダウンロードし、data フォルダに置く\n\n\nimport numpy as np\n\ndata = np.load(\"data/mnist.npz\")\nx_train, y_train = data[\"x_train\"], data[\"y_train\"]    # 訓練データ\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]        # テストデータ\n\nprint(x_train.shape, y_train.shape)\nprint(x_test.shape, y_test.shape)\nprint(y_train[:8])\n\n\n\n(60000, 28, 28) (60000,)\n(10000, 28, 28) (10000,)\n[5 0 4 1 9 2 1 3]\n\n\n\nnp.load：array を保存したファイルを読み込む関数（.npz は、複数の array に名前を付けてまとめたファイル）\n\n\n訓練データ6万枚のうち5万枚で学習し、残りの1万枚を検証データにする\nテストデータ1万枚は、最後の採点にだけ使う"
   },
   {
     "objectID": "mnist-project.html#画像は-2828-個の数",
@@ -4014,15 +3993,15 @@
     "objectID": "mnist-project.html#peek-mnist-structure",
     "href": "mnist-project.html#peek-mnist-structure",
     "title": "手書き文字分類",
-    "section": "出力層のニューロンを10個にする",
-    "text": "出力層のニューロンを10個にする\n\n\n\n2クラスの分類では、出力層のニューロン1個が「\\(y = 1\\) である確率」を出した\n10クラスでは数字ごとの確率が必要なので、出力層のニューロンを10個にする\n\nW2 は \\((128,\\ 10)\\)、P は \\((N,\\ 10)\\) の行列になる\n\n10個のニューロンに \\(\\sigma\\) を1個ずつ使うと、10個の確率の合計が 1 にならない\n\n\n10個の重み付き和を、合計が 1 の確率に変える活性化関数が必要"
+    "section": "出力層のノードを10個にする",
+    "text": "出力層のノードを10個にする\n\n\n\n2クラスの分類では、出力層のノード1個が「\\(y = 1\\) である確率」を出した\n10クラスでは数字ごとの確率が必要なので、出力層のノードを10個にする\n\nW2 は \\((128,\\ 10)\\)、P は \\((N,\\ 10)\\) の行列になる"
   },
   {
     "objectID": "mnist-project.html#peek-softmax",
     "href": "mnist-project.html#peek-softmax",
     "title": "手書き文字分類",
     "section": "ソフトマックス（Softmax）",
-    "text": "ソフトマックス（Softmax）\n\n\\[P_k = \\frac{e^{Z_k}}{\\displaystyle\\sum_j e^{Z_j}}\\]\n\n\\(Z_k\\)：出力層の \\(k\\) 番目のニューロンの重み付き和、\\(P_k\\)：クラス \\(k\\) の確率\n\n\n指数関数ですべての値を正にしてから、合計で割る\n例：\\(Z = (2.0,\\ 1.0,\\ 0.1)\\)\n\n\\[e^{Z} = (7.389,\\ 2.718,\\ 1.105), \\qquad \\text{合計} \\approx 11.21\\]\n\\[P = \\left(\\frac{7.389}{11.21},\\ \\frac{2.718}{11.21},\\ \\frac{1.105}{11.21}\\right) = (0.659,\\ 0.242,\\ 0.099)\\]"
+    "text": "ソフトマックス（Softmax）\n\n\\[P_k = \\frac{e^{Z_k}}{\\displaystyle\\sum_j e^{Z_j}}\\]\n\n\\(Z_k\\)：出力層の \\(k\\) 番目のノードの重み付き和、\\(P_k\\)：クラス \\(k\\) の確率\n\n\n指数関数ですべての値を正にしてから、合計で割る\n例：\\(Z = (2.0,\\ 1.0,\\ 0.1)\\)\n\n\\[e^{Z} = (7.389,\\ 2.718,\\ 1.105), \\qquad \\text{合計} \\approx 11.21\\]\n\\[P = \\left(\\frac{7.389}{11.21},\\ \\frac{2.718}{11.21},\\ \\frac{1.105}{11.21}\\right) = (0.659,\\ 0.242,\\ 0.099)\\]"
   },
   {
     "objectID": "mnist-project.html#peek-softmax-code",
@@ -4043,7 +4022,7 @@
     "href": "mnist-project.html#peek-multi-cross-entropy",
     "title": "手書き文字分類",
     "section": "多クラスの交差エントロピー（Cross Entropy）",
-    "text": "多クラスの交差エントロピー（Cross Entropy）\n\n\\[\\ell = -\\sum_k Y_k \\log P_k\\]\n\n\\(Y_k\\) が 1 なのは正解のクラスだけなので、残るのは \\(-\\log\\)（正解のクラスに出した確率）\n二値交差エントロピーは、この式の2クラスの場合\n\n\ndef cross_entropy(Y, P):\n    \"\"\"1データ分の損失 ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 にならないようにする\n    P = np.clip(P, eps, 1.0)\n    return -np.sum(Y * np.log(P), axis=1)\n\nY = np.array([[1.0, 0.0, 0.0],\n              [0.0, 0.0, 1.0]])    # 正解はクラス 0 とクラス 2\nprint(cross_entropy(Y, P).round(3))\n\n[0.417 1.099]\n\n\n\n1行目は \\(-\\log 0.659\\)、2行目は \\(-\\log \\dfrac{1}{3}\\)"
+    "text": "多クラスの交差エントロピー（Cross Entropy）\n\n\\[\\ell = -\\sum_k Y_k \\log P_k\\]\n\n\\(Y_k\\) が 1 なのは正解のクラスだけなので、残るのは \\(-\\log\\)（正解のクラスに出した確率）\n二値交差エントロピーは、この式の2クラスの場合\n\n\ndef cross_entropy(Y, P):\n    \"\"\"1データ分の Loss ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 にならないようにする\n    P = np.clip(P, eps, 1.0)\n    return -np.sum(Y * np.log(P), axis=1)\n\nY = np.array([[1.0, 0.0, 0.0],\n              [0.0, 0.0, 1.0]])    # 正解はクラス 0 とクラス 2\nprint(cross_entropy(Y, P).round(3))\n\n[0.417 1.099]\n\n\n\n1行目は \\(-\\log 0.659\\)、2行目は \\(-\\log \\dfrac{1}{3}\\)"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-forward",
@@ -4070,36 +4049,29 @@
     "objectID": "mnist-project.html#peek-mnist-init",
     "href": "mnist-project.html#peek-mnist-init",
     "title": "手書き文字分類",
-    "section": "重みの初期値：標準偏差 1 では重み付き和が大きすぎる",
-    "text": "重みの初期値：標準偏差 1 では重み付き和が大きすぎる\n\n\n2クラスの点のNNと同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる\n\n\nfor scale in [1.0, 0.01]:\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, scale, (784, 128))    # 入力784個 → 隠れ層128個\n    b1 = np.zeros(128)\n    W2 = rng.normal(0, scale, (128, 10))     # 隠れ層128個 → 出力10個\n    b2 = np.zeros(10)\n\n    Xb, Yb = X_train[:128], Y_train[:128]\n    Z1, H, P = forward(Xb, W1, b1, W2, b2)\n    Z2 = H @ W2 + b2\n    print(f\"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} \"\n          f\"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}\")\n\n\n\n標準偏差 1.0 | Z2 の絶対値の最大: 245.04 | Loss: 21.41\n標準偏差 0.01 | Z2 の絶対値の最大: 0.02 | Loss: 2.30\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n標準偏差 1：ニューロン1個が数百個の入力を足すので、重み付き和が大きくなる\n\nソフトマックスが 0 か 1 に近い確率を出し、外れたデータの Loss が大きい\n\n標準偏差 0.01：Loss は \\(\\log 10 \\approx 2.30\\)（10クラスに同じ確率を出したときの値）とほぼ同じ\n\n\n\n\n\n\n入力の数が多い層では、重みを小さい乱数で初期化する"
+    "section": "重みの初期値：標準偏差 1 と 0.01 を比べる",
+    "text": "重みの初期値：標準偏差 1 と 0.01 を比べる\n\n\n2クラスの点のNNと同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる\n\n\nfor scale in [1.0, 0.01]:\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, scale, (784, 128))    # 入力784個 → 隠れ層128個\n    b1 = np.zeros(128)\n    W2 = rng.normal(0, scale, (128, 10))     # 隠れ層128個 → 出力10個\n    b2 = np.zeros(10)\n\n    Xb, Yb = X_train[:128], Y_train[:128]\n    Z1, H, P = forward(Xb, W1, b1, W2, b2)\n    Z2 = H @ W2 + b2\n    print(f\"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} \"\n          f\"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}\")\n\n\n\n標準偏差 1.0 | Z2 の絶対値の最大: 245.04 | Loss: 21.41\n標準偏差 0.01 | Z2 の絶対値の最大: 0.02 | Loss: 2.30\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n標準偏差 1：ノード1個が数百個の入力を足すので、重み付き和が大きくなる\n\nソフトマックスが 0 か 1 に近い確率を出し、外れたデータの Loss が大きい\n\n標準偏差 0.01：Loss は \\(\\log 10 \\approx 2.30\\)（10クラスに同じ確率を出したときの値）とほぼ同じ\n\n\n\n\n\n\n入力の数が多い層では、重みを小さい乱数で初期化する"
   },
   {
     "objectID": "mnist-project.html#tweak-学習の設定を変える",
     "href": "mnist-project.html#tweak-学習の設定を変える",
     "title": "手書き文字分類",
     "section": "Tweak 学習の設定を変える",
-    "text": "Tweak 学習の設定を変える\n\n\nミニバッチで学習するコードを書き換えて実行\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n重みの初期値を標準偏差 1 にする\nW1 と W2 の 0.01 を 1.0 に\n\n\nフルバッチにする\nbatch_size = 60000\n\n\n隠れ層の幅を変える\n128 を3か所とも 8 に、次に 512 に\n\n\n長く学習する\nrange(5) を range(20) に\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n標準偏差 1：テスト正答率が下がる\nフルバッチ：5エポックで更新は5回だけになり、正答率は低いまま\n幅 8 でも9割を超えるか？ 幅 512 でどれだけ上がるか？\n20エポック：訓練 Loss は下がり続けるのに、テスト正答率は途中からほとんど上がらなくなる（汎化ギャップ）"
-  },
-  {
-    "objectID": "mnist-project.html#テストデータを読ませる",
-    "href": "mnist-project.html#テストデータを読ませる",
-    "title": "手書き文字分類",
-    "section": "テストデータを読ませる",
-    "text": "テストデータを読ませる\n\n\n\n\n\n\n\n\n\n\n\nテストデータの先頭16枚と、NNが出した予測（赤は正解と違う予測）"
+    "text": "Tweak 学習の設定を変える\n\n\nミニバッチで学習するコードを書き換えて実行\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n重みの初期値を標準偏差 1 にする\nW1 と W2 の 0.01 を 1.0 に\n\n\nフルバッチにする\nbatch_size = 50000\n\n\n隠れ層の幅を変える\n128 を3か所とも 8 に、次に 512 に\n\n\n長く学習する\nrange(5) を range(20) に\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n標準偏差 1：検証正答率が下がる\nフルバッチ：5エポックで更新は5回だけになり、正答率は低いまま\n幅 8 でも9割を超えるか？ 幅 512 でどれだけ上がるか？\n20エポック：訓練 Loss は下がり続けるのに、検証正答率は途中からほとんど上がらなくなる（汎化ギャップ）"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-confusion",
     "href": "mnist-project.html#peek-mnist-confusion",
     "title": "手書き文字分類",
     "section": "混同行列を作る",
-    "text": "混同行列を作る\n\n\n2クラスの混同行列（confusion matrix）を、10クラスに広げる\n\n行が正解の数字、列が予測した数字\n\n\n\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\n\nconf = np.zeros((10, 10), dtype=int)\nfor i in range(len(y_test)):\n    conf[y_test[i], pred[i]] += 1    # 正解の行、予測の列に 1 を足す\nprint(conf)\n\n\n\n[[ 973    0    0    0    1    2    0    1    2    1]\n [   0 1119    4    1    0    2    2    2    5    0]\n [   5    1 1007    0    4    0    3    4    7    1]\n [   1    0    9  979    0    7    0    6    5    3]\n [   3    0    6    0  956    1    3    2    1   10]\n [   4    0    0   10    2  863    7    0    6    0]\n [   7    3    1    1    4    2  938    0    2    0]\n [   1    5   14    3    0    0    0  995    3    7]\n [   6    1    3    2    3    3    3    4  948    1]\n [   2    5    0    6   15    2    1    6    6  966]]\n\n\n\n対角線の上の数が、正しく読めた枚数"
+    "text": "混同行列を作る\n\n\n2クラスの混同行列（confusion matrix）を、10クラスに広げる\n\n行が正解の数字、列が予測した数字\n\n\n\nconf = np.zeros((10, 10), dtype=int)\nfor i in range(len(y_test)):\n    conf[y_test[i], pred[i]] += 1    # 正解の行、予測の列に 1 を足す\nprint(conf)\n\n\n\n[[ 969    0    0    1    1    1    3    0    3    2]\n [   0 1127    2    1    0    1    2    0    2    0]\n [   4    3 1003    1    5    0    3    5    8    0]\n [   0    0    6  985    0    2    0    4    8    5]\n [   0    0    2    0  975    0    4    1    0    0]\n [   5    2    0   12    3  851    9    1    6    3]\n [   5    4    0    1    5    3  936    0    4    0]\n [   1    8   13    5    5    0    0  982    4   10]\n [   5    1    5    3    4    6    5    3  941    1]\n [   3    5    1    4   28    1    1    6    2  958]]\n\n\n\n対角線の上の数が、正しく読めた枚数"
   },
   {
     "objectID": "mnist-project.html#どの数字をどの数字と間違えるか",
     "href": "mnist-project.html#どの数字をどの数字と間違えるか",
     "title": "手書き文字分類",
     "section": "どの数字を、どの数字と間違えるか",
-    "text": "どの数字を、どの数字と間違えるか\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n7 を 2 と読む間違いと、9 を 4 と読む間違いが多い\n\n4 と 9 は、どちらの向きにも間違える\n\n間違いはどの組にも同じように起きるのではなく、形の似た組に集まる"
+    "text": "どの数字を、どの数字と間違えるか\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n9 を 4 と読む間違いが最も多く、次に 7 を 2 と読む間違いが多い\n\n逆向き（4 を 9 と読む）の間違いは起きていない\n\n間違いはどの組にも同じように起きるのではなく、形の似た組に集まる"
   },
   {
     "objectID": "mnist-project.html#間違えた画像",
@@ -4113,14 +4085,7 @@
     "href": "mnist-project.html#peek-mnist-weights",
     "title": "手書き文字分類",
     "section": "学習した重みを画像にする",
-    "text": "学習した重みを画像にする\n\n\nW1 の1列は、隠れ層のニューロン1個が持つ784個の重み\n\n28×28 に並べ直すと、画素ごとの重みを画像として表示できる\n\n\n\nw = W1[:, 0].reshape(28, 28)    # 隠れ層の1個目のニューロンの重み\nplt.imshow(w, cmap=\"RdBu_r\")    # 赤：正の重み、青：負の重み\nplt.colorbar()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n隠れ層の先頭8個のニューロンの重み（上：初期値、下：5エポック学習したあと）\n\n\n\n\n\n\n\n\n結果\n\n\n\n赤い場所に筆跡があると重み付き和が増え、青い場所にあると減る\n学習前は乱数のままで、学習後は多くのニューロンで画像の中央に模様ができている"
-  },
-  {
-    "objectID": "mnist-project.html#隠れ層の128個のニューロンの重み",
-    "href": "mnist-project.html#隠れ層の128個のニューロンの重み",
-    "title": "手書き文字分類",
-    "section": "隠れ層の128個のニューロンの重み",
-    "text": "隠れ層の128個のニューロンの重み\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nmodel.json をドロップすると、自分で学習したNNの重みに替わる\n1マスが、隠れ層のニューロン1個の重み（クリックで拡大）\n右の棒：選んだニューロンから出力層へ向かう重み W2（10個）\n\n赤い棒の数字は、選んだニューロンの出力が大きいほど確率が上がる\n\n1個選び、どんな筆跡で出力が大きくなるニューロンかを、隣の人に説明せよ"
+    "text": "学習した重みを画像にする\n\n\nW1 の1列は、隠れ層のノード1個が持つ784個の重み\n\n28×28 に並べ直すと、画素ごとの重みを画像として表示できる\n\n\n\nw = W1[:, 0].reshape(28, 28)    # 隠れ層の1個目のノードの重み\nplt.imshow(w, cmap=\"RdBu_r\")    # 赤：正の重み、青：負の重み\nplt.colorbar()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n隠れ層の先頭8個のノードの重み（上：初期値、下：5エポック学習したあと）\n\n\n\n\n\n\n\n\n結果\n\n\n\n赤い場所に筆跡があると重み付き和が増え、青い場所にあると減る\n学習前は乱数のままで、学習後は多くのノードで画像の中央に模様ができている"
   },
   {
     "objectID": "mnist-project.html#数字を書いて読ませる",
@@ -4134,7 +4099,7 @@
     "href": "mnist-project.html#使った部品",
     "title": "手書き文字分類",
     "section": "使った部品",
-    "text": "使った部品\n\n\n\n\n部品\n中身\n作ったスライド\n\n\n\n\nforward\n重み付き和 → ReLU → 重み付き和 → 確率\n2層NNの forward\n\n\nbackward\n出力側から順に連鎖律で勾配を求める\n2層NNの backward\n\n\nupdate\n勾配の逆向きにパラメータを動かす\n勾配降下法\n\n\n損失\n正解のクラスの確率に \\(-\\log\\)\n交差エントロピー\n\n\nミニバッチ\n一部のデータの勾配の平均で更新\nミニバッチ\n\n\nテストデータ\n学習に使わないデータで正答率を測る\nテストデータ\n\n\n\n\n手書きの数字を読むNNの計算は、すべて自分で書いた NumPy のコード"
+    "text": "使った部品\n\n\n\n\n部品\n中身\n作ったスライド\n\n\n\n\nforward\n重み付き和 → ReLU → 重み付き和 → ソフトマックス\n2層NNの forward\n\n\nbackward\n出力側から順に連鎖律で勾配を求める\n2層NNの backward\n\n\nupdate\n勾配の逆向きにパラメータを動かす\n勾配降下法\n\n\nLoss\n正解のクラスの確率に \\(-\\log\\)\n多クラスの交差エントロピー\n\n\nミニバッチ\n一部のデータの勾配の平均で更新\nミニバッチ\n\n\n検証データ\n学習に使わないデータで、設定を比べる\n検証データを分ける\n\n\nテストデータ\n設定を決めたあとに1回だけ、正答率を測る\nテストデータ\n\n\n\n\n手書きの数字を読むNNの計算は、すべて自分で書いた NumPy のコード"
   },
   {
     "objectID": "mnist-project.html#練習問題数字ごとの正答率を調べる",
@@ -4148,21 +4113,21 @@
     "href": "mnist-project.html#解答例数字ごとの正答率を調べる",
     "title": "手書き文字分類",
     "section": "解答例：数字ごとの正答率を調べる",
-    "text": "解答例：数字ごとの正答率を調べる\n\n\n\n解答例を見る\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\n\nfor d in range(10):\n    mask = y_test == d                              # 正解が d の画像だけを選ぶ\n    print(f\"{d}: {np.mean(pred[mask] == d):.1%}\")\n\n\n\n\n0: 99.3%\n1: 98.6%\n2: 97.6%\n3: 96.9%\n4: 97.4%\n5: 96.7%\n6: 97.9%\n7: 96.8%\n8: 97.3%\n9: 95.7%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n正答率が最も低い数字は 9\n混同行列の 9 の行で、対角線の次に大きいのは 4 の列\n\n9 は 4 と最も多く間違えられる"
+    "text": "解答例：数字ごとの正答率を調べる\n\n\n\n解答例を見る\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\n\nfor d in range(10):\n    mask = y_test == d                              # 正解が d の画像だけを選ぶ\n    print(f\"{d}: {np.mean(pred[mask] == d):.1%}\")\n\n\n\n\n0: 98.9%\n1: 99.3%\n2: 97.2%\n3: 97.5%\n4: 99.3%\n5: 95.4%\n6: 97.7%\n7: 95.5%\n8: 96.6%\n9: 94.9%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n正答率が最も低い数字は 9\n混同行列の 9 の行で、対角線の次に大きいのは 4 の列\n\n9 は 4 と最も多く間違えられる"
   },
   {
     "objectID": "mnist-project.html#peek-softmax-delta",
     "href": "mnist-project.html#peek-softmax-delta",
     "title": "手書き文字分類",
-    "section": "【参考】ソフトマックスと交差エントロピーで delta2 = P - Y になる理由",
-    "text": "【参考】ソフトマックスと交差エントロピーで delta2 = P - Y になる理由\n\n\n1データ分の損失に、ソフトマックスの式を代入する\n\n\\[\\log P_k = Z_k - \\log\\sum_j e^{Z_j}\\]\n\\[\\begin{aligned}\n\\ell = -\\sum_k Y_k \\log P_k\n&= -\\sum_k Y_k Z_k + \\Bigl(\\sum_k Y_k\\Bigr)\\log\\sum_j e^{Z_j}\\\\\n&= -\\sum_k Y_k Z_k + \\log\\sum_j e^{Z_j}\n\\end{aligned}\\]\n\none-hot の \\(Y\\) は、合計 \\(\\sum_k Y_k\\) が 1\n\n\n\\(m\\) 番目の重み付き和 \\(Z_m\\) で微分する\n\n\\[\\frac{\\partial \\ell}{\\partial Z_m}\n= -Y_m + \\frac{e^{Z_m}}{\\sum_j e^{Z_j}}\n= P_m - Y_m\\]\n\n出力層の delta は、\\(\\sigma\\) と二値交差エントロピーの組と同じ「確率 − 正解」"
+    "section": "（参考）ソフトマックスと交差エントロピーで delta2 = P - Y になる理由",
+    "text": "（参考）ソフトマックスと交差エントロピーで delta2 = P - Y になる理由\n\n\n1データ分の Loss に、ソフトマックスの式を代入する\n\n\\[\\log P_k = Z_k - \\log\\sum_j e^{Z_j}\\]\n\\[\\begin{aligned}\n\\ell = -\\sum_k Y_k \\log P_k\n&= -\\sum_k Y_k Z_k + \\Bigl(\\sum_k Y_k\\Bigr)\\log\\sum_j e^{Z_j}\\\\\n&= -\\sum_k Y_k Z_k + \\log\\sum_j e^{Z_j}\n\\end{aligned}\\]\n\none-hot の \\(Y\\) は、合計 \\(\\sum_k Y_k\\) が 1\n\n\n\\(m\\) 番目の重み付き和 \\(Z_m\\) で微分する\n\n\\[\\frac{\\partial \\ell}{\\partial Z_m}\n= -Y_m + \\frac{e^{Z_m}}{\\sum_j e^{Z_j}}\n= P_m - Y_m\\]\n\n出力層の delta は、\\(\\sigma\\) と二値交差エントロピーの組と同じ「確率 − 正解」"
   },
   {
     "objectID": "pytorch-intro.html#隠れ層を増やすとbackward-を書き直すことになる",
     "href": "pytorch-intro.html#隠れ層を増やすとbackward-を書き直すことになる",
     "title": "PyTorch入門",
     "section": "隠れ層を増やすと、backward を書き直すことになる",
-    "text": "隠れ層を増やすと、backward を書き直すことになる\n\n\n手書きの数字を読むNNの隠れ層を2つに増やすと、backward は次のようになる\n\n\nimport numpy as np\n\ndef backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):\n    delta3 = P - Y                             # 出力層の delta\n    d_W3 = H2.T @ delta3 / len(X)\n    d_b3 = np.sum(delta3, axis=0) / len(X)\n\n    delta2 = (delta3 @ W3.T) * (Z2 &gt; 0)        # 2つ目の隠れ層の delta\n    d_W2 = H1.T @ delta2 / len(X)\n    d_b2 = np.sum(delta2, axis=0) / len(X)\n\n    delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)        # 1つ目の隠れ層の delta\n    d_W1 = X.T @ delta1 / len(X)\n    d_b1 = np.sum(delta1, axis=0) / len(X)\n    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3\n\n\nforward と update も、層の数に合わせて書き直す\n活性化関数や損失を変えると、微分の式を導くところからやり直す\n\n\n連鎖律を出力側から順に使う作業は決まった手順なので、プログラムに任せられる"
+    "text": "隠れ層を増やすと、backward を書き直すことになる\n\n\n手書きの数字を読むNNの隠れ層を2つに増やすと、backward は次のようになる\n\n\nimport numpy as np\n\ndef backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):\n    delta3 = P - Y                             # 出力層の delta\n    d_W3 = H2.T @ delta3 / len(X)\n    d_b3 = np.sum(delta3, axis=0) / len(X)\n\n    delta2 = (delta3 @ W3.T) * (Z2 &gt; 0)        # 2つ目の隠れ層の delta\n    d_W2 = H1.T @ delta2 / len(X)\n    d_b2 = np.sum(delta2, axis=0) / len(X)\n\n    delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)        # 1つ目の隠れ層の delta\n    d_W1 = X.T @ delta1 / len(X)\n    d_b1 = np.sum(delta1, axis=0) / len(X)\n    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3\n\n\nforward と update も、層の数に合わせて書き直す\n活性化関数や損失関数を変えると、微分の式を導くところからやり直す\n\n\n連鎖律を出力側から順に使う作業は決まった手順なので、プログラムに任せられる"
   },
   {
     "objectID": "pytorch-intro.html#pytorch",
@@ -4197,21 +4162,21 @@
     "href": "pytorch-intro.html#peek-nn-parts",
     "title": "PyTorch入門",
     "section": "torch.nn の部品は、自分で書いたコードに対応する",
-    "text": "torch.nn の部品は、自分で書いたコードに対応する\n\n\nimport torch.nn as nn\n\ntorch.manual_seed(0)           # 乱数の種\nlinear = nn.Linear(2, 3)       # 入力2個、ニューロン3個の層（重みは乱数で初期化される）\nx = torch.tensor([[1.0, 2.0]])\n\nprint(linear(x))\nprint(x @ linear.weight.T + linear.bias)    # 中身は重み付き和\n\ntensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddmmBackward0&gt;)\ntensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddBackward0&gt;)\n\n\n\n\n\n\n\n\n\nPyTorch\n自分で書いたコード\n\n\n\n\nnn.Linear(2, 16)\nW1、b1 と X @ W1 + b1\n\n\nnn.ReLU()\nrelu\n\n\nnn.Sequential(…)\nforward（部品を順に適用する）\n\n\nnn.BCEWithLogitsLoss()\nsigmoid と binary_cross_entropy の平均\n\n\nnn.CrossEntropyLoss()\nsoftmax と cross_entropy の平均\n\n\nL.backward()\nbackward\n\n\noptimizer.step()\nupdate\n\n\n\n\nnn.Linear は重みを（ニューロンの数, 入力の数）の形で持つので、式では .T で行と列を入れ替える"
+    "text": "torch.nn の部品は、自分で書いたコードに対応する\n\n\nimport torch.nn as nn\n\ntorch.manual_seed(0)           # 乱数の種\nlinear = nn.Linear(2, 3)       # 入力2個、ノード3個の層（重みは乱数で初期化される）\nx = torch.tensor([[1.0, 2.0]])\n\nprint(linear(x))\nprint(x @ linear.weight.T + linear.bias)    # 中身は重み付き和\n\ntensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddmmBackward0&gt;)\ntensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddBackward0&gt;)\n\n\n\n\n\n\n\n\n\nPyTorch\n自分で書いたコード\n\n\n\n\nnn.Linear(2, 16)\nW1、b1 と X @ W1 + b1\n\n\nnn.ReLU()\nrelu\n\n\nnn.Sequential(…)\nforward（部品を順に適用する）\n\n\nnn.BCEWithLogitsLoss()\nsigmoid と binary_cross_entropy の平均\n\n\nnn.CrossEntropyLoss()\nsoftmax と cross_entropy の平均\n\n\nL.backward()\nbackward\n\n\noptimizer.step()\nupdate\n\n\n\n\nnn.Linear は重みを（ノードの数, 入力の数）の形で持つので、式では .T で行と列を入れ替える"
   },
   {
     "objectID": "pytorch-intro.html#peek-torch-mnist",
     "href": "pytorch-intro.html#peek-torch-mnist",
     "title": "PyTorch入門",
     "section": "手書きの数字を読むNNを PyTorch で書く",
-    "text": "手書きの数字を読むNNを PyTorch で書く\n\n\nmnist.npz を data フォルダに置き、NumPy のコードと同じ構成、同じミニバッチで学習する\n\n\ndata = np.load(\"data/mnist.npz\")\nX_train = torch.tensor(data[\"x_train\"].reshape(-1, 784) / 255, dtype=torch.float32)\ny_train = torch.tensor(data[\"y_train\"], dtype=torch.long)\nX_test = torch.tensor(data[\"x_test\"].reshape(-1, 784) / 255, dtype=torch.float32)\ny_test = torch.tensor(data[\"y_test\"], dtype=torch.long)\n\ndef train(model, epochs=5, lr=0.5, batch_size=128):\n    loss_fn = nn.CrossEntropyLoss()        # softmax と損失をまとめて計算する\n    optimizer = torch.optim.SGD(model.parameters(), lr=lr)\n    for epoch in range(epochs):\n        idx = torch.randperm(len(X_train))               # 番号を並べ替える\n        for start in range(0, len(X_train), batch_size):\n            batch = idx[start:start + batch_size]\n            L = loss_fn(model(X_train[batch]), y_train[batch])\n            optimizer.zero_grad()\n            L.backward()\n            optimizer.step()\n\n        pred = torch.argmax(model(X_test), dim=1)\n        acc = torch.mean((pred == y_test).float())\n        print(f\"{epoch + 1}エポック | テスト正答率: {acc:.2%}\")\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 10),\n)\ntrain(model)\n\n\n\n1エポック | テスト正答率: 95.11%\n2エポック | テスト正答率: 96.40%\n3エポック | テスト正答率: 97.06%\n4エポック | テスト正答率: 97.26%\n5エポック | テスト正答率: 97.48%\n\n\n\n\nnn.CrossEntropyLoss には、正解を one-hot にせず、数字のまま渡す\ntorch.randperm(n)：0 から n−1 までの番号を、ランダムな順に並べた tensor"
+    "text": "手書きの数字を読むNNを PyTorch で書く\n\n\nmnist.npz を data フォルダに置き、NumPy のコードと同じ構成、同じミニバッチ、同じ検証データで学習する\n\n\ndata = np.load(\"data/mnist.npz\")\nX_all = torch.tensor(data[\"x_train\"].reshape(-1, 784) / 255, dtype=torch.float32)\ny_all = torch.tensor(data[\"y_train\"], dtype=torch.long)\nX_train, y_train = X_all[:50000], y_all[:50000]    # 学習に使う5万枚\nX_val, y_val = X_all[50000:], y_all[50000:]        # 検証データ\n\ndef train(model, epochs=5, lr=0.5, batch_size=128):\n    loss_fn = nn.CrossEntropyLoss()        # softmax と Loss をまとめて計算する\n    optimizer = torch.optim.SGD(model.parameters(), lr=lr)\n    for epoch in range(epochs):\n        idx = torch.randperm(len(X_train))               # 番号を並べ替える\n        for start in range(0, len(X_train), batch_size):\n            batch = idx[start:start + batch_size]\n            L = loss_fn(model(X_train[batch]), y_train[batch])\n            optimizer.zero_grad()\n            L.backward()\n            optimizer.step()\n\n        pred = torch.argmax(model(X_val), dim=1)\n        acc = torch.mean((pred == y_val).float())\n        print(f\"{epoch + 1}エポック | 検証正答率: {acc:.2%}\")\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 10),\n)\ntrain(model)\n\n\n\n1エポック | 検証正答率: 95.05%\n2エポック | 検証正答率: 96.78%\n3エポック | 検証正答率: 97.34%\n4エポック | 検証正答率: 96.91%\n5エポック | 検証正答率: 97.57%\n\n\n\n\nnn.CrossEntropyLoss には、正解を one-hot にせず、数字のまま渡す\ntorch.randperm(n)：0 から n−1 までの番号を、ランダムな順に並べた tensor"
   },
   {
     "objectID": "pytorch-intro.html#peek-torch-deeper",
     "href": "pytorch-intro.html#peek-torch-deeper",
     "title": "PyTorch入門",
     "section": "隠れ層を増やす：モデルの定義を書き足すだけ",
-    "text": "隠れ層を増やす：モデルの定義を書き足すだけ\n\n\ntorch.manual_seed(0)\ndeeper = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 64),     # 追加した隠れ層\n    nn.ReLU(),\n    nn.Linear(64, 10),\n)\ntrain(deeper)\n\n\n\n1エポック | テスト正答率: 95.28%\n2エポック | テスト正答率: 96.97%\n3エポック | テスト正答率: 97.35%\n4エポック | テスト正答率: 97.36%\n5エポック | テスト正答率: 97.70%\n\n\n\ntrain は1行も書き換えていない"
+    "text": "隠れ層を増やす：モデルの定義を書き足すだけ\n\n\ntorch.manual_seed(0)\ndeeper = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 64),     # 追加した隠れ層\n    nn.ReLU(),\n    nn.Linear(64, 10),\n)\ntrain(deeper)\n\n\n\n1エポック | 検証正答率: 95.66%\n2エポック | 検証正答率: 96.36%\n3エポック | 検証正答率: 97.00%\n4エポック | 検証正答率: 96.21%\n5エポック | 検証正答率: 97.62%\n\n\n\ntrain は1行も書き換えていない"
   },
   {
     "objectID": "pytorch-intro.html#練習問題autograd-で自分の計算を確かめる",
@@ -4225,7 +4190,7 @@
     "href": "pytorch-intro.html#解答例autograd-で自分の計算を確かめる",
     "title": "PyTorch入門",
     "section": "解答例：autograd で自分の計算を確かめる",
-    "text": "解答例：autograd で自分の計算を確かめる\n\n\n\n解答例を見る\ndef gradients(X, Y):\n    W1 = torch.tensor([[0.3, -0.4],\n                       [-0.2, 0.6]], requires_grad=True)\n    b1 = torch.tensor([0.1, 0.0], requires_grad=True)\n    W2 = torch.tensor([[0.5],\n                       [-0.3]], requires_grad=True)\n    b2 = torch.tensor([-0.1], requires_grad=True)\n\n    Z1 = X @ W1 + b1\n    H = torch.relu(Z1)\n    Z2 = H @ W2 + b2\n    P = torch.sigmoid(Z2)\n    L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n    L.backward()\n    print(W1.grad)\n    print(b1.grad)\n    print(W2.grad)\n    print(b2.grad)\n\nprint(\"data A\")\ngradients(torch.tensor([[-1.0, 1.0]]), torch.tensor([[0.0]]))\nprint(\"data B\")\ngradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))\n\n\ndata A\ntensor([[ 0.0000,  0.1204],\n        [ 0.0000, -0.1204]])\ntensor([ 0.0000, -0.1204])\ntensor([[0.0000],\n        [0.4013]])\ntensor([0.4013])\ndata B\ntensor([[ 0.1129, -0.0677],\n        [ 0.2257, -0.1354]])\ntensor([ 0.2257, -0.1354])\ntensor([[0.0226],\n        [0.1806]])\ntensor([0.4514])\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nNumPy の backward で求めた勾配と一致する\nデータAでは、ReLU で 0 になったニューロンの列の勾配が 0 になる"
+    "text": "解答例：autograd で自分の計算を確かめる\n\n\n\n解答例を見る\ndef gradients(X, Y):\n    W1 = torch.tensor([[0.3, -0.4],\n                       [-0.2, 0.6]], requires_grad=True)\n    b1 = torch.tensor([0.1, 0.0], requires_grad=True)\n    W2 = torch.tensor([[0.5],\n                       [-0.3]], requires_grad=True)\n    b2 = torch.tensor([-0.1], requires_grad=True)\n\n    Z1 = X @ W1 + b1\n    H = torch.relu(Z1)\n    Z2 = H @ W2 + b2\n    P = torch.sigmoid(Z2)\n    L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n    L.backward()\n    print(W1.grad)\n    print(b1.grad)\n    print(W2.grad)\n    print(b2.grad)\n\nprint(\"data A\")\ngradients(torch.tensor([[-1.0, 1.0]]), torch.tensor([[0.0]]))\nprint(\"data B\")\ngradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))\n\n\ndata A\ntensor([[ 0.0000,  0.1204],\n        [ 0.0000, -0.1204]])\ntensor([ 0.0000, -0.1204])\ntensor([[0.0000],\n        [0.4013]])\ntensor([0.4013])\ndata B\ntensor([[ 0.1129, -0.0677],\n        [ 0.2257, -0.1354]])\ntensor([ 0.2257, -0.1354])\ntensor([[0.0226],\n        [0.1806]])\ntensor([0.4514])\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nNumPy の backward で求めた勾配と一致する\nデータAでは、ReLU で 0 になったノードの列の勾配が 0 になる"
   },
   {
     "objectID": "mnist-project.html#peek-confident-mistakes",
@@ -4260,7 +4225,7 @@
     "href": "digit-app.html#テストデータの正答率",
     "title": "手書き数字アプリ",
     "section": "テストデータの正答率",
-    "text": "テストデータの正答率\n\n\nmnist.npz を data フォルダに置き、テストデータを読み込む\n\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]\n\nP = predict(x_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"テスト正答率: {np.mean(pred == y_test):.2%}\")\n\n\n\nテスト正答率: 97.44%\n\n\n\n\n\n\n\n\n\n結果\n\n\n学習したときと同じ正答率になる"
+    "text": "テストデータの正答率\n\n\nmnist.npz を data フォルダに置き、テストデータを読み込む\n\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]\n\nP = predict(x_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"テスト正答率: {np.mean(pred == y_test):.2%}\")\n\n\n\nテスト正答率: 97.27%\n\n\n\n\n\n\n\n\n\n結果\n\n\n学習したNNにテストデータを読ませたときと同じ正答率になる"
   },
   {
     "objectID": "digit-app.html#section",
@@ -4281,28 +4246,28 @@
     "href": "digit-app.html#画像を右へずらす",
     "title": "手書き数字アプリ",
     "section": "画像を右へずらす",
-    "text": "画像を右へずらす\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\nテスト画像を全部 4 画素だけ右へずらすと、正答率はどうなるか？"
+    "text": "画像を右へずらす\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n検証データの画像を全部 4 画素だけ右へずらすと、正答率はどうなるか？"
   },
   {
     "objectID": "digit-app.html#peek-shift",
     "href": "digit-app.html#peek-shift",
     "title": "手書き数字アプリ",
     "section": "ずらした画像の正答率",
-    "text": "ずらした画像の正答率\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nshifts = [0, 1, 2, 3, 4]\naccs = []\nfor s in shifts:\n    x_moved = np.roll(x_test, s, axis=2)    # 全部の画像を右へ s 画素ずらす\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=1) == y_test))\n    print(f\"{s} 画素 | テスト正答率: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"右へずらした画素数\")\nplt.ylabel(\"テスト正答率\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 画素 | テスト正答率: 97.44%\n1 画素 | テスト正答率: 95.22%\n2 画素 | テスト正答率: 79.47%\n3 画素 | テスト正答率: 54.04%\n4 画素 | テスト正答率: 32.60%\n\n\n\n\n\n\n\n\n\n\nnp.roll(x, s, axis=2)：array の値を、列の方向へ s 個ずらす"
+    "text": "ずらした画像の正答率\n\n\n比べる実験には、検証データ（訓練データの最後の1万枚）を使う\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\nshifts = [0, 1, 2, 3, 4]\naccs = []\nfor s in shifts:\n    x_moved = np.roll(x_val, s, axis=2)    # 全部の画像を右へ s 画素ずらす\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=1) == y_val))\n    print(f\"{s} 画素 | 検証正答率: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"右へずらした画素数\")\nplt.ylabel(\"検証正答率\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 画素 | 検証正答率: 97.24%\n1 画素 | 検証正答率: 94.82%\n2 画素 | 検証正答率: 79.83%\n3 画素 | 検証正答率: 53.73%\n4 画素 | 検証正答率: 31.26%\n\n\n\n\n\n\n\n\n\n\nnp.roll(x, s, axis=2)：array の値を、列の方向へ s 個ずらす"
   },
   {
     "objectID": "digit-app.html#重みは画素の場所ごとに決まっている",
     "href": "digit-app.html#重みは画素の場所ごとに決まっている",
     "title": "手書き数字アプリ",
     "section": "重みは画素の場所ごとに決まっている",
-    "text": "重みは画素の場所ごとに決まっている\n\n\n\n\n\n\n\n色は隠れ層のニューロン1個の重み（赤が正、青が負）、黒い線は入力した字の輪郭\n\n\n同じ字でも、ずらすと別の重みが掛かり、重み付き和が変わる\nMNIST の字は、重心が画像の中央に来るようにそろえてある\n\n訓練データにずれた字がないので、ずれた字の読み方は学習されていない"
+    "text": "重みは画素の場所ごとに決まっている\n\n\n\n\n\n\n\n色は隠れ層のノード1個の重み（赤が正、青が負）、黒い線は入力した字の輪郭\n\n\n同じ字でも、ずらすと別の重みが掛かり、重み付き和が変わる\nMNIST の字は、重心が画像の中央に来るようにそろえてある\n\n訓練データにずれた字がないので、ずれた字の読み方は学習されていない"
   },
   {
     "objectID": "digit-app.html#peek-center",
     "href": "digit-app.html#peek-center",
     "title": "手書き数字アプリ",
     "section": "重心をそろえてから読ませる",
-    "text": "重心をそろえてから読ませる\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = np.roll(x_test, 4, axis=2)\nfor name, x in [(\"ずらしたまま\", x_moved), (\"重心をそろえる\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}\")\n\n\n\nずらしたまま | テスト正答率: 32.60%\n重心をそろえる | テスト正答率: 97.38%\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\n\n\n前処理（preprocessing）：入力するデータを、訓練データと同じ形にそろえること"
+    "text": "重心をそろえてから読ませる\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = np.roll(x_val, 4, axis=2)\nfor name, x in [(\"ずらしたまま\", x_moved), (\"重心をそろえる\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}\")\n\n\n\nずらしたまま | 検証正答率: 31.26%\n重心をそろえる | 検証正答率: 97.10%\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\n\n\n前処理（preprocessing）：入力するデータを、訓練データと同じ形にそろえること"
   },
   {
     "objectID": "digit-app.html#peek-own-digit",
@@ -4337,7 +4302,7 @@
     "href": "digit-app.html#解答例180度回した画像を読ませる",
     "title": "手書き数字アプリ",
     "section": "解答例：180度回した画像を読ませる",
-    "text": "解答例：180度回した画像を読ませる\n\n\n\n解答例を見る\nx_turned = x_test[:, ::-1, ::-1]\nP = predict(x_turned, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"正答率: {np.mean(pred == y_test):.2%}\")\n\nfor d in range(10):\n    mask = y_test == d                         # 正解が d の画像だけを選ぶ\n    shares = []\n    for k in range(10):\n        shares.append(np.mean(pred[mask] == k))    # k と予測された割合\n    print(f\"{d}: {np.argmax(shares)} ({np.max(shares):.1%})\")\n\n\n\n\n正答率: 28.93%\n0: 0 (54.4%)\n1: 1 (79.9%)\n2: 0 (31.5%)\n3: 8 (68.5%)\n4: 4 (29.3%)\n5: 5 (47.5%)\n6: 9 (54.7%)\n7: 6 (73.5%)\n8: 8 (44.9%)\n9: 6 (78.7%)\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n0、1、4、5、8 は、回しても同じ数字と読まれることが最も多い\n6 は 9、9 は 6 と読まれることが最も多い\n2、3、7 を回した形の数字はないが、NNは別の数字を答える"
+    "text": "解答例：180度回した画像を読ませる\n\n\n\n解答例を見る\nx_turned = x_test[:, ::-1, ::-1]\nP = predict(x_turned, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"正答率: {np.mean(pred == y_test):.2%}\")\n\nfor d in range(10):\n    mask = y_test == d                         # 正解が d の画像だけを選ぶ\n    shares = []\n    for k in range(10):\n        shares.append(np.mean(pred[mask] == k))    # k と予測された割合\n    print(f\"{d}: {np.argmax(shares)} ({np.max(shares):.1%})\")\n\n\n\n\n正答率: 30.39%\n0: 0 (40.8%)\n1: 1 (86.7%)\n2: 0 (30.3%)\n3: 8 (60.5%)\n4: 4 (51.2%)\n5: 5 (55.5%)\n6: 9 (65.3%)\n7: 6 (74.4%)\n8: 8 (35.4%)\n9: 6 (78.0%)\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n0、1、4、5、8 は、回しても同じ数字と読まれることが最も多い\n6 は 9、9 は 6 と読まれることが最も多い\n2、3、7 を回した形の数字はないが、NNは別の数字を答える"
   },
   {
     "objectID": "mnist-project.html#peek-save-model",
@@ -4351,49 +4316,49 @@
     "href": "digit-app.html#peek-lying-six",
     "title": "手書き数字アプリ",
     "section": "位置をそろえても読めない字",
-    "text": "位置をそろえても読めない字\n\n\nアプリで書いた字 lying-six.png を data フォルダに置いて読ませる\n\n\nfrom PIL import Image\n\nsix = np.array(Image.open(\"data/lying-six.png\"))    # 重心はそろえてある\nP = predict(six, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=1)[0], \" 確率:\", np.max(P).round(3))\n\n予測: 2  確率: 0.711\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n書いた人は 6 のつもりで書いた。重心をそろえても 6 と読めないのはなぜか？"
+    "text": "位置をそろえても読めない字\n\n\nアプリで書いた字 lying-six.png を data フォルダに置いて読ませる\n\n\nfrom PIL import Image\n\nsix = np.array(Image.open(\"data/lying-six.png\"))    # 重心はそろえてある\nP = predict(six, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=1)[0], \" 確率:\", np.max(P).round(3))\n\n予測: 2  確率: 0.706\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n書いた人は 6 のつもりで書いた。重心をそろえても 6 と読めないのはなぜか？"
   },
   {
     "objectID": "digit-app.html#peek-turn",
     "href": "digit-app.html#peek-turn",
     "title": "手書き数字アプリ",
     "section": "回した画像の正答率",
-    "text": "回した画像の正答率\n\n\n訓練データには、大きく傾いた字がほとんどない\nテスト画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_test, np.full(len(x_test), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} 度 | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}\")\n\n\n\n0 度 | テスト正答率: 97.44%\n15 度 | テスト正答率: 94.42%\n30 度 | テスト正答率: 75.97%\n45 度 | テスト正答率: 47.23%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array"
+    "text": "回した画像の正答率\n\n\n訓練データには、大きく傾いた字がほとんどない\n検証データの画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}\")\n\n\n\n0 度 | 検証正答率: 97.24%\n15 度 | 検証正答率: 93.31%\n30 度 | 検証正答率: 76.61%\n45 度 | 検証正答率: 49.80%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array"
   },
   {
     "objectID": "digit-app.html#peek-augment",
     "href": "digit-app.html#peek-augment",
     "title": "手書き数字アプリ",
     "section": "回した字を訓練データに足す",
-    "text": "回した字を訓練データに足す\n\n\n訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回した画像を作る\nもとの画像と合わせた12万枚で、はじめから学習する\n\n\n\n学習する関数（手書き文字分類のコードをまとめたもの）\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((len(y), 10))\n    for i in range(len(y)):\n        Y[i, y[i]] = 1\n\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, 0.01, (784, 128))\n    b1 = np.zeros(128)\n    W2 = rng.normal(0, 0.01, (128, 10))\n    b2 = np.zeros(10)\n    lr = 0.5\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb, Yb = X[batch], Y[batch]\n            # Forward\n            Z1 = Xb @ W1 + b1\n            H = relu(Z1)\n            P = softmax(H @ W2 + b2)\n            # Backward\n            delta2 = P - Yb\n            d_W2 = H.T @ delta2 / len(Xb)\n            d_b2 = np.sum(delta2, axis=0) / len(Xb)\n            delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)\n            d_W1 = Xb.T @ delta1 / len(Xb)\n            d_b1 = np.sum(delta1, axis=0) / len(Xb)\n            # Update\n            W1 = W1 - lr * d_W1\n            b1 = b1 - lr * d_b1\n            W2 = W2 - lr * d_W2\n            b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\n\n\nx_train, y_train = data[\"x_train\"], data[\"y_train\"]\n\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度\nx_more = np.concatenate([x_train, turn(x_train, angles)])\ny_more = np.concatenate([y_train, y_train])\nW1_more, b1_more, W2_more, b2_more = train(x_more, y_more)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_test, np.full(len(x_test), deg))\n    P = predict(x, W1_more, b1_more, W2_more, b2_more)\n    print(f\"{deg} 度 | テスト正答率: {np.mean(np.argmax(P, axis=1) == y_test):.2%}\")\n\n\n\n0 度 | テスト正答率: 97.70%\n15 度 | テスト正答率: 96.80%\n30 度 | テスト正答率: 92.41%\n45 度 | テスト正答率: 77.14%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n回した画像だけでなく、回していない画像の正答率も上がる\nforward、backward、update は変えず、訓練データだけを変えた\n\n\n\n\n\n\nデータ拡張（data augmentation）：もとの画像を少し変えた画像を作り、訓練データを増やすこと"
+    "text": "回した字を訓練データに足す\n\n\n訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回した画像を作る\nもとの画像と合わせた10万枚で、はじめから学習する\n\n\n\n学習する関数（手書き文字分類のコードをまとめたもの）\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((len(y), 10))\n    for i in range(len(y)):\n        Y[i, y[i]] = 1\n\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, 0.01, (784, 128))\n    b1 = np.zeros(128)\n    W2 = rng.normal(0, 0.01, (128, 10))\n    b2 = np.zeros(10)\n    lr = 0.5\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb, Yb = X[batch], Y[batch]\n            # Forward\n            Z1 = Xb @ W1 + b1\n            H = relu(Z1)\n            P = softmax(H @ W2 + b2)\n            # Backward\n            delta2 = P - Yb\n            d_W2 = H.T @ delta2 / len(Xb)\n            d_b2 = np.sum(delta2, axis=0) / len(Xb)\n            delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)\n            d_W1 = Xb.T @ delta1 / len(Xb)\n            d_b1 = np.sum(delta1, axis=0) / len(Xb)\n            # Update\n            W1 = W1 - lr * d_W1\n            b1 = b1 - lr * d_b1\n            W2 = W2 - lr * d_W2\n            b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\n\n\nx_train, y_train = data[\"x_train\"][:50000], data[\"y_train\"][:50000]    # 学習に使う5万枚\n\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度\nx_more = np.concatenate([x_train, turn(x_train, angles)])\ny_more = np.concatenate([y_train, y_train])\nW1_more, b1_more, W2_more, b2_more = train(x_more, y_more)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1_more, b1_more, W2_more, b2_more)\n    print(f\"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}\")\n\n\n\n0 度 | 検証正答率: 97.67%\n15 度 | 検証正答率: 96.75%\n30 度 | 検証正答率: 93.23%\n45 度 | 検証正答率: 80.03%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n回した画像だけでなく、回していない画像の正答率も上がる\nforward、backward、update は変えず、訓練データだけを変えた\n\n\n\n\n\n\nデータ拡張（data augmentation）：もとの画像を少し変えた画像を作り、訓練データを増やすこと"
   },
   {
     "objectID": "digit-app.html#peek-augment-limit",
     "href": "digit-app.html#peek-augment-limit",
     "title": "手書き数字アプリ",
     "section": "どこまで回して学習するか",
-    "text": "どこまで回して学習するか\n\n\n回す角度の範囲を広げながら、学習し直して比べる\n\n\nfor limit in [15, 30, 45, 90, 180]:\n    angles = np.random.default_rng(1).uniform(-limit, limit, len(x_train))\n    x_more = np.concatenate([x_train, turn(x_train, angles)])\n    params = train(x_more, y_more)\n\n    pred = np.argmax(predict(x_test, *params), axis=1)\n    six_to_nine = np.mean(pred[y_test == 6] == 9)\n    answer = np.argmax(predict(six, *params))\n    print(f\"±{limit} 度 | テスト正答率: {np.mean(pred == y_test):.2%} \"\n          f\"| 6 を 9 と読む割合: {six_to_nine:.2%} | 寝た 6 の予測: {answer}\")\n\n\n\n±15 度 | テスト正答率: 98.07% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7\n±30 度 | テスト正答率: 97.70% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7\n±45 度 | テスト正答率: 97.48% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7\n±90 度 | テスト正答率: 96.45% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 6\n±180 度 | テスト正答率: 95.74% | 6 を 9 と読む割合: 2.71% | 寝た 6 の予測: 9\n\n\n\npredict(x, *params)：params に入っている4つの値を、順に引数として渡す書き方\n\n\n\n\n\n\n\n\n結果\n\n\n\n広い範囲で回すほど、回していない画像の正答率は下がる\n180 度まで回すと、6 を回した形と 9 の区別がなくなり、回していない 6 まで 9 と読み始める\n\n\n\n\n\n\n足す画像は、実際に書かれそうな字に近い範囲で変える"
+    "text": "どこまで回して学習するか\n\n\n回す角度の範囲を広げながら、学習し直して比べる\n\n\nfor limit in [15, 30, 45, 90, 180]:\n    angles = np.random.default_rng(1).uniform(-limit, limit, len(x_train))\n    x_more = np.concatenate([x_train, turn(x_train, angles)])\n    params = train(x_more, y_more)\n\n    pred = np.argmax(predict(x_val, *params), axis=1)\n    six_to_nine = np.mean(pred[y_val == 6] == 9)\n    answer = np.argmax(predict(six, *params))\n    print(f\"±{limit} 度 | 検証正答率: {np.mean(pred == y_val):.2%} \"\n          f\"| 6 を 9 と読む割合: {six_to_nine:.2%} | 寝た 6 の予測: {answer}\")\n\n\n\n±15 度 | 検証正答率: 97.49% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 2\n±30 度 | 検証正答率: 97.67% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7\n±45 度 | 検証正答率: 97.10% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 2\n±90 度 | 検証正答率: 96.65% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 3\n±180 度 | 検証正答率: 95.62% | 6 を 9 と読む割合: 0.83% | 寝た 6 の予測: 5\n\n\n\npredict(x, *params)：params に入っている4つの値を、順に引数として渡す書き方\n\n\n\n\n\n\n\n\n結果\n\n\n\n±30 度より広く回すほど、回していない画像の正答率は下がる\n180 度まで回すと、6 を回した形と 9 の区別がなくなり、回していない 6 まで 9 と読み始める\n\n\n\n\n\n\n足す画像は、実際に書かれそうな字に近い範囲で変える"
   },
   {
     "objectID": "digit-app.html#peek-own-data",
     "href": "digit-app.html#peek-own-data",
     "title": "手書き数字アプリ",
     "section": "自分の字を訓練データに足す",
-    "text": "自分の字を訓練データに足す\n\n\n自分の字の画像を my_digits フォルダに集める\n\nファイル名の1文字目を、書いた数字にする（6_01.png など）\nアプリの「学習用に保存」で保存した画像も使える\n\n\n\nfrom pathlib import Path\n\nx_mine, y_mine = [], []\nfor path in sorted(Path(\"my_digits\").glob(\"*.png\")):    # フォルダの中の png を順に読む\n    x_mine.append(load_digit(path))\n    y_mine.append(int(path.name[0]))                    # ファイル名の1文字目が正解\nx_mine, y_mine = np.array(x_mine), np.array(y_mine)\n\n# 半分を訓練に使い、残りは正答率を測るために取っておく\nidx = np.random.default_rng(0).permutation(len(x_mine))\nhalf = len(x_mine) // 2\ntr, te = idx[:half], idx[half:]\n\nx_more = np.concatenate([x_train, np.repeat(x_mine[tr], 100, axis=0)])\ny_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])\nparams = train(x_more, y_more)\n\nfor name, p in [(\"もとのNN\", (W1, b1, W2, b2)), (\"自分の字を足したNN\", params)]:\n    pred = np.argmax(predict(x_mine[te], *p), axis=1)\n    print(f\"{name} | 自分の字の正答率: {np.mean(pred == y_mine[te]):.2%}\")\n\n\n\npermutation(n)：0 から n−1 までの番号を、ランダムに並べ替えた array\nnp.repeat(x, 100, axis=0)：1枚ずつを100回くり返す（6万枚の中に数十枚では、学習への影響が小さいため）\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n正答率は、学習に使わなかった字で測る"
+    "text": "自分の字を訓練データに足す\n\n\n自分の字の画像を my_digits フォルダに集める\n\nファイル名の1文字目を、書いた数字にする（6_01.png など）\nアプリの「学習用に保存」で保存した画像も使える\n\n\n\nfrom pathlib import Path\n\nx_mine, y_mine = [], []\nfor path in sorted(Path(\"my_digits\").glob(\"*.png\")):    # フォルダの中の png を順に読む\n    x_mine.append(load_digit(path))\n    y_mine.append(int(path.name[0]))                    # ファイル名の1文字目が正解\nx_mine, y_mine = np.array(x_mine), np.array(y_mine)\n\n# 半分を訓練に使い、残りは正答率を測るために取っておく\nidx = np.random.default_rng(0).permutation(len(x_mine))\nhalf = len(x_mine) // 2\ntr, te = idx[:half], idx[half:]\n\nx_more = np.concatenate([x_train, np.repeat(x_mine[tr], 100, axis=0)])\ny_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])\nparams = train(x_more, y_more)\n\nfor name, p in [(\"もとのNN\", (W1, b1, W2, b2)), (\"自分の字を足したNN\", params)]:\n    pred = np.argmax(predict(x_mine[te], *p), axis=1)\n    print(f\"{name} | 自分の字の正答率: {np.mean(pred == y_mine[te]):.2%}\")\n\n\n\npermutation(n)：0 から n−1 までの番号を、ランダムに並べ替えた array\nnp.repeat(x, 100, axis=0)：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n正答率は、学習に使わなかった字で測る"
   },
   {
     "objectID": "digit-app.html#peek-app",
     "href": "digit-app.html#peek-app",
     "title": "手書き数字アプリ",
     "section": "手書き数字アプリ",
-    "text": "手書き数字アプリ\n\n\n\nアプリを別タブで開く\n\nmy_model.json を、アプリの画面にドロップする（または「model.json を読み込む」から選ぶ）\n名前が変わったことを確かめ、枠に数字を書く\n読めなかった字を「学習用に保存」で保存する（28×28 の画像になる）\n\n\n読み込んだファイルはブラウザの中だけで使われ、どこにも送られない"
+    "text": "手書き数字アプリ\n\n\n\nアプリを別タブで開く\n\nmy_model.json を、アプリの画面にドロップする（または「model.json を読み込む」から選ぶ）\n名前が変わったことを確かめ、枠に数字を書く\n読めなかった字を「学習用に保存」で保存する（書いた数字のボタンを押すと、28×28 の画像になる）\n\n\n読み込んだファイルはブラウザの中だけで使われ、どこにも送られない"
   },
   {
     "objectID": "digit-app.html#tweak-読める字を増やす",
     "href": "digit-app.html#tweak-読める字を増やす",
     "title": "手書き数字アプリ",
     "section": "Tweak 読める字を増やす",
-    "text": "Tweak 読める字を増やす\n\n\n回した字を足すコードを書き換えて実行し、保存したパラメータをアプリにドロップする\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n回す範囲を変える\n-30, 30 を -15, 15 に\n\n\n線を太くした画像も足す\nimg.filter(ImageFilter.MaxFilter(3))\n\n\n隠れ層の幅を増やす\ntrain の W1、b1、W2 の 128 を 256 に\n\n\n\n\n\n\nimg：turn の中で Image.fromarray(x[i]) から作った画像（rotate の代わりに使う）\nImageFilter：from PIL import ImageFilter で読み込む（MaxFilter(3) は、まわり 3×3 画素の最大値に置き換える）\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n太くした画像を足すと、太い字だけでなく、もとの画像の正答率はどう変わるか？\n隣の人の my_model.json を読み込んで字を書き、読めない書き方を探せ\n\n読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？"
+    "text": "Tweak 読める字を増やす\n\n\n回した字を足すコードを書き換えて実行\n学習したパラメータを保存：save_model(\"my_model.json\", \"ニックネーム\", W1_more, b1_more, W2_more, b2_more)\n保存した my_model.json をアプリにドロップする\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n回す範囲を変える\n-30, 30 を -15, 15 に\n\n\n線を太くした画像も足す\nx_more に thicken(x_train) を、y_more に y_train を足す\n\n\n隠れ層の幅を増やす\ntrain の W1、b1、W2 の 128 を 256 に\n\n\n\n\n\nfrom PIL import ImageFilter\n\ndef thicken(x):\n    \"\"\"画像（N枚）を1枚ずつ、線を太くする（まわり 3×3 画素の最大値に置き換える）\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        out[i] = np.array(Image.fromarray(x[i]).filter(ImageFilter.MaxFilter(3)))\n    return out\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n太くした画像を足すと、thicken(x_val) と x_val の正答率はそれぞれどう変わるか？\n隣の人の my_model.json を読み込んで字を書き、読めない書き方を探せ\n\n読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？"
   },
   {
     "objectID": "digit-arena.html#ここまで",
@@ -4414,14 +4379,14 @@
     "href": "digit-arena.html#読めなかった字を調べる",
     "title": "実際に書いた文字を推論",
     "section": "読めなかった字を調べる",
-    "text": "読めなかった字を調べる\n\n\n\n\n\n\n\n\n質問\n\n\n自分のNNが読めなかった字を1つ選び、次の順に原因を調べよ\n\n\n\n\n\n入力：28×28 の画像にした時点で、人が読める形になっているか\n前処理：位置と大きさはそろっているか\n訓練データ：似た字（傾き、太さ、書き方）が入っているか\n予測：何の数字と、どれくらいの確率で答えたか"
+    "text": "読めなかった字を調べる\n\n\n\n\n\n\n\n\n質問\n\n\n自分のNNが読めなかった字を1つ選び、次の順に原因を調べよ\n\n\n\n\n\nその字をアプリでもう一度書き、「学習用に保存」で 28×28 の画像にする（ファイル名を mine.png に変え、data フォルダに置く）\n入力：28×28 の画像にした時点で、人が読める形になっているか\n前処理：位置と大きさはそろっているか\n訓練データ：似た字（傾き、太さ、書き方）が入っているか\n予測：何の数字と、どれくらいの確率で答えたか"
   },
   {
     "objectID": "digit-arena.html#peek-arena-code",
     "href": "digit-arena.html#peek-arena-code",
     "title": "実際に書いた文字を推論",
     "section": "調べるためのコード",
-    "text": "調べるためのコード\n\n\nmodel.json（または自分の my_model.json）と mnist.npz を data フォルダに置く\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]"
+    "text": "調べるためのコード\n\n\nmodel.json（または自分の my_model.json）と mnist.npz を data フォルダに置く\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\n\nfrom PIL import Image\n\n# 「学習用に保存」の画像は白い背景に黒い字なので、反転して背景を 0 にする\nmine = 255 - np.array(Image.open(\"data/mine.png\").convert(\"L\"))\nP = predict(mine, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=1)[0])\nprint(\"確率:\", P[0].round(2))\n\nplt.imshow(mine, cmap=\"gray_r\")    # NNに入った 28×28 の画像\nplt.show()"
   },
   {
     "objectID": "digit-arena.html#section",
@@ -4470,7 +4435,7 @@
     "href": "digit-arena.html#peek-reject",
     "title": "実際に書いた文字を推論",
     "section": "確率が低いときは答えない",
-    "text": "確率が低いときは答えない\n\n\n最大の確率が閾値（threshold）に届かない画像には答えず、人に確認を任せる\n\n\nP = predict(x_test, W1, b1, W2, b2)\ncorrect = np.argmax(P, axis=1) == y_test\ntop = np.max(P, axis=1)            # 画像ごとの、最大の確率\nfor t in [0.5, 0.7, 0.9, 0.99]:\n    answered = top &gt;= t\n    print(f\"閾値 {t} | 答えた割合: {np.mean(answered):.1%} \"\n          f\"| 答えた画像の正答率: {np.mean(correct[answered]):.2%}\")\n\n\n\n閾値 0.5 | 答えた割合: 99.3% | 答えた画像の正答率: 97.85%\n閾値 0.7 | 答えた割合: 97.1% | 答えた画像の正答率: 98.81%\n閾値 0.9 | 答えた割合: 93.3% | 答えた画像の正答率: 99.46%\n閾値 0.99 | 答えた割合: 78.7% | 答えた画像の正答率: 99.90%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n閾値を上げるほど、答えた画像の正答率は上がり、答える割合は下がる\n\nどこで止めるかは、間違いの損失と人手のコストで決まる\n\n上の雑音のように高い確率で間違える画像は、閾値では防げない"
+    "text": "確率が低いときは答えない\n\n\n最大の確率が閾値（threshold）に届かない画像には答えず、人に確認を任せる\n閾値を比べるので、検証データを使う\n\n\nP = predict(x_val, W1, b1, W2, b2)\ncorrect = np.argmax(P, axis=1) == y_val\ntop = np.max(P, axis=1)            # 画像ごとの、最大の確率\nfor t in [0.5, 0.7, 0.9, 0.99]:\n    answered = top &gt;= t\n    print(f\"閾値 {t} | 答えた割合: {np.mean(answered):.1%} \"\n          f\"| 答えた画像の正答率: {np.mean(correct[answered]):.2%}\")\n\n\n\n閾値 0.5 | 答えた割合: 99.3% | 答えた画像の正答率: 97.59%\n閾値 0.7 | 答えた割合: 97.0% | 答えた画像の正答率: 98.52%\n閾値 0.9 | 答えた割合: 92.5% | 答えた画像の正答率: 99.38%\n閾値 0.99 | 答えた割合: 78.4% | 答えた画像の正答率: 99.87%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n閾値を上げるほど、答えた画像の正答率は上がり、答える割合は下がる\n\nどこで止めるかは、間違いの損失と人手のコストで決まる\n\n上の全部黒の画像のように高い確率で間違える画像は、閾値では防げない"
   },
   {
     "objectID": "digit-arena.html#peek-ambiguous",
@@ -4498,14 +4463,14 @@
     "href": "digit-arena.html#peek-round",
     "title": "実際に書いた文字を推論",
     "section": "パラメータの桁を減らす",
-    "text": "パラメータの桁を減らす\n\n\nパラメータは 101,770 個あり、model.json には小数点以下4桁で保存してある\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_test, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=1) == y_test)\n    print(f\"小数点以下 {d} 桁 | テスト正答率: {acc:.2%}\")\n\n\n\n小数点以下 4 桁 | テスト正答率: 97.44%\n小数点以下 3 桁 | テスト正答率: 97.45%\n小数点以下 2 桁 | テスト正答率: 97.45%\n小数点以下 1 桁 | テスト正答率: 97.11%\n小数点以下 0 桁 | テスト正答率: 9.80%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下1桁まで減らしても、正答率はほとんど変わらない\n整数にすると読めなくなる"
+    "text": "パラメータの桁を減らす\n\n\nパラメータは 101,770 個あり、model.json には小数点以下4桁で保存してある\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_val, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"小数点以下 {d} 桁 | 検証正答率: {acc:.2%}\")\n\n\n\n小数点以下 4 桁 | 検証正答率: 97.24%\n小数点以下 3 桁 | 検証正答率: 97.25%\n小数点以下 2 桁 | 検証正答率: 97.28%\n小数点以下 1 桁 | 検証正答率: 96.50%\n小数点以下 0 桁 | 検証正答率: 9.91%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下2桁までは、正答率は変わらない\n\n1桁にすると少し下がる\n\n整数にすると読めなくなる"
   },
   {
     "objectID": "digit-arena.html#桁を減らした重み",
     "href": "digit-arena.html#桁を減らした重み",
     "title": "実際に書いた文字を推論",
     "section": "桁を減らした重み",
-    "text": "桁を減らした重み\n\n\n\n\n\n\n\n\n\n\n\n隠れ層のニューロン1個の重み（赤が正、青が負、白が 0）\n\n\n小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る\nW1 の重みの大半は −0.5 と 0.5 の間にあり、整数に丸めると 0 になる\n量子化（quantization）：パラメータを少ない桁で表し、モデルを軽くすること"
+    "text": "桁を減らした重み\n\n\n\n\n\n\n\n\n\n\n\n隠れ層のノード1個の重み（赤が正、青が負、白が 0）\n\n\n小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る\nW1 の重みの大半は −0.5 と 0.5 の間にあり、整数に丸めると 0 になる\n量子化（quantization）：パラメータを少ない桁で表し、モデルを軽くすること"
   },
   {
     "objectID": "digit-arena.html#peek-js-forward",
@@ -4540,7 +4505,7 @@
     "href": "digit-app.html#peek-save-again",
     "title": "手書き数字アプリ",
     "section": "学習し直したパラメータを保存する",
-    "text": "学習し直したパラメータを保存する\n\n\n学習し直したら、パラメータを別の名前で保存する\n\n\n\n保存する関数（手書き文字分類で作ったもの）\ndef save_model(path, name, W1, b1, W2, b2):\n    \"\"\"名前とパラメータを、JSON ファイルに保存する\"\"\"\n    model = {\"name\": name,\n             \"W1\": W1.round(4).tolist(), \"b1\": b1.round(4).tolist(),\n             \"W2\": W2.round(4).tolist(), \"b2\": b2.round(4).tolist()}\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(model, f)\n\n\n\nsave_model(\"my_model.json\", \"ニックネーム\", *params)\n\n\nparams：最後に学習したパラメータ（別のものを保存するときは、params = (W1_more, b1_more, W2_more, b2_more) のように入れ替える）\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n学習し直すたびに保存し直さないと、アプリで動くのは前のNNのまま"
+    "text": "学習し直したパラメータを保存する\n\n\n学習し直したら、パラメータを別の名前で保存する\n\n\n\n保存する関数（手書き文字分類で作ったもの）\ndef save_model(path, name, W1, b1, W2, b2):\n    \"\"\"名前とパラメータを、JSON ファイルに保存する\"\"\"\n    model = {\"name\": name,\n             \"W1\": W1.round(4).tolist(), \"b1\": b1.round(4).tolist(),\n             \"W2\": W2.round(4).tolist(), \"b2\": b2.round(4).tolist()}\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(model, f)\n\n\n\nsave_model(\"my_model.json\", \"ニックネーム\", *params)    # 自分の字を足したNN\n\n\n*params：自分の字を足して学習した4つのパラメータを、順に引数として渡す\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n学習し直すたびに保存し直さないと、アプリで動くのは前のNNのまま"
   },
   {
     "objectID": "linear-regression.html#peek-one-by-one-update",
@@ -4548,5 +4513,89 @@
     "title": "線形回帰と正則化",
     "section": "1データずつ更新する",
     "text": "1データずつ更新する\n\n\n\\(\\ell_i\\) の勾配で直線を少し動かすと、\\(i\\) 番目のデータの予測が正解に近づく\n全データを順に使って1周すると、更新の合計は \\(L\\) の勾配の逆向きにおおむね進む\n\n\\[a \\leftarrow a - \\alpha \\frac{\\partial \\ell_i}{\\partial a}, \\qquad b \\leftarrow b - \\alpha \\frac{\\partial \\ell_i}{\\partial b}\\]\n\n最後のデータまで使ったら、また最初のデータから繰り返す\n\n\n\n\n\n\n\n\n数式とコードの名前\n\n\n\n数式では学習率を \\(\\alpha\\) と書く\nコードでは、learning rateを略して lr と書く"
+  },
+  {
+    "objectID": "nn-backprop.html#隠れ層の重みはloss-の式の奥にある",
+    "href": "nn-backprop.html#隠れ層の重みはloss-の式の奥にある",
+    "title": "バックプロパゲーション",
+    "section": "隠れ層の重みは、Loss の式の奥にある",
+    "text": "隠れ層の重みは、Loss の式の奥にある\n\n\n正解が \\(y = 1\\) のデータの Loss に、Forward の式を代入してまとめる\n\n\\[\\ell = -\\log P = -\\log \\sigma\\bigl(\\,\\mathrm{ReLU}(XW_1 + b_1)\\,W_2 + b_2\\,\\bigr)\\]\n\nロジスティック回帰と同じように、この式をパラメータで微分すれば勾配になる\nただし \\(W_1\\) と \\(b_1\\) は、ReLU、出力層、\\(\\sigma\\)、\\(\\log\\) の奥にある\n\nパラメータごとに式の外側から微分し直すと、同じ計算を何度も繰り返す\n層を増やすほど、式は長くなる"
+  },
+  {
+    "objectID": "nn-multilayer.html#隠れ層のノードの数を変えて学習するtensorflow-playground",
+    "href": "nn-multilayer.html#隠れ層のノードの数を変えて学習するtensorflow-playground",
+    "title": "隠れ層とReLUで曲がる境界",
+    "section": "隠れ層のノードの数を変えて学習する（TensorFlow Playground）",
+    "text": "隠れ層のノードの数を変えて学習する（TensorFlow Playground）\n\n\n\nTensorFlow Playground を別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n▶ を押すと学習が始まる\n隠れ層のノードを 4個 → 3個 → 2個 → 1個 と減らすと、決定境界の形はどう変わる？\n\nカーソルを乗せたノードの出力が、右の大きな図に表示される（色の境目が折り目）"
+  },
+  {
+    "objectID": "mnist-project.html#隠れ層の128個のノードの重み",
+    "href": "mnist-project.html#隠れ層の128個のノードの重み",
+    "title": "手書き文字分類",
+    "section": "隠れ層の128個のノードの重み",
+    "text": "隠れ層の128個のノードの重み\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nmodel.json をドロップすると、自分で学習したNNの重みに替わる\n1マスが、隠れ層のノード1個の重み（クリックで拡大）\n右の棒：選んだノードから出力層へ向かう重み W2（10個）\n\n赤い棒の数字は、選んだノードの出力が大きいほど、その数字の重み付き和が増える\n\n1個選び、どんな筆跡で出力が大きくなるノードかを、隣の人に説明せよ"
+  },
+  {
+    "objectID": "nn-backprop.html#peek-backprop",
+    "href": "nn-backprop.html#peek-backprop",
+    "title": "バックプロパゲーション",
+    "section": "バックプロパゲーション（Backpropagation）",
+    "text": "バックプロパゲーション（Backpropagation）\n\n\n\n赤：重みの勾配、緑：手前の層へ delta を渡す計算\n\n\n\n\nBackward の計算\nニューロン1個のNN\n2層NN\n\n\n\n\n出力層の delta\n\\(\\delta = p - y\\)\n\\(\\delta_2 = P - Y\\)\n\n\n重みの勾配\ndelta × 接続の元のノードの値\n同じ規則（\\(H^{\\mathsf T}\\delta_2\\)、\\(X^{\\mathsf T}\\delta_1\\)）\n\n\n手前の層の delta\nなし（手前は入力層）\n\\(\\delta_1 = (\\delta_2 W_2^{\\mathsf T}) \\odot [Z_1 &gt; 0]\\)\n\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\nニューロン1個のNNの Backward に加わるのは、delta を手前の層へ渡す計算\n\n\n\n\n\nバックプロパゲーション（backpropagation、誤差逆伝播法）：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法"
+  },
+  {
+    "objectID": "nn-multilayer.html#peek-fold-bend",
+    "href": "nn-multilayer.html#peek-fold-bend",
+    "title": "隠れ層とReLUで曲がる境界",
+    "section": "決定境界は、折り目を横切るところで折れる",
+    "text": "決定境界は、折り目を横切るところで折れる\n\n\nForward を計算したNNの決定境界（\\(P = 0.5\\)、つまり \\(Z_2 = 0\\) の線）を描く\n\n\n\n\n\n\n\n\n\n\n\n\n灰色の破線：隠れ層の各ノードの折り目、黒い線：決定境界\n赤い領域：\\(P \\geq 0.5\\)、青い領域：\\(P &lt; 0.5\\)\n\n\n\n折り目で区切った領域の中では、各ノードの出力 \\(h\\) は「0」か「重み付き和そのまま」に決まる\nそのため領域ごとに、\\(Z_2\\) は \\(x_1, x_2\\) の重み付き和になり、\\(Z_2 = 0\\) は直線になる\n\n\\(h_2 = 0\\) の側：\\(Z_2 = 0.5h_1 - 0.1 = 0.15x_1 - 0.1x_2 - 0.05\\)\n\\(h_2 &gt; 0\\) の側：\\(Z_2 = 0.5h_1 - 0.3h_2 - 0.1 = 0.27x_1 - 0.28x_2 - 0.05\\)\n\n\n\nどちらも \\(h_1 &gt; 0\\) の側の式（\\(h_1 = 0\\) の側では \\(Z_2 \\leq -0.1\\) なので、決定境界はない）\n\n\n決定境界は、領域ごとの直線を、折り目のところでつないだ折れ線"
+  },
+  {
+    "objectID": "nn-backprop.html#peek-zero-init-train",
+    "href": "nn-backprop.html#peek-zero-init-train",
+    "title": "バックプロパゲーション",
+    "section": "まず、重みを 0 から始めて学習する",
+    "text": "まず、重みを 0 から始めて学習する\n\n\nmoons.csv を data フォルダに置いて読み込む\n隠れ層のノードは16個とする\nロジスティック回帰と同じように、重みとバイアスをすべて 0 から始める\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]\ny = data[:, 2]\nY = y.reshape(-1, 1)                  # P と同じ N行1列にする\n\nW1 = np.zeros((2, 16))                # 入力2個 → 隠れ層のノード16個\nb1 = np.zeros(16)\nW2 = np.zeros((16, 1))                # 隠れ層のノード16個 → 出力1個\nb2 = np.zeros(1)\nlr = 0.5\n\nfor epoch in range(1000):\n    Z1, H, P = forward(X, W1, b1, W2, b2)\n    d_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)\n    W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    if epoch + 1 in [1, 10, 100, 1000]:\n        Z1, H, P = forward(X, W1, b1, W2, b2)\n        L = np.mean(binary_cross_entropy(Y, P))\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {accuracy(Y, P):.1%}\")\n\n\n\n1エポック | Loss: 0.6931 | 正答率: 50.0%\n10エポック | Loss: 0.6931 | 正答率: 50.0%\n100エポック | Loss: 0.6931 | 正答率: 50.0%\n1000エポック | Loss: 0.6931 | 正答率: 50.0%\n\n\n\n\ny.reshape(-1, 1)：200個のラベルを、200行1列の行列にする\n全データで1回更新するので、1エポックに1回の更新\n\n\n\n\n\n\n\n\n\n結果\n\n\n何エポック学習しても、Loss も正答率も変わらない"
+  },
+  {
+    "objectID": "mnist-project.html#peek-scores-to-prob",
+    "href": "mnist-project.html#peek-scores-to-prob",
+    "title": "手書き文字分類",
+    "section": "10個の重み付き和を確率に変える",
+    "text": "10個の重み付き和を確率に変える\n\n\n確率にするための条件\n\nどの値も 0 以上\n合計が 1\n重み付き和が大きいクラスほど、確率も大きい\n\n例：3クラスで、重み付き和が \\(Z = (2.0,\\ 1.0,\\ -1.0)\\) のとき\n\n\n\n\n変え方\n結果\n問題\n\n\n\n\n\\(\\sigma\\) を1個ずつ使う\n\\((0.881,\\ 0.731,\\ 0.269)\\)\n合計が \\(1.881\\)\n\n\n合計の \\(2.0\\) で割る\n\\((1.0,\\ 0.5,\\ -0.5)\\)\n負の値が残る\n\n\n\n\n大小関係を保ったまま正の値に変えてから、合計で割る"
+  },
+  {
+    "objectID": "mnist-project.html#peek-softmax-exp",
+    "href": "mnist-project.html#peek-softmax-exp",
+    "title": "手書き文字分類",
+    "section": "正の値にするには、指数関数を使う",
+    "text": "正の値にするには、指数関数を使う\n\n\n\n\n\n\n\n\n\n\n\n指数関数 \\(e^z\\)：どんな \\(z\\) でも正で、\\(z\\) が大きいほど大きい\n例：\\(Z = (5.0,\\ 10.0)\\) を正の値に変えてから、合計で割る\n\n\n\n\n正の値にする関数\n正の値\n合計で割ったあと\n\n\n\n\n\\(\\sigma\\)\n\\((0.993,\\ 1.000)\\)\n\\((0.498,\\ 0.502)\\)\n\n\n\\(e^z\\)\n\\((148.4,\\ 22026.5)\\)\n\\((0.007,\\ 0.993)\\)\n\n\n\n\n\\(\\sigma\\) は大きな値をどれも 1 に近づけるので、重み付き和の差が消える\n\\(e^z\\) では、重み付き和の差がそのまま確率の比になる（\\(e^{Z_k} / e^{Z_j} = e^{Z_k - Z_j}\\)）\n\n\n指数関数で正の値にすると、重み付き和の差が確率に残る"
+  },
+  {
+    "objectID": "mnist-project.html#peek-softmax-sigmoid",
+    "href": "mnist-project.html#peek-softmax-sigmoid",
+    "title": "手書き文字分類",
+    "section": "2クラスのソフトマックスは、ロジスティック関数",
+    "text": "2クラスのソフトマックスは、ロジスティック関数\n\n\nクラス 0 とクラス 1 の2クラスで、ソフトマックスを計算する\n\n\\[P_1 = \\frac{e^{Z_1}}{e^{Z_0} + e^{Z_1}} = \\frac{1}{1 + e^{-(Z_1 - Z_0)}} = \\sigma(Z_1 - Z_0)\\]\n\n2つ目の等号：分子と分母を \\(e^{Z_1}\\) で割る\n\n\nロジスティック回帰の \\(p = \\sigma(z)\\) は、\\(Z_0 = 0\\)、\\(Z_1 = z\\) としたときの \\(P_1\\)\n\n\nソフトマックスは、ロジスティック関数を多クラスに広げたもの"
+  },
+  {
+    "objectID": "mnist-project.html#peek-mnist-val",
+    "href": "mnist-project.html#peek-mnist-val",
+    "title": "手書き文字分類",
+    "section": "検証データを分ける",
+    "text": "検証データを分ける\n\n\n重みの初期値、隠れ層の幅、エポック数などの比較には、検証データを使う\n\nテストデータは、最後の採点まで使わない\n\n訓練データの最後の1万枚を、検証データにする\n\n\nX_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]          # 検証データ\nX_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]    # 学習に使う5万枚\n\nprint(X_train.shape, X_val.shape)\n\n\n\n(50000, 784) (10000, 784)"
+  },
+  {
+    "objectID": "mnist-project.html#peek-mnist-test",
+    "href": "mnist-project.html#peek-mnist-test",
+    "title": "手書き文字分類",
+    "section": "テストデータを読ませる",
+    "text": "テストデータを読ませる\n\n\n設定を決めて学習したNNに、テストデータを1回だけ読ませる\n\n\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"テスト正答率: {np.mean(pred == y_test):.2%}\")\n\n\n\nテスト正答率: 97.27%\n\n\n\n\n\n\n\n\n\n\n\n\nテストデータの先頭16枚と、NNが出した予測（赤は正解と違う予測）"
+  },
+  {
+    "objectID": "classification-evaluation.html#peek-validation-data",
+    "href": "classification-evaluation.html#peek-validation-data",
+    "title": "過学習と汎化",
+    "section": "検証データ（Validation Data）",
+    "text": "検証データ（Validation Data）\n\n\n訓練データをさらに分け、一部を検証データにする\n\nハイパーパラメータの比較に使う\nテストデータは最後の採点まで使わない\n\nvalidation：検証、正しいと確かめること"
   }
 ]
