@@ -4,7 +4,7 @@
     "href": "pytorch-intro.html#peek-train-loop",
     "title": "PyTorch入門",
     "section": "学習ループ：Forward、backward()、step()",
-    "text": "学習ループ：Forward、backward()、step()\n\n\nmoons.csv を data フォルダに置き、NumPy で学習したNNと同じ構成で学習する\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = torch.tensor(data[:, :2], dtype=torch.float32)\nY = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(2, 16),     # 隠れ層の重み付き和\n    nn.ReLU(),\n    nn.Linear(16, 1),     # 出力層の重み付き和\n)\nloss_fn = nn.BCEWithLogitsLoss()    # sigmoid と Loss をまとめて計算\noptimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法\n\nfor epoch in range(4000):\n    Z2 = model(X)              # Forward\n    L = loss_fn(Z2, Y)\n    optimizer.zero_grad()      # 残っている勾配を 0 に戻す\n    L.backward()               # 勾配を計算する\n    optimizer.step()           # パラメータを更新する\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        acc = torch.mean(((Z2 &gt;= 0) == (Y == 1)).float())\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {acc:.1%}\")\n\n\n\n1エポック | Loss: 0.6807 | 正答率: 50.0%\n10エポック | Loss: 0.4715 | 正答率: 81.5%\n100エポック | Loss: 0.2652 | 正答率: 85.5%\n1000エポック | Loss: 0.0146 | 正答率: 100.0%\n4000エポック | Loss: 0.0024 | 正答率: 100.0%\n\n\n\n\nモデルの出力は \\(\\sigma\\) に通す前の Z2（Z2 &gt;= 0 は \\(P \\geq 0.5\\) と同じ判定）\nbackward() は勾配を .grad に足していくので、毎回 zero_grad() で 0 に戻す\n重みの初期値が NumPy のコードと違うので、Loss の値は一致しない"
+    "text": "学習ループ：Forward、backward()、step()\n\n\nmoons.csv を data フォルダに置き、NumPy で学習したNNと同じ構成で学習する\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = torch.tensor(data[:, :2], dtype=torch.float32)\nY = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(2, 16),     # 隠れ層の重み付き和\n    nn.ReLU(),\n    nn.Linear(16, 1),     # 出力層の重み付き和\n)\nloss_fn = nn.BCEWithLogitsLoss()    # sigmoid と Loss をまとめて計算\noptimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法\n\nfor epoch in range(4000):\n    Z2 = model(X)              # Forward\n    L = loss_fn(Z2, Y)\n    optimizer.zero_grad()      # 残っている勾配を 0 に戻す\n    L.backward()               # 勾配を計算する\n    optimizer.step()           # パラメータを更新する\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        acc = torch.mean(((Z2 &gt;= 0) == (Y == 1)).float())\n        print(f\"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {acc:.1%}\")\n\n\n\n1エポック | Loss: 0.6807 | 正答率: 50.0%\n10エポック | Loss: 0.4715 | 正答率: 81.5%\n100エポック | Loss: 0.2652 | 正答率: 85.5%\n1000エポック | Loss: 0.0146 | 正答率: 100.0%\n4000エポック | Loss: 0.0024 | 正答率: 100.0%\n\n\n\n\nモデルの出力は \\(\\sigma\\) に通す前の Z2（Z2 &gt;= 0 は \\(P \\geq 0.5\\) と同じ判定）\ntorch.optim.SGD：勾配降下法で更新する部品（step() で1回更新）\nbackward() は勾配を .grad に足していくので、毎回 zero_grad() で 0 に戻す\n重みの初期値が NumPy のコードと違うので、Loss の値は一致しない"
   },
   {
     "objectID": "pytorch-intro.html#まとめ",
@@ -54,13 +54,6 @@
     "title": "最適化と勾配降下法",
     "section": "まとめ",
     "text": "まとめ\n\n\n最適化：損失が最小になるパラメータを探すこと\n\n候補を全部試す探し方は、パラメータが増えると使えない\n\n勾配降下法：傾きの逆方向へ少し進むことを繰り返す手法\n\n\\[x_{\\text{new}} = x - \\alpha \\cdot f'(x)\\]\n\n学習率 \\(\\alpha\\)：小さいと収束が遅く、大きすぎると発散する\n初期値、最大反復回数、停止条件も決める必要がある\nパラメータが増えても、偏微分を並べた勾配で同じように更新する\n計算が軽く、ディープラーニングのような大規模な問題でも標準的に使われる"
-  },
-  {
-    "objectID": "optimization-gradient-descent.html#練習問題",
-    "href": "optimization-gradient-descent.html#練習問題",
-    "title": "最適化と勾配降下法",
-    "section": "練習問題",
-    "text": "練習問題\n\n\\(f(x) = x^2 + 6x + 5\\) を、初期値 \\(x_0 = 0\\)、学習率 \\(\\alpha = 0.2\\) の勾配降下法で最小化する過程を、紙に書いて求めよ。\n\n\\(f'(x)\\) の導出\n3回の更新（各回の \\(f'(x)\\) と \\(x\\) を記載）\n\n\n\n\n\n\n\n\n（参考）\n\n\nNewton法の練習問題では、同じ関数を別の手法で解いて速さを比べる"
   },
   {
     "objectID": "optimization-gradient-descent.html#参考文献",
@@ -249,7 +242,7 @@
     "href": "index.html#人工知能",
     "title": "AI Lectures",
     "section": "人工知能",
-    "text": "人工知能\n\nPDF\n\n\n\n\n\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰は超単純なNN\n隠れ層とReLUで曲がる境界\n誤差逆伝播法\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
+    "text": "人工知能\n\nPDF\n\n\n\n\n\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰は超単純なNN\n隠れ層とReLUで曲がる境界\n誤差逆伝播法\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nローカルミニマムの罠\nNewton法\nPyTorch入門"
   },
   {
     "objectID": "dimensionality-pca.html#section",
@@ -1330,13 +1323,6 @@
     "text": "止まった所が全体で最小とは限らない：ローカルミニマム\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nローカルミニマム\n\n\n\nローカルミニマム（local minimum / 局所的最小値）：手順2と手順3ではもう SSE が下がらないのに、別の所にもっと SSE の小さい答えがある点\n\nまわりでは一番小さいが、全体で一番小さいとは限らない\n\n全体で一番小さい所はグローバルミニマム（global minimum / 大域的最小値）\n\n\n\n\n\n\nk-means が止まった所はローカルミニマムかもしれず、どこで止まるかは手順1の出発点しだい\n\n\n\n\n\n\n\n\n（参考）k-means 以外でも起こる\n\n\n勾配降下法（gradient descent）でも、初期値しだいでローカルミニマムに止まることがある"
   },
   {
-    "objectID": "clustering-kmeans.html#初期値を変えて何度も回しsse-最小の答えを採る",
-    "href": "clustering-kmeans.html#初期値を変えて何度も回しsse-最小の答えを採る",
-    "title": "教師なし学習とクラスタリング",
-    "section": "初期値を変えて何度も回し、SSE 最小の答えを採る",
-    "text": "初期値を変えて何度も回し、SSE 最小の答えを採る\n\n\n1回の k-means は初期値しだい\nランダムリスタート（random restart）：初期値を変えて決めた回数だけ回し、SSE が最小の結果だけを残す方法\n\n\ndef kmeans_best(xs, ys, k, n_init=10):\n    best_score = None\n    for trial in range(n_init):\n        cx, cy = init_centroids(xs, ys, k)               # 毎回ちがうランダムな初期値\n        labels, cx, cy = kmeans(xs, ys, cx, cy)\n        score = sse(xs, ys, labels, cx, cy)\n        if best_score is None or score &lt; best_score:    # これまでの最小より小さければ入れ替え\n            best_score, best_labels, best_cx, best_cy = score, labels, cx, cy\n    return best_labels, best_cx, best_cy\n\nlabels_best, cx_best, cy_best = kmeans_best(bx, by, 5)\nprint(f\"10回の最良の SSE: {sse(bx, by, labels_best, cx_best, cy_best):.2f}\")\n\n\n\n10回の最良の SSE: 275.79\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n（参考）ランダムリスタート\n\n\n\n初期値しだいで結果が変わる最適化の、一般的な対策\n詳しくは参考資料 ローカルミニマムの罠"
-  },
-  {
     "objectID": "clustering-kmeans.html#tweak-やり直しの回数を変更",
     "href": "clustering-kmeans.html#tweak-やり直しの回数を変更",
     "title": "教師なし学習とクラスタリング",
@@ -1404,7 +1390,7 @@
     "href": "handouts.html#handouts",
     "title": "AI Lectures",
     "section": "Handouts",
-    "text": "Handouts\n\n← Lectures\n\n各回スライドの配布用 PDF。クリックで開く。番号は講義一覧と対応。\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習・クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰をNNとして描き直す\n隠れ層とReLUで曲がる境界をつくる\nバックプロパゲーション\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nNewton法\nローカルミニマムの罠\nPyTorch入門"
+    "text": "Handouts\n\n← Lectures\n\n各回スライドの配布用 PDF。クリックで開く。番号は講義一覧と対応。\n\n\n\n\n\n導入\n\n\n\n人工知能概論\nNumPy 逆引き\n\n\n\n\n\n分類問題と特徴量\n\n\n\n２クラス分類\n2次元の決定境界\n過学習と汎化\n教師なし学習・クラスタリング\nk-NN と次元の呪い\n分類用データを探せ\n\n\n\n\n\n最適化と回帰\n\n\n\n最適化と勾配降下法\n線形回帰と正則化\nロジスティック回帰\n\n\n\n\n\nニューラルネットワーク\n\n\n\nロジスティック回帰をNNとして描き直す\n隠れ層とReLUで曲がる境界をつくる\nバックプロパゲーション\n手書き文字分類\n手書き数字アプリ\n\n\n\n\n\nプロジェクト\n\n\n\n実際に書いた文字を推論\n\n\n\n\n\n参考資料 回数外\n\n\n\n次元削減と PCA\n外れ値に強い回帰\nローカルミニマムの罠\nNewton法\nPyTorch入門"
   },
   {
     "objectID": "linear-regression.html#今回の問題体長から重さを予測する",
@@ -2013,7 +1999,7 @@
     "href": "robust-regression.html#peek-ransac-code",
     "title": "外れ値に強い回帰",
     "section": "RANSAC を実装する",
-    "text": "RANSAC を実装する\n\n\ndef ransac_line(x, t, threshold, n_trials=200):\n    best_count = 0\n    for trial in range(n_trials):\n        i, j = np.random.choice(len(x), 2, replace=False)      # 手順1：2個をランダムに選ぶ\n        if x[i] == x[j]:                                        # 長さが同じ2個では直線が引けないので、この回は飛ばす\n            continue\n        a = (t[j] - t[i]) / (x[j] - x[i])                       # 手順2：2点を通る直線 t = a x + b\n        b = t[i] - a * x[i]\n        inliers = np.abs(a * x + b - t) &lt; threshold             # 手順3：直線から threshold 以内なら True（賛同者）\n        if inliers.sum() &gt; best_count:                          # 手順4：賛同者が最多の直線を覚えておく\n            best_count, best_inliers = inliers.sum(), inliers\n    a, b = np.polyfit(x[best_inliers], t[best_inliers], 1)      # 手順5：賛同者だけで fit し直す\n    return a, b, best_inliers\n\na_r, b_r, inliers = ransac_line(lengths, widths_typo, threshold=0.7)\nprint(f\"inliers {inliers.sum()}, excluded {(~inliers).sum()}\")\nprint(f\"RANSAC line: a = {a_r:.3f}\")\n\n\n\ninliers 148, excluded 2\nRANSAC line: a = 0.419\n\n\n\n\n描画コード\ngrid_cm = np.linspace(0.8, 7.1, 50)\nplt.figure(figsize=(6.5, 3.6))\nplt.scatter(lengths[inliers], widths_typo[inliers], s=36, alpha=0.7, c=\"#2980b9\", label=f\"賛同者（{inliers.sum()}個）\")\nplt.scatter(lengths[~inliers], widths_typo[~inliers], s=70, c=\"#e74c3c\", marker=\"x\", label=f\"除外（{(~inliers).sum()}個、図の外）\")\nplt.plot(grid_cm, a_typo * grid_cm + b_typo, \"--\", color=\"#e74c3c\", lw=1.5, label=\"最小二乗法（150個全部）\")\nplt.plot(grid_cm, a_r * grid_cm + b_r, \"-\", color=\"#2980b9\", lw=2, label=\"RANSAC\")\nplt.ylim(-0.8, 3.8)                                     # 除外した2つ（22〜23 cm）は図の外\nplt.axhline(0, color=\"black\", lw=0.8)\nplt.xlabel(\"花弁の長さ (cm)\"); plt.ylabel(\"花弁の幅 (cm)\")\nplt.legend(fontsize=8); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n除外された 2 つは、ちょうど打ち間違いの 2 つ\nRANSAC の直線は、正しい 148 個だけで fit した直線と一致する\n最小二乗法は全部の記録への妥協点を探すが、RANSAC は多数派に賛同されない記録を無視する"
+    "text": "RANSAC を実装する\n\n\ndef ransac_line(x, t, threshold, n_trials=200):\n    rng = np.random.default_rng()\n    best_count = 0\n    for trial in range(n_trials):\n        i, j = rng.choice(len(x), 2, replace=False)             # 手順1：2個をランダムに選ぶ\n        if x[i] == x[j]:                                        # 長さが同じ2個では直線が引けないので、この回は飛ばす\n            continue\n        a = (t[j] - t[i]) / (x[j] - x[i])                       # 手順2：2点を通る直線 t = a x + b\n        b = t[i] - a * x[i]\n        inliers = np.abs(a * x + b - t) &lt; threshold             # 手順3：直線から threshold 以内なら True（賛同者）\n        if inliers.sum() &gt; best_count:                          # 手順4：賛同者が最多の直線を覚えておく\n            best_count, best_inliers = inliers.sum(), inliers\n    a, b = np.polyfit(x[best_inliers], t[best_inliers], 1)      # 手順5：賛同者だけで fit し直す\n    return a, b, best_inliers\n\na_r, b_r, inliers = ransac_line(lengths, widths_typo, threshold=0.7)\nprint(f\"inliers {inliers.sum()}, excluded {(~inliers).sum()}\")\nprint(f\"RANSAC line: a = {a_r:.3f}\")\n\n\n\ninliers 148, excluded 2\nRANSAC line: a = 0.419\n\n\n\n\n描画コード\ngrid_cm = np.linspace(0.8, 7.1, 50)\nplt.figure(figsize=(6.5, 3.6))\nplt.scatter(lengths[inliers], widths_typo[inliers], s=36, alpha=0.7, c=\"#2980b9\", label=f\"賛同者（{inliers.sum()}個）\")\nplt.scatter(lengths[~inliers], widths_typo[~inliers], s=70, c=\"#e74c3c\", marker=\"x\", label=f\"除外（{(~inliers).sum()}個、図の外）\")\nplt.plot(grid_cm, a_typo * grid_cm + b_typo, \"--\", color=\"#e74c3c\", lw=1.5, label=\"最小二乗法（150個全部）\")\nplt.plot(grid_cm, a_r * grid_cm + b_r, \"-\", color=\"#2980b9\", lw=2, label=\"RANSAC\")\nplt.ylim(-0.8, 3.8)                                     # 除外した2つ（22〜23 cm）は図の外\nplt.axhline(0, color=\"black\", lw=0.8)\nplt.xlabel(\"花弁の長さ (cm)\"); plt.ylabel(\"花弁の幅 (cm)\")\nplt.legend(fontsize=8); plt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n除外された 2 つは、ちょうど打ち間違いの 2 つ\nRANSAC の直線は、正しい 148 個だけで fit した直線と一致する\n最小二乗法は全部の記録への妥協点を探すが、RANSAC は多数派に賛同されない記録を無視する"
   },
   {
     "objectID": "robust-regression.html#参考何回試せば十分か",
@@ -2604,13 +2590,6 @@
     "text": "演習：4点の回帰と正則化\n\n4点 \\((x, t) = (-1, 2),\\ (1, 3),\\ (-2, 0),\\ (2, 7)\\) に直線 \\(ax + b\\) を、MSE を損失とし、初期値 \\(a = 0,\\ b = 0\\)、学習率 \\(\\alpha = 0.1\\) の勾配降下法で当てはめる過程を、紙に書いて求めよ。更新は1データずつ、この並び順に行う。途中の値は小数第2位まで（第3位を四捨五入）でよい。\n\nこのデータの値を代入して整理した \\(\\dfrac{\\partial L}{\\partial a}\\) と \\(\\dfrac{\\partial L}{\\partial b}\\) の式\n先頭の3点で1回ずつ、計3回の更新（各回の勾配と \\(a,\\ b\\) を記載）\n\\(L\\) の勾配が \\(0\\) になる \\(a,\\ b\\) の値\n損失にペナルティ \\(\\lambda a^2\\)（\\(\\lambda = 1.25\\)）を足したときの、2 と 3 の再計算\nペナルティの有無による傾き \\(a\\) の比較"
   },
   {
-    "objectID": "optimization-gradient-descent.html#練習問題の解答例",
-    "href": "optimization-gradient-descent.html#練習問題の解答例",
-    "title": "最適化と勾配降下法",
-    "section": "練習問題の解答例",
-    "text": "練習問題の解答例\n\n\n準備\n\n\\[f(x) = x^2 + 6x + 5\\]\n1次微分： \\[f'(x) = 2x + 6\\]\n\n反復1反復2反復3\n\n\n現在：\\(x = 0\\)\n\\[f'(0) = 2(0) + 6 = 6\\]\n更新： \\[x_{\\text{new}} = 0 - 0.2 \\times 6 = 0 - 1.2 = -1.2\\]\n\n\n現在：\\(x = -1.2\\)\n\\[f'(-1.2) = 2(-1.2) + 6 = -2.4 + 6 = 3.6\\]\n更新： \\[x_{\\text{new}} = -1.2 - 0.2 \\times 3.6 = -1.2 - 0.72 = -1.92\\]\n\n\n現在：\\(x = -1.92\\)\n\\[f'(-1.92) = 2(-1.92) + 6 = -3.84 + 6 = 2.16\\]\n更新： \\[x_{\\text{new}} = -1.92 - 0.2 \\times 2.16 = -1.92 - 0.432 = -2.352\\]\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\\(x\\) は最小値 \\(x=-3\\) に近づいているが、まだ収束していない"
-  },
-  {
     "objectID": "linear-regression.html#peek-exact-line",
     "href": "linear-regression.html#peek-exact-line",
     "title": "線形回帰と正則化",
@@ -2657,7 +2636,7 @@
     "href": "optimization-gradient-descent.html#勾配降下法は機械学習の主力",
     "title": "最適化と勾配降下法",
     "section": "勾配降下法は機械学習の主力",
-    "text": "勾配降下法は機械学習の主力\n\n\n強み：パラメータが多くても、勾配を計算できれば更新できる\n弱点：学習率の調整が必要で、収束が遅いことがある\n実用では、パラメータごとに更新幅を調整する改良法（Adam など）も使われる\n\n\n\n\n\n\n\n\n参考資料\n\n\n\nNewton法：2次微分を使い、少ない反復で最小値に近づく\nローカルミニマムの罠：谷が複数あると、どの谷に着くかは初期値で決まる"
+    "text": "勾配降下法は機械学習の主力\n\n\n強み：パラメータが多くても、勾配を計算できれば更新できる\n弱点：学習率の調整が必要で、収束が遅いことがある\n実用では、パラメータごとに更新幅を調整する改良法（Adam など）も使われる\n\n\n\n\n\n\n\n\n参考資料\n\n\n\nローカルミニマムの罠：谷が複数あると、どの谷に着くかは初期値で決まる\nNewton法：2次微分を使い、少ない反復で最小値に近づく"
   },
   {
     "objectID": "classification-2d-boundaries.html#ここまでの道具",
@@ -3465,13 +3444,6 @@
     "text": "学習の途中で、折り目が動いていく\n\n\n\nエクスプローラを別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n「すべての折り目」をオンにして ▶ 再生を押すと、更新が進むにつれて折り目が動く\nスライダーを左端に戻すと、乱数で初期化した直後の折り目になる"
   },
   {
-    "objectID": "nn-backprop.html#tweak-幅と初期値を変える",
-    "href": "nn-backprop.html#tweak-幅と初期値を変える",
-    "title": "バックプロパゲーション",
-    "section": "Tweak 幅と初期値を変える",
-    "text": "Tweak 幅と初期値を変える\n\n\nフルバッチで学習するコードを書き換えて実行（決定境界の図まで続けて実行）\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n隠れ層の幅を 4 にする\nW1、b1、W2 の 16 を 4 に\n\n\n幅 4 のまま、乱数の種を変える\nnp.random.default_rng(4)\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n幅 4：分けきれないデータが残る\n幅 4 のまま種を変えると、分けきれる\n\n同じ幅でも、初期値によって着く先が変わる（ローカルミニマム）"
-  },
-  {
     "objectID": "nn-backprop.html#peek-mini-batch",
     "href": "nn-backprop.html#peek-mini-batch",
     "title": "バックプロパゲーション",
@@ -3714,7 +3686,7 @@
     "href": "pytorch-intro.html#pytorch",
     "title": "PyTorch入門",
     "section": "PyTorch",
-    "text": "PyTorch\n\n\nディープラーニング（deep learning）で広く使われているライブラリ\n\npip install torch でインストールする\n\n\n\n\n\n\n\n\n\nPyTorch の機能\n中身\n\n\n\n\ntensor\nNumPy の array に当たる、数値の入れ物\n\n\nautograd\nforward の計算を記録し、backward を自動で計算する（自動微分、automatic differentiation）\n\n\ntorch.nn\n層や損失関数の部品\n\n\ntorch.optim\nパラメータを更新する部品"
+    "text": "PyTorch\n\n\nディープラーニング（deep learning）で広く使われているライブラリ\n\npip install torch でインストールする\n\ntensor：NumPy の array に当たる、PyTorch の数値の入れ物\nautograd：forward の計算を記録し、backward を自動で計算する機能（自動微分、automatic differentiation）"
   },
   {
     "objectID": "pytorch-intro.html#tensor-は自分が使われた計算を記録する",
@@ -4302,7 +4274,7 @@
     "href": "newton-method-appendix.html#放物線なら一歩で谷底に着く",
     "title": "Newton法",
     "section": "放物線なら、一歩で谷底に着く",
-    "text": "放物線なら、一歩で谷底に着く\n\n\n勾配降下法で最小化した放物線 \\(f(x) = x^2 - 4x + 3\\) で考える\n\n\\(f'(x) = 2x - 4\\)、\\(f''(x) = 2\\)（どこでも同じ曲がり具合）\n\n放物線の傾きは直線なので、いまの場所 \\(x_0\\) の傾きと曲がり具合から、傾きが 0 になる場所を計算できる\n\n\\[f'(x) = f'(x_0) + f''(x_0)(x - x_0) = 0\n\\quad\\Longrightarrow\\quad\nx = x_0 - \\frac{f'(x_0)}{f''(x_0)}\\]\n\n\\(x_0 = 0\\) なら \\(x = 0 - \\dfrac{-4}{2} = 2\\) で、一歩で谷底 \\(x = 2\\) に着く\n\n\n勾配降下法の学習率 \\(\\alpha\\) を \\(1/f''(x_0)\\) にした式と同じ"
+    "text": "放物線なら、一歩で谷底に着く\n\n\n勾配降下法で最小化した放物線（parabola）\\(f(x) = x^2 - 4x + 3\\) で考える\n\n\\(f'(x) = 2x - 4\\)、\\(f''(x) = 2\\)（どこでも同じ曲がり具合）\n\n放物線の傾きは直線なので、いまの場所 \\(x_0\\) の傾きと曲がり具合から、傾きが 0 になる場所を計算できる\n\n\\[f'(x) = f'(x_0) + f''(x_0)(x - x_0) = 0\n\\quad\\Longrightarrow\\quad\nx = x_0 - \\frac{f'(x_0)}{f''(x_0)}\\]\n\n\\(x_0 = 0\\) なら \\(x = 0 - \\dfrac{-4}{2} = 2\\) で、一歩で谷底 \\(x = 2\\) に着く\n\n\n勾配降下法の学習率 \\(\\alpha\\) を \\(1/f''(x_0)\\) にした式と同じ"
   },
   {
     "objectID": "newton-method-appendix.html#newton法を実装する",
@@ -4456,7 +4428,7 @@
     "href": "dimensionality-pca.html#peek-brute-force",
     "title": "次元削減と PCA",
     "section": "総当たりで探す：全方向の分散を測る",
-    "text": "総当たりで探す：全方向の分散を測る\n\n\n花弁の長さと幅（標準化）で、方向 \\(\\mathbf{v}\\) を1度刻みで全部試す\n\n\nP = X[:, 2:4]                                   # 花弁の長さと幅の2列\nP_sc = (P - P.mean(axis=0)) / P.std(axis=0)     # 標準化\n\nthetas = np.radians(np.arange(0, 181))\nproj_var = np.array([\n    np.var(P_sc @ np.array([np.cos(t), np.sin(t)]), ddof=1)\n    for t in thetas\n])\n\nprint(f\"max variance {proj_var.max():.4f} at {np.degrees(thetas[proj_var.argmax()]):.0f} deg\")\nprint(f\"min variance {proj_var.min():.4f} at {np.degrees(thetas[proj_var.argmin()]):.0f} deg\")\n\nmax variance 1.9760 at 45 deg\nmin variance 0.0374 at 135 deg\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n山の位置が PC1 の向き、谷の位置が PC2 の向き"
+    "text": "総当たりで探す：全方向の分散を測る\n\n\n花弁の長さと幅（標準化）で、方向 \\(\\mathbf{v}\\) を1度刻みで全部試す（総当たり、brute force）\n\n\nP = X[:, 2:4]                                   # 花弁の長さと幅の2列\nP_sc = (P - P.mean(axis=0)) / P.std(axis=0)     # 標準化\n\nthetas = np.radians(np.arange(0, 181))\nproj_var = np.array([\n    np.var(P_sc @ np.array([np.cos(t), np.sin(t)]), ddof=1)\n    for t in thetas\n])\n\nprint(f\"max variance {proj_var.max():.4f} at {np.degrees(thetas[proj_var.argmax()]):.0f} deg\")\nprint(f\"min variance {proj_var.min():.4f} at {np.degrees(thetas[proj_var.argmin()]):.0f} deg\")\n\nmax variance 1.9760 at 45 deg\nmin variance 0.0374 at 135 deg\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n山の位置が PC1 の向き、谷の位置が PC2 の向き"
   },
   {
     "objectID": "dimensionality-pca.html#次元が増えると総当たりは使えない",
@@ -4541,5 +4513,33 @@
     "title": "次元削減と PCA",
     "section": "練習問題の解答例：NumPy で確かめる",
     "text": "練習問題の解答例：NumPy で確かめる\n\n\n\n解答例を見る\nQ = np.array([[2.0, 1.0], [4.0, 2.0], [6.0, 3.0], [8.0, 4.0]])\nQc = Q - Q.mean(axis=0)\nlam_q, V_q = np.linalg.eigh(Qc.T @ Qc / (len(Qc) - 1))\norder = np.argsort(lam_q)[::-1]\nlam_q, V_q = lam_q[order], V_q[:, order]\nprint(\"eigenvalues:\", lam_q.round(4))\nprint(\"ratio      :\", (lam_q / lam_q.sum()).round(4))\nprint(\"PC1        :\", V_q[:, 0].round(3))\n\n\neigenvalues: [8.3333 0.    ]\nratio      : [1. 0.]\nPC1        : [-0.894 -0.447]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n寄与率は \\([1.0,\\; 0.0]\\)\n\n第1主成分だけで100% なので、手計算の予想どおり実質1次元\n\n第1主成分の方向も \\((2, 1)/\\sqrt{5} \\approx (0.894, 0.447)\\)（符号は逆でも同じ方向）\n花弁の幅が花弁の長さとほぼ同じ情報だったのと同じ構造\n\n軸の数と情報の次元は別物"
+  },
+  {
+    "objectID": "clustering-kmeans.html#peek-kmeans-best",
+    "href": "clustering-kmeans.html#peek-kmeans-best",
+    "title": "教師なし学習とクラスタリング",
+    "section": "初期値を変えて何度も回し、SSE 最小の答えを採る",
+    "text": "初期値を変えて何度も回し、SSE 最小の答えを採る\n\n\n1回の k-means は初期値しだい\nランダムリスタート（random restart）：初期値を変えて決めた回数だけ回し、SSE が最小の結果だけを残す方法\n\n\ndef kmeans_best(xs, ys, k, n_init=10):\n    best_score = None\n    for trial in range(n_init):\n        cx, cy = init_centroids(xs, ys, k)               # 毎回ちがうランダムな初期値\n        labels, cx, cy = kmeans(xs, ys, cx, cy)\n        score = sse(xs, ys, labels, cx, cy)\n        if best_score is None or score &lt; best_score:    # これまでの最小より小さければ入れ替え\n            best_score, best_labels, best_cx, best_cy = score, labels, cx, cy\n    return best_labels, best_cx, best_cy\n\nlabels_best, cx_best, cy_best = kmeans_best(bx, by, 5)\nprint(f\"10回の最良の SSE: {sse(bx, by, labels_best, cx_best, cy_best):.2f}\")\n\n\n\n10回の最良の SSE: 275.79\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n（参考）ランダムリスタート\n\n\n\n初期値しだいで結果が変わる最適化の、一般的な対策\n詳しくは参考資料 ローカルミニマムの罠"
+  },
+  {
+    "objectID": "nn-backprop.html#peek-width-seed-tweak",
+    "href": "nn-backprop.html#peek-width-seed-tweak",
+    "title": "バックプロパゲーション",
+    "section": "Tweak 幅と初期値を変える",
+    "text": "Tweak 幅と初期値を変える\n\n\nフルバッチで学習するコードを書き換えて実行（決定境界の図まで続けて実行）\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n隠れ層の幅を 4 にする\nW1、b1、W2 の 16 を 4 に\n\n\n幅 4 のまま、乱数の種を変える\nnp.random.default_rng(4)\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n幅 4：分けきれないデータが残る\n幅 4 のまま種を変えると、分けきれる\n\n同じ幅でも、初期値によって着く先が変わる（ローカルミニマム）"
+  },
+  {
+    "objectID": "optimization-gradient-descent.html#peek-gd-exercise",
+    "href": "optimization-gradient-descent.html#peek-gd-exercise",
+    "title": "最適化と勾配降下法",
+    "section": "練習問題",
+    "text": "練習問題\n\n\\(f(x) = x^2 + 6x + 5\\) を、初期値 \\(x_0 = 0\\)、学習率 \\(\\alpha = 0.2\\) の勾配降下法で最小化する過程を、紙に書いて求めよ。\n\n\\(f'(x)\\) の導出\n3回の更新（各回の \\(f'(x)\\) と \\(x\\) を記載）\n\n\n\n\n\n\n\n\n（参考）\n\n\n2次微分も使う Newton法 でこの関数を解くと、更新の回数が大きく減る"
+  },
+  {
+    "objectID": "optimization-gradient-descent.html#peek-gd-exercise-answer",
+    "href": "optimization-gradient-descent.html#peek-gd-exercise-answer",
+    "title": "最適化と勾配降下法",
+    "section": "練習問題の解答例",
+    "text": "練習問題の解答例\n\n\n準備\n\n\\[f(x) = x^2 + 6x + 5\\]\n1次微分： \\[f'(x) = 2x + 6\\]\n\n反復1反復2反復3\n\n\n現在：\\(x = 0\\)\n\\[f'(0) = 2(0) + 6 = 6\\]\n更新： \\[x_{\\text{new}} = 0 - 0.2 \\times 6 = 0 - 1.2 = -1.2\\]\n\n\n現在：\\(x = -1.2\\)\n\\[f'(-1.2) = 2(-1.2) + 6 = -2.4 + 6 = 3.6\\]\n更新： \\[x_{\\text{new}} = -1.2 - 0.2 \\times 3.6 = -1.2 - 0.72 = -1.92\\]\n\n\n現在：\\(x = -1.92\\)\n\\[f'(-1.92) = 2(-1.92) + 6 = -3.84 + 6 = 2.16\\]\n更新： \\[x_{\\text{new}} = -1.92 - 0.2 \\times 2.16 = -1.92 - 0.432 = -2.352\\]\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\\(x\\) は最小値 \\(x=-3\\) に近づいているが、まだ収束していない"
   }
 ]
