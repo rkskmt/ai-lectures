@@ -52,10 +52,12 @@ def ls_fit(x, t):
 
 # ---- the deck's RANSAC (same code as the slide) ----
 
-def ransac_line(x, t, threshold, n_trials=200):
+def ransac_line(x, t, threshold, n_trials=200, seed=None):
+    """The deck's ransac_line; the deck draws from an unseeded default_rng, the tool passes a seed."""
+    rng = np.random.default_rng(seed)
     best_count = 0
     for trial in range(n_trials):
-        i, j = np.random.choice(len(x), 2, replace=False)
+        i, j = rng.choice(len(x), 2, replace=False)
         if x[i] == x[j]:
             continue
         a = (t[j] - t[i]) / (x[j] - x[i])
@@ -103,10 +105,8 @@ def inlier_breakdown(x, t, threshold, n_trials, full, seeds=SEEDS):
     """Slope of the refit line grouped by inlier count, for the runs that miss some inliers."""
     by_count = {}
     for s in range(seeds):
-        np.random.seed(s)
-        a, b, inl = ransac_line(x, t, threshold, n_trials)
+        a, b, inl = ransac_line(x, t, threshold, n_trials, seed=s)
         by_count.setdefault(int(inl.sum()), []).append(a)
-    np.random.seed()
     a_full = by_count[full][0]
     missed = [a for k, v in by_count.items() if k != full for a in v]
     print(f"   [n_trials={n_trials}, {seeds} seeds] {full} inliers: {len(by_count[full])} runs (slope {a_full:.2f}); "
@@ -126,8 +126,7 @@ def ransac_stats(label, x, t, bad, threshold, n_trials, seeds=SEEDS):
     good[bad] = False
     counts, slopes, excluded_all, exact = [], [], 0, 0
     for s in range(seeds):
-        np.random.seed(s)
-        a, b, inl = ransac_line(x, t, threshold, n_trials)
+        a, b, inl = ransac_line(x, t, threshold, n_trials, seed=s)
         counts.append(int(inl.sum()))
         slopes.append(a)
         excluded_all += int(not inl[bad].any())
@@ -136,7 +135,6 @@ def ransac_stats(label, x, t, bad, threshold, n_trials, seeds=SEEDS):
     print(f"      inlier count: {dict(sorted(Counter(counts).items()))}")
     print(f"      slope: min {min(slopes):.2f}  max {max(slopes):.2f}  mean {np.mean(slopes):.2f}")
     print(f"      all {len(bad)} typos excluded: {excluded_all}/{seeds};  exactly the {len(x) - len(bad)} correct records kept: {exact}/{seeds}")
-    np.random.seed()
 
 
 def main():
@@ -211,10 +209,8 @@ def main():
         print(f"   line through {name}: a={a:.1f} b={b:.1f} inliers={inl.sum()} {inl.astype(int).tolist()}")
     results = Counter()
     for s in range(SEEDS):
-        np.random.seed(s)
-        a, b, inl = ransac_line(px, pt, 0.5)
+        a, b, inl = ransac_line(px, pt, 0.5, seed=s)
         results[(round(float(a), 4), round(float(b), 4), int(inl.sum()))] += 1
-    np.random.seed()
     print(f"   ransac_line over {SEEDS} seeds: {dict(results)}")
     a, b, inl = ransac_line_fixed(px, pt, 0.5, twins["P_x"])
     print(f"   display twin pairs {twins['P_x']}: a={a:.4f} b={b:.4f} inliers={inl.astype(int).tolist()}")
