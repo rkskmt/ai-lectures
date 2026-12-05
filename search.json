@@ -413,13 +413,6 @@
     "text": "5-fold 交差検証で採点する\n\n\n訓練データに、順に 0〜4 のグループ番号を振る（訓練データはすでにランダムな順）\nグループ i を検証データ、残りを学習に使い、5回採点する\n5回の成績を平均する\n\n\nimport numpy as np\nfrom sklearn.tree import DecisionTreeClassifier\nfrom sklearn.metrics import precision_score, recall_score\n\nk = 5\ngroup = np.arange(len(y_train)) % k        # 0, 1, 2, 3, 4, 0, 1, ... と番号を振る\n\nprecisions, recalls = [], []\nfor i in range(k):\n    tree = DecisionTreeClassifier(max_depth=3)\n    tree.fit(X_train[group != i], y_train[group != i])     # グループ i 以外で学習\n    pred = tree.predict(X_train[group == i])               # グループ i（検証データ）で採点\n    precisions.append(precision_score(y_train[group == i], pred))\n    recalls.append(recall_score(y_train[group == i], pred))\n    print(f\"group {i}  Precision: {precisions[-1]:.3f}  Recall: {recalls[-1]:.3f}\")\n\nprint(f\"平均 Precision: {np.mean(precisions):.3f}\")\nprint(f\"平均 Recall:    {np.mean(recalls):.3f}\")\n\n\n\ngroup 0  Precision: 0.900  Recall: 0.818\ngroup 1  Precision: 0.833  Recall: 0.833\ngroup 2  Precision: 1.000  Recall: 0.545\ngroup 3  Precision: 0.714  Recall: 0.833\ngroup 4  Precision: 0.778  Recall: 1.000\n平均 Precision: 0.845\n平均 Recall:    0.806\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n5回の平均なので、1回の分割よりも偶然に左右されにくい"
   },
   {
-    "objectID": "classification-evaluation.html#訓練データの中で交差検証して深さを選ぶ",
-    "href": "classification-evaluation.html#訓練データの中で交差検証して深さを選ぶ",
-    "title": "過学習と汎化",
-    "section": "訓練データの中で交差検証して深さを選ぶ",
-    "text": "訓練データの中で交差検証して深さを選ぶ\n\n\n深さを比べる指標は用途で決める（レストラン向けは Precision、缶詰工場向けは Recall）\nここでは高級レストラン向け（Sea bass の混入を避けたい）として、Precision で選ぶ\n交差検証のコードを関数にまとめ、深さ 1〜10 で1回ずつ呼ぶ\n\n\ndef kfold_precision(depth, X, y, k):\n    \"\"\"深さ depth の木を k-fold 交差検証し、平均 Precision を返す\"\"\"\n    group = np.arange(len(y)) % k      # 訓練データはすでにランダムな順なので、そのまま番号を振る\n    precisions = []\n    for i in range(k):\n        tree = DecisionTreeClassifier(max_depth=depth)\n        tree.fit(X[group != i], y[group != i])\n        pred = tree.predict(X[group == i])\n        precisions.append(precision_score(y[group == i], pred))\n    return np.mean(precisions)\n\nsel_depths = list(range(1, 11))\ncv_precisions = []\nfor d in sel_depths:\n    cv_precisions.append(kfold_precision(d, X_train, y_train, 5))   # 訓練データだけで交差検証\n\nbest_depth = sel_depths[int(np.argmax(cv_precisions))]   # 最大値の位置（0始まり）を深さ（1始まり）に直す\nprint(f\"平均 Precision が最大の深さ: {best_depth}\")\n\n\n\n平均 Precision が最大の深さ: 2"
-  },
-  {
     "objectID": "classification-evaluation.html#選んだ深さでテストデータを採点",
     "href": "classification-evaluation.html#選んだ深さでテストデータを採点",
     "title": "過学習と汎化",
@@ -588,13 +581,6 @@
     "text": "Tweak 閾値を変えてジニ不純度を比べる\n\n\n\n土台のコード\nimport numpy as np\n\n# Salmon（40匹）の重さ (g)\nsalmon_weights = [2149, 1959, 2194, 2457, 1930, 1930, 2474, 2230, 1859, 2163,\n                  1861, 1860, 2073, 1426, 1483, 1831, 1696, 2094, 1728, 1576,\n                  2028, 1903, 2057, 2229, 1884, 1884, 2240, 2081, 1838, 2037,\n                  1839, 1838, 1978, 1554, 1591, 1820, 1731, 1992, 1752, 1652]\n\n# Salmon（40匹）の輝度（暗め: 2.1-5.9）\nsalmon_brightness = [3.5, 5.8, 4.9, 4.4, 2.6, 2.6, 2.2, 5.5, 4.4, 4.8, 2.1,\n                     5.9, 5.3, 2.8, 2.7, 2.7, 3.2, 4.1, 3.7, 3.2, 4.4, 2.6,\n                     3.2, 3.5, 3.8, 5.1, 2.8, 4.1, 4.4, 2.2, 4.4, 2.7, 2.3,\n                     5.8, 5.9, 5.2, 3.2, 2.4, 4.7, 3.8]\n\n# Sea bass（40匹）の重さ (g)\nseabass_weights = [1677, 1327, 1486, 1440, 1857, 1476, 1749, 2203, 1979, 1468,\n                   1496, 1737, 1099, 1341, 1748, 1563, 2181, 1414, 1286, 1333,\n                   1787, 1445, 1505, 1204, 1381, 1513, 1259, 1567, 1370, 1432,\n                   1370, 1864, 1488, 1278, 1657, 1245, 1533, 1096, 1223, 1531]\n\n# Sea bass（40匹）の輝度（明るめ: 5.0-9.9）\nseabass_brightness = [5.6, 7.5, 5.2, 9.5, 6.3, 8.3, 6.6, 7.6, 7.7, 5.9, 9.8,\n                       8.9, 9.7, 9.5, 8.0, 9.6, 5.4, 6.0, 5.2, 6.6, 6.9, 6.4,\n                       9.1, 6.8, 6.4, 7.7, 5.7, 9.0, 5.4, 9.9, 8.9, 6.0, 5.0,\n                       9.1, 8.5, 8.6, 8.9, 5.4, 6.8, 5.6]\n\n# numpy配列にキャスト\nsalmon_weights = np.array(salmon_weights)\nsalmon_brightness = np.array(salmon_brightness)\nseabass_weights = np.array(seabass_weights)\nseabass_brightness = np.array(seabass_brightness)\n\n# 散布図から決めた閾値。輝度がこれより小さければ Salmon\nlightness_threshold = 5.5\n\ndef gini(n_salmon, n_seabass):\n    \"\"\"ジニ不純度。n_salmon, n_seabass はその領域にいる匹数\"\"\"\n    n = n_salmon + n_seabass\n    if n == 0:\n        return 0\n    p_salmon = n_salmon / n\n    p_seabass = n_seabass / n\n    return 1 - (p_salmon**2 + p_seabass**2)\n\n# 縦線の左右それぞれに、Salmon と Sea bass が何匹いるか\nleft_salmon = np.sum(salmon_brightness &lt; lightness_threshold)\nleft_seabass = np.sum(seabass_brightness &lt; lightness_threshold)\nright_salmon = np.sum(salmon_brightness &gt;= lightness_threshold)\nright_seabass = np.sum(seabass_brightness &gt;= lightness_threshold)\n\ngini_left = gini(left_salmon, left_seabass)\ngini_right = gini(right_salmon, right_seabass)\n\n# 左右のジニ不純度を匹数で重み付けして平均\nn_left = left_salmon + left_seabass\nn_right = right_salmon + right_seabass\nweighted_gini = (n_left * gini_left + n_right * gini_right) / (n_left + n_right)\n\nprint(f\"threshold={lightness_threshold}\")\nprint(f\"  left : Salmon {left_salmon:&gt;2}, Sea bass {left_seabass:&gt;2}, Gini={gini_left:.3f}\")\nprint(f\"  right: Salmon {right_salmon:&gt;2}, Sea bass {right_seabass:&gt;2}, Gini={gini_right:.3f}\")\nprint(f\"  weighted Gini = {weighted_gini:.3f}\")\n\n\n\n「土台のコード」の lightness_threshold を書き換えて実行\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n5.5 より良い閾値を探せ\nlightness_threshold = 5.5 → 5.0、4.8 など（weighted Gini が小さいほど良い）\n\n\n線を端に寄せたら？\nlightness_threshold = 5.5 → 2.0\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n5.0 にすると、weighted Gini は 5.5 のときより下がる（左側が Salmon だけの純粋な領域になる）\n2.0 では全部の魚が右側に入り、分割前と同じ 0.5\n\n切っていないのと同じ"
   },
   {
-    "objectID": "classification-2d-boundaries.html#最適化ジニ不純度が最小になる閾値を探索",
-    "href": "classification-2d-boundaries.html#最適化ジニ不純度が最小になる閾値を探索",
-    "title": "2次元の特徴量で分類",
-    "section": "最適化：ジニ不純度が最小になる閾値を探索",
-    "text": "最適化：ジニ不純度が最小になる閾値を探索\n\n\n【戦略】総当たりで候補をすべて試す\n\n\n閾値の候補ごとに、ジニ不純度を計算する\n\n分割すると左右で2つのジニ不純度が出るので、加重平均して1つの値にする\n候補どうしを比較し、最小のものを採用する\n\n\n\\[\\text{Gini}_{\\text{加重平均}} = \\frac{n_{\\text{左}}}{n_{\\text{左}} + n_{\\text{右}}}\\,\\text{Gini}_{\\text{左}} + \\frac{n_{\\text{右}}}{n_{\\text{左}} + n_{\\text{右}}}\\,\\text{Gini}_{\\text{右}}\\]\n\n\\(n_{\\text{左}}, n_{\\text{右}}\\) は閾値で分けた左右それぞれの匹数（多い側の不純度が重く効く）"
-  },
-  {
     "objectID": "classification-2d-boundaries.html#輝度に対する閾値の最適解を探索するコード",
     "href": "classification-2d-boundaries.html#輝度に対する閾値の最適解を探索するコード",
     "title": "2次元の特徴量で分類",
@@ -628,13 +614,6 @@
     "title": "2次元の特徴量で分類",
     "section": "X と y を表にすると",
     "text": "X と y を表にすると\n\n\n\n\ni\nX[i] の輝度\nX[i] の重さ\ny[i]\n\n\n\n\n0\n3.5\n2149\n1\n\n\n⋮\n⋮\n⋮\n⋮\n\n\n39\n3.8\n1652\n1\n\n\n40\n5.6\n1677\n0\n\n\n⋮\n⋮\n⋮\n⋮\n\n\n79\n5.6\n1531\n0\n\n\n\n\n表にすると、X は1行 = 1匹、1列 = 1特徴量の形\n\n\n特徴量行列（feature matrix）：X のように、1行が1データ、1列が1特徴量の行列"
-  },
-  {
-    "objectID": "classification-2d-boundaries.html#特徴量行列の作成",
-    "href": "classification-2d-boundaries.html#特徴量行列の作成",
-    "title": "2次元の特徴量で分類",
-    "section": "特徴量行列の作成",
-    "text": "特徴量行列の作成\n\n\n# i 匹目の [輝度, 重さ] を1組にして、Salmon 40組のあとに Sea bass 40組を並べる\nrows = []\nfor i in range(40):\n    rows.append([salmon_brightness[i], salmon_weights[i]])\nfor i in range(40):\n    rows.append([seabass_brightness[i], seabass_weights[i]])\nX = np.array(rows)                 # 80組。表にすると80行2列\ny = np.array([1]*40 + [0]*40)      # X と同じ魚の順。1=Salmon, 0=Sea bass\n\nprint(X.shape, y.shape)            # (80, 2) は80行2列、(80,) は80個\nprint(X[:3])                       # 先頭3匹の [輝度, 重さ]。1組が1行ずつ表示される\n\n(80, 2) (80,)\n[[   3.5 2149. ]\n [   5.8 1959. ]\n [   4.9 2194. ]]"
   },
   {
     "objectID": "classification-2d-boundaries.html#回目の分割の可視化",
@@ -4541,5 +4520,26 @@
     "title": "最適化と勾配降下法",
     "section": "練習問題の解答例",
     "text": "練習問題の解答例\n\n\n準備\n\n\\[f(x) = x^2 + 6x + 5\\]\n1次微分： \\[f'(x) = 2x + 6\\]\n\n反復1反復2反復3\n\n\n現在：\\(x = 0\\)\n\\[f'(0) = 2(0) + 6 = 6\\]\n更新： \\[x_{\\text{new}} = 0 - 0.2 \\times 6 = 0 - 1.2 = -1.2\\]\n\n\n現在：\\(x = -1.2\\)\n\\[f'(-1.2) = 2(-1.2) + 6 = -2.4 + 6 = 3.6\\]\n更新： \\[x_{\\text{new}} = -1.2 - 0.2 \\times 3.6 = -1.2 - 0.72 = -1.92\\]\n\n\n現在：\\(x = -1.92\\)\n\\[f'(-1.92) = 2(-1.92) + 6 = -3.84 + 6 = 2.16\\]\n更新： \\[x_{\\text{new}} = -1.92 - 0.2 \\times 2.16 = -1.92 - 0.432 = -2.352\\]\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\\(x\\) は最小値 \\(x=-3\\) に近づいているが、まだ収束していない"
+  },
+  {
+    "objectID": "classification-2d-boundaries.html#peek-gini-search",
+    "href": "classification-2d-boundaries.html#peek-gini-search",
+    "title": "2次元の特徴量で分類",
+    "section": "最適化：ジニ不純度が最小になる閾値を探索",
+    "text": "最適化：ジニ不純度が最小になる閾値を探索\n\n\n【戦略】総当たりで候補をすべて試す\n\n\n閾値の候補ごとに、ジニ不純度を計算する\n\n分割すると左右で2つのジニ不純度が出るので、加重平均して1つの値にする\n候補どうしを比較し、最小のものを採用する\n\n\n\\[\\text{Gini}_{\\text{加重平均}} = \\frac{n_{\\text{左}}}{n_{\\text{左}} + n_{\\text{右}}}\\,\\text{Gini}_{\\text{左}} + \\frac{n_{\\text{右}}}{n_{\\text{左}} + n_{\\text{右}}}\\,\\text{Gini}_{\\text{右}}\\]\n\n\\(n_{\\text{左}}, n_{\\text{右}}\\) は閾値で分けた左右それぞれの匹数（多い側の不純度が重く効く）"
+  },
+  {
+    "objectID": "classification-2d-boundaries.html#peek-feature-matrix",
+    "href": "classification-2d-boundaries.html#peek-feature-matrix",
+    "title": "2次元の特徴量で分類",
+    "section": "特徴量行列の作成",
+    "text": "特徴量行列の作成\n\n\n# i 匹目の [輝度, 重さ] を1組にして、Salmon 40組のあとに Sea bass 40組を並べる\nrows = []\nfor i in range(40):\n    rows.append([salmon_brightness[i], salmon_weights[i]])\nfor i in range(40):\n    rows.append([seabass_brightness[i], seabass_weights[i]])\nX = np.array(rows)                 # 80組。表にすると80行2列\ny = np.array([1]*40 + [0]*40)      # X と同じ魚の順。1=Salmon, 0=Sea bass\n\nprint(X.shape, y.shape)            # (80, 2) は80行2列、(80,) は80個\nprint(X[:3])                       # 先頭3匹の [輝度, 重さ]。1組が1行ずつ表示される\n\n(80, 2) (80,)\n[[   3.5 2149. ]\n [   5.8 1959. ]\n [   4.9 2194. ]]"
+  },
+  {
+    "objectID": "classification-evaluation.html#peek-cv-depth",
+    "href": "classification-evaluation.html#peek-cv-depth",
+    "title": "過学習と汎化",
+    "section": "訓練データの中で交差検証して深さを選ぶ",
+    "text": "訓練データの中で交差検証して深さを選ぶ\n\n\n深さを比べる指標は用途で決める（レストラン向けは Precision、缶詰工場向けは Recall）\nここでは高級レストラン向け（Sea bass の混入を避けたい）として、Precision で選ぶ\n交差検証のコードを関数にまとめ、深さ 1〜10 で1回ずつ呼ぶ\n\n\ndef kfold_precision(depth, X, y, k):\n    \"\"\"深さ depth の木を k-fold 交差検証し、平均 Precision を返す\"\"\"\n    group = np.arange(len(y)) % k      # 訓練データはすでにランダムな順なので、そのまま番号を振る\n    precisions = []\n    for i in range(k):\n        tree = DecisionTreeClassifier(max_depth=depth)\n        tree.fit(X[group != i], y[group != i])\n        pred = tree.predict(X[group == i])\n        precisions.append(precision_score(y[group == i], pred))\n    return np.mean(precisions)\n\nsel_depths = list(range(1, 11))\ncv_precisions = []\nfor d in sel_depths:\n    cv_precisions.append(kfold_precision(d, X_train, y_train, 5))   # 訓練データだけで交差検証\n\nbest_depth = sel_depths[int(np.argmax(cv_precisions))]   # 最大値の位置（0始まり）を深さ（1始まり）に直す\nprint(f\"平均 Precision が最大の深さ: {best_depth}\")\n\n\n\n平均 Precision が最大の深さ: 2"
   }
 ]
