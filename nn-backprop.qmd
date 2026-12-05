@@ -93,7 +93,6 @@ $$\frac{\partial \ell}{\partial W_2}
 = \underbrace{\frac{\partial \ell}{\partial Z_2}\frac{\partial Z_2}{\partial H}\frac{\partial H}{\partial Z_1}}_{\delta_1}\frac{\partial Z_1}{\partial W_1}$$
 
 - どちらの勾配にも、$\dfrac{\partial \ell}{\partial Z_2}$ が入っている
-- 出力側で求めた値を残しておき、入力側の勾配の計算に使う
 
 | 記号 | コード | 意味 |
 |---|---|---|
@@ -101,7 +100,7 @@ $$\frac{\partial \ell}{\partial W_2}
 | $\delta_1$ | `delta1` | Loss の、隠れ層の重み付き和 $Z_1$ についての勾配 |
 
 ::: {.takeaway}
-**バックプロパゲーション（[backpropagation]{.en}、誤差逆伝播法）**：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
+出力側で求めた値を残しておき、入力側の勾配の計算に使う
 :::
 
 
@@ -238,6 +237,59 @@ plt.show()
 
 ::: {.takeaway}
 勾配は、パラメータと同じ形の行列になる
+:::
+
+
+## バックプロパゲーション（[Backpropagation]{.en}） {#peek-backprop}
+
+```{.d2 sketch="true" width="100%"}
+grid-rows: 2
+grid-gap: 40
+A: "ニューロン1個のNNの Backward" {
+  style.font-size: 24
+  style.fill: "#ffffff"
+  style.stroke: "#bbbbbb"
+  direction: left
+  L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
+  D: "δ" { shape: circle; style.fill: "#fff4e1"; style.font-size: 30 }
+  X: "x" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 30 }
+  L -> D: "p − y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  S: "" { width: 790; style.opacity: 0 }
+  X -- S: "" { style.opacity: 0 }
+  D -- X: "δ x" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+}
+B: "2層NNの Backward" {
+  style.font-size: 24
+  style.fill: "#ffffff"
+  style.stroke: "#bbbbbb"
+  direction: left
+  L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
+  D2: "δ₂" { shape: circle; style.fill: "#fff4e1"; style.font-size: 30 }
+  D1: "δ₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 30 }
+  X: "X" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 30 }
+  L -> D2: "P − Y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  D2 -- D1: "Hᵀ δ₂" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  D2 -> D1: "δ₂ W₂ᵀ ⊙ [Z₁ > 0]" { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 26; style.stroke-width: 5 }
+  D1 -- X: "Xᵀ δ₁" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+}
+```
+
+::: {.caption-note}
+赤：重みの勾配、緑：手前の層へ `delta` を渡す計算
+:::
+
+| Backward の計算 | [ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek} | 2層NN |
+|---|---|---|
+| 出力層の `delta` | $\delta = p - y$ | $\delta_2 = P - Y$ |
+| 重みの勾配 | `delta` × 接続を通った値 | 同じ規則（$H^{\mathsf T}\delta_2$、$X^{\mathsf T}\delta_1$） |
+| 手前の層の `delta` | なし（手前は入力層） | $\delta_1 = (\delta_2 W_2^{\mathsf T}) \odot [Z_1 > 0]$ |
+
+::: {.callout-important title="重要ポイント"}
+ニューロン1個のNNの Backward に加わるのは、`delta` を手前の層へ渡す計算
+:::
+
+::: {.takeaway}
+**バックプロパゲーション（[backpropagation]{.en}、誤差逆伝播法）**：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
 :::
 
 
