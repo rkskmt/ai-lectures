@@ -212,17 +212,17 @@ print(frozen["frz-train"], end="")
 
 ## 手書きの数字を読むNNを PyTorch で書く {#peek-torch-mnist}
 
-- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置き、[NumPy のコード](mnist-project.qmd#peek-mnist-train){.peek}と同じ構成、同じミニバッチで学習する
+- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置き、[NumPy のコード](mnist-project.qmd#peek-mnist-train){.peek}と同じ構成、同じミニバッチ、同じ[検証データ](mnist-project.qmd#peek-mnist-val){.peek}で学習する
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-mnist
 data = np.load("data/mnist.npz")
-X_train = torch.tensor(data["x_train"].reshape(-1, 784) / 255, dtype=torch.float32)
-y_train = torch.tensor(data["y_train"], dtype=torch.long)
-X_test = torch.tensor(data["x_test"].reshape(-1, 784) / 255, dtype=torch.float32)
-y_test = torch.tensor(data["y_test"], dtype=torch.long)
+X_all = torch.tensor(data["x_train"].reshape(-1, 784) / 255, dtype=torch.float32)
+y_all = torch.tensor(data["y_train"], dtype=torch.long)
+X_train, y_train = X_all[:50000], y_all[:50000]    # 学習に使う5万枚
+X_val, y_val = X_all[50000:], y_all[50000:]        # 検証データ
 
 def train(model, epochs=5, lr=0.5, batch_size=128):
     loss_fn = nn.CrossEntropyLoss()        # softmax と Loss をまとめて計算する
@@ -236,9 +236,9 @@ def train(model, epochs=5, lr=0.5, batch_size=128):
             L.backward()
             optimizer.step()
 
-        pred = torch.argmax(model(X_test), dim=1)
-        acc = torch.mean((pred == y_test).float())
-        print(f"{epoch + 1}エポック | テスト正答率: {acc:.2%}")
+        pred = torch.argmax(model(X_val), dim=1)
+        acc = torch.mean((pred == y_val).float())
+        print(f"{epoch + 1}エポック | 検証正答率: {acc:.2%}")
 
 torch.manual_seed(0)
 model = nn.Sequential(

@@ -18,7 +18,10 @@
   #pad { border: 2px solid #2980b9; border-radius: 8px; background: white; touch-action: none; cursor: crosshair; display: block; }
   button { font-size: 14px; padding: 4px 14px; border: 1px solid #d5dbdb; border-radius: 6px; background: white; cursor: pointer; }
   button:hover { border-color: #2980b9; }
-  .under { margin-top: 8px; display: flex; gap: 8px; }
+  .under { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .under[hidden] { display: none; }
+  #labels { max-width: 284px; font-size: 14px; }
+  #labels button { padding: 4px 10px; }
   #answer { font-size: 64px; font-weight: bold; height: 84px; line-height: 84px; }
   .row { display: flex; align-items: center; gap: 8px; font-size: 14px; height: 22px; }
   .row b { width: 14px; }
@@ -37,6 +40,7 @@
   <div>
     <canvas id="pad" width="280" height="280"></canvas>
     <div class="under"><button id="clear">消す</button><button id="save">学習用に保存</button></div>
+    <div class="under" id="labels" hidden><span>書いた数字：</span><button id="cancel">やめる</button></div>
   </div>
   <div>
     <div id="answer"></div>
@@ -81,14 +85,23 @@ pad.onpointermove = e => {
   last = p;
 };
 pad.onpointerup = pad.onpointercancel = () => { last = null; show(); };
-$("clear").onclick = clearPad;
+$("clear").onclick = () => { $("labels").hidden = true; clearPad(); };
 
-// saves the digit as a 28x28 image whose file name starts with the digit, for the training data
-$("save").onclick = () => {
+// saves the digit as a 28x28 image whose file name starts with the digit, for the training data.
+// The digit is chosen with buttons rather than prompt(): sandboxed frames (previews) block dialogs.
+for (let d = 0; d < 10; d++) {
+  const b = document.createElement("button");
+  b.textContent = d;
+  b.onclick = () => saveAs(d);
+  $("labels").insertBefore(b, $("cancel"));
+}
+$("save").onclick = () => { if (DigitModel.read(pad) !== null) $("labels").hidden = false; };
+$("cancel").onclick = () => { $("labels").hidden = true; };
+
+function saveAs(label) {
+  $("labels").hidden = true;
   const x = DigitModel.read(pad);
   if (x === null) return;
-  const label = prompt("書いた数字は？（0〜9）");
-  if (!/^[0-9]$/.test(label || "")) return;
   const small = document.createElement("canvas");
   DigitModel.paint(small, x);
   const a = document.createElement("a");
@@ -96,7 +109,7 @@ $("save").onclick = () => {
   a.download = `${label}_${Date.now()}.png`;
   a.click();
   clearPad();
-};
+}
 
 DigitModel.acceptFiles({
   button: $("load"), multiple: false,
