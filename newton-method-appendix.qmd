@@ -1,14 +1,26 @@
 ---
 title: "Newton法"
-subtitle: "2次微分で一気にジャンプ"
+subtitle: "曲がり具合から一歩の長さを決める"
 ---
 
-## Newton法（[Newton's Method]{.en}）
+## 勾配降下法の一歩は、学習率で決まる
 
-- [勾配降下法](optimization-gradient-descent.qmd#peek-gd-code){.peek}（[gradient descent]{.en}）の弱点を、**2次微分（[second derivative]{.en}）**で解決する手法
-   - 弱点：学習率（[learning rate]{.en}）の調整、収束の遅さ
-- ディープラーニング（[deep learning]{.en}）では使われない
-   - `scikit-learn` のロジスティック回帰（[logistic regression]{.en}）などの中で使われている
+- [勾配降下法](optimization-gradient-descent.qmd#peek-gd-code){.peek}（[gradient descent]{.en}）の一歩は「学習率 × 傾き」
+
+$$x_{\text{new}} = x - \alpha \cdot f'(x)$$
+
+- 傾きの符号は、どちらへ進むかを決める
+- どこまで進むかは、学習率（[learning rate]{.en}）$\alpha$ しだい
+   - [小さいと遅く、大きすぎると発散する](optimization-gradient-descent.qmd#peek-lr){.peek}
+
+::: {.callout-note title="今回の主題"}
+一歩の長さを、関数の形から決められないか
+:::
+
+
+## 谷が2つある関数で試す
+
+$$f(x) = 0.1x^4 - x^3 + 2x^2 + 1, \qquad f'(x) = 0.4x^3 - 3x^2 + 4x$$
 
 ```{python}
 #| echo: true
@@ -16,391 +28,629 @@ import numpy as np
 import matplotlib.pyplot as plt
 import japanize_matplotlib
 
-plt.rcParams["font.size"] = 11
-plt.rcParams["figure.dpi"] = 100
+def f_poly(x):
+    return 0.1*x**4 - x**3 + 2*x**2 + 1
 
-def f(x):
-    """目的関数 f(x) = x^2 - 4x + 3"""
-    return x**2 - 4*x + 3
+def f_poly_prime(x):
+    return 0.4*x**3 - 3*x**2 + 4*x
 
-def f_prime(x):
-    """1次微分 f'(x) = 2x - 4"""
-    return 2*x - 4
+def gradient_descent(f, fp, x0, lr=0.1, tol=1e-6, max_iter=300):
+    """勾配降下法：止まった場所・そこでの f(x)・通り道を返す"""
+    x = x0
+    history = [x]
+    for i in range(max_iter):
+        grad = fp(x)
+        if abs(grad) < tol:      # Slope is almost zero: converged
+            break
+        x = x - lr * grad
+        history.append(x)
+    return x, f(x), history
+```
 
-def f_double_prime(x):
-    """2次微分 f''(x) = 2"""
-    return 2
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-medium
+x_range = np.linspace(-1.5, 7.5, 300)
+plt.figure(figsize=(10, 3.6))
+plt.plot(x_range, f_poly(x_range), "b-", linewidth=2.5)
+plt.xlabel("x", fontsize=12)
+plt.ylabel("f(x)", fontsize=12)
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
 ```
 
 
-## なぜNewton法が必要か
+## 学習率 0.1 では、左の谷が遅い
 
-勾配降下法の問題：
-
- - 学習率を調整する必要がある
- - 収束（[convergence]{.en}）が遅い
-
-::: {.callout-note title="Newton法のアイデア"}
-「傾き」だけでなく「曲がり具合」も使えば、**どこまで進めばいいかを計算できる**のでは？
-:::
-
-
-## 2次微分の役割
-
-### 2次微分とは
-
-**1次微分（[first derivative]{.en}）**：傾き（どちらに進むか）
-$$f'(x) = 2x - 4$$
-
-**2次微分**：曲率（[curvature]{.en}、どれくらい曲がっているか）
-$$f''(x) = \frac{d}{dx}(2x - 4) = 2$$
-
-::: {.callout-tip title="2次微分の計算"}
-1次微分をもう一度微分する：
-$$f'(x) = 2x - 4$$
-$$f''(x) = 2 \times 1 - 0 = 2$$
-:::
-
-### ヘッセ行列（[Hessian Matrix]{.en}）とは
-
-**ヘッセ行列**：2変数以上の関数の2次微分を並べた行列
-
-$$H = \begin{bmatrix}
-\frac{\partial^2 f}{\partial x^2} & \frac{\partial^2 f}{\partial x \partial y} \\
-\frac{\partial^2 f}{\partial y \partial x} & \frac{\partial^2 f}{\partial y^2}
-\end{bmatrix}$$
-
-::: {.callout-note}
-- 1変数：$f''(x)$ = 2次微分（スカラー、[scalar]{.en}）
-- 2変数以上：$H$ = ヘッセ行列（行列）
-- この資料は1変数なので「2次微分」と呼ぶ
-:::
-
-
-## Newton法のアルゴリズム {#peek-newton-update}
-
-### 更新式
-
-$$x_{\text{new}} = x - \frac{f'(x)}{f''(x)}$$
-
-- $f'(x)$：1次微分（勾配、[gradient]{.en}）
-- $f''(x)$：2次微分（曲率）
-- **学習率は不要**
-
-### 更新式の導出
-
-現在地点 $x_0$ のまわりを2次関数で近似する：
-$$f(x) \approx f(x_0) + f'(x_0)(x-x_0) + \frac{1}{2}f''(x_0)(x-x_0)^2$$
-
-この2次関数の最小値を求めると：
-$$x_{\text{min}} = x_0 - \frac{f'(x_0)}{f''(x_0)}$$
-
-::: {.callout-important}
-- **2次関数の最小値は解析的に求められる**
-   - 一気にそこまでジャンプできる
-:::
-
-
-## Newton法：手計算で実行
-
-### 設定
-
-- 関数: $f(x) = x^2 - 4x + 3$
-- 1次微分: $f'(x) = 2x - 4$
-- **2次微分: $f''(x) = 2$**
-- 初期値: $x_0 = 0$
-
-::: {.panel-tabset}
-
-### 反復1
-
-#### ステップ1：現在の位置
-$$x = 0$$
-
-#### ステップ2：関数値
-$$f(0) = 0^2 - 4 \times 0 + 3 = 3$$
-
-#### ステップ3：1次微分（勾配）
-$$f'(0) = 2 \times 0 - 4 = -4$$
-
-#### ステップ4：2次微分（曲率）
-$$f''(0) = 2$$
-
-#### ステップ5：Newton法で更新
-
-**更新式:**
-$$x_{\text{new}} = x - \frac{f'(x)}{f''(x)}$$
-
-**代入:**
-$$x_{\text{new}} = 0 - \frac{-4}{2}$$
-
-**計算:**
-\begin{align}
-&= 0 - (-2) \\
-&= 0 + 2 \\
-&= 2
-\end{align}
-
-::: {.callout-important title="結果"}
-反復1で $x = 0 \rightarrow x = 2$
-:::
-
-
-### 反復2：収束確認
-
-#### ステップ1：現在の位置
-$$x = 2$$
-
-#### ステップ2：関数値
-$$f(2) = 2^2 - 4 \times 2 + 3 = 4 - 8 + 3 = -1$$
-
-#### ステップ3：1次微分
-$$f'(2) = 2 \times 2 - 4 = 4 - 4 = 0$$
-
-::: {.callout-note title="結果"}
-- **勾配が 0** なので、極値（[extremum]{.en}）に到達した
-   - これ以上の更新は不要
-:::
-
-:::
-
-### 答え
-
-$$x = 2, \quad f(2) = -1$$
-
-**1回の反復で最適解に到達した**
-
-
-## Newton法：Python実装
+- 左の谷の近く $x_0 = 0.5$ と、右の谷の近く $x_0 = 5.5$ から、学習率 0.1 で始める
 
 ```{python}
 #| echo: true
-# 初期値
-x = 0.0
-
-print("Newton法で最小値を求める")
-print("=" * 60)
-
-for iteration in range(1, 6):
-    print(f"\n--- 反復 {iteration} ---")
-    print(f"現在の x = {x:.4f}")
-
-    # 関数値
-    fx = f(x)
-    print(f"f(x) = {fx:.4f}")
-
-    # 1次微分（勾配）
-    fp = f_prime(x)
-    print(f"f'(x) = {fp:.4f}")
-
-    # 2次微分（曲率）
-    fpp = f_double_prime(x)
-    print(f"f''(x) = {fpp:.4f}")
-
-    # Newton法の更新
-    step = fp / fpp
-    x_new = x - step
-
-    print(f"\n更新:")
-    print(f"  ステップ幅 = f'(x)/f''(x) = {fp:.4f}/{fpp:.4f} = {step:.4f}")
-    print(f"  x_new = {x:.4f} - {step:.4f} = {x_new:.4f}")
-
-    x = x_new
-
-    # 収束チェック
-    if abs(fp) < 0.0001:
-        print(f"\n★ 収束！ f'(x) ≈ 0")
-        break
-
-print("\n" + "=" * 60)
-print(f"最終結果: x = {x:.4f}, f(x) = {f(x):.4f}")
+for x0 in [0.5, 5.5]:
+    x_end, _, history = gradient_descent(f_poly, f_poly_prime, x0, lr=0.1)
+    print(f"x0 = {x0}: {len(history) - 1:3d} updates -> x = {x_end:.4f}")
 ```
 
-::: {.callout-tip title="微分を計算して関数定義"}
-**計算の結果を関数として定義**している：
+::: {.callout-note title="結果"}
+- 右の谷にはすぐ着くが、左の谷に着くには何倍もの更新が要る
+:::
 
-- $f(x) = x^2 - 4x + 3$
-- $f'(x) = 2x - 4$
-- $f''(x) = 2$
+
+## 学習率を 0.25 に上げると、右の谷で往復が止まらない
+
+```{python}
+#| echo: true
+for x0 in [0.5, 5.5]:
+    x_end, _, history = gradient_descent(f_poly, f_poly_prime, x0, lr=0.25)
+    print(f"x0 = {x0}: {len(history) - 1:3d} updates, last x:",
+          [round(h, 3) for h in history[-3:]])
+```
+
+::: {.callout-note title="結果"}
+- 左の谷には、少ない更新で着くようになった
+- 右の谷では、谷底をはさんで同じ2点を往復し続け、上限の300回でも止まらない
+:::
+
+::: {.takeaway}
+ちょうどよい学習率は、谷によって違う
+:::
+
+
+## 違いは、谷の曲がり具合
+
+- **2次微分（[second derivative]{.en}）$f''(x)$**：$f'(x)$ をもう一度微分したもの
+   - 傾きの変わり方で、グラフの曲がり具合を表す
+
+$$f''(x) = 1.2x^2 - 6x + 4$$
+
+```{python}
+#| echo: true
+def f_poly_double_prime(x):
+    return 1.2*x**2 - 6*x + 4
+
+x_right = (3 + np.sqrt(2.6)) / 0.8      # bottom of the right valley (f' = 0)
+for name, x in [("left valley ", 0.0), ("right valley", x_right)]:
+    print(f"{name}: f'' = {f_poly_double_prime(x):.2f}, 1/f'' = {1 / f_poly_double_prime(x):.3f}")
+```
+
+```{python}
+#| echo: false
+#| fig-align: center
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 5.5), sharex=True)
+ax1.plot(x_range, f_poly(x_range), "b-", linewidth=2.5)
+ax1.set_ylabel("f(x)", fontsize=12)
+ax1.grid(True, alpha=0.3)
+ax2.plot(x_range, f_poly_double_prime(x_range), "-", color="#8e44ad", linewidth=2.5)
+ax2.axhline(0, color="black", linewidth=1)
+for x, c in [(0.0, "red"), (x_right, "green")]:
+    for ax in (ax1, ax2):
+        ax.axvline(x, color=c, linestyle="--", alpha=0.6)
+ax2.set_ylabel("f''(x)", fontsize=12)
+ax2.set_xlabel("x", fontsize=12)
+ax2.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="結果"}
+- 右の谷は左の谷より $f''$ が大きい（細い谷）
+   - 傾きが急に変わるので、大きな一歩では谷底を飛び越える
+- 左の谷では、うまくいった学習率 0.25 が $1/f''$ にちょうど一致する
+:::
+
+
+## 放物線なら、一歩で谷底に着く
+
+- [勾配降下法で最小化した](optimization-gradient-descent.qmd#peek-gd-code){.peek}放物線 $f(x) = x^2 - 4x + 3$ で考える
+   - $f'(x) = 2x - 4$、$f''(x) = 2$（どこでも同じ曲がり具合）
+- 放物線の傾きは直線なので、いまの場所 $x_0$ の傾きと曲がり具合から、傾きが 0 になる場所を計算できる
+
+$$f'(x) = f'(x_0) + f''(x_0)(x - x_0) = 0
+\quad\Longrightarrow\quad
+x = x_0 - \frac{f'(x_0)}{f''(x_0)}$$
+
+- $x_0 = 0$ なら $x = 0 - \dfrac{-4}{2} = 2$ で、一歩で谷底 $x = 2$ に着く
+
+::: {.takeaway}
+勾配降下法の学習率 $\alpha$ を $1/f''(x_0)$ にした式と同じ
+:::
+
+
+## Newton法（[Newton's Method]{.en}） {#peek-newton-update}
+
+- 放物線でない関数でも、いまの場所 $x_0$ のまわりは放物線で近似できる（2次近似、[quadratic approximation]{.en}）
+
+$$f(x) \approx f(x_0) + f'(x_0)(x-x_0) + \frac{1}{2}f''(x_0)(x-x_0)^2$$
+
+- **Newton法**：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法
+
+$$x_{\text{new}} = x - \frac{f'(x)}{f''(x)}$$
+
+```{python}
+#| echo: false
+#| fig-align: center
+x0_demo = 7.0
+x1_demo = x0_demo - f_poly_prime(x0_demo) / f_poly_double_prime(x0_demo)
+xs_q = np.linspace(4.5, 8.0, 200)
+q = (f_poly(x0_demo) + f_poly_prime(x0_demo) * (xs_q - x0_demo)
+     + 0.5 * f_poly_double_prime(x0_demo) * (xs_q - x0_demo)**2)
+
+plt.figure(figsize=(10, 4.2))
+plt.plot(x_range, f_poly(x_range), "b-", linewidth=2.5, label="f(x)")
+plt.plot(xs_q, q, "r--", linewidth=2, label=f"x = {x0_demo} に当てはめた放物線")
+plt.plot(x0_demo, f_poly(x0_demo), "ko", markersize=10)
+plt.plot(x1_demo, f_poly(x1_demo), "r*", markersize=18, label="放物線の頂点 → 次の x")
+plt.ylim(-16, 12)
+plt.xlabel("x", fontsize=12)
+plt.ylabel("f(x)", fontsize=12)
+plt.title("Quadratic Approximation", fontsize=13, fontweight="bold")
+plt.legend(fontsize=10, loc="upper left")
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+一歩の長さを $1/f''(x)$ が決めるので、学習率は要らない
+:::
+
+
+## Newton法を実装する
+
+```{python}
+#| echo: true
+def newton(f, fp, fpp, x0, tol=1e-6, max_iter=100):
+    """Newton法：止まった場所・そこでの f(x)・通り道を返す"""
+    x = x0
+    history = [x]
+    for i in range(max_iter):
+        grad = fp(x)
+        if abs(grad) < tol:      # Slope is almost zero: converged
+            break
+        x = x - grad / fpp(x)    # Jump to the vertex of the fitted parabola
+        history.append(x)
+    return x, f(x), history
+
+for x0 in [0.5, 5.5]:
+    x_n, _, hist_n = newton(f_poly, f_poly_prime, f_poly_double_prime, x0)
+    _, _, hist_g = gradient_descent(f_poly, f_poly_prime, x0, lr=0.1)
+    print(f"x0 = {x0}: Newton {len(hist_n) - 1} updates, GD {len(hist_g) - 1} updates -> x = {x_n:.4f}")
+```
+
+::: {.callout-note title="結果"}
+- どちらの谷でも、勾配降下法より少ない更新で同じ谷底に着く
+- 学習率を選ばずに済んでいる
+:::
+
+
+## 谷底の近くでは、ずれの桁数が倍々で増える
+
+- $x_0 = 7$ から始め、各回の $x$ と最後に着いた谷底とのずれを表示する
+
+```{python}
+#| echo: true
+x_n, _, hist_n = newton(f_poly, f_poly_prime, f_poly_double_prime, 7.0)
+for i, x in enumerate(hist_n):
+    print(f"update {i}: x = {x:.6f}, |x - bottom| = {abs(x - x_n):.1e}")
+```
+
+::: {.callout-note title="結果"}
+- 谷底に近づくと、ずれの0の桁数が1回ごとにほぼ2倍になる
+- **2次収束（[quadratic convergence]{.en}）**：1回の更新で、ずれがおよそ前のずれの2乗に比例する大きさまで減る収束のしかた
+   - 勾配降下法のずれは、1回ごとにほぼ一定の割合でしか減らない
 :::
 
 
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-勾配降下法との比較
+Newton法が失敗する場所
 :::
 
 
-## 可視化で比較
+## 丘の中腹 $x_0 = 1.5$ から始める {#peek-newton-hilltop}
+
+```{python}
+#| echo: true
+x_n, _, hist_hill = newton(f_poly, f_poly_prime, f_poly_double_prime, 1.5)
+print("path:", [round(h, 4) for h in hist_hill])
+print(f"f''({x_n:.4f}) = {f_poly_double_prime(x_n):.2f}")
+```
 
 ```{python}
 #| echo: false
 #| fig-align: center
-# 比較グラフ
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+x_max = (3 - np.sqrt(2.6)) / 0.8   # hilltop (middle root of f_poly_prime)
 
-# 左：反復の可視化
-x_range = np.linspace(-0.5, 4, 100)
-y_range = f(x_range)
+fig, (axL, axR) = plt.subplots(1, 2, figsize=(11, 3.6))
+xs_w = np.linspace(-1.7, 7.6, 400)
+axL.plot(xs_w, f_poly(xs_w), "b-", lw=2)
+axL.plot(hist_hill, [f_poly(h) for h in hist_hill], "o-", color="#c0392b", ms=7)
+axL.add_patch(plt.Rectangle((1.3, 2.45), 0.7, 0.4, fill=False, ec="#555", lw=1.2))
+axL.set_title("全体図", fontsize=11)
+axL.grid(True, alpha=0.3)
 
-ax1.plot(x_range, y_range, "b-", linewidth=2, label="f(x)", alpha=0.5)
-ax1.axvline(x=2, color="gray", linestyle="--", alpha=0.5, label="Minimum x=2")
-
-# 勾配降下法
-x_gd = 0.0
-lr = 0.3
-gd_history = [x_gd]
-for i in range(10):
-    x_gd = x_gd - lr * f_prime(x_gd)
-    gd_history.append(x_gd)
-
-ax1.plot(gd_history, [f(h) for h in gd_history], "mo-",
-         markersize=6, linewidth=1.5, label="Gradient Descent (10 iter)")
-
-# Newton法
-x_n = 0.0
-newton_history = [x_n]
-x_n = x_n - f_prime(x_n) / f_double_prime(x_n)
-newton_history.append(x_n)
-
-ax1.plot(newton_history, [f(h) for h in newton_history], "go-",
-         markersize=10, linewidth=2, label="Newton (1 iter)")
-
-ax1.set_xlabel("x", fontsize=12)
-ax1.set_ylabel("f(x)", fontsize=12)
-ax1.set_title("Iteration Trajectory", fontsize=13, fontweight="bold")
-ax1.legend(fontsize=10)
-ax1.grid(True, alpha=0.3)
-
-# 右：収束速度
-iterations_gd = list(range(len(gd_history)))
-errors_gd = [abs(h - 2) for h in gd_history]
-
-iterations_n = list(range(len(newton_history)))
-errors_n = [abs(h - 2) for h in newton_history]
-
-ax2.semilogy(iterations_gd, errors_gd, "m^-", linewidth=2,
-             markersize=6, label="Gradient Descent")
-ax2.semilogy(iterations_n, errors_n, "go-", linewidth=2,
-             markersize=10, label="Newton")
-ax2.set_xlabel("Iterations", fontsize=12)
-ax2.set_ylabel("Error |x - 2| (log)", fontsize=12)
-ax2.set_title("Convergence Speed Comparison", fontsize=13, fontweight="bold")
-ax2.legend(fontsize=11)
-ax2.grid(True, alpha=0.3)
-
+xs_z = np.linspace(1.3, 2.0, 300)
+axR.plot(xs_z, f_poly(xs_z), "b-", lw=2.5)
+axR.plot(x_max, f_poly(x_max), "^", color="darkorange", ms=14,
+         zorder=5, label="丘のてっぺん（極大）")
+axR.plot(hist_hill, [f_poly(h) for h in hist_hill], "o", color="#c0392b", ms=9, zorder=4)
+for i in range(len(hist_hill) - 1):
+    axR.annotate("", xy=(hist_hill[i + 1], f_poly(hist_hill[i + 1])),
+                 xytext=(hist_hill[i], f_poly(hist_hill[i])),
+                 arrowprops={"arrowstyle": "->", "color": "#c0392b", "lw": 1.8})
+for i, h in enumerate(hist_hill):
+    axR.annotate(f"{i}", (h, f_poly(h)), textcoords="offset points",
+                 xytext=(0, -16), ha="center", fontsize=10, fontweight="bold")
+axR.set_xlim(1.3, 2.0)
+axR.set_ylim(2.55, 2.75)
+axR.set_title("左の四角の中を拡大", fontsize=11)
+axR.legend(fontsize=9.5, loc="lower right")
+axR.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
-
-
-## 比較まとめ
-
-| 項目 | 勾配降下法 | Newton法 |
-|------|-----------|----------|
-| **使う情報** | 1次微分のみ | 1次微分 + 2次微分 |
-| **学習率** | 必要（α） | 不要 |
-| **収束速度** | 遅い | 非常に速い |
-| **1回の計算量** | 小 | 大 |
-| **パラメータ調整** | 必要 | 不要 |
-| **適用場面** | 大規模問題 | 小〜中規模問題 |
-| **実例** | PyTorch、TensorFlow | scikit-learn |
-
-
-## なぜNewton法は速いのか
-
-### 2次近似（[Quadratic Approximation]{.en}）
-
-```{python}
-#| echo: false
-#| fig-align: center
-# 2次近似の図
-x0 = 0.5
-x_range = np.linspace(-1, 4, 100)
-
-# 元の関数
-y_true = f(x_range)
-
-# x0での2次近似
-y_approx = f(x0) + f_prime(x0)*(x_range - x0) + 0.5*f_double_prime(x0)*(x_range - x0)**2
-
-# Newton法の次の点
-x1 = x0 - f_prime(x0) / f_double_prime(x0)
-
-plt.figure(figsize=(10, 6))
-plt.plot(x_range, y_true, "b-", linewidth=2.5, label="True function f(x)")
-plt.plot(x_range, y_approx, 'r--', linewidth=2, label=f"Quadratic approx at x={x0}")
-plt.plot(x0, f(x0), 'go', markersize=12, label=f"Current x={x0}")
-plt.plot(x1, f(x1), 'r*', markersize=20, label=f"Next x={x1:.2f}")
-plt.axvline(x=2, color="gray", linestyle=":", alpha=0.5, label="True minimum")
-
-plt.xlabel("x", fontsize=12)
-plt.ylabel("f(x)", fontsize=12)
-plt.title("Newton Method: Optimization via Quadratic Approximation", fontsize=14, fontweight="bold")
-plt.legend(fontsize=11)
-plt.grid(True, alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-::: {.callout-note}
-- **勾配降下法**：1次近似（[linear approximation]{.en}、接線）だけを使う
-   - どちらに進むかはわかるが、どこまで進むかは手探り
-- **Newton法**：2次近似（放物線）を使う
-   - 放物線の最小値を計算して、一気にジャンプする
-:::
-
-::: {.callout-warning title="放物線が上に凸だと失敗する"}
-- 放物線の頂点へのジャンプがうまくいくのは、**当てはめた放物線が下に凸（[convex]{.en}、お椀型）のときだけ**
-- 谷が複数ある関数では、上に凸（[concave]{.en}）の場所で放物線が逆さまになる
-   - **山に登ったり、反対側へ大きく飛んだり**する
-- [この失敗の原因と直し方](optimization-local-minima-appendix.qmd#peek-newton-fix){.peek}
-:::
-
-
-## 使い分けの指針
-
-::: {.callout-important title="どちらを使うべきか"}
-**勾配降下法を使う場合**
-
-- パラメータ数が多い（数万〜数百万）
-- メモリが限られている
-- オンライン学習（[online learning]{.en}、データが逐次的に来る）
-- 例：ディープラーニング
-
-**Newton法を使う場合**
-
-- パラメータ数が少ない（数個〜数千）
-- 高精度な解が必要
-- バッチ学習（[batch learning]{.en}）
-- 例：ロジスティック回帰、一般化線形モデル（[generalized linear model]{.en}）
-:::
-
-
-## 練習問題
-
-[勾配降下法の練習問題](optimization-gradient-descent.qmd#練習問題){.peek}と同じ関数 $f(x) = x^2 + 6x + 5$ について、次の問いに答えよ
-
-1. 2次微分を求めよ
-2. 初期値 $x_0 = 0$ でNewton法を実行せよ
-3. 反復1、反復2を手計算で示せ
-4. [勾配降下法の解答例](optimization-gradient-descent.qmd#練習問題の解答例){.peek}（$\alpha = 0.2$）の結果と比較して、何回で収束したか、どちらが速かったかを述べよ
-
-
-## 解答例
-
-**2次微分:**
-$$f'(x) = 2x + 6, \qquad f''(x) = 2$$
-
-**反復1:**
-$$x_{\text{new}} = 0 - \frac{f'(0)}{f''(0)} = 0 - \frac{6}{2} = -3$$
-
-**反復2（収束確認）:**
-$$f'(-3) = 2 \times (-3) + 6 = 0$$
 
 ::: {.callout-note title="結果"}
-- 勾配が 0 なので収束した
-   - 理論値 $x = -3$ に**1回**で到達
-- 勾配降下法は3回の反復後も $x = -2.352$ で、まだ収束していない
+- 左に下り坂があるのに、坂を登って丘のてっぺん（極大、[local maximum]{.en}）で止まった
+- 止まった場所の $f''$ は負
 :::
+
+
+## 坂を登る理由
+
+- 一歩は $-f'/f''$
+   - $x = 1.5$ では $f'(1.5) = 0.6$（右上り坂）、$f''(1.5) = -2.3$（上に凸、[concave]{.en}）
+   - 符号が打ち消し合って、一歩は $+0.26$ で、傾きと同じ向き（登る向き）
+- 上に凸の場所に当てはめた放物線は逆さまなので、放物線の頂点は谷底ではなく山頂
+- Newton法が探しているのは $f' = 0$ の点だけで、そこが山か谷かは見ていない
+   - 止まる条件（$|f'|$ がほぼ 0）は、山頂でも満たされる
+
+::: {.callout-tip}
+- 止まった場所の $f''$ が正なら谷、負なら山
+- ただし、これがわかるのは止まった後
+:::
+
+
+## Newton法の引力圏
+
+- [勾配降下法の引力圏](optimization-local-minima-appendix.qmd#peek-gd-basin){.peek}（[basin of attraction]{.en}）は、丘のてっぺんを境に2つに分かれた
+- Newton法で、同じようにスタート地点を200個並べて全部試す
+
+```{python}
+#| echo: true
+x0_dense = np.linspace(-1.5, 7.5, 200)
+newton_points = np.array(
+    [newton(f_poly, f_poly_prime, f_poly_double_prime, x0)[0] for x0 in x0_dense])
+```
+
+```{python}
+#| echo: false
+#| fig-align: center
+x_local, y_local = 0.0, f_poly(0.0)
+x_global, y_global = x_right, f_poly(x_right)
+
+to_local  = np.abs(newton_points - x_local)  < 0.5
+to_global = np.abs(newton_points - x_global) < 0.5
+to_max    = np.abs(newton_points - x_max)    < 0.5
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 9), sharex=True)
+
+def paint_basins(ax, labels, colors):
+    # merge consecutive same-destination starts into one span (avoids striping)
+    start = 0
+    for i in range(1, len(labels) + 1):
+        if i == len(labels) or labels[i] != labels[start]:
+            if labels[start] in colors:
+                c, a = colors[labels[start]]
+                ax.axvspan(x0_dense[start], x0_dense[i - 1], color=c, alpha=a, lw=0)
+            start = i
+
+newton_labels = np.where(to_local, 0, np.where(to_global, 1, np.where(to_max, 2, 3)))
+basin_colors = {0: ("red", 0.22), 1: ("green", 0.22), 2: ("orange", 0.3)}
+
+paint_basins(ax1, newton_labels, basin_colors)
+ax1.plot(x_range, f_poly(x_range), "b-", linewidth=2.5)
+ax1.plot(x_local, y_local, "ro", markersize=13, zorder=5, label="ローカルミニマム")
+ax1.plot(x_global, y_global, "g*", markersize=20, zorder=5, label="グローバルミニマム")
+ax1.plot(x_max, f_poly(x_max), "^", color="darkorange", markersize=13, zorder=5,
+         label="山頂（極大）")
+ax1.set_ylabel("f(x)", fontsize=12)
+ax1.set_title("関数の形（背景の色＝その x からスタートしたときの行き先）",
+              fontsize=13, fontweight="bold")
+ax1.legend(fontsize=10, loc="upper center")
+ax1.grid(True, alpha=0.3)
+
+paint_basins(ax2, newton_labels, basin_colors)
+for mask, color in [(to_local, "red"), (to_global, "green"), (to_max, "darkorange")]:
+    ax2.scatter(x0_dense[mask], newton_points[mask], c=color, s=22, zorder=3)
+for yv, color, lbl in [(x_local, "red", f"x={x_local:.2f}（左の谷）"),
+                       (x_global, "green", f"x={x_global:.2f}（右の谷）"),
+                       (x_max, "darkorange", f"x={x_max:.2f}（山頂）")]:
+    ax2.axhline(y=yv, color=color, linestyle="--", linewidth=1.5, alpha=0.7)
+    ax2.text(7.45, yv + 0.15, lbl, ha="right", fontsize=10, color=color)
+ax2.annotate("グローバルミニマムの手前なのに\n左の谷へ飛ばされる帯",
+             xy=(3.9, x_local), xytext=(2.6, -2.6), fontsize=10, ha="center",
+             arrowprops={"arrowstyle": "->", "color": "#333"})
+ax2.set_xlabel("スタート地点 x0", fontsize=12)
+ax2.set_ylabel("たどり着いた場所", fontsize=12)
+ax2.set_title("引力圏", fontsize=13, fontweight="bold")
+ax2.set_xlim(-1.5, 7.5)
+ax2.set_ylim(-3.2, 7.2)
+ax2.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="結果"}
+- 行き先は、左の谷（赤）・右の谷（緑）・山頂（橙）の3つ
+- 丘の上の広い範囲から始めると、山頂で止まる
+- 帯の並びは、丘のてっぺんを境にした2分割にならない
+   - グローバルミニマムのすぐ手前から始めても、左の谷へ飛ばされる帯がある
+:::
+
+
+## グローバルミニマムの手前から、なぜ左へ飛ぶのか {#peek-newton-jump}
+
+- $x_0 = 4$ から始めたときの最初の一歩を見る
+
+```{python}
+#| echo: false
+#| fig-align: center
+x0_jump = 4.0
+x_next = x0_jump - f_poly_prime(x0_jump) / f_poly_double_prime(x0_jump)
+x_infl_left = (6 - np.sqrt(36 - 19.2)) / 2.4    # inflection points (f'' = 0)
+x_infl = (6 + np.sqrt(36 - 19.2)) / 2.4
+
+def q_fit(x):
+    """The parabola fitted at x0_jump"""
+    return (f_poly(x0_jump) + f_poly_prime(x0_jump) * (x - x0_jump)
+            + 0.5 * f_poly_double_prime(x0_jump) * (x - x0_jump) ** 2)
+
+fig, ax = plt.subplots(figsize=(11, 5.2))
+xs_f = np.linspace(-1.7, 7.6, 400)
+ax.plot(xs_f, f_poly(xs_f), "b-", lw=2.5, label="f(x)")
+xs_q = np.linspace(-5.3, 7.3, 400)
+ax.plot(xs_q, q_fit(xs_q), "--", color="#8e44ad", lw=2,
+        label="x0=4 に当てはめた放物線（上に凸）")
+
+ax.axvspan(x_infl_left, x_infl, color="orange", alpha=0.12)
+ax.text(2.5, 23.5, "上に凸の区間（f″< 0）", ha="center", fontsize=10.5, color="#b9770e")
+ax.axvline(x_infl, color="#b9770e", ls=":", lw=1.5)
+ax.text(x_infl + 0.15, 16, "変曲点（f″=0）\n近いほど f′/f″ が大きくなる", fontsize=9.5,
+        color="#b9770e", ha="left")
+
+ax.plot(x0_jump, f_poly(x0_jump), "o", color="black", ms=10, zorder=5)
+ax.text(x0_jump + 0.15, f_poly(x0_jump) - 2.8,
+        "スタート x0=4\n（目の前は右下りの坂）", fontsize=10, ha="left")
+ax.plot(x_next, q_fit(x_next), "X", color="#8e44ad", ms=13, zorder=5)
+ax.text(x_next, q_fit(x_next) + 1.6, "放物線の頂点（傾きゼロ）\n→ Newton法はここに飛ぶ",
+        ha="center", fontsize=10, color="#8e44ad")
+ax.annotate("", xy=(x_next + 0.3, q_fit(x_next) - 1.2),
+            xytext=(x0_jump - 0.2, f_poly(x0_jump) + 0.8),
+            arrowprops={"arrowstyle": "->", "color": "#c0392b", "lw": 2.5,
+                        "connectionstyle": "arc3,rad=0.25"})
+ax.text(-3.2, 6.0, f"一歩 = −f′/f″ = {x_next - x0_jump:.0f}", fontsize=11, color="#c0392b",
+        fontweight="bold", ha="center")
+
+ax.plot(0, f_poly(0), "ro", ms=10, zorder=5)
+ax.plot(x_global, y_global, "g*", ms=18, zorder=5)
+ax.set_xlim(-5.5, 7.8)
+ax.set_ylim(-20, 27)
+ax.set_xlabel("x", fontsize=12)
+ax.set_ylabel("f(x)", fontsize=12)
+ax.legend(fontsize=10, loc="lower left")
+ax.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="結果"}
+- $x_0 = 4$ は上に凸の区間の右端で、当てはめた放物線が逆さまになる
+   - 逆さまの放物線の頂点は、左の遠くにある
+- 変曲点（[inflection point]{.en}、$f'' = 0$ の点）の近くでは $f''$ が 0 に近いので、$f'/f''$ が大きくなり、飛距離が伸びる
+- 着地した場所は左の谷の下に凸（[convex]{.en}）の区間なので、あとは左の谷に着く
+:::
+
+::: {.takeaway}
+- 大きく跳べるのが Newton法の強み
+- 放物線の近似が外れる場所では、同じジャンプが失敗の原因になる
+:::
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+失敗を防ぐ検査
+:::
+
+
+## 2種類の失敗の原因 {#peek-newton-fix}
+
+- [山頂で止まる](#peek-newton-hilltop){.peek}
+   - 上に凸の場所では、一歩が登る向きになる
+- [反対側へ大きく飛ぶ](#peek-newton-jump){.peek}
+   - 変曲点の近くでは、一歩が大きすぎる
+- 原因はどちらも、当てはめた放物線の頂点へ、確かめずに跳ぶこと
+
+::: {.callout-tip title="直し方"}
+Newton法の一歩を**提案**として扱い、検査1・2に通してから進む
+:::
+
+
+## 検査1：提案された一歩は下りか
+
+- 提案された一歩 $d = -f'/f''$ が、傾きと同じ向き（$f' \cdot d > 0$）なら登りなので却下
+- 却下したら、必ず下りになる**最急降下方向（[steepest descent direction]{.en}）** $d = -f'$ に差し替える
+   - 勾配降下法の向き
+- $x = 1.5$ で確かめる
+   - 提案は $d = +0.26$
+   - $f' \cdot d = 0.6 \times 0.26 > 0$ なので却下し、$d = -f' = -0.6$（左の下り）にする
+
+
+## 検査2：実際に $f$ が下がるか
+
+- 向きが正しくても、一歩が大きすぎると谷を飛び越えて高い場所に着くことがある
+- 進む前に、着地点の $f$ の値を実際に計算する
+   - 十分に下がっていれば採用
+   - 下がっていなければ、一歩を半分にしてやり直す（バックトラッキング、[backtracking]{.en}）
+- 放物線の予測ではなく、実際の $f$ の値で確かめる
+
+
+## 検査入りの Newton法
+
+```{python}
+#| echo: true
+def newton_safe(f, fp, fpp, x0, max_iter=100):
+    """Newton法＋検査1（下りか）＋検査2（実際に下がるか）"""
+    x = x0
+    for _ in range(max_iter):
+        g = fp(x)
+        if abs(g) < 1e-8:                  # Slope is almost zero: stop
+            break
+        h = fpp(x)
+        d = -g / h if h != 0 else -g       # Newton's proposal
+        if g * d >= 0:                     # Check 1: uphill, so
+            d = -g                         #   use the steepest descent direction
+        step_size = 1.0
+        while f(x + step_size * d) > f(x) - 1e-4 * step_size * abs(g * d):
+            step_size /= 2                 # Check 2: halve until f really decreases
+        x = x + step_size * d
+    return x, f(x)
+
+for x0 in [1.5, 4.0]:
+    x_fin, f_fin = newton_safe(f_poly, f_poly_prime, f_poly_double_prime, x0)
+    print(f"x0 = {x0} -> x = {x_fin:.4f}, f(x) = {f_fin:.4f}")
+```
+
+::: {.callout-note title="結果"}
+- 山頂に登っていた $x_0 = 1.5$ は、左の谷へ降りた
+- 反対側へ飛んでいた $x_0 = 4$ は、右の谷（グローバルミニマム）へ降りた
+:::
+
+
+## 検査を入れた後の引力圏
+
+```{python}
+#| echo: false
+#| fig-align: center
+conv_safe = np.array(
+    [newton_safe(f_poly, f_poly_prime, f_poly_double_prime, x)[0] for x in x0_dense])
+safe_local = np.abs(conv_safe - x_local) < 0.5
+safe_global = np.abs(conv_safe - x_global) < 0.5
+safe_labels = np.where(safe_local, 0, np.where(safe_global, 1, 2))
+
+fig, (axA, axB) = plt.subplots(2, 1, figsize=(12, 8), sharex=True)
+paint_basins(axA, safe_labels, basin_colors)
+axA.plot(x_range, f_poly(x_range), "b-", linewidth=2.5)
+axA.plot(x_local, y_local, "ro", markersize=13, zorder=5)
+axA.plot(x_global, y_global, "g*", markersize=20, zorder=5)
+axA.axvline(x_max, color="#b9770e", ls=":", lw=1.5)
+axA.set_ylabel("f(x)", fontsize=12)
+axA.set_title("検査入りの Newton法", fontsize=13, fontweight="bold")
+axA.grid(True, alpha=0.3)
+
+paint_basins(axB, safe_labels, basin_colors)
+for mask, color in [(safe_local, "red"), (safe_global, "green")]:
+    axB.scatter(x0_dense[mask], conv_safe[mask], c=color, s=22, zorder=3)
+axB.axhline(y=x_local, color="red", linestyle="--", linewidth=1.5, alpha=0.7)
+axB.axhline(y=x_global, color="green", linestyle="--", linewidth=1.5, alpha=0.7)
+axB.axvline(x_max, color="#b9770e", ls=":", lw=1.5)
+axB.text(x_max + 0.1, 3.3, "境界＝丘のてっぺん", fontsize=10, color="#b9770e")
+axB.set_xlabel("スタート地点 x0", fontsize=12)
+axB.set_ylabel("たどり着いた場所", fontsize=12)
+axB.set_xlim(-1.5, 7.5)
+axB.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="結果"}
+- 山頂の帯も、飛ばされる帯も消えた
+   - てっぺんより左なら左の谷、右なら右の谷
+- どの谷に着くかは、勾配降下法と同じくスタート地点しだい
+   - [ローカルミニマム](optimization-local-minima-appendix.qmd#peek-gd-basin){.peek}は、検査では避けられない
+:::
+
+
+## ライブラリには検査が組み込まれている
+
+- `scipy.optimize.minimize` で、山頂に登っていた $x_0 = 1.5$ から最小化する
+
+```{python}
+#| echo: true
+from scipy.optimize import minimize
+
+for method in ["BFGS", "Newton-CG", "trust-exact"]:
+    options = {}
+    if method != "BFGS":                   # These two use f' and f''
+        options["jac"] = lambda v: np.array([f_poly_prime(v[0])])
+        options["hess"] = lambda v: np.array([[f_poly_double_prime(v[0])]])
+    res = minimize(lambda v: f_poly(v[0]), [1.5], method=method, **options)
+    print(f"{method:12s} x = {res.x[0]:.4f}, f(x) = {res.fun:.4f}")
+```
+
+::: {.callout-note title="結果"}
+- どの方法も山頂に登らず、左の谷に降りる
+:::
+
+- 方法は違っても、$f$ が下がらない一歩は踏まない
+   - **BFGS**：$f''$ を計算せず、傾きの変化から作った近似を使う（近似は、提案が必ず下り向きになるように作る）
+   - **Newton-CG**：上に凸（負の曲率、[negative curvature]{.en}）を見つけると、勾配の方向へ切り替える
+   - **信頼領域法（[trust region method]{.en}）**：放物線の近似を、信じてよい半径の中だけで使う
+
+
+## パラメータが多いと、2次微分の数が爆発する
+
+- パラメータが $n$ 個あると、2次微分は $n \times n$ 個ある
+- **ヘッセ行列（[Hessian matrix]{.en}）**：2次微分を並べた行列（パラメータ $w_1, w_2$ の場合）
+
+$$H = \begin{bmatrix}
+\dfrac{\partial^2 f}{\partial w_1^2} & \dfrac{\partial^2 f}{\partial w_1 \partial w_2} \\[2mm]
+\dfrac{\partial^2 f}{\partial w_2 \partial w_1} & \dfrac{\partial^2 f}{\partial w_2^2}
+\end{bmatrix}$$
+
+- [手書き数字を読むNN](mnist-project.qmd#peek-mnist-train){.peek}のパラメータは 101,770 個
+   - 2次微分は約 $1.0 \times 10^{10}$ 個で、64ビットの小数で持つと約 83 GB
+- NN の学習には、1次微分だけを使う勾配降下法や、Adam などの改良版を使う
+- パラメータが少ないモデルでは、Newton法の仲間が使われる
+   - scikit-learn の `LogisticRegression` の既定は L-BFGS（BFGS のメモリ節約版）
+
+
+## まとめ
+
+- **2次微分 $f''$**：傾きの変わり方（グラフの曲がり具合）
+- **Newton法**：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法
+
+$$x_{\text{new}} = x - \frac{f'(x)}{f''(x)}$$
+
+- 学習率の代わりに $1/f''$ が一歩の長さを決めるので、学習率を選ばなくてよい
+   - 谷底の近くでは、ずれの桁数が倍々で増える（2次収束）
+- 上に凸の場所では、山頂で止まったり、反対側へ大きく飛んだりする
+   - 検査1（下りか）と検査2（実際に下がるか）で防げる
+   - ライブラリには、この種の検査が組み込まれている
+- パラメータが $n$ 個なら2次微分は $n \times n$ 個あるので、NN の学習には使わない
+
+
+## 練習問題：勾配降下法と同じ関数を Newton法で解く
+
+[勾配降下法の練習問題](optimization-gradient-descent.qmd#練習問題){.peek}と同じ関数 $f(x) = x^2 + 6x + 5$ を、初期値 $x_0 = 0$ の Newton法で最小化せよ。紙に書いて求めよ。
+
+1. $f'(x)$ と $f''(x)$ の導出
+2. 1回目の更新（$f'(x)$、$f''(x)$ と更新後の $x$ を記載）
+3. 2回目の更新前の $f'(x)$ と、そこで止まるかの判定
+4. [勾配降下法の解答例](optimization-gradient-descent.qmd#練習問題の解答例){.peek}（$\alpha = 0.2$、3回の更新）の $x$ と比較
+
+
+## 練習問題の解答例
+
+1. $f'(x) = 2x + 6$、$f''(x) = 2$
+2. $f'(0) = 6$、$f''(0) = 2$ なので
+
+$$x_{\text{new}} = 0 - \frac{6}{2} = -3$$
+
+3. $f'(-3) = 2 \times (-3) + 6 = 0$ なので、ここで止まる
+4. 勾配降下法は3回の更新後も $x = -2.352$ で、谷底 $x = -3$ に届いていない
+   - $f$ は放物線なので、Newton法は1回の更新で谷底に着く

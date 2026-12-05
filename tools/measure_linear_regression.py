@@ -69,7 +69,7 @@ GD_LAMBDAS = [0.0, 0.1, 10.0]
 PLANE_LAMBDAS = [0.0, 0.01, 0.1, 1.0]
 GRID = np.linspace(15, 65, 300)   # the deck's drawing grid in cm
 
-# The 80 fish of dimensionality-pca.qmd: 40 salmon, then 40 sea bass.
+# The 80 fish of the earlier PCA deck: 40 salmon, then 40 sea bass.
 FISH_WEIGHTS = np.array([
     2149, 1959, 2194, 2457, 1930, 1930, 2474, 2230, 1859, 2163,
     1861, 1860, 2073, 1426, 1483, 1831, 1696, 2094, 1728, 1576,

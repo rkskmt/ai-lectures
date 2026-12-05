@@ -4,10 +4,10 @@
 # from memory. The MAE part of the deck is measured by
 # tools/measure_robust_regression.py.
 #
-#   data : the 80 fish defined in the deck (the literal `lengths` and `weights`
-#          vectors read straight out of the .qmd)
-#   bad  : the deck multiplies the weight of the two largest fish (indices BAD)
-#          by 10: "an extra zero typed on two slips"
+#   data : Iris (sklearn.datasets.load_iris, bundled with scikit-learn), 150
+#          flowers; x = petal length (cm), t = petal width (cm), as in the deck
+#   bad  : the deck multiplies the width of the two longest flowers (indices
+#          BAD) by 10: "the decimal point was left out of two records"
 #   runs : the deck's RANSAC cell is unseeded, so every claim is checked over
 #          many seeds here
 #   fixed: the deck shows its RANSAC output and figure from hidden cells that
@@ -21,32 +21,26 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
+from sklearn.datasets import load_iris
 from sklearn.linear_model import LinearRegression, RANSACRegressor
 
 ROOT = Path(__file__).resolve().parents[1]
 DECK = ROOT / "robust-regression.qmd"
 
-BAD = [3, 6]                           # the two heaviest fish, weight x10 (extra zero)
-BAD20 = list(range(0, 80, 4))          # Tweak row: 20 slips with an extra zero
-THRESHOLD = 300                        # grams; Tweak rows try 50 and 30000
+BAD = [117, 118]                       # the two longest flowers, width x10 (decimal point left out)
+BAD_MANY = list(range(0, 150, 5))      # Tweak row: 30 records with the decimal point left out
+THRESHOLD = 0.7                        # cm; Tweak rows try 0.1 and 30
 N_TRIALS = 200                         # Tweak row tries 3
 SEEDS = 300
 
 
-def load_fish():
-    src = DECK.read_text(encoding="utf-8")
-
-    def arr(name):
-        m = re.search(r"^" + name + r"\s*=\s*np\.array\(\[(.*?)\]", src, re.S | re.M)
-        return np.array([float(v) for v in re.findall(r"[-\d.]+", m.group(1))])
-
-    lengths, weights = arr("lengths"), arr("weights")
-    assert len(lengths) == len(weights) == 80
-    return lengths, weights
+def load_petals():
+    iris = load_iris()
+    return iris.data[:, 2].copy(), iris.data[:, 3].copy()
 
 
-def with_typos(weights, bad):
-    w = weights.copy()
+def with_typos(widths, bad):
+    w = widths.copy()
     w[bad] *= 10
     return w
 
@@ -93,7 +87,7 @@ def load_fixed_pairs():
 
     Returns the figure's {"best_pair": (i, j), "bad_pair": (i, j)} and the pair
     lists passed to ransac_line_fixed, keyed by the data argument ("lengths" for
-    the slips, "P_x" for the exercise)."""
+    the records, "P_x" for the exercise)."""
     src = DECK.read_text(encoding="utf-8")
     figure = {name: (int(i), int(j))
               for name, i, j in re.findall(r"^(best_pair|bad_pair)\s*=\s*\((\d+),\s*(\d+)\)", src, re.M)}
@@ -127,31 +121,6 @@ def inlier_breakdown(x, t, threshold, n_trials, full, seeds=SEEDS):
     print(f"      runs with fewer inliers whose slope still prints as {a_full:.1f} (1 decimal): {shown_same}")
 
 
-def reachable_inlier_sets(x, t, threshold, full):
-    """Every inlier set RANSAC can end with: the best set is always one induced by some pair.
-
-    Answers, without seeds, whether a run that misses inliers can still print the
-    full-set slope at 1 decimal."""
-    sets = {}
-    for i in range(len(x)):
-        for j in range(i + 1, len(x)):
-            if x[i] == x[j]:
-                continue
-            a = (t[j] - t[i]) / (x[j] - x[i])
-            b = t[i] - a * x[i]
-            inl = np.abs(a * x + b - t) < threshold
-            sets[inl.tobytes()] = inl
-    slopes = {}
-    for inl in sets.values():
-        slopes.setdefault(int(inl.sum()), []).append(ls_fit(x[inl], t[inl])[0])
-    a_full = slopes[full][0]
-    fewer = [a for k, v in slopes.items() if k < full for a in v]
-    print(f"   [all pairs] {len(sets)} distinct inlier sets; {full - 1} inliers: {len(slopes[full - 1])} sets, "
-          f"slope {min(slopes[full - 1]):.2f} .. {max(slopes[full - 1]):.2f}")
-    print(f"      sets with fewer than {full} inliers whose slope prints as {a_full:.1f}: "
-          f"{sum(f'{a:.1f}' == f'{a_full:.1f}' for a in fewer)}")
-
-
 def ransac_stats(label, x, t, bad, threshold, n_trials, seeds=SEEDS):
     good = np.ones(len(x), bool)
     good[bad] = False
@@ -166,83 +135,76 @@ def ransac_stats(label, x, t, bad, threshold, n_trials, seeds=SEEDS):
     print(f"   [{label}] threshold={threshold} n_trials={n_trials}, {seeds} seeds")
     print(f"      inlier count: {dict(sorted(Counter(counts).items()))}")
     print(f"      slope: min {min(slopes):.2f}  max {max(slopes):.2f}  mean {np.mean(slopes):.2f}")
-    print(f"      all {len(bad)} typos excluded: {excluded_all}/{seeds};  exactly the {len(x) - len(bad)} correct slips kept: {exact}/{seeds}")
+    print(f"      all {len(bad)} typos excluded: {excluded_all}/{seeds};  exactly the {len(x) - len(bad)} correct records kept: {exact}/{seeds}")
     np.random.seed()
 
 
 def main():
-    lengths, weights = load_fish()
-    a0, b0 = ls_fit(lengths, weights)
-    res = weights - (a0 * lengths + b0)
-    print("[clean fit, 80 fish]")
-    print(f"   a={a0:.2f} g/cm  b={b0:.1f}  residual std={res.std():.1f}  max|res|={np.abs(res).max():.1f}")
-    print(f"   duplicated lengths among the 80: {80 - len(np.unique(lengths))} (two-point sampling must skip equal x)")
-    order = np.argsort(lengths)
-    print(f"   longest fish: idx {order[-3:][::-1].tolist()} lengths {lengths[order[-3:][::-1]].tolist()} weights {weights[order[-3:][::-1]].tolist()}")
-    mid = np.argsort(np.abs(lengths - lengths.mean()))[:4]
-    print(f"   fish nearest the mean length {lengths.mean():.1f}: idx {mid.tolist()} lengths {lengths[mid].tolist()}")
+    lengths, widths = load_petals()
+    n = len(lengths)
+    full = n - len(BAD)
+    a0, b0 = ls_fit(lengths, widths)
+    res = widths - (a0 * lengths + b0)
+    print(f"[clean fit, {n} flowers]")
+    print(f"   a={a0:.3f}  b={b0:.3f}  residual std={res.std():.3f}  max|res|={np.abs(res).max():.3f}")
+    print(f"   duplicated lengths among the {n}: {n - len(np.unique(lengths))} (two-point sampling must skip equal x)")
+    order = np.argsort(lengths, kind="stable")
+    print(f"   longest flowers: idx {order[-3:][::-1].tolist()} lengths {lengths[order[-3:][::-1]].tolist()} widths {widths[order[-3:][::-1]].tolist()}")
+    mid = np.argsort(np.abs(lengths - lengths.mean()), kind="stable")[:4]
+    print(f"   flowers nearest the mean length {lengths.mean():.2f}: idx {mid.tolist()} lengths {lengths[mid].tolist()} widths {widths[mid].tolist()}")
 
-    good = np.ones(80, bool); good[BAD] = False
-    a78, b78 = ls_fit(lengths[good], weights[good])
-    wt = with_typos(weights, BAD)
+    good = np.ones(n, bool); good[BAD] = False
+    a_c, b_c = ls_fit(lengths[good], widths[good])
+    wt = with_typos(widths, BAD)
     a1, b1 = ls_fit(lengths, wt)
-    print(f"\n[2 typos: indices {BAD}, lengths {lengths[BAD].tolist()}, weights {weights[BAD].astype(int).tolist()} -> {wt[BAD].astype(int).tolist()}]")
-    print(f"   LS on the 78 correct slips: a={a78:.2f} g/cm  b={b78:.1f}")
-    print(f"   LS on the 80 with typos:    a={a1:.2f} g/cm  b={b1:.1f}")
-    for cm in (45, 50, 55, 62):
-        print(f"      prediction at {cm} cm: clean {a0 * cm + b0:6.0f} g  with typos {a1 * cm + b1:6.0f} g")
-    err = wt - (a0 * lengths + b0)                        # residuals from the clean 80-fish line
-    print(f"   residuals from the clean line: correct slips max {np.abs(err[good]).max():.0f} g, typos {np.abs(err[BAD]).min():.0f}..{np.abs(err[BAD]).max():.0f} g")
-    sq_ok, sq_bad = np.sum(err[good] ** 2), np.sum(err[BAD] ** 2)
-    print(f"   squared residuals (clean line): 78 correct = {sq_ok:,.0f}, 2 typos = {sq_bad:,.0f}, ratio {sq_bad / sq_ok:,.0f}x")
+    print(f"\n[2 typos: indices {BAD}, lengths {lengths[BAD].tolist()}, widths {widths[BAD].tolist()} -> {wt[BAD].tolist()}]")
+    print(f"   LS on the {full} correct records: a={a_c:.3f}  b={b_c:.3f}")
+    print(f"   LS on all {n} with typos:        a={a1:.3f}  b={b1:.3f}")
 
-    print("\n[RANSAC on the 80 slips with 2 typos]")
+    print(f"\n[RANSAC on the {n} records with 2 typos]")
     ransac_stats("main", lengths, wt, BAD, THRESHOLD, N_TRIALS)
 
     figure, twins = load_fixed_pairs()
-    print(f"\n[fixed pairs in the deck's hidden cells (threshold {THRESHOLD} g)]")
+    print(f"\n[fixed pairs in the deck's hidden cells (threshold {THRESHOLD} cm)]")
     for name, (i, j) in figure.items():
         a = (wt[j] - wt[i]) / (lengths[j] - lengths[i]); b = wt[i] - a * lengths[i]
         inl = np.abs(a * lengths + b - wt) < THRESHOLD
-        print(f"   figure {name} = ({i}, {j}): lengths {lengths[i]}, {lengths[j]}; weights {wt[i]:.0f}, {wt[j]:.0f}; "
+        print(f"   figure {name} = ({i}, {j}): lengths {lengths[i]}, {lengths[j]}; widths {wt[i]}, {wt[j]}; "
               f"typo in pair: {i in BAD or j in BAD}; inliers {inl.sum()}")
     a_t, b_t, inl_t = ransac_line_fixed(lengths, wt, THRESHOLD, twins["lengths"])
-    print(f"   display twin pairs {twins['lengths']}: inliers {inl_t.sum()}, a={a_t:.2f} b={b_t:.1f}, "
-          f"exactly the 78 correct slips: {np.array_equal(inl_t, good)}")
+    print(f"   display twin pairs {twins['lengths']}: inliers {inl_t.sum()}, a={a_t:.3f} b={b_t:.3f}, "
+          f"exactly the {full} correct records: {np.array_equal(inl_t, good)}")
 
     print("\n[Tweak rows]")
-    ransac_stats("threshold 50", lengths, wt, BAD, 50, N_TRIALS)
-    ransac_stats("threshold 30000", lengths, wt, BAD, 30000, N_TRIALS)
+    ransac_stats("threshold 0.1", lengths, wt, BAD, 0.1, N_TRIALS)
+    ransac_stats("threshold 30", lengths, wt, BAD, 30, N_TRIALS)
     ransac_stats("n_trials 3", lengths, wt, BAD, THRESHOLD, 3)
-    inlier_breakdown(lengths, wt, THRESHOLD, 3, full=78)
-    reachable_inlier_sets(lengths, wt, THRESHOLD, full=78)
+    inlier_breakdown(lengths, wt, THRESHOLD, 3, full=full)
     ransac_stats("n_trials 10", lengths, wt, BAD, THRESHOLD, 10)
-    inlier_breakdown(lengths, wt, THRESHOLD, 10, full=78)
     bad_mid = mid[:2].tolist()
-    wt_mid = with_typos(weights, bad_mid)
+    wt_mid = with_typos(widths, bad_mid)
     a_mid, b_mid = ls_fit(lengths, wt_mid)
-    print(f"   [typos moved to the middle: idx {bad_mid}, lengths {lengths[bad_mid].tolist()}] LS a={a_mid:.2f} g/cm b={b_mid:.1f}; "
-          f"prediction at 45/62 cm: {a_mid * 45 + b_mid:.0f}/{a_mid * 62 + b_mid:.0f} g")
+    print(f"   [typos moved to the middle: idx {bad_mid}, lengths {lengths[bad_mid].tolist()}] LS a={a_mid:.3f} b={b_mid:.3f} "
+          f"(clean a={a0:.3f} b={b0:.3f})")
     ransac_stats("typos in the middle", lengths, wt_mid, bad_mid, THRESHOLD, N_TRIALS)
-    wt20 = with_typos(weights, BAD20)
-    a2, b2 = ls_fit(lengths, wt20)
-    print(f"   [20 typos] LS a={a2:.2f} g/cm b={b2:.1f}")
-    ransac_stats("20 typos", lengths, wt20, BAD20, THRESHOLD, N_TRIALS)
+    wt_many = with_typos(widths, BAD_MANY)
+    a2, b2 = ls_fit(lengths, wt_many)
+    print(f"   [{len(BAD_MANY)} typos] LS a={a2:.3f} b={b2:.3f}")
+    ransac_stats(f"{len(BAD_MANY)} typos", lengths, wt_many, BAD_MANY, THRESHOLD, N_TRIALS)
 
-    w = 78 / 80
-    print("\n[how many trials: P(no all-correct pair in N trials) = (1 - w^2)^N, w = 78/80]")
-    for n in (1, 3, 10, 200):
-        print(f"   N={n:3d}: {(1 - w ** 2) ** n:.4f}")
+    w = full / n
+    print(f"\n[how many trials: P(no all-correct pair in N trials) = (1 - w^2)^N, w = {full}/{n}]")
+    print(f"   w^2 = {w ** 2:.4f}")
+    for k in (1, 3, 10, 200):
+        print(f"   N={k:3d}: {(1 - w ** 2) ** k:.2e}")
 
-    print("\n[sklearn RANSACRegressor on the 80 slips with 2 typos]")
+    print(f"\n[sklearn RANSACRegressor on the {n} records with 2 typos]")
     sk = RANSACRegressor(LinearRegression(), residual_threshold=THRESHOLD, random_state=0).fit(lengths.reshape(-1, 1), wt)
-    print(f"   a={sk.estimator_.coef_[0]:.2f} b={sk.estimator_.intercept_:.1f} inliers={sk.inlier_mask_.sum()} "
+    print(f"   a={sk.estimator_.coef_[0]:.3f} b={sk.estimator_.intercept_:.3f} inliers={sk.inlier_mask_.sum()} "
           f"typos excluded={not sk.inlier_mask_[BAD].any()}")
 
     print("\n[exercise: 5 points A(0,0) B(1,1) C(2,2) D(3,3) E(2,8), threshold 0.5]")
     px = np.array([0.0, 1.0, 2.0, 3.0, 2.0]); pt = np.array([0.0, 1.0, 2.0, 3.0, 8.0])
-    a5, b5 = ls_fit(px, pt)
-    print(f"   LS on 5 points: a={a5:.4f} b={b5:.4f}")
     for name, (i, j) in {"AB": (0, 1), "AE": (0, 4), "DE": (3, 4)}.items():
         a = (pt[j] - pt[i]) / (px[j] - px[i]); b = pt[i] - a * px[i]
         inl = np.abs(a * px + b - pt) < 0.5
@@ -256,12 +218,6 @@ def main():
     print(f"   ransac_line over {SEEDS} seeds: {dict(results)}")
     a, b, inl = ransac_line_fixed(px, pt, 0.5, twins["P_x"])
     print(f"   display twin pairs {twins['P_x']}: a={a:.4f} b={b:.4f} inliers={inl.astype(int).tolist()}")
-    a, b = 0.0, 0.0
-    for i in range(1, 101):
-        pred = a * px + b
-        a -= 0.1 * 2 * np.mean((pred - pt) * px)
-        b -= 0.1 * 2 * np.mean(pred - pt)
-    print(f"   gradient descent (lr 0.1, 100 updates) on 5 points: a={a:.4f} b={b:.4f}")
 
 
 if __name__ == "__main__":

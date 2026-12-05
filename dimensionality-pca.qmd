@@ -14,83 +14,53 @@ subtitle: "重複した特徴量をまとめる"
 :::
 
 
-## 3つ目の特徴量：体長
+## データ：アヤメの4つの特徴量
 
-- 重さと輝度で分類の精度が上がったので、80匹全部の**体長**も測った
+- **Iris データセット**：アヤメ 150 個の花の計測値で、scikit-learn に入っている（ダウンロードは要らない）
 
 ```{python}
 #| echo: true
-#| code-fold: true
-#| code-summary: "魚データの定義（クリックして展開）"
 import numpy as np
 import matplotlib.pyplot as plt
 import japanize_matplotlib
-plt.rcParams["font.size"] = 11
-plt.rcParams["figure.dpi"] = 100
+from sklearn.datasets import load_iris
 
-salmon_weights     = np.array([2149, 1959, 2194, 2457, 1930, 1930, 2474, 2230, 1859, 2163,
-                               1861, 1860, 2073, 1426, 1483, 1831, 1696, 2094, 1728, 1576,
-                               2028, 1903, 2057, 2229, 1884, 1884, 2240, 2081, 1838, 2037,
-                               1839, 1838, 1978, 1554, 1591, 1820, 1731, 1992, 1752, 1652])
-salmon_brightness  = np.array([3.5, 5.8, 4.9, 4.4, 2.6, 2.6, 2.2, 5.5, 4.4, 4.8, 2.1,
-                               5.9, 5.3, 2.8, 2.7, 2.7, 3.2, 4.1, 3.7, 3.2, 4.4, 2.6,
-                               3.2, 3.5, 3.8, 5.1, 2.8, 4.1, 4.4, 2.2, 4.4, 2.7, 2.3,
-                               5.8, 5.9, 5.2, 3.2, 2.4, 4.7, 3.8])
-seabass_weights    = np.array([1677, 1327, 1486, 1440, 1857, 1476, 1749, 2203, 1979, 1468,
-                               1496, 1737, 1099, 1341, 1748, 1563, 2181, 1414, 1286, 1333,
-                               1787, 1445, 1505, 1204, 1381, 1513, 1259, 1567, 1370, 1432,
-                               1370, 1864, 1488, 1278, 1657, 1245, 1533, 1096, 1223, 1531])
-seabass_brightness = np.array([5.6, 7.5, 5.2, 9.5, 6.3, 8.3, 6.6, 7.6, 7.7, 5.9, 9.8,
-                               8.9, 9.7, 9.5, 8.0, 9.6, 5.4, 6.0, 5.2, 6.6, 6.9, 6.4,
-                               9.1, 6.8, 6.4, 7.7, 5.7, 9.0, 5.4, 9.9, 8.9, 6.0, 5.0,
-                               9.1, 8.5, 8.6, 8.9, 5.4, 6.8, 5.6])
-
-# 体長の測定値（cm）
-salmon_lengths     = np.array([58.4, 55.3, 59.2, 61.7, 54.1, 54.7, 61.0, 58.5, 55.3, 57.3,
-                               56.2, 56.1, 57.4, 51.8, 51.8, 54.2, 54.0, 56.6, 54.9, 52.3,
-                               56.8, 55.1, 58.5, 58.6, 55.2, 55.2, 59.4, 57.8, 55.5, 57.5,
-                               57.3, 54.7, 56.0, 51.3, 53.1, 56.1, 53.9, 55.8, 53.4, 53.8])
-seabass_lengths    = np.array([54.2, 50.0, 50.7, 51.0, 55.4, 51.5, 55.1, 58.8, 57.2, 51.2,
-                               51.8, 54.7, 45.0, 49.3, 53.7, 51.6, 58.1, 52.0, 48.1, 50.5,
-                               52.9, 50.5, 51.7, 48.5, 50.8, 52.5, 48.2, 51.8, 50.8, 50.5,
-                               48.7, 54.2, 50.5, 49.3, 53.4, 49.1, 51.5, 46.6, 48.7, 51.6])
-
-weights    = np.concatenate([salmon_weights, seabass_weights])
-brightness = np.concatenate([salmon_brightness, seabass_brightness])
-lengths    = np.concatenate([salmon_lengths, seabass_lengths])
-y          = np.array([1]*40 + [0]*40)   # 1=Salmon, 0=Sea bass
+iris = load_iris()
+X = iris.data          # 1 row = 1 flower, 4 features (cm)
+y = iris.target        # species: 0, 1, 2
+print(X.shape)
+print(iris.feature_names)
+print(X[:3])
 ```
 
-```{python}
-#| echo: false
-print("体長（先頭5匹）:", lengths[:5], "cm")
-print(f"体長の範囲: {lengths.min():.1f}〜{lengths.max():.1f} cm")
-```
+::: {.caption-note .left}
+特徴量は がく片の長さ・がく片の幅・花弁の長さ・花弁の幅、品種は setosa・versicolor・virginica の3種
+:::
 
 ::: {.callout-important title="質問"}
-特徴量が 2 個から 3 個に増えると、**手に入る情報も 1.5 倍**になると思う？
+特徴量が 4 個あれば、データは 4 個ぶんの情報を持っていると思う？
 :::
 
 
-## 体長と重さを並べてみる {#peek-length-weight}
+## 花弁の長さと幅を並べてみる {#peek-length-width}
 
 ```{python}
 #| echo: true
 #| fig-align: center
 plt.figure(figsize=(5.5, 3.6))
-plt.scatter(lengths, weights, alpha=0.6, s=40, c="#5dade2", edgecolors="gray")
-plt.xlabel("体長 (cm)"); plt.ylabel("重さ (g)")
+plt.scatter(X[:, 2], X[:, 3], alpha=0.6, s=40, c="#5dade2", edgecolors="gray")
+plt.xlabel("花弁の長さ (cm)"); plt.ylabel("花弁の幅 (cm)")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 
-print(f"相関係数: {np.corrcoef(lengths, weights)[0, 1]:.3f}")
+print(f"correlation: {np.corrcoef(X[:, 2], X[:, 3])[0, 1]:.3f}")
 ```
 
 ::: {.callout-note .fragment title="ここまでで分かること"}
 - ほぼ**一直線**に並ぶ
-   - 長い魚は重い
-- 体長と重さは、**ほぼ同じ情報を2回測っていた**
+   - 長い花弁は幅も広い
+- 花弁の長さと幅は、**ほぼ同じ情報を2回測っていた**
 - この重複を自動で見つけてまとめる手法がある
 :::
 
@@ -105,32 +75,27 @@ print(f"相関係数: {np.corrcoef(lengths, weights)[0, 1]:.3f}")
 
 ```{python}
 #| echo: false
-from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
+#| fig-align: center
+# Axes of the standardized petal data (eigenvectors of the covariance matrix).
+P_sc = (X[:, 2:4] - X[:, 2:4].mean(axis=0)) / X[:, 2:4].std(axis=0)
+lam_p, V_p = np.linalg.eigh(P_sc.T @ P_sc / (len(P_sc) - 1))
+lam_p, V_p = lam_p[::-1], V_p[:, ::-1]          # largest first
+V_p = V_p * np.sign(V_p.sum(axis=0) + 1e-12)     # point PC1 up-right, fixed for the figure
+V_p[:, 1] = np.array([-V_p[1, 0], V_p[0, 0]])    # PC2: PC1 turned 90 degrees
 
-X_lw    = np.column_stack([lengths, weights])
-X_lw_sc = StandardScaler().fit_transform(X_lw)
-pca_d   = PCA(n_components=2).fit(X_lw_sc)
-```
-
-```{python}
-#| echo: false
-#| eval: false
-#| label: frz-pca-axes
 fig, ax = plt.subplots(figsize=(5.6, 4.2))
-ax.scatter(X_lw_sc[:, 0], X_lw_sc[:, 1],
-           alpha=0.6, s=40, c="#5dade2", edgecolors="gray")
-
-for i, (col, lbl) in enumerate(zip(["#e74c3c", "#f39c12"],
-                                    ["PC1（大きさ）", "PC2（PC1と直交）"])):
-    vec = pca_d.components_[i] * np.sqrt(pca_d.explained_variance_[i]) * 2
+ax.scatter(P_sc[:, 0], P_sc[:, 1], alpha=0.6, s=40, c="#5dade2", edgecolors="gray")
+for i, (col, lbl, pos) in enumerate(zip(["#e74c3c", "#f39c12"],
+                                         ["PC1（大きさ）", "PC2（PC1と直交）"],
+                                         [(1.75, 2.0), (-1.0, 0.8)])):
+    vec = V_p[:, i] * np.sqrt(lam_p[i]) * 1.5      # arrow length: 1.5 standard deviations
     ax.annotate("", xy=vec, xytext=(0, 0),
                 arrowprops=dict(arrowstyle="-|>", color=col, lw=2.5, mutation_scale=15))
-    ax.text(*(vec * 1.18), lbl, color=col, fontsize=10, fontweight="bold",
-            ha="center")
-
-ax.set_xlabel("体長（標準化）")
-ax.set_ylabel("重さ（標準化）")
+    ax.text(*pos, lbl, color=col, fontsize=10, fontweight="bold", ha="center")
+ax.set_xlim(-2.0, 2.4)
+ax.set_ylim(-1.8, 2.3)
+ax.set_xlabel("花弁の長さ（標準化）")
+ax.set_ylabel("花弁の幅（標準化）")
 ax.set_title("PCA の軸")
 ax.set_aspect("equal")
 ax.grid(True, alpha=0.3)
@@ -138,10 +103,8 @@ plt.tight_layout()
 plt.show()
 ```
 
-![](frozen/dimensionality-pca-frz-pca-axes-1.png){fig-align="center"}
-
 ::: {.callout-note title="結果"}
-- PC1 は体長と重さを合わせた「**大きさ**」の軸
+- PC1 は花弁の長さと幅を合わせた「**大きさ**」の軸
    - ばらつきのほとんどがこの方向にある
 :::
 
@@ -154,16 +117,16 @@ plt.show()
 ```{python}
 #| echo: false
 #| fig-align: center
-xs_, ys_ = X_lw_sc[:, 0], X_lw_sc[:, 1]
+xs_, ys_ = P_sc[:, 0], P_sc[:, 1]
 a_ls, b_ls = np.polyfit(xs_, ys_, 1)
-u1 = pca_d.components_[0] / np.linalg.norm(pca_d.components_[0])
-proj = np.outer(X_lw_sc @ u1, u1)
+u1 = V_p[:, 0]
+proj = np.outer(P_sc @ u1, u1)
 
 # highlight the 3 points with the largest residuals so the foot angle is obvious
 hl = np.argsort(-np.abs(ys_ - (a_ls * xs_ + b_ls)))[:3]
 
 fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4))
-xr_ = np.array([-2.7, 3.0])
+xr_ = np.array([-1.8, 2.0])
 
 ax = axes[0]
 for i, (x, y0) in enumerate(zip(xs_, ys_)):
@@ -173,22 +136,22 @@ for i, (x, y0) in enumerate(zip(xs_, ys_)):
 ax.plot(xr_, a_ls * xr_ + b_ls, color="black", lw=2, zorder=3)
 ax.scatter(xs_, ys_, s=28, c="#5dade2", edgecolors="gray", lw=0.4, zorder=2)
 ax.set_title("最小二乗法（回帰）", fontsize=11)
-ax.set_xlabel("体長（標準化）"); ax.set_ylabel("重さ（標準化）")
+ax.set_xlabel("花弁の長さ（標準化）"); ax.set_ylabel("花弁の幅（標準化）")
 
 ax = axes[1]
-for i, (p, q) in enumerate(zip(X_lw_sc, proj)):
+for i, (p, q) in enumerate(zip(P_sc, proj)):
     bold = i in hl
     ax.plot([p[0], q[0]], [p[1], q[1]], color="#e74c3c",
             lw=2.2 if bold else 0.8, alpha=1.0 if bold else 0.45, zorder=1)
 ax.plot(xr_, (u1[1] / u1[0]) * xr_, color="black", lw=2, zorder=3)
 ax.scatter(xs_, ys_, s=28, c="#5dade2", edgecolors="gray", lw=0.4, zorder=2)
 ax.set_title("PCA（PC1）", fontsize=11)
-ax.set_xlabel("体長（標準化）"); ax.set_ylabel("重さ（標準化）")
+ax.set_xlabel("花弁の長さ（標準化）"); ax.set_ylabel("花弁の幅（標準化）")
 
 for ax in axes:
     ax.set_aspect("equal")
-    ax.set_xlim(-2.9, 3.2)
-    ax.set_ylim(-2.6, 3.0)
+    ax.set_xlim(-1.9, 2.1)
+    ax.set_ylim(-1.8, 2.1)
     ax.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -210,7 +173,7 @@ plt.show()
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-なぜ固有ベクトルなのか
+分散が最大の方向を探す
 :::
 
 
@@ -219,9 +182,9 @@ plt.show()
 - 探している**直線の向き**を、**単位ベクトル（[unit vector]{.en}）** $\mathbf{v}$（$\|\mathbf{v}\| = 1$）で表す
 - 中心化（[centering]{.en}）した点 $\tilde{\mathbf{x}}_i$ の、この直線への**影（射影, [projection]{.en}）**：内積（[inner product]{.en}）$z_i = \tilde{\mathbf{x}}_i^{\mathsf T} \mathbf{v}$
    - $z_i$ はただの数
-- 80匹ぶんの影は、行列とベクトルの積で**一度に**求められる：$\mathbf{z} = \tilde{X} \mathbf{v}$
+- 150 個ぶんの影は、行列とベクトルの積で**一度に**求められる：$\mathbf{z} = \tilde{X} \mathbf{v}$
 
-「影の分散」を式変形する：
+「影の分散」を式変形する
 
 $$\text{影の分散} = \frac{1}{n-1} \sum_i z_i^2
 = \frac{1}{n-1} \mathbf{z}^{\mathsf T} \mathbf{z}
@@ -238,15 +201,66 @@ $$= \mathbf{v}^{\mathsf T} \underbrace{\left( \frac{1}{n-1} \tilde{X}^{\mathsf T
 - PCA の探しものは次の形で書ける
 
 ::: {.callout-note}
-$\|\mathbf{v}\| = 1$ のもとで $\mathbf{v}^{\mathsf T} C \mathbf{v}$（＝ $\mathbf{v}$ 方向の分散）を**最大にする** $\mathbf{v}$ を探せ
+$\|\mathbf{v}\| = 1$ のもとで $\mathbf{v}^{\mathsf T} C \mathbf{v}$（＝ $\mathbf{v}$ 方向の分散）を**最大にする** $\mathbf{v}$
+:::
+
+
+## 総当たりで探す：全方向の分散を測る {#peek-brute-force}
+
+- 花弁の長さと幅（標準化）で、方向 $\mathbf{v}$ を1度刻みで**全部試す**
+
+```{python}
+#| echo: true
+P = X[:, 2:4]                                   # 花弁の長さと幅の2列
+P_sc = (P - P.mean(axis=0)) / P.std(axis=0)     # 標準化
+
+thetas = np.radians(np.arange(0, 181))
+proj_var = np.array([
+    np.var(P_sc @ np.array([np.cos(t), np.sin(t)]), ddof=1)
+    for t in thetas
+])
+
+print(f"max variance {proj_var.max():.4f} at {np.degrees(thetas[proj_var.argmax()]):.0f} deg")
+print(f"min variance {proj_var.min():.4f} at {np.degrees(thetas[proj_var.argmin()]):.0f} deg")
+```
+
+```{python}
+#| echo: false
+#| fig-align: center
+plt.figure(figsize=(7, 3.2))
+plt.plot(np.degrees(thetas), proj_var, color="#2980b9", lw=2)
+plt.axvline(np.degrees(thetas[proj_var.argmax()]), color="#e74c3c", ls=":", lw=1.2)
+plt.axvline(np.degrees(thetas[proj_var.argmin()]), color="#f39c12", ls=":", lw=1.2)
+plt.xlabel("方向の角度（度）")
+plt.ylabel("その方向への影の分散")
+plt.xlim(0, 180)
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note title="結果"}
+- 山の位置が PC1 の向き、谷の位置が PC2 の向き
+:::
+
+
+## 次元が増えると、総当たりは使えない
+
+- 2次元の方向は、角度 1 つで決まる
+   - 1度刻みなら 181 通り
+- 4次元の方向は、角度 3 つで決まる
+   - 1度刻みでも数百万通り
+- 64次元なら角度 63 個で、1度刻みでも $10^{140}$ 通りを超える
+
+::: {.takeaway}
+総当たりせずに、分散が最大の方向を直接計算したい
 :::
 
 
 ## 固有ベクトル（[Eigenvector]{.en}）と固有値（[Eigenvalue]{.en}）
 
-
 ::: {.takeaway}
-[3Blue1Brown の固有値の動画](https://youtu.be/tWE3R01HkO0?si=DuJcO-JWiz2GB4tR)
+[3Blue1Brown の固有値の動画](https://youtu.be/tWE3R01HkO0)
 :::
 
 - 行列 $A$ は、ベクトルを別のベクトルへ移す**変換**（[transformation]{.en}、回して伸ばす機械）
@@ -380,7 +394,7 @@ plt.show()
 :::
 
 - **固有ベクトル**：変換しても向きが変わらない方向 $\mathbf{v}$
-- **固有値**：その方向の伸び縮みの倍率 $\lambda$
+- **固有値**：固有ベクトルの方向の伸び縮みの倍率 $\lambda$
 
 $$A \mathbf{v} = \lambda \mathbf{v} \qquad \text{（向きはそのまま、長さだけ } \lambda \text{ 倍）}$$
 
@@ -454,9 +468,7 @@ plt.show()
 
 ```{python}
 #| echo: true
-# 組み立てて確認：R S R^T がたしかに A になる
-import numpy as np
-
+# R S R^T を組み立てると、たしかに A になる
 t = np.radians(45)
 R = np.array([[np.cos(t), -np.sin(t)],
               [np.sin(t),  np.cos(t)]])
@@ -489,109 +501,51 @@ $C$ は対称なので $\mathbf{v}^{\mathsf T} C \boldsymbol{\varepsilon}$ と $
 - 球面上の**てっぺん**では、球面に沿ってどちらへ動いても分散は増えない
    - $\mathbf{v}$ と直交するどの $\boldsymbol{\varepsilon}$ とも $C\mathbf{v}$ の内積が 0 になるので、$C\mathbf{v}$ は $\mathbf{v}$ と**平行**になるしかない
 
-$$C \mathbf{v} = \lambda \mathbf{v} \quad \text{（固有ベクトルの定義式そのもの！）}$$
+$$C \mathbf{v} = \lambda \mathbf{v} \quad \text{（固有ベクトルの定義式）}$$
 
 - このときの分散は $\mathbf{v}^{\mathsf T} C \mathbf{v} = \lambda \mathbf{v}^{\mathsf T} \mathbf{v} = \lambda$
-   - **固有値＝その方向の分散**
+   - **固有値＝固有ベクトルの方向の分散**
 
 ::: {.callout-tip}
 - **固有ベクトル**：「球面上でこれ以上増やせない方向」の候補
-- **固有値**：その候補での分散の値
+- **固有値**：候補の方向での分散の値
 - $\lambda_1 \geq \lambda_2 \geq \cdots$ と並べて、一番大きい候補から順に PC1, PC2, …
    - 対称行列の固有ベクトルは互いに直交するので、PC2 は「PC1 と直交する方向の中で分散が最大」の軸
 :::
 
 
-## 総当たりで確かめる：全方向の分散を測る
+## NumPy で固有値と固有ベクトルを求める {#peek-numpy-pca}
 
-- 方向 $\mathbf{v}$ を1度刻みで**全部試す**
-
-```{python}
-#| echo: true
-X_lw    = np.column_stack([lengths, weights])               # 体長と重さの2列
-X_lw_sc = (X_lw - X_lw.mean(axis=0)) / X_lw.std(axis=0)     # 標準化
-
-thetas = np.radians(np.arange(0, 181))
-proj_var = np.array([
-    np.var(X_lw_sc @ np.array([np.cos(t), np.sin(t)]), ddof=1)
-    for t in thetas
-])
-
-print(f"分散が最大の角度: {np.degrees(thetas[proj_var.argmax()]):.0f}°"
-      f"（分散 {proj_var.max():.4f}）")
-print(f"分散が最小の角度: {np.degrees(thetas[proj_var.argmin()]):.0f}°"
-      f"（分散 {proj_var.min():.4f}）")
-```
-
-```{python}
-#| echo: false
-#| fig-align: center
-plt.figure(figsize=(7, 3.4))
-plt.plot(np.degrees(thetas), proj_var, color="#2980b9", lw=2)
-for ev, color, lbl in [(pca_d.explained_variance_[0], "#e74c3c", "λ1（PC1の固有値）"),
-                       (pca_d.explained_variance_[1], "#f39c12", "λ2（PC2の固有値）")]:
-    plt.axhline(ev, color=color, ls="--", lw=1.5, alpha=0.8)
-    plt.text(183, ev, lbl, va="center", fontsize=9.5, color=color)
-plt.axvline(45, color="#e74c3c", ls=":", lw=1.2)
-plt.axvline(135, color="#f39c12", ls=":", lw=1.2)
-plt.xlabel("方向の角度（度）")
-plt.ylabel("その方向への影の分散")
-plt.title("山の高さ＝固有値、山の位置＝固有ベクトルの向き", fontsize=11)
-plt.xlim(0, 180)
-plt.grid(True, alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-::: {.callout-note title="結果"}
-- 総当たりの最大値・最小値は、固有値 $\lambda_1, \lambda_2$ に**一致**する
-- 山の位置：PC1 の向き
-- 谷の位置：PC2 の向き
-- 固有値分解を使えば、総当たりせずに同じ答えを計算できる
-:::
-
-
-## NumPy で確かめる
-
-- 式のとおりに計算し、sklearn の答えと比較する
+- [総当たり](#peek-brute-force){.peek}と同じ花弁のデータで、共分散行列を作って固有値分解する
 
 ```{python}
 #| echo: true
-# 1) 式のとおりに共分散行列を作る（専用関数は要らない）
-Xc = X_lw_sc - X_lw_sc.mean(axis=0)     # 中心化 X~
-C  = Xc.T @ Xc / (len(Xc) - 1)          # C = X~^T X~ / (n-1)
+Pc = P_sc - P_sc.mean(axis=0)           # 中心化 X~
+C  = Pc.T @ Pc / (len(Pc) - 1)          # C = X~^T X~ / (n-1)
 
-# 2) 固有値・固有ベクトル（C のような対称行列には eigh を使う）
-lam, V = np.linalg.eigh(C)
+lam, V = np.linalg.eigh(C)              # 対称行列には eigh を使う
 order  = np.argsort(lam)[::-1]          # 固有値の大きい順に並べ替え → PC1, PC2
 lam, V = lam[order], V[:, order]
 
-# 3) 同じデータを sklearn の PCA に渡す
-from sklearn.decomposition import PCA
-pca_d = PCA(n_components=2).fit(X_lw_sc)
-
-print("固有値（自作）        :", lam.round(4))
-print("分散（sklearnのPCA）  :", pca_d.explained_variance_.round(4))
-print("固有ベクトル（自作・列がPC）:")
+print("eigenvalues          :", lam.round(4))
+print("brute force max / min:", proj_var.max().round(4), proj_var.min().round(4))
+print("eigenvectors (columns = PC1, PC2):")
 print(V.round(4))
-print("components_.T（sklearn）:")
-print(pca_d.components_.T.round(4))
 ```
 
 ::: {.callout-note title="結果"}
-- 固有値は sklearn の `explained_variance_` と**一致**する
-- ベクトルは列によって**符号が逆**になることがある
-   - 軸の向きが180°逆なだけで、**同じ軸**
+- 固有値は、総当たりで測った分散の最大・最小に**一致**する
+- 固有ベクトルの向きは、総当たりの山と谷の角度（45° と 135°）
+   - ベクトルの符号が逆に出ることがあるが、軸の向きが 180° 逆なだけで**同じ軸**
 :::
 
 ::: {.callout-tip title="（参考）SVD でも同じ答えが出る"}
 - 中心化したデータに **SVD（特異値分解, [**Singular Value Decomposition**]{.en}）** を適用すると、共分散行列を作らずに同じ分散が得られる
-- scikit-learn の PCA は、データの形に応じて固有値分解と SVD を使い分けている
 
 ```{python}
 #| echo: true
-U, S, Vt = np.linalg.svd(Xc)
-print("SVD から出した分散:", (S**2 / (len(Xc) - 1)).round(4))   # ↑の固有値と一致
+U, S, Vt = np.linalg.svd(Pc)
+print("variance from SVD:", (S**2 / (len(Pc) - 1)).round(4))   # same as the eigenvalues
 ```
 :::
 
@@ -603,38 +557,38 @@ PCAを使う
 :::
 
 
-## scikit-learn で PCA（魚は本当は何次元か） {#peek-pca-fish}
+## 4つの特徴量を PCA にかける {#peek-pca-iris}
 
-- 輝度・重さ・体長の**3特徴量**を PCA にかけ、各主成分の**寄与率（[explained variance ratio]{.en}）**を見る
+- 4つの特徴量を標準化（[standardization]{.en}）し、共分散行列の固有値を大きい順に並べる
+- **寄与率（[explained variance ratio]{.en}）**：各主成分の分散（固有値）が、全体の分散に占める割合
 
 ```{python}
 #| echo: true
-from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
+X_sc = (X - X.mean(axis=0)) / X.std(axis=0)     # 4つの特徴量を標準化
 
-X3 = np.column_stack([brightness, weights, lengths])   # 3特徴量
+C4 = X_sc.T @ X_sc / (len(X_sc) - 1)            # 標準化で平均は 0 なので、そのまま使う
+lam4, V4 = np.linalg.eigh(C4)
+order = np.argsort(lam4)[::-1]
+lam4, V4 = lam4[order], V4[:, order]
 
-X3_scaled = StandardScaler().fit_transform(X3)   # スケールを揃えてから PCA
-
-pca = PCA(n_components=3)
-X3_pca = pca.fit_transform(X3_scaled)
-
-print("各主成分の寄与率（分散の割合）:")
-for i, r in enumerate(pca.explained_variance_ratio_):
-    print(f"  PC{i+1}: {r:.1%}")
+ratio = lam4 / lam4.sum()                       # 寄与率
+for i, r in enumerate(ratio):
+    print(f"PC{i+1}: {r:.1%}")
 ```
 
 ::: {.callout-important title="質問"}
-PC3 の寄与率が**とても小さい**。これは何を意味している？
+PC3 と PC4 の寄与率が**とても小さい**。これは何を意味している？
 :::
 
 ::: {.callout-note .fragment title="答え"}
-- 体長と重さがほぼ同じ動きをするので、3本目の軸には**ばらつきがほとんど残っていない**
-- この魚データは、3次元に見えて**実質2次元**だった
+- 3本目と4本目の軸には、**ばらつきがほとんど残っていない**
+- このデータは、4次元に見えて、ばらつきのほとんどが2本の軸に収まる
 :::
 
 
-## 「実質2次元」を目で確かめる
+## 「ほぼ平ら」を目で確かめる
+
+- がく片の幅・花弁の長さ・花弁の幅（標準化）を、そのまま3Dで表示する
 
 ```{python}
 #| echo: false
@@ -642,212 +596,201 @@ import os
 import plotly.graph_objects as go
 
 fig3d = go.Figure()
-for label, name, col, sym in [(1, "Salmon", "#e74c3c", "circle"),
-                              (0, "Sea bass", "#2980b9", "square")]:
+for label, name, col, sym in [(0, "setosa", "#e74c3c", "circle"),
+                              (1, "versicolor", "#27ae60", "square"),
+                              (2, "virginica", "#2980b9", "diamond")]:
     m = y == label
     fig3d.add_trace(go.Scatter3d(
-        x=X3_scaled[m, 0], y=X3_scaled[m, 1], z=X3_scaled[m, 2],
+        x=X_sc[m, 1], y=X_sc[m, 2], z=X_sc[m, 3],
         mode="markers", name=name,
         marker=dict(size=4, color=col, symbol=sym, opacity=0.85)))
 fig3d.update_layout(
-    scene=dict(xaxis_title="輝度（標準化）", yaxis_title="重さ（標準化）",
-               zaxis_title="体長（標準化）"),
+    scene=dict(xaxis_title="がく片の幅", yaxis_title="花弁の長さ",
+               zaxis_title="花弁の幅"),
     margin=dict(l=0, r=0, t=0, b=0), legend=dict(x=0.02, y=0.98),
     width=880, height=520)
 os.makedirs("iframes", exist_ok=True)
-fig3d.write_html("iframes/pca_fish_3d.html", include_plotlyjs="directory")
+fig3d.write_html("iframes/pca_iris_3d.html", include_plotlyjs="directory")
 ```
 
-::: {.plotly-iframe src="iframes/pca_fish_3d.html" height="530"}
+::: {.plotly-iframe src="iframes/pca_iris_3d.html" height="530"}
 :::
 
 ::: {.callout-note title="ここまでで分かること"}
-- 輝度・重さ・体長の3特徴量を、そのまま3Dで表示している
-   - ==ドラッグで回す==
+- ==ドラッグで回す==
 - ある角度では立体的な雲に見える
    - 回していくと、**ぺったんこな板**に見える角度がある
-- 板の厚み方向が PC3
-   - 3本目の軸は**ほぼ空**
+- 板の厚み方向には、ばらつきがほとんどない
+   - [花弁の長さと幅が、ほぼ同じ情報](#peek-length-width){.peek}だから
 :::
 
 
-## 2次元に圧縮しても分離は保たれる
+## 2次元に圧縮しても、品種の違いは残る
+
+- 各花を PC1 と PC2 の軸へ射影（影を取る）して、2次元の点にする
 
 ```{python}
 #| echo: true
 #| fig-align: center
-plt.figure(figsize=(5.8, 3.8))
-for label, name, col, m in [(1, "Salmon", "#e74c3c", "o"), (0, "Sea bass", "#2980b9", "s")]:
+Z = X_sc @ V4[:, :2]           # 150 x 2: coordinates on PC1 and PC2
+
+plt.figure(figsize=(6, 4.2))
+for label, (name, col, m) in enumerate(zip(iris.target_names,
+                                           ["#e74c3c", "#27ae60", "#2980b9"], ["o", "s", "^"])):
     mask = y == label
-    plt.scatter(X3_pca[mask, 0], X3_pca[mask, 1],
-                c=col, marker=m, s=45, alpha=0.7, label=name)
-plt.xlabel(f"PC1（寄与率 {pca.explained_variance_ratio_[0]:.1%}）")
-plt.ylabel(f"PC2（寄与率 {pca.explained_variance_ratio_[1]:.1%}）")
-plt.title("3特徴量 → 2次元に圧縮")
+    plt.scatter(Z[mask, 0], Z[mask, 1], c=col, marker=m, s=45, alpha=0.75, label=name)
+plt.xlabel(f"PC1（寄与率 {ratio[0]:.1%}）")
+plt.ylabel(f"PC2（寄与率 {ratio[1]:.1%}）")
 plt.legend(); plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
 
 ::: {.takeaway}
-- 次元を1つ捨てても、2種類の魚は**今までどおり分離できている**
-- **累積寄与率（[cumulative explained variance ratio]{.en}）**：寄与率の合計
-   - PC1 と PC2 の累積寄与率が全体のほとんどを占める
-   - 捨てた軸には、ばらつきがほとんど残っていなかった
-:::
-
-::: {.callout-note title="StandardScaler を使う理由"}
-- 輝度（2〜10）・重さ（1100〜2500g）・体長（45〜62cm）はスケールが全く違う
-- 標準化（[standardization]{.en}）しないと、[重さだけが主成分を支配してしまう](clustering-kmeans.qmd#peek-scale-mismatch){.peek}
+- 次元を2つ捨てても、setosa は他の2種から離れている
+- **累積寄与率（[cumulative explained variance ratio]{.en}）**：寄与率を PC1 から順に足した値
+   - PC1 と PC2 の累積寄与率が、全体のほとんどを占める
 :::
 
 
-## 4次元データを2次元に圧縮（Iris）
+## 64次元の手書き数字を圧縮する
 
-Fisher の Iris データセット：4特徴量（がく片長さ・幅、花弁長さ・幅）
+- **digits データセット**：8×8 画素の手書き数字 1797 枚で、scikit-learn に入っている
+   - 1 枚を 64 個の数の1行に並べたものが、1 行のデータ（[MNIST の 784 個](mnist-project.qmd#peek-mnist-input){.peek}の小さい版）
+- 画素の値はどれも 0〜16 の同じ目盛りなので、標準化せずに使う
 
 ```{python}
 #| echo: true
+from sklearn.datasets import load_digits
+
+digits = load_digits()
+D = digits.data                 # 1797 x 64
+y_d = digits.target             # 0 ... 9
+print(D.shape)
+
+Dc = D - D.mean(axis=0)
+lam_d, V_d = np.linalg.eigh(Dc.T @ Dc / (len(Dc) - 1))
+order = np.argsort(lam_d)[::-1]
+lam_d, V_d = lam_d[order], V_d[:, order]
+cum_d = np.cumsum(lam_d) / lam_d.sum()          # 累積寄与率
+
+for p in [0.8, 0.9, 0.95]:
+    print(f"{p:.0%} of the variance: {np.argmax(cum_d >= p) + 1} components")
+```
+
+```{python}
+#| echo: false
 #| fig-align: center
-from sklearn.datasets import load_iris
-
-iris   = load_iris()
-X_iris = StandardScaler().fit_transform(iris.data)   # 4特徴量
-y_iris = iris.target
-
-pca4  = PCA(n_components=2)
-X_2d  = pca4.fit_transform(X_iris)
-
-colors  = ["#e74c3c", "#27ae60", "#2980b9"]
-markers = ["o", "s", "^"]
-
-plt.figure(figsize=(6, 4.5))
-for label, name in enumerate(iris.target_names):
-    mask = y_iris == label
-    plt.scatter(X_2d[mask, 0], X_2d[mask, 1],
-                c=colors[label], marker=markers[label],
-                s=50, alpha=0.8, label=name)
-
-plt.xlabel(f"PC1（寄与率 {pca4.explained_variance_ratio_[0]:.1%}）")
-plt.ylabel(f"PC2（寄与率 {pca4.explained_variance_ratio_[1]:.1%}）")
-plt.title("Iris（4次元）を PCA で2次元に圧縮")
-plt.legend()
-plt.grid(True, alpha=0.3)
+Z_d = Dc @ V_d[:, :2]
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+axes[0].plot(np.arange(1, 65), cum_d, "o-", ms=3, color="#2c3e50")
+axes[0].axhline(0.9, color="#e74c3c", ls="--", lw=1)
+axes[0].set_xlabel("使う主成分の数")
+axes[0].set_ylabel("累積寄与率")
+axes[0].set_ylim(0, 1.02)
+axes[0].grid(True, alpha=0.3)
+sc = axes[1].scatter(Z_d[:, 0], Z_d[:, 1], c=y_d, cmap="tab10", s=8, alpha=0.7)
+for k in range(10):
+    cx, cy = np.median(Z_d[y_d == k], axis=0)
+    axes[1].text(cx, cy, str(k), fontsize=14, fontweight="bold", ha="center", va="center",
+                 bbox=dict(boxstyle="round,pad=0.15", fc="white", alpha=0.8))
+axes[1].set_xlabel("PC1"); axes[1].set_ylabel("PC2")
+axes[1].set_title("PC1 と PC2 だけで描いた 1797 枚")
+axes[1].grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
 
 ::: {.callout-note title="結果"}
-- 4次元を2次元に圧縮しても、分散の大部分が保たれている
-- setosa（赤丸）は他の2種から完全に分離している
+- 64 本の軸のうち、一部の軸で分散のほとんどを説明できる
+- 2本だけでは分散の一部しか残らないが、それでも数字ごとのまとまりが見える
+   - 数字の位置は、各数字の点の中央値
 :::
 
 
-## 寄与率（[Explained Variance Ratio]{.en}）
+## 何次元に減らすか
+
+- 累積寄与率が **80〜95%** を超える次元数を目安にすることが多い
+   - Iris は PC1 と PC2 で、この目安を超える
+   - digits は 64 次元のうち、20 本あまりで 90% に届く
+- 寄与率は分散の割合で、分類に役立つ度合いではない
+   - 分類に使うなら、圧縮後のデータで精度を確かめる
+
+
+## （参考）scikit-learn では
+
+- 標準化から射影までをまとめてやってくれる `PCA` が scikit-learn にある
 
 ```{python}
 #| echo: true
-#| fig-align: center
-fig, ax = plt.subplots(figsize=(5, 3.5))
-x_pos = ["PC1", "PC2", "PC3", "PC4"]
+from sklearn.decomposition import PCA
 
-# 全4成分を改めて計算
-pca_full = PCA(n_components=4).fit(X_iris)
-ratios_full = pca_full.explained_variance_ratio_
-cum_full    = np.cumsum(ratios_full)
-
-ax.bar(x_pos, ratios_full, color=["#e74c3c", "#e67e22", "#bdc3c7", "#bdc3c7"])
-ax.plot(x_pos, cum_full, "o-", color="black", label="累積寄与率")
-for pc, cum in zip(x_pos, cum_full):
-    ax.text(pc, cum + 0.02, f"{cum:.1%}", ha="center", fontsize=9)
-ax.set_ylabel("寄与率")
-ax.set_ylim(0, 1.15)
-ax.legend(fontsize=9)
-ax.set_title("Iris の主成分別寄与率")
-ax.grid(True, alpha=0.3, axis="y")
-plt.tight_layout()
-plt.show()
+pca = PCA(n_components=2)
+Z_sk = pca.fit_transform(X_sc)          # X_sc @ V4[:, :2] と同じ（符号は逆のことがある）
+print(pca.explained_variance_ratio_.round(4))
+print(ratio[:2].round(4))
 ```
 
-::: {.callout-tip title="何次元に削減するか？"}
-- 一般的には**累積寄与率が 80〜95%** を超える次元数を目安にする
-   - Iris は PC1+PC2 だけで、この目安を超える
-- 寄与率は分散の割合で、分類に役立つ度合いではない
-   - 分類に使うなら、圧縮後のデータで精度を確かめる
-:::
+| NumPy のコード | scikit-learn |
+|---|---|
+| `lam4`, `V4`（`np.linalg.eigh`） | `pca.explained_variance_`, `pca.components_.T` |
+| `ratio` | `pca.explained_variance_ratio_` |
+| `X_sc @ V4[:, :2]` | `pca.fit_transform(X_sc)` |
 
 
 ## **Tweak** 軸の中身を見る {.badge-practice}
 
-- [魚3特徴量の PCA](#peek-pca-fish){.peek}のコードを**書き換えて実行**
+- [4つの特徴量の PCA](#peek-pca-iris){.peek}のコードを**書き換えて実行**
 - 1行ずつ試し、次の行の前に元へ戻す
 
 ::: {.tweak}
 | やりたいこと | コード |
 |--|--|
-| スケールを揃えずに PCA せよ | `X3_scaled = StandardScaler().fit_transform(X3)` → `X3_scaled = X3` |
-| 軸の「レシピ」を表示せよ | `print(pca.components_.round(2))` を足す |
-| Iris を3軸まで残せ | Iris のセルで `PCA(n_components=2)` → `3` |
+| スケールを揃えずに PCA せよ | `X_sc = (X - X.mean(axis=0)) / X.std(axis=0)` → `X_sc = X - X.mean(axis=0)` |
+| 軸の「レシピ」を表示せよ | `print(V4.T.round(2))` を足す（各行が主成分） |
 :::
 
 ::: {.callout-tip title="結果"}
-- スケールを揃えないと、**PC1 の寄与率がほぼ全部**を占める
-   - [目盛りの大きい「重さ（グラム）」だけで軸が決まる](clustering-kmeans.qmd#peek-scale-mismatch){.peek}
-- レシピの1行目（PC1）は重さと体長を**同じ重み**で足している
-   - 2つがほぼ同じ情報であることを、PCA が自動で捉えている
-- レシピの3行目（PC3）は重さと体長の**差分**
-   - 差分にはばらつきがほとんど残らない
-- Iris の3軸目を足しても、累積寄与率の増え方は小さい
-   - 2軸で十分という判断は変わらない
+- スケールを揃えないと、PC1 の寄与率が増える
+   - [ばらつきの大きい「花弁の長さ」が PC1 をほぼ決める](clustering-kmeans.qmd#peek-scale-mismatch){.peek}
+- レシピの1行目（PC1）は、がく片の長さ・花弁の長さ・花弁の幅を、同じ符号でほぼ同じ大きさの重みで足している
+   - 3つがよく似た動きをすることを、PCA が自動で捉えている
+- レシピの2行目（PC2）は、ほぼがく片の幅だけ
 :::
 
 
 ## まとめ
 
-- **特徴量を増やしても情報が増えるとは限らない**：体長は重さの言い換えだった
+- **特徴量を増やしても情報が増えるとは限らない**：花弁の幅は、花弁の長さとほぼ同じ情報だった
 - **PCA**：分散が最大の方向（= 共分散行列の固有ベクトル）に軸を取り直す
-  - 寄与率を見れば「データの**実質的な次元**」がわかる（魚は3次元に見えて実質2次元）
-
-```python
-from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
-
-X_scaled = StandardScaler().fit_transform(X)   # 標準化（スケールを揃える）
-pca = PCA(n_components=2)
-X_2d = pca.fit_transform(X_scaled)             # 2次元に圧縮
-
-pca.explained_variance_ratio_   # 各 PC の寄与率
-```
+   - 固有値が主成分の軸の分散で、寄与率を見れば「データの**実質的な次元**」がわかる
 
 | 概念 | 意味 |
 |---|---|
 | 主成分（PC） | 分散が大きい順に取った、互いに直交する軸（固有ベクトル） |
-| 固有値 | その方向の分散の大きさ |
-| 寄与率 | 全分散に占める割合（累積80〜95%を目安に次元数を決める） |
+| 固有値 | 固有ベクトルの方向の分散の大きさ |
+| 寄与率 | 全分散に占める割合（累積80〜95%を目安に次元数を決めることが多い） |
 
 
-## 練習問題
+## 練習問題：4点の実質の次元を求める
 
-問題1は**手計算**、問題2は**Pythonコード**で解け
+4点 $(2, 1)$、$(4, 2)$、$(6, 3)$、$(8, 4)$ の実質の次元を、手計算で求めよ。
 
-### 問題1：この4点、本当は何次元？
-
-4点のデータ：$(2, 1)$、$(4, 2)$、$(6, 3)$、$(8, 4)$。
-
-1. $x$ 方向の分散と $y$ 方向の分散を求めよ（$N$ で割る定義で）
-2. 第1主成分の方向を予想せよ（プロットしてよい）
-3. このデータを1次元に圧縮したときに失われる情報の量と、**実質的な次元**を答えよ
-
-### 問題2：PCA で答えを確かめる
-
-問題1の4点に `PCA(n_components=2)` を適用し、`explained_variance_ratio_` を表示して、問題1の3.の答えを確かめよ。
+1. $x$ 方向の分散と $y$ 方向の分散（$n - 1$ で割る定義）
+2. 第1主成分の方向の予想（プロットしてよい）
+3. 1次元に圧縮したときに失われる情報の量と、実質的な次元
 
 
-## 問題1の解答例
+## 練習問題：4点の PCA を NumPy で確かめる
 
-**$x$ 方向**：平均 $5$、分散 $= \dfrac{(-3)^2 + (-1)^2 + 1^2 + 3^2}{4} = \dfrac{20}{4} = 5$
+前の練習問題の4点の共分散行列を `np.linalg.eigh` で固有値分解し、寄与率を表示して、前の練習問題の3の答えを確かめよ。
 
-**$y$ 方向**：平均 $2.5$、分散 $= \dfrac{2.25 + 0.25 + 0.25 + 2.25}{4} = 1.25$
+
+## 練習問題の解答例：4点の実質の次元
+
+**$x$ 方向**：平均 $5$、分散 $= \dfrac{(-3)^2 + (-1)^2 + 1^2 + 3^2}{4 - 1} = \dfrac{20}{3} \approx 6.67$
+
+**$y$ 方向**：平均 $2.5$、分散 $= \dfrac{2.25 + 0.25 + 0.25 + 2.25}{4 - 1} = \dfrac{5}{3} \approx 1.67$
 
 **第1主成分**：4点はすべて直線 $y = x/2$ の上にある
 
@@ -859,26 +802,26 @@ pca.explained_variance_ratio_   # 各 PC の寄与率
 - **1次元に圧縮しても情報は何も失われない**
 
 
-## 問題2の解答例
+## 練習問題の解答例：NumPy で確かめる
 
 ```{python}
 #| echo: true
 #| code-fold: true
 #| code-summary: "解答例を見る"
-import numpy as np
-from sklearn.decomposition import PCA
-
-P = np.array([[2.0, 1.0], [4.0, 2.0], [6.0, 3.0], [8.0, 4.0]])
-
-pca_check = PCA(n_components=2).fit(P)
-print("寄与率:", pca_check.explained_variance_ratio_.round(4))
-print("第1主成分の方向:", pca_check.components_[0].round(4))
+Q = np.array([[2.0, 1.0], [4.0, 2.0], [6.0, 3.0], [8.0, 4.0]])
+Qc = Q - Q.mean(axis=0)
+lam_q, V_q = np.linalg.eigh(Qc.T @ Qc / (len(Qc) - 1))
+order = np.argsort(lam_q)[::-1]
+lam_q, V_q = lam_q[order], V_q[:, order]
+print("eigenvalues:", lam_q.round(4))
+print("ratio      :", (lam_q / lam_q.sum()).round(4))
+print("PC1        :", V_q[:, 0].round(3))
 ```
 
 ::: {.callout-note title="結果"}
 - 寄与率は $[1.0,\; 0.0]$
    - **第1主成分だけで100%** なので、手計算の予想どおり実質1次元
 - 第1主成分の方向も $(2, 1)/\sqrt{5} \approx (0.894, 0.447)$（符号は逆でも同じ方向）
-- [体長が重さの言い換えだった](#peek-length-weight){.peek}のと同じ構造
+- [花弁の幅が花弁の長さとほぼ同じ情報だった](#peek-length-width){.peek}のと同じ構造
    - **軸の数と情報の次元は別物**
 :::
