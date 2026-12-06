@@ -369,7 +369,7 @@ print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
 ```
 
 
-## 1回目の更新 {#peek-one-step-code}
+## データ1件を学習 {#peek-one-step-code}
 
 ```{python}
 #| echo: true
@@ -389,17 +389,10 @@ print(f"更新後 p = {p:.4f}, Loss = {loss:.4f}")
 :::
 
 
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-データ全体を一括で学習
-:::
-
-
 ## データ：2クラスの点 200件 {#peek-moons-data}
 
 - [moons.csv](data/moons.csv) をダウンロードし、`data` フォルダに置く
-- 1行が1データで、列は特徴量 `x1`、`x2` とラベル `y`（0 か 1）
+  - 1行が1データで、列は特徴量 `x1`、`x2` とラベル `y`（0 か 1）
 
 ```{python}
 #| echo: true
@@ -412,7 +405,7 @@ print(X[:3])
 print(y[:3])
 ```
 
-::: {.caption-note .left}
+::: {.caption-note .center}
 - `np.loadtxt`：数値だけの CSV ファイルを array として読み込む関数
    - `delimiter=","`：値の区切りはカンマ
    - `skiprows=1`：列名の書かれた1行目を読み飛ばす
@@ -435,34 +428,9 @@ plt.show()
 ```
 
 
-## 全データの Forward：Loss $L$ まで計算する {#peek-batch-forward}
-
-- 200件の $z$ は、[`X @ w + b` の形](logistic-regression.qmd#peek-monitor-functions){.peek}で一度に計算できる
-
-$$\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
-=\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}
-\begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b
-=\begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b \\ \vdots \\ w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}$$
-
-```{python}
-#| echo: true
-def forward_all(X, y, w, b):
-    z = X @ w + b                              # 全データの z（200個）
-    p = sigmoid(z)                             # 全データの p（200個）
-    L = np.mean(binary_cross_entropy(y, p))    # Loss L：全データの ℓ の平均
-    return p, L
-
-w = np.array([0.0, 0.0])
-b = 0.0
-p, L = forward_all(X, y, w, b)
-print(p.shape)
-print(f"L = {L:.4f}")
-```
-
-
 ## まず1件ずつ更新する {#peek-one-by-one}
 
-- [1データずつ学習するループ](logistic-regression.qmd#peek-one-at-a-time){.peek}と同様に、1件ずつ更新する
+- [データ1件の学習](#peek-one-step-code){.peek}を、全データで1件ずつ繰り返す
 - 更新のたびに、全データの Loss $L$ を記録してグラフにする
 
 ```{python}
@@ -478,8 +446,8 @@ lr = 0.5
 losses = []    # 全データの Loss L を入れていく
 
 for i in range(len(X)):
-    p_all, L = forward_all(X, y, w, b)
-    losses.append(L)
+    p_all, loss_all = forward(X, y, w, b)    # 全データを渡すと、200件の p と ℓ
+    losses.append(np.mean(loss_all))         # 全データの Loss L：ℓ の平均
     p, loss = forward(X[i], y[i], w, b)      # i 番目の1件だけで Forward
     d_w, d_b = backward(X[i], y[i], p)
     w, b = update(w, b, d_w, d_b, lr)
@@ -504,6 +472,13 @@ plt.show()
 :::
 
 
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+データ全体を一括で学習
+:::
+
+
 ## 全データの勾配を平均して更新する {#peek-batch-average}
 
 - 下げたいのは、全データの Loss の平均 $L$
@@ -525,6 +500,34 @@ $$\frac{\partial L}{\partial w_j}
 ::: {.takeaway}
 全データで Forward・Backward して勾配の平均を求め、Update を1回行う
 :::
+
+
+## 全データの Forward：Loss $L$ まで計算する {#peek-batch-forward}
+
+- 全件の $z$ は、行列で[`X @ w + b` の形](logistic-regression.qmd#peek-monitor-functions){.peek}で一度に計算できる
+  - とはいえ行ごとに計算するので別に一件一件計算していくのと変わらない 
+     - コンパクトにかけるだけ
+     - ただし、互いに独立 なので並列計算は可能＝GPUなら爆速
+
+$$\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
+=\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}
+\begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b
+=\begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b \\ \vdots \\ w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}$$
+
+```{python}
+#| echo: true
+def forward_all(X, y, w, b): # forwardとほぼ同じ
+    z = X @ w + b                              # 全データの z（200個）
+    p = sigmoid(z)                             # 全データの p（200個）
+    L = np.mean(binary_cross_entropy(y, p))    # ここだけ全データの ℓ の平均なので異なる
+    return p, L
+
+w = np.array([0.0, 0.0])
+b = 0.0
+p, L = forward_all(X, y, w, b)
+print(p.shape)
+print(f"L = {L:.4f}")
+```
 
 
 ## Backward は全データで一括計算可能 {#peek-batch-backward}
