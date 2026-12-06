@@ -163,6 +163,7 @@ quarto publish gh-pages --id gh-pages --no-render --no-prompt
 https://rkskmt.github.io/ai-lectures/
 
 - Render only the changed decks; never re-render the whole site to deploy.
+- Publish a deck as soon as a change to it is pushed, without waiting to be asked. The qmd web editor's preview is the published deck: until it is published again, whoever edits that deck there sees the old output of every changed cell.
 
 ## Reference Docs
 
