@@ -10,13 +10,13 @@ Data: `data/moons.csv`, written once by `tools/make_moons_data.py` (`make_moons(
 
 Printed output of the decks' own cells, saved by `tools/freeze_cells.py <deck>.qmd --write`:
 
-- **nn-logistic, one neuron, full batch** (w = 0, b = 0, lr 0.5): epoch 1 Loss 0.6466 / 78.5%, 10 → 0.4575 / 80.0%, 100 → 0.2994 / 85.0%, 500 → 0.2728 / 87.0%, 1000 → **0.2721 / 86.5%**
+- **nn-logistic, one neuron, full batch** (w = 0, b = 0, lr 0.5; Loss and accuracy from the Forward of each epoch, i.e. before that epoch's update): epoch 1 Loss 0.6931 / 50.0%, 10 → 0.4685 / 80.0%, 100 → 0.2997 / 85.0%, 500 → 0.2728 / 87.0%, 1000 → **0.2721 / 86.5%**; after the 1000th update 0.2721 / 86.5% (the boundary figure)
 - **nn-backprop, 2-16-1, full batch** (`default_rng(0)`, lr 0.5): epoch 1 Loss 0.6158 / 67.0%, 10 → 0.3384 / 83.5%, 100 → 0.1733 / 93.5%, 1000 → 0.0136 / 100.0%, 4000 → **0.0023 / 100.0%**
 - **nn-backprop, 2-16-1, mini-batch 20** (`default_rng(0)` for the weights and then the shuffles, lr 0.5): epoch 1 Loss 0.3349 / 84.0%, 10 → 0.1918 / 93.5%, 100 → **0.0126 / 100.0%** (1000 updates; the full batch reaches 0.0136 after its 1000 updates)
 
 Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
-- **One neuron, one data point per update** (lr 0.5, one pass over the 200 points in file order): Loss 0.2962, accuracy 86.0%; the Loss over all data rose in 88 of the 199 updates. With the full batch the Loss fell at every one of the 1000 updates.
+- **One neuron, one data point per update** (lr 0.5, one pass over the 200 points in file order): after the 200 updates Loss 0.2962, accuracy 86.0%. The Loss over all data, recorded before each update as in the deck, rose in 87 of the 199 steps between records. With the full batch the recorded Loss fell at every one of the 999 steps.
 - **16 hidden neurons without an activation function** (seed 0, figure `frz-stacked-linear`): Loss 0.2721, accuracy 86.5%, the same as one neuron.
 - **Width and seed** (full batch, lr 0.5, 4000 epochs; Loss / accuracy):
 

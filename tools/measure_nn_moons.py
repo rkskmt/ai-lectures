@@ -41,26 +41,31 @@ def accuracy(y, p):
 # ------------------------------------------------- one neuron (nn-logistic) ----
 
 def measure_one_neuron():
+    # As in the deck, the Loss over all data is recorded by the Forward before each update,
+    # so losses[k] is the Loss after k updates; the Loss after the last update is computed apart.
     w, b, lr = np.array([0.0, 0.0]), 0.0, 0.5
     losses = []
     for i in range(len(X)):
+        losses.append(np.mean(binary_cross_entropy(y, sigmoid(X @ w + b))))
         delta = sigmoid(X[i] @ w + b) - y[i]
         w, b = w - lr * delta * X[i], b - lr * delta
-        losses.append(np.mean(binary_cross_entropy(y, sigmoid(X @ w + b))))
     p = sigmoid(X @ w + b)
     rises = int(np.sum(np.diff(losses) > 0))
-    print(f"[one neuron] one data at a time, lr 0.5, 1 epoch: Loss {losses[-1]:.4f}, "
-          f"accuracy {accuracy(y, p):.1%}, Loss rose in {rises} of {len(losses) - 1} updates")
+    print(f"[one neuron] one data at a time, lr 0.5, 1 epoch: Loss after the 200 updates "
+          f"{np.mean(binary_cross_entropy(y, p)):.4f}, accuracy {accuracy(y, p):.1%}; "
+          f"recorded Loss rose in {rises} of {len(losses) - 1} steps")
 
     w, b = np.array([0.0, 0.0]), 0.0
     losses = []
     for epoch in range(1000):
-        delta = sigmoid(X @ w + b) - y
+        p = sigmoid(X @ w + b)
+        losses.append(np.mean(binary_cross_entropy(y, p)))
+        delta = p - y
         w, b = w - lr * X.T @ delta / len(X), b - lr * np.sum(delta) / len(X)
-        losses.append(np.mean(binary_cross_entropy(y, sigmoid(X @ w + b))))
     p = sigmoid(X @ w + b)
-    print(f"[one neuron] full batch, lr 0.5, 1000 epochs: Loss {losses[-1]:.4f}, "
-          f"accuracy {accuracy(y, p):.1%}, Loss fell at every update: {bool(np.all(np.diff(losses) < 0))}, "
+    print(f"[one neuron] full batch, lr 0.5, 1000 epochs: Loss after the 1000 updates "
+          f"{np.mean(binary_cross_entropy(y, p)):.4f}, accuracy {accuracy(y, p):.1%}, "
+          f"recorded Loss fell at every step: {bool(np.all(np.diff(losses) < 0))}, "
           f"w {w.round(3)}, b {b:.3f}")
 
 

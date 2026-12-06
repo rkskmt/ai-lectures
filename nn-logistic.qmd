@@ -195,7 +195,7 @@ Lossを計算する関数、勾配を計算する関数
 :::
 
 
-## Forward：入力の値が接続を通って出力へ進む {#peek-forward}
+## Forward：入力から Loss まで順に計算する {#peek-forward}
 
 - 例に使う値を次のように決める
    - 入力 $x = (1.0,\ 0.5)$、正解 $y = 1$
@@ -222,7 +222,7 @@ p &= \sigma(0.3) = 0.5744\\
 \end{aligned}$$
 
 ::: {.takeaway}
-**Forward（[forward pass]{.en}、順伝播）**：入力から出力へ向かう計算
+**Forward（[forward pass]{.en}、順伝播）**：入力から Loss まで順に進む計算
 :::
 
 
@@ -318,6 +318,10 @@ import numpy as np
 def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 
+def predict(X, w, b):
+    """全データの z を計算し、ロジスティック関数で確率 p にする"""
+    return sigmoid(X @ w + b)
+
 def binary_cross_entropy(y, p):
     """1データ分の Loss ℓ を、データの数だけまとめて計算する"""
     eps = 1e-10
@@ -331,10 +335,10 @@ def accuracy(y, p):
 
 ```{python}
 #| echo: true
-def forward(x, w, b):
-    z = x @ w + b
-    p = sigmoid(z)
-    return p
+def forward(x, y, w, b):
+    p = predict(x, w, b)                           # 確率 p
+    loss = np.mean(binary_cross_entropy(y, p))     # Loss：渡したデータの ℓ の平均
+    return p, loss
 
 def backward(x, y, p):
     delta = p - y
@@ -350,13 +354,13 @@ def update(w, b, d_w, d_b, lr):
 
 | 関数 | 受け取る値 | 返す値 |
 |---|---|---|
-| `forward` | 入力 `x`、パラメータ `w`, `b` | 確率 `p` |
+| `forward` | 入力 `x`、正解 `y`、パラメータ `w`, `b` | 確率 `p`、Loss `loss` |
 | `backward` | 入力 `x`、正解 `y`、確率 `p` | 勾配 `d_w`, `d_b` |
 | `update` | パラメータ `w`, `b`、勾配 `d_w`, `d_b`、学習率 `lr` | 更新後の `w`, `b` |
 
 ::: {.caption-note}
-- `forward` の中身は [`predict`](logistic-regression.qmd#peek-monitor-functions){.peek} と同じ
-- `backward` の中身は[勾配の3行](logistic-regression.qmd#peek-gradient-code){.peek}と同じ
+- `forward`：[`predict`](logistic-regression.qmd#peek-monitor-functions){.peek} で $p$ を求め、Loss まで計算する
+- `backward` の中身は[勾配の3行](logistic-regression.qmd#peek-gradient-code){.peek}と同じ。`p` は `forward` が計算した値
 :::
 
 
@@ -370,14 +374,16 @@ w = np.array([0.3, -0.2])    # 重み
 b = 0.1                      # バイアス
 lr = 0.5                     # 学習率
 
-p = forward(x, w, b)
+p, loss = forward(x, y, w, b)
 d_w, d_b = backward(x, y, p)
 w, b = update(w, b, d_w, d_b, lr)
 
-print(f"p = {p:.4f}")
+print(f"p = {p:.4f}, Loss = {loss:.4f}")
 print(f"d_w = {d_w.round(4)}, d_b = {d_b:.4f}")
 print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
-print(f"更新後の p = {forward(x, w, b):.4f}")
+
+p, loss = forward(x, y, w, b)    # 更新後のパラメータでもう一度 Forward
+print(f"更新後 p = {p:.4f}, Loss = {loss:.4f}")
 ```
 
 ::: {.callout-note title="結果"}
@@ -434,7 +440,7 @@ plt.show()
 ## まず1件ずつ更新する {#peek-one-by-one}
 
 - [1データずつ学習するループ](logistic-regression.qmd#peek-one-at-a-time){.peek}を、`forward` → `backward` → `update` で書く
-- 更新のたびに、全データの Loss を記録してグラフにする
+- 更新の前に毎回、全データの Loss $L$ を `forward` で求めて記録し、グラフにする
 
 ```{python}
 #| echo: true
@@ -446,13 +452,14 @@ import japanize_matplotlib
 w = np.array([0.0, 0.0])
 b = 0.0
 lr = 0.5
-losses = []    # 更新のたびに、全データの Loss を入れていく
+losses = []    # 全データの Loss L を入れていく
 
 for i in range(len(X)):
-    p = forward(X[i], w, b)
+    p_all, L = forward(X, y, w, b)           # 全データの Forward（記録用）
+    losses.append(L)
+    p, loss = forward(X[i], y[i], w, b)      # i 番目の1件だけで Forward
     d_w, d_b = backward(X[i], y[i], p)
     w, b = update(w, b, d_w, d_b, lr)
-    losses.append(np.mean(binary_cross_entropy(y, forward(X, w, b))))
 
 plt.figure(figsize=(6.5, 3.2))
 plt.plot(losses)
@@ -517,7 +524,7 @@ def backward(X, y, p):
 
 w = np.array([0.0, 0.0])
 b = 0.0
-p = forward(X, w, b)                # 全データの p（N個）
+p, L = forward(X, y, w, b)          # 全データの p（N個）と Loss L
 d_w, d_b = backward(X, y, p)
 print(d_w, d_b)
 
@@ -525,7 +532,7 @@ print(d_w, d_b)
 sum_w = np.array([0.0, 0.0])
 sum_b = 0.0
 for i in range(len(X)):
-    delta_i = forward(X[i], w, b) - y[i]
+    delta_i = predict(X[i], w, b) - y[i]
     sum_w = sum_w + delta_i * X[i]
     sum_b = sum_b + delta_i
 print(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一
@@ -575,16 +582,18 @@ lr = 0.5
 losses_full = []
 
 for epoch in range(1000):
-    p = forward(X, w, b)                 # 全データを一度に Forward
+    p, L = forward(X, y, w, b)           # 全データを一度に Forward（Loss L まで）
     d_w, d_b = backward(X, y, p)         # 全データを一度に Backward（勾配の平均）
     w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回 Update
 
-    p = forward(X, w, b)
-    L = np.mean(binary_cross_entropy(y, p))
     losses_full.append(L)
     if epoch + 1 in [1, 10, 100, 500, 1000]:
-        print(f"{epoch + 1}エポック | Loss: {L:.4f} | 正答率: {accuracy(y, p):.1%}")
+        print(f"{epoch + 1}エポック目 | Loss: {L:.4f} | 正答率: {accuracy(y, p):.1%}")
 ```
+
+::: {.caption-note .left}
+表示する Loss と正答率は、そのエポックの Forward の値（Update の前のパラメータ）
+:::
 
 ```{python}
 #| echo: false
@@ -637,13 +646,13 @@ plt.show()
 # 平面全体の格子点で p を計算し、p >= 0.5 かどうかで塗り分ける
 xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))
 grid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])    # 1行＝1個の格子点
-region = (forward(grid, w, b) >= 0.5).astype(int).reshape(xx.shape)
+region = (predict(grid, w, b) >= 0.5).astype(int).reshape(xx.shape)
 
 plt.figure(figsize=(5.8, 3.9))
 plt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
 plt.scatter(X[y == 0, 0], X[y == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
 plt.scatter(X[y == 1, 0], X[y == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
-plt.title(f"正答率 {accuracy(y, forward(X, w, b)):.1%}")
+plt.title(f"正答率 {accuracy(y, predict(X, w, b)):.1%}")
 plt.legend()
 plt.tight_layout()
 plt.show()
@@ -667,7 +676,7 @@ plt.show()
 
 - ロジスティック回帰は、ニューロン1個のニューラルネットワーク
    - ニューロン：重み付き和 → 活性化関数
-- Forward：入力の値が接続を通り、重みを掛けられて出力へ進む
+- Forward：入力の値が接続を通り、重みを掛けられて出力へ進み、Loss まで計算する
 - Backward：出力側の `delta` から、接続ごとに重みの勾配を求める
    - 重みの勾配 ＝ 接続の先の `delta` × 接続の元のノードの値
 - 学習：`forward` → `backward` → `update` の繰り返し
@@ -730,7 +739,7 @@ w = np.array([0.3, -0.2])
 b = 0.1
 lr = 0.5
 
-p = forward(X_ab, w, b)
+p, L = forward(X_ab, y_ab, w, b)
 d_w, d_b = backward(X_ab, y_ab, p)
 w, b = update(w, b, d_w, d_b, lr)
 
