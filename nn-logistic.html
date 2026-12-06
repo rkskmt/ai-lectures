@@ -258,7 +258,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="9c5af2ccff74c2bbc4cfee40f386366b3f0ff013 b835efcc34de83fb39d13943adac43577eabfff4">
+  <meta name="qmd-web-source" content="459ac90ee4e2bdc358e3738980340f7330e1c8b9 65946d5f41a54c10b5c2d066e235d5e250751e56">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -488,7 +488,7 @@ p &amp;= \sigma(0.3) = 0.5744\\
 </div>
 </div>
 </section>
-<section id="update勾配の逆向きにパラメータを動かす" class="slide level2">
+<section id="peek-update" class="slide level2">
 <h2>Update：勾配の逆向きにパラメータを動かす</h2>
 <div class="slide-body">
 <p><span class="math display">\[w_j \leftarrow w_j - \alpha\frac{\partial \ell}{\partial w_j},
@@ -555,9 +555,10 @@ p &amp;= \sigma(0.3) = 0.5744\\
 </div>
 </section>
 <section id="peek-nn-functions" class="slide level2">
-<h2>Forward・Backward・Update を実装</h2>
+<h2>Forward を実装</h2>
 <div class="slide-body">
-<div id="32c47c54" class="cell" data-execution_count="3">
+<p>1件のデータを受け取り、<a href="#/peek-forward" class="peek">Forward</a> と同じ順に <span class="math inline">\(z\)</span> → <span class="math inline">\(p\)</span> → Loss <span class="math inline">\(\ell\)</span> を計算する</p>
+<div id="9deba861" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>ロジスティック回帰で作った関数（クリックして展開）</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
@@ -565,38 +566,169 @@ p &amp;= \sigma(0.3) = 0.5744\\
 <span id="cb1-3"><a aria-label="3"></a><span class="kw">def</span> sigmoid(z):</span>
 <span id="cb1-4"><a aria-label="4"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>z))</span>
 <span id="cb1-5"><a aria-label="5"></a></span>
-<span id="cb1-6"><a aria-label="6"></a><span class="kw">def</span> predict(X, w, b):</span>
-<span id="cb1-7"><a aria-label="7"></a>    <span class="co">"""全データの z を計算し、ロジスティック関数で確率 p にする"""</span></span>
-<span id="cb1-8"><a aria-label="8"></a>    <span class="cf">return</span> sigmoid(X <span class="op">@</span> w <span class="op">+</span> b)</span>
-<span id="cb1-9"><a aria-label="9"></a></span>
-<span id="cb1-10"><a aria-label="10"></a><span class="kw">def</span> binary_cross_entropy(y, p):</span>
-<span id="cb1-11"><a aria-label="11"></a>    <span class="co">"""1データ分の Loss ℓ を、データの数だけまとめて計算する"""</span></span>
-<span id="cb1-12"><a aria-label="12"></a>    eps <span class="op">=</span> <span class="fl">1e-10</span></span>
-<span id="cb1-13"><a aria-label="13"></a>    <span class="co"># log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする</span></span>
-<span id="cb1-14"><a aria-label="14"></a>    p <span class="op">=</span> np.clip(p, eps, <span class="dv">1</span> <span class="op">-</span> eps)</span>
-<span id="cb1-15"><a aria-label="15"></a>    <span class="cf">return</span> <span class="op">-</span>(y <span class="op">*</span> np.log(p) <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> y) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> p))</span>
-<span id="cb1-16"><a aria-label="16"></a></span>
-<span id="cb1-17"><a aria-label="17"></a><span class="kw">def</span> accuracy(y, p):</span>
-<span id="cb1-18"><a aria-label="18"></a>    <span class="cf">return</span> np.mean((p <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-6"><a aria-label="6"></a><span class="kw">def</span> binary_cross_entropy(y, p):</span>
+<span id="cb1-7"><a aria-label="7"></a>    <span class="co">"""正解 y と確率 p から Loss ℓ を計算する"""</span></span>
+<span id="cb1-8"><a aria-label="8"></a>    eps <span class="op">=</span> <span class="fl">1e-10</span></span>
+<span id="cb1-9"><a aria-label="9"></a>    <span class="co"># log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする</span></span>
+<span id="cb1-10"><a aria-label="10"></a>    p <span class="op">=</span> np.clip(p, eps, <span class="dv">1</span> <span class="op">-</span> eps)</span>
+<span id="cb1-11"><a aria-label="11"></a>    <span class="cf">return</span> <span class="op">-</span>(y <span class="op">*</span> np.log(p) <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> y) <span class="op">*</span> np.log(<span class="dv">1</span> <span class="op">-</span> p))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="943d758d" class="cell" data-execution_count="4">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="kw">def</span> forward(x, y, w, b):</span>
-<span id="cb2-2"><a aria-label="2"></a>    p <span class="op">=</span> predict(x, w, b)                           <span class="co"># 確率 p</span></span>
-<span id="cb2-3"><a aria-label="3"></a>    loss <span class="op">=</span> np.mean(binary_cross_entropy(y, p))     <span class="co"># Loss：渡したデータの ℓ の平均</span></span>
-<span id="cb2-4"><a aria-label="4"></a>    <span class="cf">return</span> p, loss</span>
-<span id="cb2-5"><a aria-label="5"></a></span>
-<span id="cb2-6"><a aria-label="6"></a><span class="kw">def</span> backward(x, y, p):</span>
-<span id="cb2-7"><a aria-label="7"></a>    delta <span class="op">=</span> p <span class="op">-</span> y</span>
-<span id="cb2-8"><a aria-label="8"></a>    d_w <span class="op">=</span> delta <span class="op">*</span> x</span>
-<span id="cb2-9"><a aria-label="9"></a>    d_b <span class="op">=</span> delta</span>
-<span id="cb2-10"><a aria-label="10"></a>    <span class="cf">return</span> d_w, d_b</span>
-<span id="cb2-11"><a aria-label="11"></a></span>
-<span id="cb2-12"><a aria-label="12"></a><span class="kw">def</span> update(w, b, d_w, d_b, lr):</span>
-<span id="cb2-13"><a aria-label="13"></a>    w <span class="op">=</span> w <span class="op">-</span> lr <span class="op">*</span> d_w</span>
-<span id="cb2-14"><a aria-label="14"></a>    b <span class="op">=</span> b <span class="op">-</span> lr <span class="op">*</span> d_b</span>
-<span id="cb2-15"><a aria-label="15"></a>    <span class="cf">return</span> w, b</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="caption-note left">
+<ul>
+<li><code>sigmoid</code>：<span class="math inline">\(z\)</span> を確率 <span class="math inline">\(p\)</span> に変換する<a href="./logistic-regression.html#peek-logistic-structure" class="peek">ロジスティック関数</a></li>
+<li><code>binary_cross_entropy</code>：正解 <span class="math inline">\(y\)</span> と確率 <span class="math inline">\(p\)</span> から Loss <span class="math inline">\(\ell\)</span> を計算</li>
+</ul>
 </div>
+<div id="efca538c" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="kw">def</span> forward(x, y, w, b):</span>
+<span id="cb2-2"><a aria-label="2"></a>    z <span class="op">=</span> x <span class="op">@</span> w <span class="op">+</span> b                        <span class="co"># 重み付き和 z = w1*x1 + w2*x2 + b</span></span>
+<span id="cb2-3"><a aria-label="3"></a>    p <span class="op">=</span> sigmoid(z)                       <span class="co"># 確率 p</span></span>
+<span id="cb2-4"><a aria-label="4"></a>    loss <span class="op">=</span> binary_cross_entropy(y, p)    <span class="co"># Loss ℓ</span></span>
+<span id="cb2-5"><a aria-label="5"></a>    <span class="cf">return</span> p, loss</span>
+<span id="cb2-6"><a aria-label="6"></a></span>
+<span id="cb2-7"><a aria-label="7"></a>x <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.5</span>])     <span class="co"># 入力</span></span>
+<span id="cb2-8"><a aria-label="8"></a>y <span class="op">=</span> <span class="dv">1</span>                        <span class="co"># 正解</span></span>
+<span id="cb2-9"><a aria-label="9"></a>w <span class="op">=</span> np.array([<span class="fl">0.3</span>, <span class="op">-</span><span class="fl">0.2</span>])    <span class="co"># 重み</span></span>
+<span id="cb2-10"><a aria-label="10"></a>b <span class="op">=</span> <span class="fl">0.1</span>                      <span class="co"># バイアス</span></span>
+<span id="cb2-11"><a aria-label="11"></a></span>
+<span id="cb2-12"><a aria-label="12"></a>p, loss <span class="op">=</span> forward(x, y, w, b)</span>
+<span id="cb2-13"><a aria-label="13"></a><span class="bu">print</span>(<span class="ss">f"p = </span><span class="sc">{</span>p<span class="sc">:.4f}</span><span class="ss">, Loss = </span><span class="sc">{</span>loss<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>p = 0.5744, Loss = 0.5544</code></pre>
+</div>
+</div>
+<div class="caption-note left">
+<ul>
+<li><a href="./numpy-recipes.html#peek-np-matmul" class="peek"><code>x @ w</code></a>：<code>x</code> と <code>w</code> の同じ位置どうしを掛けて足した値 <span class="math inline">\(w_1x_1 + w_2x_2\)</span></li>
+<li><code>x</code>、<code>y</code>、<code>w</code>、<code>b</code> は <a href="#/peek-forward" class="peek">Forward</a> の例と同じ値</li>
+</ul>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<p><a href="#/peek-forward" class="peek">Forward</a> で計算した <span class="math inline">\(p\)</span> と <span class="math inline">\(\ell\)</span> に一致する</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="peek-backward-code" class="slide level2">
+<h2>Backward を実装</h2>
+<div class="slide-body">
+<p>Forward で求めた <span class="math inline">\(p\)</span> から、<code>delta</code> と勾配を計算する</p>
+<div id="2ef1922f" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a><span class="kw">def</span> backward(x, y, p):</span>
+<span id="cb4-2"><a aria-label="2"></a>    delta <span class="op">=</span> p <span class="op">-</span> y      <span class="co"># Loss ℓ を z で微分した値</span></span>
+<span id="cb4-3"><a aria-label="3"></a>    d_w <span class="op">=</span> delta <span class="op">*</span> x    <span class="co"># 重みの勾配：delta × 入力</span></span>
+<span id="cb4-4"><a aria-label="4"></a>    d_b <span class="op">=</span> delta        <span class="co"># バイアスの勾配：delta</span></span>
+<span id="cb4-5"><a aria-label="5"></a>    <span class="cf">return</span> d_w, d_b</span>
+<span id="cb4-6"><a aria-label="6"></a></span>
+<span id="cb4-7"><a aria-label="7"></a>d_w, d_b <span class="op">=</span> backward(x, y, p)    <span class="co"># p は前のスライドの forward で求めた値</span></span>
+<span id="cb4-8"><a aria-label="8"></a><span class="bu">print</span>(<span class="ss">f"d_w = </span><span class="sc">{</span>d_w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, d_b = </span><span class="sc">{</span>d_b<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>d_w = [-0.4256 -0.2128], d_b = -0.4256</code></pre>
+</div>
+</div>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>コード</th>
+<th>数式</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>delta</code></td>
+<td><span class="math inline">\(\delta = p - y\)</span></td>
+<td>Loss <span class="math inline">\(\ell\)</span> を <span class="math inline">\(z\)</span> で微分した値</td>
+</tr>
+<tr class="even">
+<td><code>d_w</code></td>
+<td><span class="math inline">\(\dfrac{\partial \ell}{\partial w} = \delta\,x\)</span></td>
+<td>重み <span class="math inline">\(w_1, w_2\)</span> の勾配</td>
+</tr>
+<tr class="odd">
+<td><code>d_b</code></td>
+<td><span class="math inline">\(\dfrac{\partial \ell}{\partial b} = \delta\)</span></td>
+<td>バイアス <span class="math inline">\(b\)</span> の勾配</td>
+</tr>
+</tbody>
+</table>
+<div class="caption-note">
+<p>中身は<a href="./logistic-regression.html#peek-gradient-code" class="peek">勾配の3行</a>と同じ</p>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<p><a href="#/peek-backward" class="peek">Backward</a> で計算した勾配に一致する</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="peek-update-code" class="slide level2">
+<h2>Update を実装</h2>
+<div class="slide-body">
+<p>Backward で求めた勾配で、パラメータを更新する</p>
+<div id="f6f635aa" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a><span class="kw">def</span> update(w, b, d_w, d_b, lr):</span>
+<span id="cb6-2"><a aria-label="2"></a>    w <span class="op">=</span> w <span class="op">-</span> lr <span class="op">*</span> d_w    <span class="co"># 勾配の逆向きに動かす</span></span>
+<span id="cb6-3"><a aria-label="3"></a>    b <span class="op">=</span> b <span class="op">-</span> lr <span class="op">*</span> d_b</span>
+<span id="cb6-4"><a aria-label="4"></a>    <span class="cf">return</span> w, b</span>
+<span id="cb6-5"><a aria-label="5"></a></span>
+<span id="cb6-6"><a aria-label="6"></a>lr <span class="op">=</span> <span class="fl">0.5</span>                             <span class="co"># 学習率</span></span>
+<span id="cb6-7"><a aria-label="7"></a>w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)    <span class="co"># d_w, d_b は前のスライドの backward で求めた値</span></span>
+<span id="cb6-8"><a aria-label="8"></a><span class="bu">print</span>(<span class="ss">f"更新後 w = </span><span class="sc">{</span>w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, b = </span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>更新後 w = [ 0.5128 -0.0936], b = 0.3128</code></pre>
+</div>
+</div>
+<div class="caption-note left">
+<p><code>lr</code>：学習率 <span class="math inline">\(\alpha\)</span>（<a href="#/peek-update" class="peek">Update</a> の例と同じ <span class="math inline">\(0.5\)</span>）</p>
+</div>
+<div title="結果">
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>結果</strong></p>
+</div>
+<div class="callout-content">
+<p><a href="#/peek-update" class="peek">Update</a> の表の更新後の値に一致する</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="peek-one-step-code" class="slide level2">
+<h2>1回の学習：<code>forward</code> → <code>backward</code> → <code>update</code></h2>
+<div class="slide-body">
 <table class="caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -628,39 +760,18 @@ p &amp;= \sigma(0.3) = 0.5744\\
 </tr>
 </tbody>
 </table>
-<div class="caption-note">
-<ul>
-<li><code>forward</code>：<a href="./logistic-regression.html#peek-monitor-functions" class="peek"><code>predict</code></a> で <span class="math inline">\(p\)</span> を求め、Loss まで計算する</li>
-<li><code>backward</code> の中身は<a href="./logistic-regression.html#peek-gradient-code" class="peek">勾配の3行</a>と同じ。<code>p</code> は <code>forward</code> が計算した値</li>
-</ul>
-</div>
-</div>
-</section>
-<section id="peek-one-step-code" class="slide level2">
-<h2>1回目の更新</h2>
-<div class="slide-body">
-<div id="0e41894f" class="cell" data-execution_count="5">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a>x <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.5</span>])     <span class="co"># 入力</span></span>
-<span id="cb3-2"><a aria-label="2"></a>y <span class="op">=</span> <span class="dv">1</span>                        <span class="co"># 正解</span></span>
-<span id="cb3-3"><a aria-label="3"></a>w <span class="op">=</span> np.array([<span class="fl">0.3</span>, <span class="op">-</span><span class="fl">0.2</span>])    <span class="co"># 重み</span></span>
-<span id="cb3-4"><a aria-label="4"></a>b <span class="op">=</span> <span class="fl">0.1</span>                      <span class="co"># バイアス</span></span>
-<span id="cb3-5"><a aria-label="5"></a>lr <span class="op">=</span> <span class="fl">0.5</span>                     <span class="co"># 学習率</span></span>
-<span id="cb3-6"><a aria-label="6"></a></span>
-<span id="cb3-7"><a aria-label="7"></a>p, loss <span class="op">=</span> forward(x, y, w, b)</span>
-<span id="cb3-8"><a aria-label="8"></a>d_w, d_b <span class="op">=</span> backward(x, y, p)</span>
-<span id="cb3-9"><a aria-label="9"></a>w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)</span>
-<span id="cb3-10"><a aria-label="10"></a></span>
-<span id="cb3-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="ss">f"p = </span><span class="sc">{</span>p<span class="sc">:.4f}</span><span class="ss">, Loss = </span><span class="sc">{</span>loss<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb3-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="ss">f"d_w = </span><span class="sc">{</span>d_w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, d_b = </span><span class="sc">{</span>d_b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb3-13"><a aria-label="13"></a><span class="bu">print</span>(<span class="ss">f"更新後 w = </span><span class="sc">{</span>w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, b = </span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb3-14"><a aria-label="14"></a></span>
-<span id="cb3-15"><a aria-label="15"></a>p, loss <span class="op">=</span> forward(x, y, w, b)    <span class="co"># 更新後のパラメータでもう一度 Forward</span></span>
-<span id="cb3-16"><a aria-label="16"></a><span class="bu">print</span>(<span class="ss">f"更新後 p = </span><span class="sc">{</span>p<span class="sc">:.4f}</span><span class="ss">, Loss = </span><span class="sc">{</span>loss<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="06472fd9" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a>w <span class="op">=</span> np.array([<span class="fl">0.3</span>, <span class="op">-</span><span class="fl">0.2</span>])    <span class="co"># パラメータを例の値に戻す</span></span>
+<span id="cb8-2"><a aria-label="2"></a>b <span class="op">=</span> <span class="fl">0.1</span></span>
+<span id="cb8-3"><a aria-label="3"></a></span>
+<span id="cb8-4"><a aria-label="4"></a>p, loss <span class="op">=</span> forward(x, y, w, b)        <span class="co"># Forward：p と Loss</span></span>
+<span id="cb8-5"><a aria-label="5"></a>d_w, d_b <span class="op">=</span> backward(x, y, p)         <span class="co"># Backward：forward の p から勾配</span></span>
+<span id="cb8-6"><a aria-label="6"></a>w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)    <span class="co"># Update：backward の勾配で更新</span></span>
+<span id="cb8-7"><a aria-label="7"></a></span>
+<span id="cb8-8"><a aria-label="8"></a>p, loss <span class="op">=</span> forward(x, y, w, b)        <span class="co"># 更新後のパラメータでもう一度 Forward</span></span>
+<span id="cb8-9"><a aria-label="9"></a><span class="bu">print</span>(<span class="ss">f"更新後 p = </span><span class="sc">{</span>p<span class="sc">:.4f}</span><span class="ss">, Loss = </span><span class="sc">{</span>loss<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>p = 0.5744, Loss = 0.5544
-d_w = [-0.4256 -0.2128], d_b = -0.4256
-更新後 w = [ 0.5128 -0.0936], b = 0.3128
-更新後 p = 0.6854, Loss = 0.3777</code></pre>
+<pre><code>更新後 p = 0.6854, Loss = 0.3777</code></pre>
 </div>
 </div>
 <div title="結果">
@@ -673,10 +784,13 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 <p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
-<p><a href="#/peek-forward" class="peek">Forward</a>、<a href="#/peek-backward" class="peek">Backward</a>、Update で計算した値と一致する</p>
+<p><a href="#/peek-update" class="peek">更新後の <span class="math inline">\(p\)</span> と <span class="math inline">\(\ell\)</span></a> に一致する</p>
 </div>
 </div>
 </div>
+</div>
+<div class="takeaway">
+<p>この3行を繰り返すのが学習</p>
 </div>
 </div>
 </section>
@@ -693,14 +807,14 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 <li><a href="data/moons.csv">moons.csv</a> をダウンロードし、<code>data</code> フォルダに置く</li>
 <li>1行が1データで、列は特徴量 <code>x1</code>、<code>x2</code> とラベル <code>y</code>（0 か 1）</li>
 </ul>
-<div id="e910d189" class="cell" data-execution_count="6">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a>data <span class="op">=</span> np.loadtxt(<span class="st">"data/moons.csv"</span>, delimiter<span class="op">=</span><span class="st">","</span>, skiprows<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb5-2"><a aria-label="2"></a>X <span class="op">=</span> data[:, :<span class="dv">2</span>]    <span class="co"># 0列目と1列目：特徴量 x1, x2</span></span>
-<span id="cb5-3"><a aria-label="3"></a>y <span class="op">=</span> data[:, <span class="dv">2</span>]     <span class="co"># 2列目：ラベル</span></span>
-<span id="cb5-4"><a aria-label="4"></a></span>
-<span id="cb5-5"><a aria-label="5"></a><span class="bu">print</span>(X.shape, y.shape)</span>
-<span id="cb5-6"><a aria-label="6"></a><span class="bu">print</span>(X[:<span class="dv">3</span>])</span>
-<span id="cb5-7"><a aria-label="7"></a><span class="bu">print</span>(y[:<span class="dv">3</span>])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="99083fa0" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a>data <span class="op">=</span> np.loadtxt(<span class="st">"data/moons.csv"</span>, delimiter<span class="op">=</span><span class="st">","</span>, skiprows<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb10-2"><a aria-label="2"></a>X <span class="op">=</span> data[:, :<span class="dv">2</span>]    <span class="co"># 0列目と1列目：特徴量 x1, x2</span></span>
+<span id="cb10-3"><a aria-label="3"></a>y <span class="op">=</span> data[:, <span class="dv">2</span>]     <span class="co"># 2列目：ラベル</span></span>
+<span id="cb10-4"><a aria-label="4"></a></span>
+<span id="cb10-5"><a aria-label="5"></a><span class="bu">print</span>(X.shape, y.shape)</span>
+<span id="cb10-6"><a aria-label="6"></a><span class="bu">print</span>(X[:<span class="dv">3</span>])</span>
+<span id="cb10-7"><a aria-label="7"></a><span class="bu">print</span>(y[:<span class="dv">3</span>])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>(200, 2) (200,)
 [[-1.049  0.084]
@@ -718,14 +832,52 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 </ul></li>
 </ul>
 </div>
-<div id="e124e518" class="cell fig-small" data-execution_count="7">
+<div id="245a6ff5" class="cell fig-small" data-execution_count="9">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="nn-logistic_files/figure-revealjs/cell-8-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="nn-logistic_files/figure-revealjs/cell-8-output-1.png" class="quarto-figure quarto-figure-center" width="539" height="316"></a></p>
+<p><a href="nn-logistic_files/figure-revealjs/cell-10-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="nn-logistic_files/figure-revealjs/cell-10-output-1.png" class="quarto-figure quarto-figure-center" width="539" height="316"></a></p>
 </figure>
 </div>
 </div>
+</div>
+</div>
+</section>
+<section id="peek-batch-forward" class="slide level2">
+<h2>全データの Forward：Loss <span class="math inline">\(L\)</span> まで計算する</h2>
+<div class="slide-body">
+<ul>
+<li>200件の <span class="math inline">\(z\)</span> は、<a href="./logistic-regression.html#peek-monitor-functions" class="peek"><code>X @ w + b</code> の形</a>で一度に計算できる
+<ul>
+<li><code>X</code> の1行ごとに <span class="math inline">\(w_1x_1 + w_2x_2 + b\)</span> を計算し、<span class="math inline">\(z\)</span> を200個並べる</li>
+</ul></li>
+</ul>
+<p><span class="math display">\[\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
+=\begin{pmatrix} x^{(1)}_1 &amp; x^{(1)}_2 \\ \vdots &amp; \vdots \\ x^{(N)}_1 &amp; x^{(N)}_2 \end{pmatrix}
+\begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b
+=\begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b \\ \vdots \\ w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}\]</span></p>
+<ul>
+<li><span class="math inline">\(p\)</span> と <span class="math inline">\(\ell\)</span> も200個ずつ並び、その平均が全データの Loss <span class="math inline">\(L\)</span></li>
+</ul>
+<div id="96b16543" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a><span class="kw">def</span> forward_all(X, y, w, b):</span>
+<span id="cb12-2"><a aria-label="2"></a>    z <span class="op">=</span> X <span class="op">@</span> w <span class="op">+</span> b                              <span class="co"># 全データの z（200個）</span></span>
+<span id="cb12-3"><a aria-label="3"></a>    p <span class="op">=</span> sigmoid(z)                             <span class="co"># 全データの p（200個）</span></span>
+<span id="cb12-4"><a aria-label="4"></a>    L <span class="op">=</span> np.mean(binary_cross_entropy(y, p))    <span class="co"># Loss L：全データの ℓ の平均</span></span>
+<span id="cb12-5"><a aria-label="5"></a>    <span class="cf">return</span> p, L</span>
+<span id="cb12-6"><a aria-label="6"></a></span>
+<span id="cb12-7"><a aria-label="7"></a>w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb12-8"><a aria-label="8"></a>b <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb12-9"><a aria-label="9"></a>p, L <span class="op">=</span> forward_all(X, y, w, b)</span>
+<span id="cb12-10"><a aria-label="10"></a><span class="bu">print</span>(p.shape)</span>
+<span id="cb12-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="ss">f"L = </span><span class="sc">{</span>L<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(200,)
+L = 0.6931</code></pre>
+</div>
+</div>
+<div class="caption-note left">
+<p><code>sigmoid</code> と <code>binary_cross_entropy</code> は、200個の値の1個ずつに同じ計算をする</p>
 </div>
 </div>
 </section>
@@ -733,32 +885,32 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 <h2>まず1件ずつ更新する</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./logistic-regression.html#peek-one-at-a-time" class="peek">1データずつ学習するループ</a>を、<code>forward</code> → <code>backward</code> → <code>update</code> で書く</li>
-<li>更新の前に毎回、全データの Loss <span class="math inline">\(L\)</span> を <code>forward</code> で求めて記録し、グラフにする</li>
+<li><a href="./logistic-regression.html#peek-one-at-a-time" class="peek">1データずつ学習するループ</a>を、<a href="#/peek-one-step-code" class="peek">1件の <code>forward</code> → <code>backward</code> → <code>update</code></a> で書く</li>
+<li>更新の前に毎回、全データの Loss <span class="math inline">\(L\)</span> を <a href="#/peek-batch-forward" class="peek"><code>forward_all</code></a> で求めて記録し、グラフにする</li>
 </ul>
-<div id="frz-one-by-one" class="cell" data-execution_count="8">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb7-2"><a aria-label="2"></a><span class="im">import</span> japanize_matplotlib</span>
-<span id="cb7-3"><a aria-label="3"></a></span>
-<span id="cb7-4"><a aria-label="4"></a>w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb7-5"><a aria-label="5"></a>b <span class="op">=</span> <span class="fl">0.0</span></span>
-<span id="cb7-6"><a aria-label="6"></a>lr <span class="op">=</span> <span class="fl">0.5</span></span>
-<span id="cb7-7"><a aria-label="7"></a>losses <span class="op">=</span> []    <span class="co"># 全データの Loss L を入れていく</span></span>
-<span id="cb7-8"><a aria-label="8"></a></span>
-<span id="cb7-9"><a aria-label="9"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(X)):</span>
-<span id="cb7-10"><a aria-label="10"></a>    p_all, L <span class="op">=</span> forward(X, y, w, b)           <span class="co"># 全データの Forward（記録用）</span></span>
-<span id="cb7-11"><a aria-label="11"></a>    losses.append(L)</span>
-<span id="cb7-12"><a aria-label="12"></a>    p, loss <span class="op">=</span> forward(X[i], y[i], w, b)      <span class="co"># i 番目の1件だけで Forward</span></span>
-<span id="cb7-13"><a aria-label="13"></a>    d_w, d_b <span class="op">=</span> backward(X[i], y[i], p)</span>
-<span id="cb7-14"><a aria-label="14"></a>    w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)</span>
-<span id="cb7-15"><a aria-label="15"></a></span>
-<span id="cb7-16"><a aria-label="16"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">3.2</span>))</span>
-<span id="cb7-17"><a aria-label="17"></a>plt.plot(losses)</span>
-<span id="cb7-18"><a aria-label="18"></a>plt.xlabel(<span class="st">"更新回数"</span>)</span>
-<span id="cb7-19"><a aria-label="19"></a>plt.ylabel(<span class="st">"Loss"</span>)</span>
-<span id="cb7-20"><a aria-label="20"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
-<span id="cb7-21"><a aria-label="21"></a>plt.tight_layout()</span>
-<span id="cb7-22"><a aria-label="22"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-one-by-one" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb14-2"><a aria-label="2"></a><span class="im">import</span> japanize_matplotlib</span>
+<span id="cb14-3"><a aria-label="3"></a></span>
+<span id="cb14-4"><a aria-label="4"></a>w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb14-5"><a aria-label="5"></a>b <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb14-6"><a aria-label="6"></a>lr <span class="op">=</span> <span class="fl">0.5</span></span>
+<span id="cb14-7"><a aria-label="7"></a>losses <span class="op">=</span> []    <span class="co"># 全データの Loss L を入れていく</span></span>
+<span id="cb14-8"><a aria-label="8"></a></span>
+<span id="cb14-9"><a aria-label="9"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(X)):</span>
+<span id="cb14-10"><a aria-label="10"></a>    p_all, L <span class="op">=</span> forward_all(X, y, w, b)       <span class="co"># 全データの Loss L（記録用）</span></span>
+<span id="cb14-11"><a aria-label="11"></a>    losses.append(L)</span>
+<span id="cb14-12"><a aria-label="12"></a>    p, loss <span class="op">=</span> forward(X[i], y[i], w, b)      <span class="co"># i 番目の1件だけで Forward</span></span>
+<span id="cb14-13"><a aria-label="13"></a>    d_w, d_b <span class="op">=</span> backward(X[i], y[i], p)</span>
+<span id="cb14-14"><a aria-label="14"></a>    w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)</span>
+<span id="cb14-15"><a aria-label="15"></a></span>
+<span id="cb14-16"><a aria-label="16"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">3.2</span>))</span>
+<span id="cb14-17"><a aria-label="17"></a>plt.plot(losses)</span>
+<span id="cb14-18"><a aria-label="18"></a>plt.xlabel(<span class="st">"更新回数"</span>)</span>
+<span id="cb14-19"><a aria-label="19"></a>plt.ylabel(<span class="st">"Loss"</span>)</span>
+<span id="cb14-20"><a aria-label="20"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb14-21"><a aria-label="21"></a>plt.tight_layout()</span>
+<span id="cb14-22"><a aria-label="22"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="fig-medium">
 <div class="quarto-figure quarto-figure-center">
@@ -811,49 +963,50 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 </ul>
 </div>
 <div class="takeaway">
-<p>Backward で全データの勾配の平均を求めてから、Update を1回行う</p>
+<p>全データで Forward・Backward して勾配の平均を求め、Update を1回行う</p>
 </div>
 </div>
 </section>
 <section id="peek-batch-backward" class="slide level2">
-<h2>Backward は全データで一括計算可能</h2>
+<h2>全データの Backward：勾配の平均を計算する</h2>
 <div class="slide-body">
 <ul>
-<li>全データの <code>p</code> は <a href="./logistic-regression.html#peek-monitor-functions" class="peek"><code>X @ w + b</code></a> で一度に計算できるので、全データの <code>delta</code> も一度に求まる</li>
+<li><a href="#/peek-batch-forward" class="peek"><code>forward_all</code></a> が全データの <code>p</code> を返すので、<code>delta = p - y</code> も全データ分（<span class="math inline">\(N\)</span> 個）が一度に求まる</li>
 <li><span class="math inline">\(X^{\mathsf T}\)</span>（<code>X.T</code>、<span class="math inline">\(X\)</span> の行と列を入れ替えた行列）と <span class="math inline">\(\delta\)</span> の積は、<code>delta</code> × 入力を全データで足した値になる</li>
 </ul>
 <p><span class="math display">\[X^{\mathsf T}\delta
 =\begin{pmatrix} x^{(1)}_1 &amp; \cdots &amp; x^{(N)}_1 \\ x^{(1)}_2 &amp; \cdots &amp; x^{(N)}_2 \end{pmatrix}
 \begin{pmatrix} \delta^{(1)} \\ \vdots \\ \delta^{(N)} \end{pmatrix}
 =\begin{pmatrix} \sum_i \delta^{(i)} x^{(i)}_1 \\ \sum_i \delta^{(i)} x^{(i)}_2 \end{pmatrix}\]</span></p>
-<div id="31ebc98a" class="cell" data-execution_count="9">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a><span class="kw">def</span> backward(X, y, p):</span>
-<span id="cb8-2"><a aria-label="2"></a>    delta <span class="op">=</span> p <span class="op">-</span> y                   <span class="co"># 全データの delta（N個）</span></span>
-<span id="cb8-3"><a aria-label="3"></a>    d_w <span class="op">=</span> X.T <span class="op">@</span> delta <span class="op">/</span> <span class="bu">len</span>(X)      <span class="co"># delta × 入力を全データで足し、データの数で割る</span></span>
-<span id="cb8-4"><a aria-label="4"></a>    d_b <span class="op">=</span> np.<span class="bu">sum</span>(delta) <span class="op">/</span> <span class="bu">len</span>(X)    <span class="co"># delta を全データで足し、データの数で割る</span></span>
-<span id="cb8-5"><a aria-label="5"></a>    <span class="cf">return</span> d_w, d_b</span>
-<span id="cb8-6"><a aria-label="6"></a></span>
-<span id="cb8-7"><a aria-label="7"></a>w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb8-8"><a aria-label="8"></a>b <span class="op">=</span> <span class="fl">0.0</span></span>
-<span id="cb8-9"><a aria-label="9"></a>p, L <span class="op">=</span> forward(X, y, w, b)          <span class="co"># 全データの p（N個）と Loss L</span></span>
-<span id="cb8-10"><a aria-label="10"></a>d_w, d_b <span class="op">=</span> backward(X, y, p)</span>
-<span id="cb8-11"><a aria-label="11"></a><span class="bu">print</span>(d_w, d_b)</span>
-<span id="cb8-12"><a aria-label="12"></a></span>
-<span id="cb8-13"><a aria-label="13"></a><span class="co"># for で1件ずつ勾配を足して、最後にデータの数で割るようなもの</span></span>
-<span id="cb8-14"><a aria-label="14"></a>sum_w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb8-15"><a aria-label="15"></a>sum_b <span class="op">=</span> <span class="fl">0.0</span></span>
-<span id="cb8-16"><a aria-label="16"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(X)):</span>
-<span id="cb8-17"><a aria-label="17"></a>    delta_i <span class="op">=</span> predict(X[i], w, b) <span class="op">-</span> y[i]</span>
-<span id="cb8-18"><a aria-label="18"></a>    sum_w <span class="op">=</span> sum_w <span class="op">+</span> delta_i <span class="op">*</span> X[i]</span>
-<span id="cb8-19"><a aria-label="19"></a>    sum_b <span class="op">=</span> sum_b <span class="op">+</span> delta_i</span>
-<span id="cb8-20"><a aria-label="20"></a><span class="bu">print</span>(sum_w <span class="op">/</span> <span class="bu">len</span>(X), sum_b <span class="op">/</span> <span class="bu">len</span>(X))    <span class="co"># 結果は backward と同一</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="c25c662d" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a aria-label="1"></a><span class="kw">def</span> backward_all(X, y, p):</span>
+<span id="cb15-2"><a aria-label="2"></a>    delta <span class="op">=</span> p <span class="op">-</span> y                   <span class="co"># 全データの delta（N個）</span></span>
+<span id="cb15-3"><a aria-label="3"></a>    d_w <span class="op">=</span> X.T <span class="op">@</span> delta <span class="op">/</span> <span class="bu">len</span>(X)      <span class="co"># delta × 入力を全データで足し、データの数で割る</span></span>
+<span id="cb15-4"><a aria-label="4"></a>    d_b <span class="op">=</span> np.<span class="bu">sum</span>(delta) <span class="op">/</span> <span class="bu">len</span>(X)    <span class="co"># delta を全データで足し、データの数で割る</span></span>
+<span id="cb15-5"><a aria-label="5"></a>    <span class="cf">return</span> d_w, d_b</span>
+<span id="cb15-6"><a aria-label="6"></a></span>
+<span id="cb15-7"><a aria-label="7"></a>w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb15-8"><a aria-label="8"></a>b <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb15-9"><a aria-label="9"></a>p, L <span class="op">=</span> forward_all(X, y, w, b)      <span class="co"># 全データの p（N個）と Loss L</span></span>
+<span id="cb15-10"><a aria-label="10"></a>d_w, d_b <span class="op">=</span> backward_all(X, y, p)</span>
+<span id="cb15-11"><a aria-label="11"></a><span class="bu">print</span>(d_w, d_b)</span>
+<span id="cb15-12"><a aria-label="12"></a></span>
+<span id="cb15-13"><a aria-label="13"></a><span class="co"># 1件の forward と backward で勾配を1件ずつ足し、最後にデータの数で割るのと同じ</span></span>
+<span id="cb15-14"><a aria-label="14"></a>sum_w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb15-15"><a aria-label="15"></a>sum_b <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb15-16"><a aria-label="16"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(X)):</span>
+<span id="cb15-17"><a aria-label="17"></a>    p_i, loss_i <span class="op">=</span> forward(X[i], y[i], w, b)</span>
+<span id="cb15-18"><a aria-label="18"></a>    d_w_i, d_b_i <span class="op">=</span> backward(X[i], y[i], p_i)    <span class="co"># i 番目の1件分の勾配</span></span>
+<span id="cb15-19"><a aria-label="19"></a>    sum_w <span class="op">=</span> sum_w <span class="op">+</span> d_w_i</span>
+<span id="cb15-20"><a aria-label="20"></a>    sum_b <span class="op">=</span> sum_b <span class="op">+</span> d_b_i</span>
+<span id="cb15-21"><a aria-label="21"></a><span class="bu">print</span>(sum_w <span class="op">/</span> <span class="bu">len</span>(X), sum_b <span class="op">/</span> <span class="bu">len</span>(X))    <span class="co"># 結果は backward_all と同一</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[-0.249555  0.189175] 0.0
 [-0.249555  0.189175] 0.0</code></pre>
 </div>
 </div>
 <div class="caption-note left">
-<p>書き換えるのは <code>backward</code> だけ（<code>forward</code> と <code>update</code> はそのまま）</p>
+<p><code>update</code> が受け取るのはパラメータと勾配だけなので、Update には1件の <code>update</code> を使う</p>
 </div>
 </div>
 </section>
@@ -924,25 +1077,28 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 <section id="peek-full-batch-train" class="slide level2">
 <h2>フルバッチで学習</h2>
 <div class="slide-body">
-<div id="frz-full-batch" class="cell" data-execution_count="10">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a>w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb10-2"><a aria-label="2"></a>b <span class="op">=</span> <span class="fl">0.0</span></span>
-<span id="cb10-3"><a aria-label="3"></a>lr <span class="op">=</span> <span class="fl">0.5</span></span>
-<span id="cb10-4"><a aria-label="4"></a>losses_full <span class="op">=</span> []</span>
-<span id="cb10-5"><a aria-label="5"></a></span>
-<span id="cb10-6"><a aria-label="6"></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1000</span>):</span>
-<span id="cb10-7"><a aria-label="7"></a>    p, L <span class="op">=</span> forward(X, y, w, b)           <span class="co"># 全データを一度に Forward（Loss L まで）</span></span>
-<span id="cb10-8"><a aria-label="8"></a>    d_w, d_b <span class="op">=</span> backward(X, y, p)         <span class="co"># 全データを一度に Backward（勾配の平均）</span></span>
-<span id="cb10-9"><a aria-label="9"></a>    w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)    <span class="co"># 1エポックに1回 Update</span></span>
-<span id="cb10-10"><a aria-label="10"></a></span>
-<span id="cb10-11"><a aria-label="11"></a>    losses_full.append(L)</span>
-<span id="cb10-12"><a aria-label="12"></a>    <span class="cf">if</span> epoch <span class="op">+</span> <span class="dv">1</span> <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">100</span>, <span class="dv">500</span>, <span class="dv">1000</span>]:</span>
-<span id="cb10-13"><a aria-label="13"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">エポック目 | Loss: </span><span class="sc">{</span>L<span class="sc">:.4f}</span><span class="ss"> | 正答率: </span><span class="sc">{</span>accuracy(y, p)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-full-batch" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a aria-label="1"></a><span class="kw">def</span> accuracy(y, p):</span>
+<span id="cb17-2"><a aria-label="2"></a>    <span class="cf">return</span> np.mean((p <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y)    <span class="co"># p &gt;= 0.5 を y = 1 と判定し、正解と一致した割合</span></span>
+<span id="cb17-3"><a aria-label="3"></a></span>
+<span id="cb17-4"><a aria-label="4"></a>w <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb17-5"><a aria-label="5"></a>b <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb17-6"><a aria-label="6"></a>lr <span class="op">=</span> <span class="fl">0.5</span></span>
+<span id="cb17-7"><a aria-label="7"></a>losses_full <span class="op">=</span> []</span>
+<span id="cb17-8"><a aria-label="8"></a></span>
+<span id="cb17-9"><a aria-label="9"></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1000</span>):</span>
+<span id="cb17-10"><a aria-label="10"></a>    p, L <span class="op">=</span> forward_all(X, y, w, b)       <span class="co"># 全データの Forward（Loss L まで）</span></span>
+<span id="cb17-11"><a aria-label="11"></a>    d_w, d_b <span class="op">=</span> backward_all(X, y, p)     <span class="co"># 全データの Backward（勾配の平均）</span></span>
+<span id="cb17-12"><a aria-label="12"></a>    w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)    <span class="co"># 1エポックに1回 Update</span></span>
+<span id="cb17-13"><a aria-label="13"></a></span>
+<span id="cb17-14"><a aria-label="14"></a>    losses_full.append(L)</span>
+<span id="cb17-15"><a aria-label="15"></a>    <span class="cf">if</span> epoch <span class="op">+</span> <span class="dv">1</span> <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">100</span>, <span class="dv">500</span>, <span class="dv">1000</span>]:</span>
+<span id="cb17-16"><a aria-label="16"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">エポック目 | Loss: </span><span class="sc">{</span>L<span class="sc">:.4f}</span><span class="ss"> | 正答率: </span><span class="sc">{</span>accuracy(y, p)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="caption-note left">
 <p>表示する Loss と正答率は、そのエポックの Forward の値（Update の前のパラメータ）</p>
 </div>
-<div id="c9904e4d" class="cell" data-execution_count="11">
+<div id="b379f113" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-stdout">
 <pre><code>1エポック目 | Loss: 0.6931 | 正答率: 50.0%
 10エポック目 | Loss: 0.4685 | 正答率: 80.0%
@@ -971,16 +1127,16 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 <section id="loss-の下がり方を比べる" class="slide level2">
 <h2>Loss の下がり方を比べる</h2>
 <div class="slide-body">
-<div id="frz-loss-compare" class="cell" data-execution_count="12">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">3.2</span>))</span>
-<span id="cb12-2"><a aria-label="2"></a>plt.plot(losses, label<span class="op">=</span><span class="st">"1件ずつ"</span>)</span>
-<span id="cb12-3"><a aria-label="3"></a>plt.plot(losses_full[:<span class="dv">200</span>], label<span class="op">=</span><span class="st">"フルバッチ"</span>)</span>
-<span id="cb12-4"><a aria-label="4"></a>plt.xlabel(<span class="st">"更新回数"</span>)</span>
-<span id="cb12-5"><a aria-label="5"></a>plt.ylabel(<span class="st">"Loss"</span>)</span>
-<span id="cb12-6"><a aria-label="6"></a>plt.legend()</span>
-<span id="cb12-7"><a aria-label="7"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
-<span id="cb12-8"><a aria-label="8"></a>plt.tight_layout()</span>
-<span id="cb12-9"><a aria-label="9"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-loss-compare" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a aria-label="1"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">3.2</span>))</span>
+<span id="cb19-2"><a aria-label="2"></a>plt.plot(losses, label<span class="op">=</span><span class="st">"1件ずつ"</span>)</span>
+<span id="cb19-3"><a aria-label="3"></a>plt.plot(losses_full[:<span class="dv">200</span>], label<span class="op">=</span><span class="st">"フルバッチ"</span>)</span>
+<span id="cb19-4"><a aria-label="4"></a>plt.xlabel(<span class="st">"更新回数"</span>)</span>
+<span id="cb19-5"><a aria-label="5"></a>plt.ylabel(<span class="st">"Loss"</span>)</span>
+<span id="cb19-6"><a aria-label="6"></a>plt.legend()</span>
+<span id="cb19-7"><a aria-label="7"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb19-8"><a aria-label="8"></a>plt.tight_layout()</span>
+<span id="cb19-9"><a aria-label="9"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="fig-medium">
 <div class="quarto-figure quarto-figure-center">
@@ -1018,22 +1174,23 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 <section id="peek-line-boundary" class="slide level2">
 <h2>学習した決定境界は直線</h2>
 <div class="slide-body">
-<div id="frz-boundary" class="cell" data-execution_count="13">
+<div id="frz-boundary" class="cell" data-execution_count="16">
 <details class="code-fold">
 <summary>決定境界を描くコード（クリックして展開）</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a aria-label="1"></a><span class="co"># 平面全体の格子点で p を計算し、p &gt;= 0.5 かどうかで塗り分ける</span></span>
-<span id="cb13-2"><a aria-label="2"></a>xx, yy <span class="op">=</span> np.meshgrid(np.linspace(<span class="op">-</span><span class="fl">1.6</span>, <span class="fl">2.6</span>, <span class="dv">300</span>), np.linspace(<span class="op">-</span><span class="fl">1.1</span>, <span class="fl">1.7</span>, <span class="dv">300</span>))</span>
-<span id="cb13-3"><a aria-label="3"></a>grid <span class="op">=</span> np.column_stack([xx.reshape(<span class="op">-</span><span class="dv">1</span>), yy.reshape(<span class="op">-</span><span class="dv">1</span>)])    <span class="co"># 1行＝1個の格子点</span></span>
-<span id="cb13-4"><a aria-label="4"></a>region <span class="op">=</span> (predict(grid, w, b) <span class="op">&gt;=</span> <span class="fl">0.5</span>).astype(<span class="bu">int</span>).reshape(xx.shape)</span>
-<span id="cb13-5"><a aria-label="5"></a></span>
-<span id="cb13-6"><a aria-label="6"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">5.8</span>, <span class="fl">3.9</span>))</span>
-<span id="cb13-7"><a aria-label="7"></a>plt.contourf(xx, yy, region, levels<span class="op">=</span><span class="dv">1</span>, alpha<span class="op">=</span><span class="fl">0.25</span>, colors<span class="op">=</span>[<span class="st">"#5dade2"</span>, <span class="st">"#f5b7b1"</span>])</span>
-<span id="cb13-8"><a aria-label="8"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#2980b9"</span>, marker<span class="op">=</span><span class="st">"s"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 0"</span>)</span>
-<span id="cb13-9"><a aria-label="9"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#e74c3c"</span>, marker<span class="op">=</span><span class="st">"o"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 1"</span>)</span>
-<span id="cb13-10"><a aria-label="10"></a>plt.title(<span class="ss">f"正答率 </span><span class="sc">{</span>accuracy(y, predict(X, w, b))<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
-<span id="cb13-11"><a aria-label="11"></a>plt.legend()</span>
-<span id="cb13-12"><a aria-label="12"></a>plt.tight_layout()</span>
-<span id="cb13-13"><a aria-label="13"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a aria-label="1"></a><span class="co"># 平面全体の格子点で p を計算し、p &gt;= 0.5 かどうかで塗り分ける</span></span>
+<span id="cb20-2"><a aria-label="2"></a>xx, yy <span class="op">=</span> np.meshgrid(np.linspace(<span class="op">-</span><span class="fl">1.6</span>, <span class="fl">2.6</span>, <span class="dv">300</span>), np.linspace(<span class="op">-</span><span class="fl">1.1</span>, <span class="fl">1.7</span>, <span class="dv">300</span>))</span>
+<span id="cb20-3"><a aria-label="3"></a>grid <span class="op">=</span> np.column_stack([xx.reshape(<span class="op">-</span><span class="dv">1</span>), yy.reshape(<span class="op">-</span><span class="dv">1</span>)])    <span class="co"># 1行＝1個の格子点</span></span>
+<span id="cb20-4"><a aria-label="4"></a>region <span class="op">=</span> (sigmoid(grid <span class="op">@</span> w <span class="op">+</span> b) <span class="op">&gt;=</span> <span class="fl">0.5</span>).astype(<span class="bu">int</span>).reshape(xx.shape)</span>
+<span id="cb20-5"><a aria-label="5"></a>p, L <span class="op">=</span> forward_all(X, y, w, b)    <span class="co"># 学習後の全データの p</span></span>
+<span id="cb20-6"><a aria-label="6"></a></span>
+<span id="cb20-7"><a aria-label="7"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">5.8</span>, <span class="fl">3.9</span>))</span>
+<span id="cb20-8"><a aria-label="8"></a>plt.contourf(xx, yy, region, levels<span class="op">=</span><span class="dv">1</span>, alpha<span class="op">=</span><span class="fl">0.25</span>, colors<span class="op">=</span>[<span class="st">"#5dade2"</span>, <span class="st">"#f5b7b1"</span>])</span>
+<span id="cb20-9"><a aria-label="9"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#2980b9"</span>, marker<span class="op">=</span><span class="st">"s"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 0"</span>)</span>
+<span id="cb20-10"><a aria-label="10"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#e74c3c"</span>, marker<span class="op">=</span><span class="st">"o"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 1"</span>)</span>
+<span id="cb20-11"><a aria-label="11"></a>plt.title(<span class="ss">f"正答率 </span><span class="sc">{</span>accuracy(y, p)<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
+<span id="cb20-12"><a aria-label="12"></a>plt.legend()</span>
+<span id="cb20-13"><a aria-label="13"></a>plt.tight_layout()</span>
+<span id="cb20-14"><a aria-label="14"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <div class="fig-medium">
@@ -1127,7 +1284,7 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 <li>データA・Bそれぞれの <span class="math inline">\(z\)</span>、<span class="math inline">\(p\)</span>、<code>delta</code> を計算（データAは<a href="#/peek-forward" class="peek">Forward</a>と<a href="#/peek-backward" class="peek">Backward</a>の値と照合）</li>
 <li>データA・Bの勾配を平均して <code>d_w</code>、<code>d_b</code> を計算</li>
 <li>更新後の <span class="math inline">\(w\)</span>、<span class="math inline">\(b\)</span> を計算</li>
-<li><a href="#/peek-batch-backward" class="peek">全データ用の <code>backward</code></a> を使ったコードで、手計算と一致することを確認（<code>d_w</code>、<code>d_b</code>、更新後の <code>w</code>、<code>b</code> を表示）</li>
+<li><a href="#/peek-batch-forward" class="peek"><code>forward_all</code></a> と <a href="#/peek-batch-backward" class="peek"><code>backward_all</code></a> を使ったコードで、手計算と一致することを確認（<code>d_w</code>、<code>d_b</code>、更新後の <code>w</code>、<code>b</code> を表示）</li>
 </ol>
 </div>
 </section>
@@ -1173,23 +1330,23 @@ d_w = [-0.4256 -0.2128], d_b = -0.4256
 w &amp;\leftarrow (0.3,\ -0.2) - 0.5\times(-0.3900,\ 0.2480) = (0.4950,\ -0.3240)\\
 b &amp;\leftarrow 0.1 - 0.5\times(-0.0356) = 0.1178
 \end{aligned}\]</span></p>
-<div id="244ec6ef" class="cell" data-execution_count="14">
+<div id="66f2b94e" class="cell" data-execution_count="17">
 <details class="code-fold">
 <summary>解答例を見る</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a>X_ab <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="fl">0.5</span>],      <span class="co"># データA</span></span>
-<span id="cb14-2"><a aria-label="2"></a>                 [<span class="op">-</span><span class="fl">1.0</span>, <span class="fl">2.0</span>]])    <span class="co"># データB</span></span>
-<span id="cb14-3"><a aria-label="3"></a>y_ab <span class="op">=</span> np.array([<span class="dv">1</span>, <span class="dv">0</span>])</span>
-<span id="cb14-4"><a aria-label="4"></a>w <span class="op">=</span> np.array([<span class="fl">0.3</span>, <span class="op">-</span><span class="fl">0.2</span>])</span>
-<span id="cb14-5"><a aria-label="5"></a>b <span class="op">=</span> <span class="fl">0.1</span></span>
-<span id="cb14-6"><a aria-label="6"></a>lr <span class="op">=</span> <span class="fl">0.5</span></span>
-<span id="cb14-7"><a aria-label="7"></a></span>
-<span id="cb14-8"><a aria-label="8"></a>p, L <span class="op">=</span> forward(X_ab, y_ab, w, b)</span>
-<span id="cb14-9"><a aria-label="9"></a>d_w, d_b <span class="op">=</span> backward(X_ab, y_ab, p)</span>
-<span id="cb14-10"><a aria-label="10"></a>w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)</span>
-<span id="cb14-11"><a aria-label="11"></a></span>
-<span id="cb14-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="ss">f"p = </span><span class="sc">{</span>p<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb14-13"><a aria-label="13"></a><span class="bu">print</span>(<span class="ss">f"d_w = </span><span class="sc">{</span>d_w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, d_b = </span><span class="sc">{</span>d_b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb14-14"><a aria-label="14"></a><span class="bu">print</span>(<span class="ss">f"更新後 w = </span><span class="sc">{</span>w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, b = </span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a aria-label="1"></a>X_ab <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="fl">0.5</span>],      <span class="co"># データA</span></span>
+<span id="cb21-2"><a aria-label="2"></a>                 [<span class="op">-</span><span class="fl">1.0</span>, <span class="fl">2.0</span>]])    <span class="co"># データB</span></span>
+<span id="cb21-3"><a aria-label="3"></a>y_ab <span class="op">=</span> np.array([<span class="dv">1</span>, <span class="dv">0</span>])</span>
+<span id="cb21-4"><a aria-label="4"></a>w <span class="op">=</span> np.array([<span class="fl">0.3</span>, <span class="op">-</span><span class="fl">0.2</span>])</span>
+<span id="cb21-5"><a aria-label="5"></a>b <span class="op">=</span> <span class="fl">0.1</span></span>
+<span id="cb21-6"><a aria-label="6"></a>lr <span class="op">=</span> <span class="fl">0.5</span></span>
+<span id="cb21-7"><a aria-label="7"></a></span>
+<span id="cb21-8"><a aria-label="8"></a>p, L <span class="op">=</span> forward_all(X_ab, y_ab, w, b)</span>
+<span id="cb21-9"><a aria-label="9"></a>d_w, d_b <span class="op">=</span> backward_all(X_ab, y_ab, p)</span>
+<span id="cb21-10"><a aria-label="10"></a>w, b <span class="op">=</span> update(w, b, d_w, d_b, lr)</span>
+<span id="cb21-11"><a aria-label="11"></a></span>
+<span id="cb21-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="ss">f"p = </span><span class="sc">{</span>p<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb21-13"><a aria-label="13"></a><span class="bu">print</span>(<span class="ss">f"d_w = </span><span class="sc">{</span>d_w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, d_b = </span><span class="sc">{</span>d_b<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb21-14"><a aria-label="14"></a><span class="bu">print</span>(<span class="ss">f"更新後 w = </span><span class="sc">{</span>w<span class="sc">.</span><span class="bu">round</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="ss">, b = </span><span class="sc">{</span>b<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>p = [0.5744 0.3543]
