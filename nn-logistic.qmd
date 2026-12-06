@@ -566,34 +566,7 @@ print(sum_w / len(X), sum_b / len(X))
 ```
 
 
-## バッチ（[Batch]{.en}） {#peek-batch}
-
-- **バッチ**：1回の更新に使うデータのまとまり
-- **バッチサイズ（[batch size]{.en}）**：バッチに入っているデータの数
-
-| 更新のしかた | バッチサイズ | 更新に使う勾配 |
-|---|:-:|---|
-| 1件ずつ | 1 | 1件分の勾配 |
-| 全データをまとめて | 200（データの数） | 全データの勾配の平均 |
-
-- **フルバッチ（[full batch]{.en}）**：全データをまとめてバッチにする方法
-
-
-## エポック（[Epoch]{.en}） {#peek-epoch}
-
-- **エポック**：全データを一通り使う1周
-
-| 更新のしかた | 1エポックの更新回数 |
-|---|:-:|
-| 1件ずつ（バッチサイズ 1） | 200回 |
-| フルバッチ（バッチサイズ 200） | 1回 |
-
-- [1件ずつ更新したループ](#peek-one-by-one){.peek}は、1エポック分の学習
-- [線形回帰で15匹を30周したループ](linear-regression.qmd#peek-gdfit-code){.peek}は、30エポック分の学習
-- フルバッチでは1エポックに1回しか更新しないので、エポックを何度も繰り返す
-
-
-## フルバッチで学習 {#peek-full-batch-train}
+## 全データで学習 {#peek-full-batch-train}
 
 ```{python}
 #| echo: true
@@ -605,16 +578,16 @@ def accuracy(y, p):
 w = np.array([0.0, 0.0])
 b = 0.0
 lr = 0.5
-losses_full = []
+losses_all = []
 
-for epoch in range(1000):
+for lap in range(1000):                  # 全データを使い切ると1周
     p, L = forward_all(X, y, w, b)       # 全データの Forward（Loss L まで）
     d_w, d_b = backward_all(X, y, p)     # 全データの Backward（勾配の平均）
-    w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回 Update
+    w, b = update(w, b, d_w, d_b, lr)    # 1周に1回 Update
 
-    losses_full.append(L)
-    if epoch + 1 in [1, 10, 100, 500, 1000]:
-        print(f"{epoch + 1}エポック目 | Loss: {L:.4f} | 正答率: {accuracy(y, p):.1%}")
+    losses_all.append(L)
+    if lap + 1 in [1, 10, 100, 500, 1000]:
+        print(f"{lap + 1}周目 | Loss: {L:.4f} | 正答率: {accuracy(y, p):.1%}")
 ```
 
 ```{python}
@@ -624,7 +597,7 @@ print(frozen["frz-full-batch"], end="")
 ```
 
 ::: {.callout-note title="結果"}
-500エポックを過ぎると、Loss はほとんど下がらない
+500周を過ぎると、Loss はほとんど下がらない
 :::
 
 
@@ -636,7 +609,7 @@ print(frozen["frz-full-batch"], end="")
 #| label: frz-loss-compare
 plt.figure(figsize=(6.5, 3.2))
 plt.plot(losses, label="1件ずつ")
-plt.plot(losses_full[:200], label="フルバッチ")
+plt.plot(losses_all[:200], label="全データ")
 plt.xlabel("更新回数")
 plt.ylabel("Loss")
 plt.legend()
@@ -650,11 +623,37 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- フルバッチ：この学習率では、Loss は上下せずに下がる
+- 全データ：この学習率では、Loss は上下せずに下がる
    - 更新に使う勾配が、全データの Loss の平均 $L$ の勾配
 - 1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する
-   - フルバッチの1回の更新には、200件すべての計算が必要
+   - 全データでの1回の更新には、200件すべての計算が必要
 :::
+
+
+## バッチ（[Batch]{.en}） {#peek-batch}
+
+- **バッチ**：1回の更新に使うデータのまとまり
+- **バッチサイズ（[batch size]{.en}）**：バッチに入っているデータの数
+- **フルバッチ（[full batch]{.en}）**：全データが入っているバッチ
+
+| 更新のしかた | バッチ | バッチサイズ |
+|---|---|:-:|
+| [1件ずつ](#peek-one-by-one){.peek} | データ1件 | 1 |
+| [全データをまとめて](#peek-full-batch-train){.peek} | フルバッチ | 200（データの数） |
+
+
+## エポック（[Epoch]{.en}） {#peek-epoch}
+
+- **エポック**：全データを一通り使う1周
+
+| 更新のしかた | 1エポックの更新回数 |
+|---|:-:|
+| 1件ずつ（バッチサイズ 1） | 200回 |
+| フルバッチ（バッチサイズ 200） | 1回 |
+
+- [1件ずつ更新したループ](#peek-one-by-one){.peek}は、1エポック分の学習
+- [全データで学習したループ](#peek-full-batch-train){.peek}は、1000エポック分の学習
+- [線形回帰で15匹を30周したループ](linear-regression.qmd#peek-gdfit-code){.peek}は、30エポック分の学習
 
 
 ## 学習した決定境界は直線 {#peek-line-boundary}
