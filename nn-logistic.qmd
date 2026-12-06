@@ -260,7 +260,7 @@ $\delta$、$\dfrac{\partial \ell}{\partial w}$、$\dfrac{\partial \ell}{\partial
 :::
 
 
-## Update：勾配の逆向きにパラメータを動かす
+## Update：勾配の逆向きにパラメータを動かす {#peek-update}
 
 $$w_j \leftarrow w_j - \alpha\frac{\partial \ell}{\partial w_j},
 \qquad b \leftarrow b - \alpha\frac{\partial \ell}{\partial b}$$
@@ -307,7 +307,9 @@ U -> F: "繰り返す"
 :::
 
 
-## Forward・Backward・Update を実装 {#peek-nn-functions}
+## Forward を実装 {#peek-nn-functions}
+
+1件のデータを受け取り、[Forward](#peek-forward){.peek} と同じ順に $z$ → $p$ → Loss $\ell$ を計算する
 
 ```{python}
 #| echo: true
@@ -318,39 +320,103 @@ import numpy as np
 def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 
-def predict(X, w, b):
-    """全データの z を計算し、ロジスティック関数で確率 p にする"""
-    return sigmoid(X @ w + b)
-
 def binary_cross_entropy(y, p):
-    """1データ分の Loss ℓ を、データの数だけまとめて計算する"""
+    """正解 y と確率 p から Loss ℓ を計算する"""
     eps = 1e-10
     # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする
     p = np.clip(p, eps, 1 - eps)
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
-
-def accuracy(y, p):
-    return np.mean((p >= 0.5) == y)
 ```
+
+::: {.caption-note .left}
+- `sigmoid`：$z$ を確率 $p$ に変換する[ロジスティック関数](logistic-regression.qmd#peek-logistic-structure){.peek}
+- `binary_cross_entropy`：正解 $y$ と確率 $p$ から Loss $\ell$ を計算
+:::
 
 ```{python}
 #| echo: true
 def forward(x, y, w, b):
-    p = predict(x, w, b)                           # 確率 p
-    loss = np.mean(binary_cross_entropy(y, p))     # Loss：渡したデータの ℓ の平均
+    z = x @ w + b                        # 重み付き和 z = w1*x1 + w2*x2 + b
+    p = sigmoid(z)                       # 確率 p
+    loss = binary_cross_entropy(y, p)    # Loss ℓ
     return p, loss
 
+x = np.array([1.0, 0.5])     # 入力
+y = 1                        # 正解
+w = np.array([0.3, -0.2])    # 重み
+b = 0.1                      # バイアス
+
+p, loss = forward(x, y, w, b)
+print(f"p = {p:.4f}, Loss = {loss:.4f}")
+```
+
+::: {.caption-note .left}
+- [`x @ w`](numpy-recipes.qmd#peek-np-matmul){.peek}：`x` と `w` の同じ位置どうしを掛けて足した値 $w_1x_1 + w_2x_2$
+- `x`、`y`、`w`、`b` は [Forward](#peek-forward){.peek} の例と同じ値
+:::
+
+::: {.callout-note title="結果"}
+[Forward](#peek-forward){.peek} で計算した $p$ と $\ell$ に一致する
+:::
+
+
+## Backward を実装 {#peek-backward-code}
+
+Forward で求めた $p$ から、`delta` と勾配を計算する
+
+```{python}
+#| echo: true
 def backward(x, y, p):
-    delta = p - y
-    d_w = delta * x
-    d_b = delta
+    delta = p - y      # Loss ℓ を z で微分した値
+    d_w = delta * x    # 重みの勾配：delta × 入力
+    d_b = delta        # バイアスの勾配：delta
     return d_w, d_b
 
+d_w, d_b = backward(x, y, p)    # p は前のスライドの forward で求めた値
+print(f"d_w = {d_w.round(4)}, d_b = {d_b:.4f}")
+```
+
+| コード | 数式 | 意味 |
+|---|---|---|
+| `delta` | $\delta = p - y$ | Loss $\ell$ を $z$ で微分した値 |
+| `d_w` | $\dfrac{\partial \ell}{\partial w} = \delta\,x$ | 重み $w_1, w_2$ の勾配 |
+| `d_b` | $\dfrac{\partial \ell}{\partial b} = \delta$ | バイアス $b$ の勾配 |
+
+::: {.caption-note}
+中身は[勾配の3行](logistic-regression.qmd#peek-gradient-code){.peek}と同じ
+:::
+
+::: {.callout-note title="結果"}
+[Backward](#peek-backward){.peek} で計算した勾配に一致する
+:::
+
+
+## Update を実装 {#peek-update-code}
+
+Backward で求めた勾配で、パラメータを更新する
+
+```{python}
+#| echo: true
 def update(w, b, d_w, d_b, lr):
-    w = w - lr * d_w
+    w = w - lr * d_w    # 勾配の逆向きに動かす
     b = b - lr * d_b
     return w, b
+
+lr = 0.5                             # 学習率
+w, b = update(w, b, d_w, d_b, lr)    # d_w, d_b は前のスライドの backward で求めた値
+print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
 ```
+
+::: {.caption-note .left}
+`lr`：学習率 $\alpha$（[Update](#peek-update){.peek} の例と同じ $0.5$）
+:::
+
+::: {.callout-note title="結果"}
+[Update](#peek-update){.peek} の表の更新後の値に一致する
+:::
+
+
+## 1回の学習：`forward` → `backward` → `update` {#peek-one-step-code}
 
 | 関数 | 受け取る値 | 返す値 |
 |---|---|---|
@@ -358,36 +424,25 @@ def update(w, b, d_w, d_b, lr):
 | `backward` | 入力 `x`、正解 `y`、確率 `p` | 勾配 `d_w`, `d_b` |
 | `update` | パラメータ `w`, `b`、勾配 `d_w`, `d_b`、学習率 `lr` | 更新後の `w`, `b` |
 
-::: {.caption-note}
-- `forward`：[`predict`](logistic-regression.qmd#peek-monitor-functions){.peek} で $p$ を求め、Loss まで計算する
-- `backward` の中身は[勾配の3行](logistic-regression.qmd#peek-gradient-code){.peek}と同じ。`p` は `forward` が計算した値
-:::
-
-
-## 1回目の更新 {#peek-one-step-code}
-
 ```{python}
 #| echo: true
-x = np.array([1.0, 0.5])     # 入力
-y = 1                        # 正解
-w = np.array([0.3, -0.2])    # 重み
-b = 0.1                      # バイアス
-lr = 0.5                     # 学習率
+w = np.array([0.3, -0.2])    # パラメータを例の値に戻す
+b = 0.1
 
-p, loss = forward(x, y, w, b)
-d_w, d_b = backward(x, y, p)
-w, b = update(w, b, d_w, d_b, lr)
+p, loss = forward(x, y, w, b)        # Forward：p と Loss
+d_w, d_b = backward(x, y, p)         # Backward：forward の p から勾配
+w, b = update(w, b, d_w, d_b, lr)    # Update：backward の勾配で更新
 
-print(f"p = {p:.4f}, Loss = {loss:.4f}")
-print(f"d_w = {d_w.round(4)}, d_b = {d_b:.4f}")
-print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
-
-p, loss = forward(x, y, w, b)    # 更新後のパラメータでもう一度 Forward
+p, loss = forward(x, y, w, b)        # 更新後のパラメータでもう一度 Forward
 print(f"更新後 p = {p:.4f}, Loss = {loss:.4f}")
 ```
 
 ::: {.callout-note title="結果"}
-[Forward](#peek-forward){.peek}、[Backward](#peek-backward){.peek}、Update で計算した値と一致する
+[更新後の $p$ と $\ell$](#peek-update){.peek} に一致する
+:::
+
+::: {.takeaway}
+この3行を繰り返すのが学習
 :::
 
 
@@ -437,10 +492,42 @@ plt.show()
 ```
 
 
+## 全データの Forward：Loss $L$ まで計算する {#peek-batch-forward}
+
+- 200件の $z$ は、[`X @ w + b` の形](logistic-regression.qmd#peek-monitor-functions){.peek}で一度に計算できる
+   - `X` の1行ごとに $w_1x_1 + w_2x_2 + b$ を計算し、$z$ を200個並べる
+
+$$\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
+=\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}
+\begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b
+=\begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b \\ \vdots \\ w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}$$
+
+- $p$ と $\ell$ も200個ずつ並び、その平均が全データの Loss $L$
+
+```{python}
+#| echo: true
+def forward_all(X, y, w, b):
+    z = X @ w + b                              # 全データの z（200個）
+    p = sigmoid(z)                             # 全データの p（200個）
+    L = np.mean(binary_cross_entropy(y, p))    # Loss L：全データの ℓ の平均
+    return p, L
+
+w = np.array([0.0, 0.0])
+b = 0.0
+p, L = forward_all(X, y, w, b)
+print(p.shape)
+print(f"L = {L:.4f}")
+```
+
+::: {.caption-note .left}
+`sigmoid` と `binary_cross_entropy` は、200個の値の1個ずつに同じ計算をする
+:::
+
+
 ## まず1件ずつ更新する {#peek-one-by-one}
 
-- [1データずつ学習するループ](logistic-regression.qmd#peek-one-at-a-time){.peek}を、`forward` → `backward` → `update` で書く
-- 更新の前に毎回、全データの Loss $L$ を `forward` で求めて記録し、グラフにする
+- [1データずつ学習するループ](logistic-regression.qmd#peek-one-at-a-time){.peek}を、[1件の `forward` → `backward` → `update`](#peek-one-step-code){.peek} で書く
+- 更新の前に毎回、全データの Loss $L$ を [`forward_all`](#peek-batch-forward){.peek} で求めて記録し、グラフにする
 
 ```{python}
 #| echo: true
@@ -455,7 +542,7 @@ lr = 0.5
 losses = []    # 全データの Loss L を入れていく
 
 for i in range(len(X)):
-    p_all, L = forward(X, y, w, b)           # 全データの Forward（記録用）
+    p_all, L = forward_all(X, y, w, b)       # 全データの Loss L（記録用）
     losses.append(L)
     p, loss = forward(X[i], y[i], w, b)      # i 番目の1件だけで Forward
     d_w, d_b = backward(X[i], y[i], p)
@@ -500,13 +587,13 @@ $$\frac{\partial L}{\partial w_j}
 :::
 
 ::: {.takeaway}
-Backward で全データの勾配の平均を求めてから、Update を1回行う
+全データで Forward・Backward して勾配の平均を求め、Update を1回行う
 :::
 
 
-## Backward は全データで一括計算可能 {#peek-batch-backward}
+## 全データの Backward：勾配の平均を計算する {#peek-batch-backward}
 
-- 全データの `p` は [`X @ w + b`](logistic-regression.qmd#peek-monitor-functions){.peek} で一度に計算できるので、全データの `delta` も一度に求まる
+- [`forward_all`](#peek-batch-forward){.peek} が全データの `p` を返すので、`delta = p - y` も全データ分（$N$ 個）が一度に求まる
 - $X^{\mathsf T}$（`X.T`、$X$ の行と列を入れ替えた行列）と $\delta$ の積は、`delta` × 入力を全データで足した値になる
 
 $$X^{\mathsf T}\delta
@@ -516,7 +603,7 @@ $$X^{\mathsf T}\delta
 
 ```{python}
 #| echo: true
-def backward(X, y, p):
+def backward_all(X, y, p):
     delta = p - y                   # 全データの delta（N個）
     d_w = X.T @ delta / len(X)      # delta × 入力を全データで足し、データの数で割る
     d_b = np.sum(delta) / len(X)    # delta を全データで足し、データの数で割る
@@ -524,22 +611,23 @@ def backward(X, y, p):
 
 w = np.array([0.0, 0.0])
 b = 0.0
-p, L = forward(X, y, w, b)          # 全データの p（N個）と Loss L
-d_w, d_b = backward(X, y, p)
+p, L = forward_all(X, y, w, b)      # 全データの p（N個）と Loss L
+d_w, d_b = backward_all(X, y, p)
 print(d_w, d_b)
 
-# for で1件ずつ勾配を足して、最後にデータの数で割るようなもの
+# 1件の forward と backward で勾配を1件ずつ足し、最後にデータの数で割るのと同じ
 sum_w = np.array([0.0, 0.0])
 sum_b = 0.0
 for i in range(len(X)):
-    delta_i = predict(X[i], w, b) - y[i]
-    sum_w = sum_w + delta_i * X[i]
-    sum_b = sum_b + delta_i
-print(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一
+    p_i, loss_i = forward(X[i], y[i], w, b)
+    d_w_i, d_b_i = backward(X[i], y[i], p_i)    # i 番目の1件分の勾配
+    sum_w = sum_w + d_w_i
+    sum_b = sum_b + d_b_i
+print(sum_w / len(X), sum_b / len(X))    # 結果は backward_all と同一
 ```
 
 ::: {.caption-note .left}
-書き換えるのは `backward` だけ（`forward` と `update` はそのまま）
+`update` が受け取るのはパラメータと勾配だけなので、Update には1件の `update` を使う
 :::
 
 
@@ -576,14 +664,17 @@ print(sum_w / len(X), sum_b / len(X))    # 結果は backward と同一
 #| echo: true
 #| eval: false
 #| label: frz-full-batch
+def accuracy(y, p):
+    return np.mean((p >= 0.5) == y)    # p >= 0.5 を y = 1 と判定し、正解と一致した割合
+
 w = np.array([0.0, 0.0])
 b = 0.0
 lr = 0.5
 losses_full = []
 
 for epoch in range(1000):
-    p, L = forward(X, y, w, b)           # 全データを一度に Forward（Loss L まで）
-    d_w, d_b = backward(X, y, p)         # 全データを一度に Backward（勾配の平均）
+    p, L = forward_all(X, y, w, b)       # 全データの Forward（Loss L まで）
+    d_w, d_b = backward_all(X, y, p)     # 全データの Backward（勾配の平均）
     w, b = update(w, b, d_w, d_b, lr)    # 1エポックに1回 Update
 
     losses_full.append(L)
@@ -646,13 +737,14 @@ plt.show()
 # 平面全体の格子点で p を計算し、p >= 0.5 かどうかで塗り分ける
 xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))
 grid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])    # 1行＝1個の格子点
-region = (predict(grid, w, b) >= 0.5).astype(int).reshape(xx.shape)
+region = (sigmoid(grid @ w + b) >= 0.5).astype(int).reshape(xx.shape)
+p, L = forward_all(X, y, w, b)    # 学習後の全データの p
 
 plt.figure(figsize=(5.8, 3.9))
 plt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
 plt.scatter(X[y == 0, 0], X[y == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
 plt.scatter(X[y == 1, 0], X[y == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
-plt.title(f"正答率 {accuracy(y, predict(X, w, b)):.1%}")
+plt.title(f"正答率 {accuracy(y, p):.1%}")
 plt.legend()
 plt.tight_layout()
 plt.show()
@@ -703,7 +795,7 @@ plt.show()
 1. データA・Bそれぞれの $z$、$p$、`delta` を計算（データAは[Forward](#peek-forward){.peek}と[Backward](#peek-backward){.peek}の値と照合）
 2. データA・Bの勾配を平均して `d_w`、`d_b` を計算
 3. 更新後の $w$、$b$ を計算
-4. [全データ用の `backward`](#peek-batch-backward){.peek} を使ったコードで、手計算と一致することを確認（`d_w`、`d_b`、更新後の `w`、`b` を表示）
+4. [`forward_all`](#peek-batch-forward){.peek} と [`backward_all`](#peek-batch-backward){.peek} を使ったコードで、手計算と一致することを確認（`d_w`、`d_b`、更新後の `w`、`b` を表示）
 
 
 ## 解答例：バッチの勾配でパラメータを更新する
@@ -739,8 +831,8 @@ w = np.array([0.3, -0.2])
 b = 0.1
 lr = 0.5
 
-p, L = forward(X_ab, y_ab, w, b)
-d_w, d_b = backward(X_ab, y_ab, p)
+p, L = forward_all(X_ab, y_ab, w, b)
+d_w, d_b = backward_all(X_ab, y_ab, p)
 w, b = update(w, b, d_w, d_b, lr)
 
 print(f"p = {p.round(4)}")
