@@ -243,7 +243,7 @@ N -- X2: "d_w₂ = −0.2128" { style.stroke: "#c0392b"; style.font-color: "#c03
 
 $$\begin{aligned}
 \delta &= p - y = 0.5744 - 1 = -0.4256\\
-\frac{\partial \ell}{\partial \mathbb{w}} &= \delta\,\mathbb{x} = -0.4256\times(1.0,\ 0.5) = (-0.4256,\ -0.2128)\\
+\frac{\partial \ell}{\partial \mathbb{w}} &= \delta\,\mathbb{x} = -0.4256\times\begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix} = \begin{pmatrix} -0.4256 \\ -0.2128 \end{pmatrix}\\
 \frac{\partial \ell}{\partial b} &= \delta = -0.4256
 \end{aligned}$$
 
@@ -324,7 +324,7 @@ def binary_cross_entropy(y, p):
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 def forward(x, y, w, b):
-    z = x @ w + b                        # 重み付き和 z = w1*x1 + w2*x2 + b
+    z = w @ x + b                        # 重み付き和 z = w1*x1 + w2*x2 + b
     p = sigmoid(z)                       # 確率 p
     loss = binary_cross_entropy(y, p)    # Loss ℓ
     return p, loss
@@ -446,7 +446,7 @@ lr = 0.5
 losses = []    # 全データの Loss L を入れていく
 
 for i in range(len(X)):
-    p_all, loss_all = forward(X, y, w, b)    # 全データを渡すと、200件の p と ℓ
+    p_all, loss_all = forward(X.T, y, w, b)  # 全データ（X.T が式の X）を渡すと、200件の p と ℓ
     losses.append(np.mean(loss_all))         # 全データの Loss L：ℓ の平均
     p, loss = forward(X[i], y[i], w, b)      # i 番目の1件だけで Forward
     d_w, d_b = backward(X[i], y[i], p)
@@ -504,25 +504,27 @@ $$\frac{\partial L}{\partial w_j}
 
 ## 全データの Forward：Loss $L$ まで計算する {#peek-batch-forward}
 
-- 全件の $z$ は、行列で[`X @ w + b` の形](logistic-regression.qmd#peek-monitor-functions){.peek}で一度に計算できる
+- 全件の $z$ は、[行列で一度に計算できる](logistic-regression.qmd#peek-monitor-functions){.peek}
   - とはいえ行ごとに計算するので別に一件一件計算していくのと変わらない 
      - コンパクトにかけるだけ
      - ただし、互いに独立 なので並列計算は可能＝GPUなら爆速
 
-$$\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
-=\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}
-\begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b
-=\begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b \\ \vdots \\ w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}$$
+$$\small\begin{aligned}
+\begin{pmatrix} z^{(1)} & \cdots & z^{(N)} \end{pmatrix}
+&= \begin{pmatrix} w_1 & w_2 \end{pmatrix}
+\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix} + b\\
+&= \begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b & \cdots & w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}
+\end{aligned}$$
 
 ::: {.caption-note}
-- $\mathbb{z} = X\mathbb{w} + b$：全データの $z$ を並べたベクトル（コードの `z`）
+- $\mathbb{z}^{\mathsf T} = \mathbb{w}^{\mathsf T}X + b$：全データの $z$ を横に並べたもの（コードの `z`）
 - $+\,b$：各要素に $b$ を足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
 :::
 
 ```{python}
 #| echo: true
 def forward_all(X, y, w, b): # forwardとほぼ同じ
-    z = X @ w + b                              # 全データの z（200個）
+    z = w @ X.T + b                            # 全データの z（200個）。X.T が式の X
     p = sigmoid(z)                             # 全データの p（200個）
     L = np.mean(binary_cross_entropy(y, p))    # ここだけ全データの ℓ の平均なので異なる
     return p, L
@@ -538,9 +540,9 @@ print(f"L = {L:.4f}")
 ## Backward は全データで一括計算可能 {#peek-batch-backward}
 
 - 全データの `delta` も、[`forward_all`](#peek-batch-forward){.peek} の `p` から一度に求まる
-- $X^{\mathsf T}$（`X.T`、[$X$ の行と列を入れ替えた行列](notation.qmd#peek-transpose){.peek}）と $\mathbb{p} - \mathbb{y}$（全データの `delta`）の積は、`delta` × 入力を全データで足した値になる
+- $X$ と $\mathbb{p} - \mathbb{y}$（全データの `delta`）の積は、`delta` × 入力を全データで足した値になる
 
-$$X^{\mathsf T}(\mathbb{p} - \mathbb{y})
+$$X(\mathbb{p} - \mathbb{y})
 =\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix}
 \begin{pmatrix} \delta^{(1)} \\ \vdots \\ \delta^{(N)} \end{pmatrix}
 =\begin{pmatrix} \sum_i \delta^{(i)} x^{(i)}_1 \\ \sum_i \delta^{(i)} x^{(i)}_2 \end{pmatrix}$$
@@ -549,7 +551,7 @@ $$X^{\mathsf T}(\mathbb{p} - \mathbb{y})
 #| echo: true
 def backward_all(X, y, p):
     delta = p - y                   # 全データの delta（N個）
-    d_w = X.T @ delta / len(X)      # delta × 入力を全データで足し、データの数で割る
+    d_w = X.T @ delta / len(X)      # delta × 入力を全データで足し、データの数で割る（X.T が式の X）
     d_b = np.sum(delta) / len(X)    # delta を全データで足し、データの数で割る
     return d_w, d_b
 
@@ -643,14 +645,15 @@ plt.show()
 
 | 名称 | 更新のしかた | サイズ |
 |---|---|:-:|
-| データ1件 | [1件ずつ](#peek-one-by-one){.peek} | 1 |
+| オンライン学習 | [1件ずつ](#peek-one-by-one){.peek} | 1 |
 | ミニバッチ | 何件かをまとめて | GPUメモリサイズなどで決定 |
 | フルバッチ | [全データをまとめて](#peek-full-batch-train){.peek} | 全データ数 |
 
 
-## エポック（[Epoch]{.en}） {#peek-epoch}
+## エポック（[Epoch]{.en}）、世代 {#peek-epoch}
 
-- **エポック**：全データを一通り使う1周
+- **エポック、世代**：全データで学習が1度行われたこと
+
 
 | 更新のしかた | 1エポックの更新回数 |
 |---|:-:|
@@ -743,7 +746,7 @@ plt.show()
 
 - `d_w`：`delta` × 入力の平均
 
-$$\frac{1}{2}\Bigl(-0.4256\times(1.0,\ 0.5) + 0.3543\times(-1.0,\ 2.0)\Bigr) = (-0.3900,\ 0.2480)$$
+$$\frac{1}{2}\left(-0.4256\times\begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix} + 0.3543\times\begin{pmatrix} -1.0 \\ 2.0 \end{pmatrix}\right) = \begin{pmatrix} -0.3900 \\ 0.2480 \end{pmatrix}$$
 
 - `d_b`：`delta` の平均
 
@@ -752,7 +755,7 @@ $$\frac{1}{2}\bigl(-0.4256 + 0.3543\bigr) = -0.0356$$
 - 更新後の $\mathbb{w}$、$b$
 
 $$\begin{aligned}
-\mathbb{w} &\leftarrow (0.3,\ -0.2) - 0.5\times(-0.3900,\ 0.2480) = (0.4950,\ -0.3240)\\
+\mathbb{w} &\leftarrow \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix} - 0.5\times\begin{pmatrix} -0.3900 \\ 0.2480 \end{pmatrix} = \begin{pmatrix} 0.4950 \\ -0.3240 \end{pmatrix}\\
 b &\leftarrow 0.1 - 0.5\times(-0.0356) = 0.1178
 \end{aligned}$$
 
