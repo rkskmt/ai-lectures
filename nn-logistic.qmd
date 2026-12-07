@@ -195,11 +195,10 @@ Lossを計算する関数、勾配を計算する関数
 :::
 
 
-## Forward：入力から Loss まで順に計算する {#peek-forward}
+## Forward：入力から Loss まで順に計算 {#peek-forward}
 
-- 例に使う値を次のように決める
-   - 入力 $\mathbb{x} = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$、正解 $y = 1$（[白抜き文字は数の並び](notation.qmd#peek-scalar-vector-matrix){.peek}）
-   - 重み $\mathbb{w} = \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix}$、バイアス $b = 0.1$
+- 入力 $\mathbb{x} = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$、ラベル $y = 1$
+- 重み $\mathbb{w} = \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix}$、バイアス $b = 0.1$
 
 ```{.d2 sketch="true" width="88%"}
 direction: right
@@ -431,7 +430,7 @@ plt.show()
 ## まず1件ずつ更新する {#peek-one-by-one}
 
 - [データ1件の学習](#peek-one-step-code){.peek}を、全データで1件ずつ繰り返す
-- 更新のたびに、全データの Loss $\mathcal{L}$ を記録してグラフにする（[筆記体の大文字はスカラー](notation.qmd#peek-scalar-vector-matrix){.peek}）
+- 更新のたびに、全データの Loss を記録してグラフにする
 
 ```{python}
 #| echo: true
@@ -481,8 +480,8 @@ plt.show()
 
 ## 全データの勾配を平均して更新する {#peek-batch-average}
 
-- 下げたいのは、全データの Loss の平均 $\mathcal{L}$
-- [$\mathcal{L}$ の勾配は、1データ分の勾配の平均](logistic-regression.qmd#peek-one-at-a-time){.peek}
+- 下げたいのは、全データの Loss の平均
+- [Loss の平均の勾配は、各データの勾配の平均](logistic-regression.qmd#peek-one-at-a-time){.peek}
 
 $$\frac{\partial \mathcal{L}}{\partial w_j}
 = \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}}\frac{\partial \ell^{(i)}}{\partial w_j}
@@ -494,6 +493,7 @@ $$\frac{\partial \mathcal{L}}{\partial w_j}
 ::: {.caption-note}
 - 右肩の $(i)$：$i$ 番目のデータの値
 - $\delta^{(i)} = p^{(i)} - y^{(i)}$：$i$ 番目のデータの `delta`
+- $\mathcal{L}$：全データの Loss の平均
 - $\mathcal{N}$：データの数
 :::
 
@@ -502,7 +502,7 @@ $$\frac{\partial \mathcal{L}}{\partial w_j}
 :::
 
 
-## 全データの Forward：Loss $\mathcal{L}$ まで計算する {#peek-batch-forward}
+## 全データの Forward：Lossまでを計算 {#peek-batch-forward}
 
 - 全件の $z$ は、[行列で一度に計算できる](logistic-regression.qmd#peek-monitor-functions){.peek}
   - とはいえ行ごとに計算するので別に一件一件計算していくのと変わらない 
@@ -631,7 +631,7 @@ plt.show()
 
 ::: {.callout-note title="結果"}
 - 全データ：この学習率では、Loss は上下せずに下がる
-   - 更新に使う勾配が、全データの Loss の平均 $\mathcal{L}$ の勾配
+   - 更新に使う勾配が、全データの Loss の平均の勾配
 - 1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する
    - 全データでの1回の更新には、200件すべての計算が必要
 :::
@@ -798,5 +798,5 @@ print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
 1. フルバッチとバッチサイズ 1 それぞれの、1エポックの更新回数
 2. フルバッチの更新（各データの $z$、$p$、`delta` と、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
 3. バッチサイズ 1 の更新（各回の $z$、$p$、`delta`、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
-4. 更新前と各更新の後の、データC・Dの [Loss $\ell$](#peek-forward){.peek} とその平均 $\mathcal{L}$
+4. 更新前と各更新の後の、データC・Dの [Loss $\ell$](#peek-forward){.peek} とその平均
 5. 4 の値をもとに、フルバッチとバッチサイズ 1 で Loss の変わり方がどう違うかを説明
