@@ -193,6 +193,37 @@ plt.show()
 :::
 
 
+## 直線だった決定境界が折れ曲がる
+
+[ニューロン1個のNNで分けたデータ](nn-logistic.qmd#peek-line-boundary){.peek}に合わせて、$p_1$、$p_2$ の直線を引き直した場合
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-medium
+# The combination of the previous slide on the moons data, with two lines picked by hand (no training)
+_xx, _yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))
+_z1, _z2 = 20 * _xx - 10 * _yy + 17, -10 * _yy + 5
+_pp = 1 / (1 + np.exp(-(10 / (1 + np.exp(-_z1)) + 10 / (1 + np.exp(-_z2)) - 15)))
+plt.figure(figsize=(5.8, 3.9))
+plt.contourf(_xx, _yy, (_pp >= 0.5).astype(int), levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
+plt.contour(_xx, _yy, _z1, levels=[0], colors="gray", linewidths=1, linestyles="--")
+plt.contour(_xx, _yy, _z2, levels=[0], colors="gray", linewidths=1, linestyles="--")
+plt.contour(_xx, _yy, _pp, levels=[0.5], colors="black", linewidths=1.8)
+plt.scatter(_X[_Y[:, 0] == 0, 0], _X[_Y[:, 0] == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
+plt.scatter(_X[_Y[:, 0] == 1, 0], _X[_Y[:, 0] == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
+plt.xlabel("$x_1$"); plt.ylabel("$x_2$")
+plt.legend()
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+- 灰色の破線：$p_1$、$p_2$ の直線、黒の線：決定境界（$p = 0.5$）
+- $p_1 = \sigma(20x_1 - 10x_2 + 17)$、$p_2 = \sigma(-10x_2 + 5)$、$p = \sigma(10p_1 + 10p_2 - 15)$（値は例として決めたもの）
+:::
+
+
 ## 隠れ層（[Hidden Layer]{.en}） {#peek-hidden-layer}
 
 ```{.d2 sketch="true" width="78%"}
