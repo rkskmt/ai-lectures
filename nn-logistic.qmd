@@ -551,12 +551,17 @@ print(f"L = {L:.4f}")
 ## Backward は全データで一括計算可能 {#peek-batch-backward}
 
 - 全データの `delta` も、[`forward_all`](#peek-batch-forward){.peek} の `p` から一度に求まる
-- $X$ と $\mathbb{p} - \mathbb{y}$（全データの `delta`）の積は、`delta` × 入力を全データで足した値になる
+- [勾配の式](#peek-batch-average){.peek}にある $\sum_i \delta^{(i)} x^{(i)}_j$ は、$X$ と $\mathbb{p} - \mathbb{y}$ の積1回で求まる
 
 $$X(\mathbb{p} - \mathbb{y})
 =\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(\mathcal{N})}_1 \\ x^{(1)}_2 & \cdots & x^{(\mathcal{N})}_2 \end{pmatrix}
 \begin{pmatrix} \delta^{(1)} \\ \vdots \\ \delta^{(\mathcal{N})} \end{pmatrix}
 =\begin{pmatrix} \sum_i \delta^{(i)} x^{(i)}_1 \\ \sum_i \delta^{(i)} x^{(i)}_2 \end{pmatrix}$$
+
+::: {.caption-note}
+- $\mathbb{p} - \mathbb{y}$：各データの `delta` を縦に並べたもの
+- 積の1行目は $w_1$ 用、2行目は $w_2$ 用の $\sum$
+:::
 
 ```{python}
 #| echo: true
