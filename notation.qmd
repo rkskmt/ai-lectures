@@ -126,22 +126,38 @@ $$w_j \leftarrow w_j-\alpha\frac{\partial \ell}{\partial w_j}$$
 :::
 
 
-## 式の書体から、コードの配列の次元が分かる {#peek-ndim}
+## 式をコードで書く {#peek-formula-code}
 
-- `ndim`：配列の次元（数そのものは 0）
+| 式 | コード |
+|---|---|
+| $\mathbb{z}^{\mathsf T} = \mathbb{w}^{\mathsf T}X + b$ | `z = w @ X.T + b` |
+| $\mathcal{L} = \dfrac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$ | `L = np.mean(-np.log(q))` |
+| $w_j \leftarrow w_j-\alpha\dfrac{\partial \ell}{\partial w_j}$ | `w = w - lr * d_w` |
 
 ```{python}
 #| echo: true
-import numpy as np
-
-b = 0.1                              # スカラー
-w = np.array([0.3, -0.2])            # ベクトル
-X = np.array([[1.0, 0.5],            # 行列（1行に1データの表）
+X = np.array([[1.0, 0.5],            # 行列（1行に1データ）
               [2.0, 1.0],
               [0.5, 1.5]])
-z = w @ X.T + b                      # ベクトル（X.T が式の X）
-print(np.ndim(b), w.ndim, X.ndim, z.ndim)
-print(w.shape, X.shape, z.shape)
+y = np.array([1, 0, 1])              # 正解ラベル
+w = np.array([0.3, -0.2])            # ベクトル
+b = 0.1                              # スカラー
+lr = 0.5                             # 学習率 α
+
+# 全データの z
+z = w @ X.T + b                      # X.T が式の X
+print(z)
+
+# Loss
+p = 1 / (1 + np.exp(-z))             # ロジスティック関数
+q = y * p + (1 - y) * (1 - p)        # 正解クラスの確率
+L = np.mean(-np.log(q))
+print(f"L = {L:.4f}")
+
+# 1個目のデータで更新
+d_w = (p[0] - y[0]) * X[0]           # 勾配（w_1 と w_2 の分をまとめて）
+w = w - lr * d_w
+print(w)
 ```
 
 
