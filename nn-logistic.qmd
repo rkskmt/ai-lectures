@@ -198,8 +198,8 @@ Lossを計算する関数、勾配を計算する関数
 ## Forward：入力から Loss まで順に計算する {#peek-forward}
 
 - 例に使う値を次のように決める
-   - 入力 $\mathbb{x} = (1.0,\ 0.5)$、正解 $y = 1$（[黒板太字は数の並び](notation.qmd#peek-scalar-vector-matrix){.peek}）
-   - 重み $\mathbb{w} = (0.3,\ -0.2)$、バイアス $b = 0.1$
+   - 入力 $\mathbb{x} = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$、正解 $y = 1$（[黒板太字は数の並び](notation.qmd#peek-scalar-vector-matrix){.peek}）
+   - 重み $\mathbb{w} = \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix}$、バイアス $b = 0.1$
 
 ```{.d2 sketch="true" width="88%"}
 direction: right
@@ -515,7 +515,8 @@ $$\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
 =\begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b \\ \vdots \\ w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}$$
 
 ::: {.caption-note}
-$\mathbb{z} = X\mathbb{w} + b$：全データの $z$ を並べたベクトル（コードの `z`）
+- $\mathbb{z} = X\mathbb{w} + b$：全データの $z$ を並べたベクトル（コードの `z`）
+- $+\,b$：各要素に $b$ を足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
 :::
 
 ```{python}
@@ -537,7 +538,7 @@ print(f"L = {L:.4f}")
 ## Backward は全データで一括計算可能 {#peek-batch-backward}
 
 - 全データの `delta` も、[`forward_all`](#peek-batch-forward){.peek} の `p` から一度に求まる
-- $X^{\mathsf T}$（`X.T`、$X$ の行と列を入れ替えた行列）と $\mathbb{p} - \mathbb{y}$（全データの `delta`）の積は、`delta` × 入力を全データで足した値になる
+- $X^{\mathsf T}$（`X.T`、[$X$ の行と列を入れ替えた行列](notation.qmd#peek-transpose){.peek}）と $\mathbb{p} - \mathbb{y}$（全データの `delta`）の積は、`delta` × 入力を全データで足した値になる
 
 $$X^{\mathsf T}(\mathbb{p} - \mathbb{y})
 =\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix}
@@ -717,7 +718,7 @@ plt.show()
 
 データA・Bをバッチにして、パラメータを1回更新せよ。関数電卓を用いてよい。
 
-- 初期パラメータ：$\mathbb{w} = (0.3,\ -0.2)$、$b = 0.1$
+- 初期パラメータ：$\mathbb{w} = \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix}$、$b = 0.1$
 - 学習率：$\alpha = 0.5$
 
 ::: {.table-compact}
@@ -780,7 +781,7 @@ print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
 
 データC・Dで、同じ初期パラメータからフルバッチとバッチサイズ 1 の2通りに1エポックずつ学習する過程を、紙に書いて求めよ。関数電卓を用いてよい。途中の値は小数第4位まで（第5位を四捨五入）でよい。
 
-- 初期パラメータ：$\mathbb{w} = (0,\ 0)$、$b = 0$
+- 初期パラメータ：$\mathbb{w} = \begin{pmatrix} 0 \\ 0 \end{pmatrix}$、$b = 0$
 - 学習率：$\alpha = 0.5$
 - バッチサイズ 1 の更新は、データC、データDの順
 
