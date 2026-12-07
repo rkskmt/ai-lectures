@@ -179,35 +179,37 @@ plt.show()
 
 ## 「分散が最大の方向」を式にする
 
-- 探している**直線の向き**を、**単位ベクトル（[unit vector]{.en}）** $\mathbf{v}$（$\|\mathbf{v}\| = 1$）で表す
-- 中心化（[centering]{.en}）した点 $\tilde{\mathbf{x}}_i$ の、この直線への**影（射影, [projection]{.en}）**：内積（[inner product]{.en}）$z_i = \tilde{\mathbf{x}}_i^{\mathsf T} \mathbf{v}$
-   - $z_i$ はただの数
-- 150 個ぶんの影は、行列とベクトルの積で**一度に**求められる：$\mathbf{z} = \tilde{X} \mathbf{v}$
+- 探している**直線の向き**を、**単位ベクトル（[unit vector]{.en}）** $\mathbb{v}$（$\|\mathbb{v}\| = 1$）で表す
+- 中心化（[centering]{.en}）した点 $\tilde{\mathbb{x}}^{(i)}$ の、この直線への**影（射影, [projection]{.en}）**：内積（[inner product]{.en}）$z^{(i)} = (\tilde{\mathbb{x}}^{(i)})^{\mathsf T} \mathbb{v}$
+   - $z^{(i)}$ はただの数
+- 150 個ぶんの影は、行列とベクトルの積で**一度に**求められる：$\mathbb{z} = \tilde{X} \mathbb{v}$
 
 「影の分散」を式変形する
 
-$$\text{影の分散} = \frac{1}{n-1} \sum_i z_i^2
-= \frac{1}{n-1} \mathbf{z}^{\mathsf T} \mathbf{z}
-\qquad \text{（2乗和は「自分との内積」）}$$
+$$\begin{aligned}
+\text{影の分散} &= \frac{1}{n-1} \sum_i (z^{(i)})^2\\
+&= \frac{1}{n-1} \mathbb{z}^{\mathsf T} \mathbb{z}
+\qquad \text{（2乗和は「自分との内積」）}
+\end{aligned}$$
 
-$$= \frac{1}{n-1} (\tilde{X}\mathbf{v})^{\mathsf T} (\tilde{X}\mathbf{v})
-= \frac{1}{n-1} \mathbf{v}^{\mathsf T} \tilde{X}^{\mathsf T} \tilde{X} \mathbf{v}
+$$= \frac{1}{n-1} (\tilde{X}\mathbb{v})^{\mathsf T} (\tilde{X}\mathbb{v})
+= \frac{1}{n-1} \mathbb{v}^{\mathsf T} \tilde{X}^{\mathsf T} \tilde{X} \mathbb{v}
 \qquad \text{（転置の規則 } (AB)^{\mathsf T} = B^{\mathsf T} A^{\mathsf T} \text{）}$$
 
-$$= \mathbf{v}^{\mathsf T} \underbrace{\left( \frac{1}{n-1} \tilde{X}^{\mathsf T} \tilde{X} \right)}_{C\;（共分散行列）} \mathbf{v}
+$$= \mathbb{v}^{\mathsf T} \underbrace{\left( \frac{1}{n-1} \tilde{X}^{\mathsf T} \tilde{X} \right)}_{C\;（共分散行列）} \mathbb{v}
 \qquad \text{（真ん中のかたまりに名前をつける）}$$
 
 - **共分散行列（[covariance matrix]{.en}）$C$**：影の分散を変形すると現れる行列
 - PCA の探しものは次の形で書ける
 
 ::: {.callout-note}
-$\|\mathbf{v}\| = 1$ のもとで $\mathbf{v}^{\mathsf T} C \mathbf{v}$（＝ $\mathbf{v}$ 方向の分散）を**最大にする** $\mathbf{v}$
+$\|\mathbb{v}\| = 1$ のもとで $\mathbb{v}^{\mathsf T} C \mathbb{v}$（＝ $\mathbb{v}$ 方向の分散）を**最大にする** $\mathbb{v}$
 :::
 
 
 ## 総当たりで探す：全方向の分散を測る {#peek-brute-force}
 
-- 花弁の長さと幅（標準化）で、方向 $\mathbf{v}$ を1度刻みで**全部試す**（総当たり、[brute force]{.en}）
+- 花弁の長さと幅（標準化）で、方向 $\mathbb{v}$ を1度刻みで**全部試す**（総当たり、[brute force]{.en}）
 
 ```{python}
 #| echo: true
@@ -393,10 +395,10 @@ plt.show()
 絵の中でも、赤と橙の矢印だけは向きが変わらない
 :::
 
-- **固有ベクトル**：変換しても向きが変わらない方向 $\mathbf{v}$
+- **固有ベクトル**：変換しても向きが変わらない方向 $\mathbb{v}$
 - **固有値**：固有ベクトルの方向の伸び縮みの倍率 $\lambda$
 
-$$A \mathbf{v} = \lambda \mathbf{v} \qquad \text{（向きはそのまま、長さだけ } \lambda \text{ 倍）}$$
+$$A \mathbb{v} = \lambda \mathbb{v} \qquad \text{（向きはそのまま、長さだけ } \lambda \text{ 倍）}$$
 
 ::: {.callout-note}
 - 共分散行列 $C$ も、これと同じ対称な変換
@@ -485,25 +487,25 @@ print(R @ S @ R.T)
 
 ## 答えが「固有ベクトル」になる理由 {#peek-eigen-why}
 
-- $\|\mathbf{v}\| = 1$ は「$\mathbf{v}$ の先端は半径1の球面の上」という意味
-- $\mathbf{v}$ を少しだけ $\boldsymbol{\varepsilon}$ 動かすと、分散 $\mathbf{v}^{\mathsf T} C \mathbf{v}$ はこう変わる
+- $\|\mathbb{v}\| = 1$ は「$\mathbb{v}$ の先端は半径1の球面の上」という意味
+- $\mathbb{v}$ を少しだけ $\varepsilon$ 動かすと、分散 $\mathbb{v}^{\mathsf T} C \mathbb{v}$ はこう変わる
 
-$$(\mathbf{v} + \boldsymbol{\varepsilon})^{\mathsf T} C\, (\mathbf{v} + \boldsymbol{\varepsilon})
-= \mathbf{v}^{\mathsf T} C \mathbf{v} + 2\, \boldsymbol{\varepsilon}^{\mathsf T} (C \mathbf{v}) + \boldsymbol{\varepsilon}^{\mathsf T} C \boldsymbol{\varepsilon}$$
+$$(\mathbb{v} + \varepsilon)^{\mathsf T} C\, (\mathbb{v} + \varepsilon)
+= \mathbb{v}^{\mathsf T} C \mathbb{v} + 2\, \varepsilon^{\mathsf T} (C \mathbb{v}) + \varepsilon^{\mathsf T} C \varepsilon$$
 
 ::: {.caption-note .center}
-$C$ は対称なので $\mathbf{v}^{\mathsf T} C \boldsymbol{\varepsilon}$ と $\boldsymbol{\varepsilon}^{\mathsf T} C \mathbf{v}$ は同じ値。$\boldsymbol{\varepsilon}$ が小さければ最後の項は無視できる
+$C$ は対称なので $\mathbb{v}^{\mathsf T} C \varepsilon$ と $\varepsilon^{\mathsf T} C \mathbb{v}$ は同じ値。$\varepsilon$ が小さければ最後の項は無視できる
 :::
 
-- 増える量は $2\, \boldsymbol{\varepsilon}^{\mathsf T} (C \mathbf{v})$、つまり $\boldsymbol{\varepsilon}$ と $C\mathbf{v}$ の**内積**の2倍
-   - 内積は向きがそろうほど大きいので、分散がいちばん増える向きは $C\mathbf{v}$
-- 球面に沿って動くとき、$\boldsymbol{\varepsilon}$ は $\mathbf{v}$ と直交する
+- 増える量は $2\, \varepsilon^{\mathsf T} (C \mathbb{v})$、つまり $\varepsilon$ と $C\mathbb{v}$ の**内積**の2倍
+   - 内積は向きがそろうほど大きいので、分散がいちばん増える向きは $C\mathbb{v}$
+- 球面に沿って動くとき、$\varepsilon$ は $\mathbb{v}$ と直交する
 - 球面上の**てっぺん**では、球面に沿ってどちらへ動いても分散は増えない
-   - $\mathbf{v}$ と直交するどの $\boldsymbol{\varepsilon}$ とも $C\mathbf{v}$ の内積が 0 になるので、$C\mathbf{v}$ は $\mathbf{v}$ と**平行**になるしかない
+   - $\mathbb{v}$ と直交するどの $\varepsilon$ とも $C\mathbb{v}$ の内積が 0 になるので、$C\mathbb{v}$ は $\mathbb{v}$ と**平行**になるしかない
 
-$$C \mathbf{v} = \lambda \mathbf{v} \quad \text{（固有ベクトルの定義式）}$$
+$$C \mathbb{v} = \lambda \mathbb{v} \quad \text{（固有ベクトルの定義式）}$$
 
-- このときの分散は $\mathbf{v}^{\mathsf T} C \mathbf{v} = \lambda \mathbf{v}^{\mathsf T} \mathbf{v} = \lambda$
+- このときの分散は $\mathbb{v}^{\mathsf T} C \mathbb{v} = \lambda \mathbb{v}^{\mathsf T} \mathbb{v} = \lambda$
    - **固有値＝固有ベクトルの方向の分散**
 
 ::: {.callout-tip}

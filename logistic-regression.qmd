@@ -409,15 +409,18 @@ plt.show()
 ## log は全データを一括で扱いやすい {#peek-q-product}
 
 - 全データで、正解クラスの確率を同時に高めたい
-   - 各データの $q$ を掛けた積 $q_1 q_2 \cdots q_N$ を大きくする
+   - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(N)}$ を大きくする
    - この積：全データの正解ラベルを、まとめて出す確率
 - log は積が和になり、1データずつの損失に分けられる
 
-$$-\log(q_1 q_2 \cdots q_N) = -\log q_1 - \log q_2 - \cdots - \log q_N = \ell_1 + \ell_2 + \cdots + \ell_N$$
+$$\begin{aligned}
+-\log(q^{(1)} q^{(2)} \cdots q^{(N)}) &= -\log q^{(1)} - \log q^{(2)} - \cdots - \log q^{(N)}\\
+&= \ell^{(1)} + \ell^{(2)} + \cdots + \ell^{(N)}
+\end{aligned}$$
 
 - なのでデータ数で割って平均をとるといい感じになる
 
-$$L = \frac{1}{N}\sum_{i} \left(-\log q_i\right)$$
+$$L = \frac{1}{N}\sum_{i} \left(-\log q^{(i)}\right)$$
 
 ::: {.takeaway}
 $L$ を Loss 関数とする
@@ -733,8 +736,8 @@ plt.show()
 ## 全データの Loss は行列で計算可能 {#peek-monitor-functions}
 
 - 各データはそれぞれ独立しているため、[`X @ w + b` の形](numpy-recipes.qmd#peek-np-matmul){.peek}で全データ分をまとめて計算できる
-  - $z$：特徴量行列 $X$ と係数 $w$ の積
-  $$\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
+  - $\mathbb{z}$：特徴量行列 $X$ と係数 $\mathbb{w}$ の積（[黒板太字は数の並び](index.qmd#peek-notation){.peek}）
+  $$\mathbb{z} = \begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
   =\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}
   \begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b$$
   - 1行ごとが $w_1x_1+w_2x_2+b$
@@ -1177,10 +1180,10 @@ $e$ は、指数関数の**値と傾きが同じになるように選ばれた�
 - クラス $c$ ごとに、正解ラベル $y_c$ と予測確率 $p_c$ を用意する
    - 正解クラスだけ $y_c=1$、それ以外は $y_c=0$
 
-$$\ell(\mathbf{y},\mathbf{p})=-\sum_c y_c\log p_c$$
+$$\ell(\mathbb{y},\mathbb{p})=-\sum_c y_c\log p_c$$
 
 - $y_c=0$ の項は消えるので、正解クラスの項 $-\log q$ だけが残る
-- 2クラスで $\mathbf{y}=(y,\,1-y)$、$\mathbf{p}=(p,\,1-p)$ とおくと、[二値交差エントロピー](#peek-binary-cross-entropy){.peek}になる
+- 2クラスで $\mathbb{y}=(y,\,1-y)$、$\mathbb{p}=(p,\,1-p)$ とおくと、[二値交差エントロピー](#peek-binary-cross-entropy){.peek}になる
 
 ::: {.takeaway}
 **交差エントロピー**：正解クラスに出した確率 $q$ を $-\log q$ で採点する損失関数（[loss function]{.en}）

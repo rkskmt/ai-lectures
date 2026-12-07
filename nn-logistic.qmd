@@ -198,8 +198,8 @@ Lossを計算する関数、勾配を計算する関数
 ## Forward：入力から Loss まで順に計算する {#peek-forward}
 
 - 例に使う値を次のように決める
-   - 入力 $x = (1.0,\ 0.5)$、正解 $y = 1$
-   - 重み $w = (0.3,\ -0.2)$、バイアス $b = 0.1$
+   - 入力 $\mathbb{x} = (1.0,\ 0.5)$、正解 $y = 1$（[黒板太字は数の並び](index.qmd#peek-notation){.peek}）
+   - 重み $\mathbb{w} = (0.3,\ -0.2)$、バイアス $b = 0.1$
 
 ```{.d2 sketch="true" width="88%"}
 direction: right
@@ -243,12 +243,12 @@ N -- X2: "d_w₂ = −0.2128" { style.stroke: "#c0392b"; style.font-color: "#c03
 
 $$\begin{aligned}
 \delta &= p - y = 0.5744 - 1 = -0.4256\\
-\frac{\partial \ell}{\partial w} &= \delta\,x = -0.4256\times(1.0,\ 0.5) = (-0.4256,\ -0.2128)\\
+\frac{\partial \ell}{\partial \mathbb{w}} &= \delta\,\mathbb{x} = -0.4256\times(1.0,\ 0.5) = (-0.4256,\ -0.2128)\\
 \frac{\partial \ell}{\partial b} &= \delta = -0.4256
 \end{aligned}$$
 
 ::: {.caption-note}
-$\delta$、$\dfrac{\partial \ell}{\partial w}$、$\dfrac{\partial \ell}{\partial b}$：コードの `delta`、`d_w`、`d_b`
+$\delta$、$\dfrac{\partial \ell}{\partial \mathbb{w}}$、$\dfrac{\partial \ell}{\partial b}$：コードの `delta`、`d_w`、`d_b`
 :::
 
 ::: {.takeaway}
@@ -514,6 +514,10 @@ $$\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
 \begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b
 =\begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b \\ \vdots \\ w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}$$
 
+::: {.caption-note}
+$\mathbb{z} = X\mathbb{w} + b$：全データの $z$ を並べたベクトル（コードの `z`）
+:::
+
 ```{python}
 #| echo: true
 def forward_all(X, y, w, b): # forwardとほぼ同じ
@@ -533,9 +537,9 @@ print(f"L = {L:.4f}")
 ## Backward は全データで一括計算可能 {#peek-batch-backward}
 
 - 全データの `delta` も、[`forward_all`](#peek-batch-forward){.peek} の `p` から一度に求まる
-- $X^{\mathsf T}$（`X.T`、$X$ の行と列を入れ替えた行列）と $\delta$ の積は、`delta` × 入力を全データで足した値になる
+- $X^{\mathsf T}$（`X.T`、$X$ の行と列を入れ替えた行列）と $\mathbb{p} - \mathbb{y}$（全データの `delta`）の積は、`delta` × 入力を全データで足した値になる
 
-$$X^{\mathsf T}\delta
+$$X^{\mathsf T}(\mathbb{p} - \mathbb{y})
 =\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix}
 \begin{pmatrix} \delta^{(1)} \\ \vdots \\ \delta^{(N)} \end{pmatrix}
 =\begin{pmatrix} \sum_i \delta^{(i)} x^{(i)}_1 \\ \sum_i \delta^{(i)} x^{(i)}_2 \end{pmatrix}$$
@@ -713,7 +717,7 @@ plt.show()
 
 データA・Bをバッチにして、パラメータを1回更新せよ。関数電卓を用いてよい。
 
-- 初期パラメータ：$w = (0.3,\ -0.2)$、$b = 0.1$
+- 初期パラメータ：$\mathbb{w} = (0.3,\ -0.2)$、$b = 0.1$
 - 学習率：$\alpha = 0.5$
 
 ::: {.table-compact}
@@ -725,7 +729,7 @@ plt.show()
 
 1. データA・Bそれぞれの $z$、$p$、`delta` を計算（データAは[Forward](#peek-forward){.peek}と[Backward](#peek-backward){.peek}の値と照合）
 2. データA・Bの勾配を平均して `d_w`、`d_b` を計算
-3. 更新後の $w$、$b$ を計算
+3. 更新後の $\mathbb{w}$、$b$ を計算
 4. [`forward_all`](#peek-batch-forward){.peek} と [`backward_all`](#peek-batch-backward){.peek} を使ったコードで、手計算と一致することを確認（`d_w`、`d_b`、更新後の `w`、`b` を表示）
 
 
@@ -744,10 +748,10 @@ $$\frac{1}{2}\Bigl(-0.4256\times(1.0,\ 0.5) + 0.3543\times(-1.0,\ 2.0)\Bigr) = (
 
 $$\frac{1}{2}\bigl(-0.4256 + 0.3543\bigr) = -0.0356$$
 
-- 更新後の $w$、$b$
+- 更新後の $\mathbb{w}$、$b$
 
 $$\begin{aligned}
-w &\leftarrow (0.3,\ -0.2) - 0.5\times(-0.3900,\ 0.2480) = (0.4950,\ -0.3240)\\
+\mathbb{w} &\leftarrow (0.3,\ -0.2) - 0.5\times(-0.3900,\ 0.2480) = (0.4950,\ -0.3240)\\
 b &\leftarrow 0.1 - 0.5\times(-0.0356) = 0.1178
 \end{aligned}$$
 
@@ -776,7 +780,7 @@ print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
 
 データC・Dで、同じ初期パラメータからフルバッチとバッチサイズ 1 の2通りに1エポックずつ学習する過程を、紙に書いて求めよ。関数電卓を用いてよい。途中の値は小数第4位まで（第5位を四捨五入）でよい。
 
-- 初期パラメータ：$w = (0,\ 0)$、$b = 0$
+- 初期パラメータ：$\mathbb{w} = (0,\ 0)$、$b = 0$
 - 学習率：$\alpha = 0.5$
 - バッチサイズ 1 の更新は、データC、データDの順
 
@@ -788,7 +792,7 @@ print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
 :::
 
 1. フルバッチとバッチサイズ 1 それぞれの、1エポックの更新回数
-2. フルバッチの更新（各データの $z$、$p$、`delta` と、`d_w`、`d_b`、更新後の $w$、$b$ を記載）
-3. バッチサイズ 1 の更新（各回の $z$、$p$、`delta`、`d_w`、`d_b`、更新後の $w$、$b$ を記載）
+2. フルバッチの更新（各データの $z$、$p$、`delta` と、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
+3. バッチサイズ 1 の更新（各回の $z$、$p$、`delta`、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
 4. 更新前と各更新の後の、データC・Dの [Loss $\ell$](#peek-forward){.peek} とその平均 $L$
 5. 4 の値をもとに、フルバッチとバッチサイズ 1 で Loss の変わり方がどう違うかを説明

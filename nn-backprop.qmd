@@ -6,22 +6,22 @@ subtitle: "隠れ層の勾配を求めて学習する"
 ## ここまで
 
 - [2層NN](nn-multilayer.qmd#peek-two-layer-structure){.peek}：隠れ層（ReLU）と出力層（$\sigma$）
-- [`forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek}：$W_1, b_1, W_2, b_2$ の値が決まっていれば、出力 $P$ を計算できる
+- [`forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek}：$W^{[1]}, \mathbb{b}^{[1]}, W^{[2]}, \mathbb{b}^{[2]}$ の値が決まっていれば、出力 $P$ を計算できる
 - [学習](nn-logistic.qmd#peek-nn-learning-cycle){.peek}には、すべてのパラメータの勾配が必要
 
 ```{.d2 sketch="true" width="100%"}
 direction: right
 X: "X" { style.fill: "#e1f5ff"; style.font-size: 28 }
-Z1: "Z₁ =\nXW₁ + b₁" { style.fill: "#fff4e1"; style.font-size: 28 }
-H: "H =\nReLU(Z₁)" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
-Z2: "Z₂ =\nHW₂ + b₂" { style.fill: "#fff4e1"; style.font-size: 28 }
-P: "P =\nσ(Z₂)" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
+Z1: |md Z<sup>[1]</sup> =<br/>XW<sup>[1]</sup> + \mathbb{b}<sup>[1]</sup>| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 28 }
+H: |md H =<br/>ReLU(Z<sup>[1]</sup>)| { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
+Z2: |md Z<sup>[2]</sup> =<br/>HW<sup>[2]</sup> + \mathbb{b}<sup>[2]</sup>| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 28 }
+P: |md P =<br/>σ(Z<sup>[2]</sup>)| { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
 L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 28 }
 X -> Z1 -> H -> Z2 -> P -> L
 ```
 
 ::: {.callout-note title="今回の主題"}
-- 隠れ層の重み $W_1, b_1$ の勾配を求める
+- 隠れ層の重み $W^{[1]}, \mathbb{b}^{[1]}$ の勾配を求める
 - `backward` を実装して、2層NNを学習する
 :::
 
@@ -77,10 +77,10 @@ frozen = json.load(open("frozen/nn-backprop.json", encoding="utf-8"))
 
 - 正解が $y = 1$ のデータの Loss に、Forward の式を代入してまとめる
 
-$$\ell = -\log P = -\log \sigma\bigl(\,\mathrm{ReLU}(XW_1 + b_1)\,W_2 + b_2\,\bigr)$$
+$$\ell = -\log P = -\log \sigma\bigl(\,\mathrm{ReLU}(XW^{[1]} + \mathbb{b}^{[1]})\,W^{[2]} + \mathbb{b}^{[2]}\,\bigr)$$
 
 - [ロジスティック回帰と同じように](logistic-regression.qmd#peek-chain-rule){.peek}、この式をパラメータで微分すれば勾配になる
-- ただし $W_1$ と $b_1$ は、ReLU、出力層、$\sigma$、$\log$ の奥にある
+- ただし $W^{[1]}$ と $\mathbb{b}^{[1]}$ は、ReLU、出力層、$\sigma$、$\log$ の奥にある
    - パラメータごとに式の外側から微分し直すと、同じ計算を何度も繰り返す
    - 層を増やすほど、式は長くなる
 
@@ -92,23 +92,23 @@ $$\ell = -\log P = -\log \sigma\bigl(\,\mathrm{ReLU}(XW_1 + b_1)\,W_2 + b_2\,\bi
    - $u$：$x_1$ から $h_1$ への接続の重み、$v$：$h_1$ から出力層への接続の重み
 
 $$\frac{\partial \ell}{\partial v}
-= \underbrace{\frac{\partial \ell}{\partial Z_2}}_{\delta_2}\frac{\partial Z_2}{\partial v}
-= \delta_2\, h_1$$
+= \underbrace{\frac{\partial \ell}{\partial Z^{[2]}}}_{\delta^{[2]}}\frac{\partial Z^{[2]}}{\partial v}
+= \delta^{[2]}\, h_1$$
 
 $$\frac{\partial \ell}{\partial u}
-= \underbrace{\underbrace{\frac{\partial \ell}{\partial Z_2}}_{\delta_2}\frac{\partial Z_2}{\partial h_1}\frac{\partial h_1}{\partial z_1}}_{\delta_1 \text{ の左の列}}\frac{\partial z_1}{\partial u}
-= \delta_2\, v\, \mathrm{ReLU}'(z_1)\, x_1$$
+= \underbrace{\underbrace{\frac{\partial \ell}{\partial Z^{[2]}}}_{\delta^{[2]}}\frac{\partial Z^{[2]}}{\partial h_1}\frac{\partial h_1}{\partial z_1}}_{\delta^{[1]} \text{ の左の列}}\frac{\partial z_1}{\partial u}
+= \delta^{[2]}\, v\, \mathrm{ReLU}'(z_1)\, x_1$$
 
 ::: {.caption-note}
-$z_1$：$h_1$ の重み付き和（$Z_1$ の左の列）、$h_1 = \mathrm{ReLU}(z_1)$
+$z_1$：$h_1$ の重み付き和（$Z^{[1]}$ の左の列）、$h_1 = \mathrm{ReLU}(z_1)$
 :::
 
-- どちらの勾配にも、$\delta_2 = \dfrac{\partial \ell}{\partial Z_2}$ が入っている
+- どちらの勾配にも、$\delta^{[2]} = \dfrac{\partial \ell}{\partial Z^{[2]}}$ が入っている
 
 | 記号 | コード | 意味 |
 |---|---|---|
-| $\delta_2$ | `delta2` | Loss の、出力層の重み付き和 $Z_2$ についての勾配 |
-| $\delta_1$ | `delta1` | Loss の、隠れ層の重み付き和 $Z_1$ についての勾配 |
+| $\delta^{[2]}$ | `delta2` | Loss の、出力層の重み付き和 $Z^{[2]}$ についての勾配 |
+| $\delta^{[1]}$ | `delta1` | Loss の、隠れ層の重み付き和 $Z^{[1]}$ についての勾配 |
 
 ::: {.takeaway}
 出力側で求めた値を残しておき、入力側の勾配の計算に使う
@@ -124,8 +124,8 @@ $z_1$：$h_1$ の重み付き和（$Z_1$ の左の列）、$h_1 = \mathrm{ReLU}(
 fig, ax = plt.subplots(figsize=(10.0, 3.5))
 _draw_network(ax, {
     "x1": (0, 2.6, "$x_1 = 1.0$", "#e1f5ff"), "x2": (0, 0, "$x_2 = 0.5$", "#e1f5ff"),
-    "h1": (4.5, 2.6, "$Z_1 = 0.3$\n$H = 0.3$", "#fdebd0"), "h2": (4.5, 0, "$Z_1 = -0.1$\n$H = 0$", "#eeeeee"),
-    "p": (9, 1.3, "$Z_2 = 0.05$\n$P = 0.5125$", "#fff4e1"),
+    "h1": (4.5, 2.6, "$Z^{[1]} = 0.3$\n$H = 0.3$", "#fdebd0"), "h2": (4.5, 0, "$Z^{[1]} = -0.1$\n$H = 0$", "#eeeeee"),
+    "p": (9, 1.3, "$Z^{[2]} = 0.05$\n$P = 0.5125$", "#fff4e1"),
     "l": (12.3, 1.3, "Loss\n$\\ell = 0.6685$", "#f5eef8"),
 }, [("x1", "h1", "× 0.3", _BLUE), ("x2", "h1", "× (−0.2)", _BLUE),
     ("x1", "h2", "× (−0.4)", _BLUE), ("x2", "h2", "× 0.6", _BLUE),
@@ -145,15 +145,15 @@ plt.show()
 
 - 出力層は、入力が $H$ に変わった[ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek}
 
-$$\delta_2 = P - Y = 0.5125 - 1 = -0.4875$$
+$$\delta^{[2]} = P - Y = 0.5125 - 1 = -0.4875$$
 
 - 重みの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
-$$\frac{\partial \ell}{\partial W_2} = H^{\mathsf T}\delta_2
+$$\frac{\partial \ell}{\partial W^{[2]}} = H^{\mathsf T}\delta^{[2]}
 = \begin{pmatrix} 0.3 \\ 0 \end{pmatrix}\times(-0.4875)
 = \begin{pmatrix} -0.1463 \\ 0 \end{pmatrix}$$
 
-$$\frac{\partial \ell}{\partial b_2} = \delta_2 = -0.4875$$
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = \delta^{[2]} = -0.4875$$
 
 ::: {.caption-note}
 - $H^{\mathsf T}$：$H$ の行と列を入れ替えた行列（横に並んだ値を縦に並べる）
@@ -163,19 +163,19 @@ $$\frac{\partial \ell}{\partial b_2} = \delta_2 = -0.4875$$
 
 ## 隠れ層へ：`delta` が出力層の接続を逆向きに通る {#peek-delta-hidden}
 
-- $Z_2 = HW_2 + b_2$ なので、$H$ を少し増やすと、$Z_2$ は増やした量に重み $W_2$ を掛けた分だけ変わる
+- $Z^{[2]} = HW^{[2]} + \mathbb{b}^{[2]}$ なので、$H$ を少し増やすと、$Z^{[2]}$ は増やした量に重み $W^{[2]}$ を掛けた分だけ変わる
 
-$$\frac{\partial \ell}{\partial H} = \delta_2 W_2^{\mathsf T}
+$$\frac{\partial \ell}{\partial H} = \delta^{[2]} (W^{[2]})^{\mathsf T}
 = -0.4875 \times (0.5\ \ \ {-0.3})
 = (-0.2438\ \ \ 0.1463)$$
 
 | | 接続を通る値 | 掛ける数 |
 |---|---|---|
-| Forward | $H$（隠れ層 → 出力層） | 重み $W_2$ |
-| Backward | $\delta_2$（出力層 → 隠れ層） | 同じ重み $W_2$ |
+| Forward | $H$（隠れ層 → 出力層） | 重み $W^{[2]}$ |
+| Backward | $\delta^{[2]}$（出力層 → 隠れ層） | 同じ重み $W^{[2]}$ |
 
 ::: {.caption-note}
-$W_2^{\mathsf T}$：$W_2$ の行と列を入れ替えた行列（縦に並んだ重みを横に並べる）
+$(W^{[2]})^{\mathsf T}$：$W^{[2]}$ の行と列を入れ替えた行列（縦に並んだ重みを横に並べる）
 :::
 
 
@@ -191,22 +191,22 @@ plt.plot(zz, np.maximum(0, zz), color="#e74c3c", lw=2.5)
 plt.axhline(0, color="gray", lw=0.5); plt.axvline(0, color="gray", lw=0.5)
 plt.text(-2.2, 0.4, "傾き 0", ha="center", fontsize=11)
 plt.text(1.9, 2.9, "傾き 1", ha="right", fontsize=11)
-plt.xlabel("$Z_1$"); plt.ylabel("$H = \\mathrm{ReLU}(Z_1)$")
+plt.xlabel("$Z^{[1]}$"); plt.ylabel("$H = \\mathrm{ReLU}(Z^{[1]})$")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
 
-- $H = \mathrm{ReLU}(Z_1)$ の微分は、$Z_1 > 0$ なら 1、$Z_1 < 0$ なら 0
-   - $Z_1 = 0$ では折れ曲がっていて微分できないので、実装では 0 とする
+- $H = \mathrm{ReLU}(Z^{[1]})$ の微分は、$Z^{[1]} > 0$ なら 1、$Z^{[1]} < 0$ なら 0
+   - $Z^{[1]} = 0$ では折れ曲がっていて微分できないので、実装では 0 とする
 
-$$\delta_1 = \frac{\partial \ell}{\partial H} \odot [Z_1 > 0]
+$$\delta^{[1]} = \frac{\partial \ell}{\partial H} \odot [Z^{[1]} > 0]
 = (-0.2438\ \ \ 0.1463) \odot (1\ \ \ 0)
 = (-0.2438\ \ \ 0)$$
 
 ::: {.caption-note}
 - $\odot$：同じ位置の要素どうしの掛け算
-- $[Z_1 > 0]$：$Z_1$ の要素が正の位置は 1、それ以外は 0
+- $[Z^{[1]} > 0]$：$Z^{[1]}$ の要素が正の位置は 1、それ以外は 0
 :::
 
 ::: {.takeaway}
@@ -218,11 +218,11 @@ Forward で ReLU が 0 にしたノードより手前には、勾配が届かな
 
 - 重みの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
-$$\frac{\partial \ell}{\partial W_1} = X^{\mathsf T}\delta_1
+$$\frac{\partial \ell}{\partial W^{[1]}} = X^{\mathsf T}\delta^{[1]}
 = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}(-0.2438\ \ \ 0)
 = \begin{pmatrix} -0.2438 & 0 \\ -0.1219 & 0 \end{pmatrix}$$
 
-$$\frac{\partial \ell}{\partial b_1} = \delta_1 = (-0.2438\ \ \ 0)$$
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \delta^{[1]} = (-0.2438\ \ \ 0)$$
 
 ```{python}
 #| echo: false
@@ -231,8 +231,8 @@ $$\frac{\partial \ell}{\partial b_1} = \delta_1 = (-0.2438\ \ \ 0)$$
 fig, ax = plt.subplots(figsize=(10.0, 3.5))
 _draw_network(ax, {
     "x1": (0, 2.6, "$x_1 = 1.0$", "#e1f5ff"), "x2": (0, 0, "$x_2 = 0.5$", "#e1f5ff"),
-    "h1": (4.5, 2.6, "$\\delta_1 =$\n$-0.2438$", "#fdebd0"), "h2": (4.5, 0, "$\\delta_1 = 0$", "#eeeeee"),
-    "p": (9, 1.3, "$\\delta_2 =$\n$-0.4875$", "#fff4e1"),
+    "h1": (4.5, 2.6, "$\\delta^{[1]} =$\n$-0.2438$", "#fdebd0"), "h2": (4.5, 0, "$\\delta^{[1]} = 0$", "#eeeeee"),
+    "p": (9, 1.3, "$\\delta^{[2]} =$\n$-0.4875$", "#fff4e1"),
     "l": (12.3, 1.3, "Loss $\\ell$", "#f5eef8"),
 }, [("l", "p", "", _RED), ("p", "h1", "−0.1463", _RED, "line"), ("p", "h2", "0", _GRAY, "line"),
     ("h1", "x1", "−0.2438", _RED, "line"), ("h1", "x2", "−0.1219", _RED, "line"),
@@ -256,14 +256,14 @@ plt.show()
 - 学習率 $\alpha = 0.5$ で、すべてのパラメータを同じ時点の勾配で更新する
 
 $$\begin{aligned}
-W_1 &\leftarrow \begin{pmatrix} 0.3 & -0.4 \\ -0.2 & 0.6 \end{pmatrix}
+W^{[1]} &\leftarrow \begin{pmatrix} 0.3 & -0.4 \\ -0.2 & 0.6 \end{pmatrix}
  - 0.5\begin{pmatrix} -0.2438 & 0 \\ -0.1219 & 0 \end{pmatrix}
  = \begin{pmatrix} 0.4219 & -0.4 \\ -0.1391 & 0.6 \end{pmatrix}\\
-b_1 &\leftarrow (0.1\ \ \ 0) - 0.5\,(-0.2438\ \ \ 0) = (0.2219\ \ \ 0)\\
-W_2 &\leftarrow \begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix}
+\mathbb{b}^{[1]} &\leftarrow (0.1\ \ \ 0) - 0.5\,(-0.2438\ \ \ 0) = (0.2219\ \ \ 0)\\
+W^{[2]} &\leftarrow \begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix}
  - 0.5\begin{pmatrix} -0.1463 \\ 0 \end{pmatrix}
  = \begin{pmatrix} 0.5731 \\ -0.3 \end{pmatrix}\\
-b_2 &\leftarrow -0.1 - 0.5 \times (-0.4875) = 0.1438
+\mathbb{b}^{[2]} &\leftarrow -0.1 - 0.5 \times (-0.4875) = 0.1438
 \end{aligned}$$
 
 - 更新後のパラメータで、同じデータをもう一度 Forward する
@@ -288,11 +288,11 @@ A: "ニューロン1個のNNの Backward" {
   direction: left
   L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
   D: "δ" { shape: circle; style.fill: "#fff4e1"; style.font-size: 30 }
-  X: "x" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 30 }
+  X: "\mathbb{x}" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 30 }
   L -> D: "p − y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
   S: "" { width: 790; style.opacity: 0 }
   X -- S: "" { style.opacity: 0 }
-  D -- X: "δ x" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  D -- X: "δ \mathbb{x}" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
 }
 B: "2層NNの Backward" {
   style.font-size: 24
@@ -300,13 +300,13 @@ B: "2層NNの Backward" {
   style.stroke: "#bbbbbb"
   direction: left
   L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
-  D2: "δ₂" { shape: circle; style.fill: "#fff4e1"; style.font-size: 30 }
-  D1: "δ₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 30 }
+  D2: |md δ<sup>[2]</sup>| { shape: circle; style.fill: "#fff4e1"; style.font-size: 30 }
+  D1: |md δ<sup>[1]</sup>| { shape: circle; style.fill: "#fdebd0"; style.font-size: 30 }
   X: "X" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 30 }
   L -> D2: "P − Y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-  D2 -- D1: "Hᵀ δ₂" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-  D2 -> D1: "δ₂ W₂ᵀ ⊙ [Z₁ > 0]" { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 26; style.stroke-width: 5 }
-  D1 -- X: "Xᵀ δ₁" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  D2 -- D1: |md Hᵀ δ<sup>[2]</sup>| { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  D2 -> D1: |md δ<sup>[2]</sup> (W<sup>[2]</sup>)ᵀ ⊙ [Z<sup>[1]</sup> > 0]| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 26; style.stroke-width: 5 }
+  D1 -- X: |md Xᵀ δ<sup>[1]</sup>| { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
 }
 ```
 
@@ -316,9 +316,9 @@ B: "2層NNの Backward" {
 
 | Backward の計算 | [ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek} | 2層NN |
 |---|---|---|
-| 出力層の `delta` | $\delta = p - y$ | $\delta_2 = P - Y$ |
-| 重みの勾配 | `delta` × 接続の元のノードの値 | 同じ規則（$H^{\mathsf T}\delta_2$、$X^{\mathsf T}\delta_1$） |
-| 手前の層の `delta` | なし（手前は入力層） | $\delta_1 = (\delta_2 W_2^{\mathsf T}) \odot [Z_1 > 0]$ |
+| 出力層の `delta` | $\delta = p - y$ | $\delta^{[2]} = P - Y$ |
+| 重みの勾配 | `delta` × 接続の元のノードの値 | 同じ規則（$H^{\mathsf T}\delta^{[2]}$、$X^{\mathsf T}\delta^{[1]}$） |
+| 手前の層の `delta` | なし（手前は入力層） | $\delta^{[1]} = (\delta^{[2]} (W^{[2]})^{\mathsf T}) \odot [Z^{[1]} > 0]$ |
 
 ::: {.callout-important title="重要ポイント"}
 ニューロン1個のNNの Backward に加わるのは、`delta` を手前の層へ渡す計算
@@ -334,27 +334,27 @@ B: "2層NNの Backward" {
 ```{.d2 sketch="true" width="100%"}
 direction: right
 X: "X" { style.fill: "#e1f5ff"; style.font-size: 26 }
-A1: "第1層\nW₁, b₁ → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
-A2: "第2層\nW₂, b₂ → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
-A3: "第3層\nW₃, b₃ → σ" { style.fill: "#fff4e1"; style.font-size: 24 }
+A1: |md 第1層<br/>W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup> → ReLU| { shape: rectangle; style.fill: "#fdebd0"; style.font-size: 24 }
+A2: |md 第2層<br/>W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup> → ReLU| { shape: rectangle; style.fill: "#fdebd0"; style.font-size: 24 }
+A3: |md 第3層<br/>W<sup>[3]</sup>, \mathbb{b}<sup>[3]</sup> → σ| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 24 }
 L: "Loss" { style.fill: "#f5eef8"; style.font-size: 24 }
 X -> A1 -> A2 -> A3 -> L
-L -> A3: "δ₃" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 28; style.stroke-width: 3 }
-A3 -> A2: "δ₂" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 28; style.stroke-width: 3 }
-A2 -> A1: "δ₁" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 28; style.stroke-width: 3 }
+L -> A3: |md δ<sup>[3]</sup>| { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 28; style.stroke-width: 3 }
+A3 -> A2: |md δ<sup>[2]</sup>| { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 28; style.stroke-width: 3 }
+A2 -> A1: |md δ<sup>[1]</sup>| { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 28; style.stroke-width: 3 }
 ```
 
 - どの層でも、Backward で行う計算は同じ
    - 重みの勾配：層に入ってきた値と、層の `delta` の積
    - 手前の層の `delta`：`delta` に重みを掛け、手前の層の活性化関数の微分を掛ける
 
-$$\delta_k = (\delta_{k+1} W_{k+1}^{\mathsf T}) \odot f'(Z_k)$$
+$$\delta^{[k]} = (\delta^{[k+1]} (W^{[k+1]})^{\mathsf T}) \odot f'(Z^{[k]})$$
 
 ::: {.caption-note}
 $k$：層の番号、$f'$：第 $k$ 層の活性化関数の微分
 :::
 
-- 出力層のノードが複数あるときは、行列の積 $\delta_2 W_2^{\mathsf T}$ が、各ノードから届く値を足し合わせる
+- 出力層のノードが複数あるときは、行列の積 $\delta^{[2]} (W^{[2]})^{\mathsf T}$ が、各ノードから届く値を足し合わせる
 
 
 ## {background-color="white" .center .break-slide}
@@ -367,18 +367,18 @@ $k$：層の番号、$f'$：第 $k$ 層の活性化関数の微分
 ## データが $N$ 件のときは、勾配を平均する {#peek-backward-batch}
 
 - [フルバッチの勾配](nn-logistic.qmd#peek-batch-average){.peek}と同じく、各データの勾配を平均する
-- $\delta_2$ と $\delta_1$ は、1行に1データ分が入った行列になる
+- $\delta^{[2]}$ と $\delta^{[1]}$ は、1行に1データ分が入った行列になる
 - [$X^{\mathsf T}\delta$](nn-logistic.qmd#peek-batch-backward){.peek} と同じく、行列の積が「接続の元のノードの値 × `delta`」を全データで足す
 
 ::: {.table-style widths="36%,12%,52%"}
 | 計算 | 形 | コード |
 |---|---|---|
-| $\delta_2 = P - Y$ | $(N,\ 1)$ | `delta2 = P - Y` |
-| $\dfrac{\partial L}{\partial W_2} = \dfrac{1}{N}H^{\mathsf T}\delta_2$ | $(m,\ 1)$ | `H.T @ delta2 / len(X)` |
-| $\dfrac{\partial L}{\partial b_2}$：$\delta_2$ の列ごとの平均 | $(1,)$ | `np.sum(delta2, axis=0) / len(X)` |
-| $\delta_1 = (\delta_2 W_2^{\mathsf T}) \odot [Z_1 > 0]$ | $(N,\ m)$ | `(delta2 @ W2.T) * (Z1 > 0)` |
-| $\dfrac{\partial L}{\partial W_1} = \dfrac{1}{N}X^{\mathsf T}\delta_1$ | $(2,\ m)$ | `X.T @ delta1 / len(X)` |
-| $\dfrac{\partial L}{\partial b_1}$：$\delta_1$ の列ごとの平均 | $(m,)$ | `np.sum(delta1, axis=0) / len(X)` |
+| $\delta^{[2]} = P - Y$ | $(N,\ 1)$ | `delta2 = P - Y` |
+| $\dfrac{\partial L}{\partial W^{[2]}} = \dfrac{1}{N}H^{\mathsf T}\delta^{[2]}$ | $(m,\ 1)$ | `H.T @ delta2 / len(X)` |
+| $\dfrac{\partial L}{\partial \mathbb{b}^{[2]}}$：$\delta^{[2]}$ の列ごとの平均 | $(1,)$ | `np.sum(delta2, axis=0) / len(X)` |
+| $\delta^{[1]} = (\delta^{[2]} (W^{[2]})^{\mathsf T}) \odot [Z^{[1]} > 0]$ | $(N,\ m)$ | `(delta2 @ W2.T) * (Z1 > 0)` |
+| $\dfrac{\partial L}{\partial W^{[1]}} = \dfrac{1}{N}X^{\mathsf T}\delta^{[1]}$ | $(2,\ m)$ | `X.T @ delta1 / len(X)` |
+| $\dfrac{\partial L}{\partial \mathbb{b}^{[1]}}$：$\delta^{[1]}$ の列ごとの平均 | $(m,)$ | `np.sum(delta1, axis=0) / len(X)` |
 :::
 
 ::: {.caption-note}
@@ -566,9 +566,9 @@ print(frozen["frz-zero-init"], end="")
 ## 重みは乱数で初期化する（[Random Initialization]{.en}） {#peek-random-initialization}
 
 - 重みがすべて 0 だと
-   - 隠れ層の出力 $H$ がすべて 0 になるので、$W_2$ の勾配 $H^{\mathsf T}\delta_2$ は 0
-   - $W_2$ が 0 なので、$\delta_1 = (\delta_2 W_2^{\mathsf T}) \odot [Z_1 > 0]$ も 0 で、$W_1$ と $b_1$ の勾配も 0
-   - $W_1$、$b_1$、$W_2$ は、何回更新しても 0 のまま
+   - 隠れ層の出力 $H$ がすべて 0 になるので、$W^{[2]}$ の勾配 $H^{\mathsf T}\delta^{[2]}$ は 0
+   - $W^{[2]}$ が 0 なので、$\delta^{[1]} = (\delta^{[2]} (W^{[2]})^{\mathsf T}) \odot [Z^{[1]} > 0]$ も 0 で、$W^{[1]}$ と $\mathbb{b}^{[1]}$ の勾配も 0
+   - $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$ は、何回更新しても 0 のまま
 - 0 以外でも、入ってくる接続の重み、バイアス、出ていく接続の重みが隠れ層のノードどうしですべて同じだと、出力も勾配も同じになり、何回更新しても同じ値のまま
 
 ::: {.takeaway}
@@ -776,7 +776,7 @@ print(frozen["frz-mini-batch"], end="")
 
 ## 練習問題：別のデータで Backward を計算する {#peek-backprop-exercise}
 
-[勾配を計算した例](#peek-handcalc){.peek}と同じ $W_1$、$b_1$、$W_2$、$b_2$ のNNで、次のデータの勾配を求めよ。関数電卓を用いてよい。
+[勾配を計算した例](#peek-handcalc){.peek}と同じ $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$\mathbb{b}^{[2]}$ のNNで、次のデータの勾配を求めよ。関数電卓を用いてよい。
 
 ::: {.table-compact}
 | | 入力 $X$ | 正解 $Y$ |
@@ -785,8 +785,8 @@ print(frozen["frz-mini-batch"], end="")
 | データB | $(0.5\ \ \ 1.0)$ | $(0)$ |
 :::
 
-1. データAの $Z_1$、$H$、$Z_2$、$P$ を計算
-2. データAの $\delta_2$、$\delta_1$ と、$W_2$、$b_2$、$W_1$、$b_1$ の勾配を計算
+1. データAの $Z^{[1]}$、$H$、$Z^{[2]}$、$P$ を計算
+2. データAの $\delta^{[2]}$、$\delta^{[1]}$ と、$W^{[2]}$、$\mathbb{b}^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配を計算
 3. データBでも 1 と 2 を計算
 4. [`backward`](#peek-matrix-backward){.peek} を使ったコードで、計算した勾配と一致することを確認（データごとに4つの勾配を表示）
 
@@ -794,52 +794,52 @@ print(frozen["frz-mini-batch"], end="")
 ## 解答例：データA
 
 $$\begin{aligned}
-Z_1 &= (-0.4\ \ \ 1.0), & H &= (0\ \ \ 1.0)\\
-Z_2 &= -0.4, & P &= \sigma(-0.4) = 0.4013
+Z^{[1]} &= (-0.4\ \ \ 1.0), & H &= (0\ \ \ 1.0)\\
+Z^{[2]} &= -0.4, & P &= \sigma(-0.4) = 0.4013
 \end{aligned}$$
 
-$$\delta_2 = P - Y = 0.4013$$
+$$\delta^{[2]} = P - Y = 0.4013$$
 
-$$\frac{\partial \ell}{\partial W_2} = \begin{pmatrix} 0 \\ 1.0 \end{pmatrix}\times 0.4013
+$$\frac{\partial \ell}{\partial W^{[2]}} = \begin{pmatrix} 0 \\ 1.0 \end{pmatrix}\times 0.4013
 = \begin{pmatrix} 0 \\ 0.4013 \end{pmatrix},
 \qquad
-\frac{\partial \ell}{\partial b_2} = 0.4013$$
+\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = 0.4013$$
 
-$$\delta_1 = \bigl(0.4013 \times (0.5\ \ \ {-0.3})\bigr) \odot (0\ \ \ 1)
+$$\delta^{[1]} = \bigl(0.4013 \times (0.5\ \ \ {-0.3})\bigr) \odot (0\ \ \ 1)
 = (0\ \ \ {-0.1204})$$
 
-$$\frac{\partial \ell}{\partial W_1}
+$$\frac{\partial \ell}{\partial W^{[1]}}
 = \begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}(0\ \ \ {-0.1204})
 = \begin{pmatrix} 0 & 0.1204 \\ 0 & -0.1204 \end{pmatrix}$$
 
-$$\frac{\partial \ell}{\partial b_1} = (0\ \ \ {-0.1204})$$
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = (0\ \ \ {-0.1204})$$
 
 - 左の列のノードは ReLU で 0 になったので、左の列の勾配はすべて 0
-- $W_2$ の重み $-0.3$ が負なので、$\delta_1$ は $\delta_2$ と符号が逆になる
+- $W^{[2]}$ の重み $-0.3$ が負なので、$\delta^{[1]}$ は $\delta^{[2]}$ と符号が逆になる
 
 
 ## 解答例：データB
 
 $$\begin{aligned}
-Z_1 &= (0.05\ \ \ 0.4), & H &= (0.05\ \ \ 0.4)\\
-Z_2 &= -0.195, & P &= \sigma(-0.195) = 0.4514
+Z^{[1]} &= (0.05\ \ \ 0.4), & H &= (0.05\ \ \ 0.4)\\
+Z^{[2]} &= -0.195, & P &= \sigma(-0.195) = 0.4514
 \end{aligned}$$
 
-$$\delta_2 = P - Y = 0.4514$$
+$$\delta^{[2]} = P - Y = 0.4514$$
 
-$$\frac{\partial \ell}{\partial W_2} = \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}\times 0.4514
+$$\frac{\partial \ell}{\partial W^{[2]}} = \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}\times 0.4514
 = \begin{pmatrix} 0.0226 \\ 0.1806 \end{pmatrix},
 \qquad
-\frac{\partial \ell}{\partial b_2} = 0.4514$$
+\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = 0.4514$$
 
-$$\delta_1 = \bigl(0.4514 \times (0.5\ \ \ {-0.3})\bigr) \odot (1\ \ \ 1)
+$$\delta^{[1]} = \bigl(0.4514 \times (0.5\ \ \ {-0.3})\bigr) \odot (1\ \ \ 1)
 = (0.2257\ \ \ {-0.1354})$$
 
-$$\frac{\partial \ell}{\partial W_1}
+$$\frac{\partial \ell}{\partial W^{[1]}}
 = \begin{pmatrix} 0.5 \\ 1.0 \end{pmatrix}(0.2257\ \ \ {-0.1354})
 = \begin{pmatrix} 0.1129 & -0.0677 \\ 0.2257 & -0.1354 \end{pmatrix}$$
 
-$$\frac{\partial \ell}{\partial b_1} = (0.2257\ \ \ {-0.1354})$$
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = (0.2257\ \ \ {-0.1354})$$
 
 ```{python}
 #| echo: true

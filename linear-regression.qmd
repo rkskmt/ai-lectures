@@ -80,7 +80,11 @@ plt.show()
 
 - **MSE（[**Mean Squared Error**]{.en} / 平均二乗誤差）**：各魚の「予測と実際のズレ」を二乗して平均した値
 
-$$L(a, b) = \frac{1}{N} \sum_{i} \left( \underbrace{a x_i + b}_{\text{予測}} - \underbrace{t_i}_{\text{実際}} \right)^2$$
+$$L(a, b) = \frac{1}{N} \sum_{i} \left( \underbrace{a x^{(i)} + b}_{\text{予測}} - \underbrace{t^{(i)}}_{\text{実際}} \right)^2$$
+
+::: {.caption-note}
+右肩の $(i)$：[$i$ 番目のデータ](index.qmd#peek-notation){.peek}
+:::
 
 - 誤差を 2 乗して集めた [SSE](clustering-kmeans.qmd#peek-sse){.peek} を、点の数で割った平均
 - 全魚のズレを1本のベクトルと見ると、MSE はその**ノルム（[norm]{.en}・ベクトルの長さ）**の2乗を $N$ で割ったもの
@@ -114,12 +118,13 @@ $$\frac{\partial}{\partial a}(ax + b) = x \qquad \frac{\partial}{\partial b}(ax 
 
 $L$ を $a$ と $b$ でそれぞれ微分する（合成関数の微分）：
 
-$$\frac{\partial L}{\partial a} = \frac{1}{N} \sum_i \underbrace{2(a x_i + b - t_i)\,x_i}_{\partial \ell_i / \partial a}
-\qquad
-\frac{\partial L}{\partial b} = \frac{1}{N} \sum_i \underbrace{2(a x_i + b - t_i)}_{\partial \ell_i / \partial b}$$
+$$\begin{aligned}
+\frac{\partial L}{\partial a} &= \frac{1}{N} \sum_i \underbrace{2(a x^{(i)} + b - t^{(i)})\,x^{(i)}}_{\partial \ell^{(i)} / \partial a}\\
+\frac{\partial L}{\partial b} &= \frac{1}{N} \sum_i \underbrace{2(a x^{(i)} + b - t^{(i)})}_{\partial \ell^{(i)} / \partial b}
+\end{aligned}$$
 
 ::: {.caption-note}
-$\ell_i = (a x_i + b - t_i)^2$：$i$ 番目のデータの二乗誤差（$L$ は $\ell_i$ の平均）
+$\ell^{(i)} = (a x^{(i)} + b - t^{(i)})^2$：$i$ 番目のデータの二乗誤差（$L$ は $\ell^{(i)}$ の平均）
 :::
 
 - $L$ の勾配は、1データ分の勾配の平均
@@ -128,10 +133,10 @@ $\ell_i = (a x_i + b - t_i)^2$：$i$ 番目のデータの二乗誤差（$L$ は
 
 ## 1データずつ更新する {#peek-one-by-one-update}
 
-- $\ell_i$ の勾配で直線を少し動かすと、$i$ 番目のデータの予測が正解に近づく
+- $\ell^{(i)}$ の勾配で直線を少し動かすと、$i$ 番目のデータの予測が正解に近づく
 - 全データを順に使って1周すると、更新の合計は $L$ の勾配の逆向きにおおむね進む
 
-$$a \leftarrow a - \alpha \frac{\partial \ell_i}{\partial a}, \qquad b \leftarrow b - \alpha \frac{\partial \ell_i}{\partial b}$$
+$$a \leftarrow a - \alpha \frac{\partial \ell^{(i)}}{\partial a}, \qquad b \leftarrow b - \alpha \frac{\partial \ell^{(i)}}{\partial b}$$
 
 - 最後のデータまで使ったら、また最初のデータから繰り返す
 
@@ -749,8 +754,8 @@ plt.show()
 ::: {.callout-note}
 - 緑の楕円：[MSE の等高線](#peek-coef-plane){.peek}（中心の × が正則化なしの解）
 - 塗った範囲：ペナルティが一定値 $c$ 以下になる $(w_1, w_2)$
-   - **L2ノルム**（[L2 norm]{.en}）$\|w\|_2 = \sqrt{w_1^2 + w_2^2}$ が $c$ 以下：円
-   - **L1ノルム**（[L1 norm]{.en}）$\|w\|_1 = |w_1| + |w_2|$ が $c$ 以下：ひし形
+   - **L2ノルム**（[L2 norm]{.en}）$\|\mathbb{w}\|_2 = \sqrt{w_1^2 + w_2^2}$ が $c$ 以下：円
+   - **L1ノルム**（[L1 norm]{.en}）$\|\mathbb{w}\|_1 = |w_1| + |w_2|$ が $c$ 以下：ひし形
 :::
 
 ::: {.takeaway}
@@ -762,7 +767,7 @@ plt.show()
 
 - **回帰**：$t = f(x) + \varepsilon$ の $f$ をデータから推定する手法
    - 損失は**二乗誤差（MSE）**（微分しやすさで選ぶ）
-- **勾配降下法**：1データずつ、$\ell_i$ の勾配で更新
+- **勾配降下法**：1データずつ、$\ell^{(i)}$ の勾配で更新
    - $L$ の勾配は、1データ分の勾配の平均
    - 求めた傾きと切片は、最小二乗法の厳密解と**ほぼ一致**
 - **多項式回帰**：特徴量に $x^2, x^3, \ldots$ を足せば道具は線形回帰のまま
@@ -774,9 +779,9 @@ plt.show()
 
 ## 練習問題：2点のデータから直線を求める
 
-2点 $(x_1, t_1) = (1, 3)$、$(x_2, t_2) = (-1, 1)$ に直線 $ax + b$ を、1データずつ更新する勾配降下法で当てはめよ。初期値は $a = 0,\ b = 0$、学習率は $\alpha = 0.1$ とする。
+2点 $(x^{(1)}, t^{(1)}) = (1, 3)$、$(x^{(2)}, t^{(2)}) = (-1, 1)$ に直線 $ax + b$ を、1データずつ更新する勾配降下法で当てはめよ。初期値は $a = 0,\ b = 0$、学習率は $\alpha = 0.1$ とする。
 
-1. 初期値での点1の勾配 $\dfrac{\partial \ell_1}{\partial a}$、$\dfrac{\partial \ell_1}{\partial b}$ の計算
+1. 初期値での点1の勾配 $\dfrac{\partial \ell^{(1)}}{\partial a}$、$\dfrac{\partial \ell^{(1)}}{\partial b}$ の計算
 2. 点1 → 点2 → 点1 の順に、3回の更新を手計算（各回の勾配と $a,\ b$ を記載）
 3. 同じ更新をコードで100周繰り返し、`np.polyfit` の答えと比較
 
@@ -788,8 +793,8 @@ plt.show()
 
 点1の予測は 0。差（予測 − 実際）は $0 - 3 = -3$：
 
-$$\frac{\partial \ell_1}{\partial a} = 2 \times (-3) \times 1 = -6, \qquad
-\frac{\partial \ell_1}{\partial b} = 2 \times (-3) = -6$$
+$$\frac{\partial \ell^{(1)}}{\partial a} = 2 \times (-3) \times 1 = -6, \qquad
+\frac{\partial \ell^{(1)}}{\partial b} = 2 \times (-3) = -6$$
 
 ::: {.panel-tabset}
 
@@ -801,8 +806,8 @@ $$a = 0 - 0.1 \times (-6) = 0.6, \qquad b = 0 - 0.1 \times (-6) = 0.6$$
 
 点2の予測は $0.6 \times (-1) + 0.6 = 0$。差は $0 - 1 = -1$：
 
-$$\frac{\partial \ell_2}{\partial a} = 2 \times (-1) \times (-1) = 2, \qquad
-\frac{\partial \ell_2}{\partial b} = 2 \times (-1) = -2$$
+$$\frac{\partial \ell^{(2)}}{\partial a} = 2 \times (-1) \times (-1) = 2, \qquad
+\frac{\partial \ell^{(2)}}{\partial b} = 2 \times (-1) = -2$$
 
 $$a = 0.6 - 0.1 \times 2 = 0.4, \qquad b = 0.6 - 0.1 \times (-2) = 0.8$$
 
@@ -810,8 +815,8 @@ $$a = 0.6 - 0.1 \times 2 = 0.4, \qquad b = 0.6 - 0.1 \times (-2) = 0.8$$
 
 点1の予測は $0.4 \times 1 + 0.8 = 1.2$。差は $1.2 - 3 = -1.8$：
 
-$$\frac{\partial \ell_1}{\partial a} = 2 \times (-1.8) \times 1 = -3.6, \qquad
-\frac{\partial \ell_1}{\partial b} = 2 \times (-1.8) = -3.6$$
+$$\frac{\partial \ell^{(1)}}{\partial a} = 2 \times (-1.8) \times 1 = -3.6, \qquad
+\frac{\partial \ell^{(1)}}{\partial b} = 2 \times (-1.8) = -3.6$$
 
 $$a = 0.4 + 0.36 = 0.76, \qquad b = 0.8 + 0.36 = 1.16$$
 
