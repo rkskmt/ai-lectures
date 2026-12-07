@@ -652,35 +652,41 @@ print(frozen["frz-full-batch"], end="")
 - [線形回帰で15匹を30周したループ](linear-regression.qmd#peek-gdfit-code){.peek}は、30エポック分の学習
 
 
-## 学習した決定境界は直線 {#peek-line-boundary}
 ## Loss の比較
 
 - [1件ずつ更新したループ](#peek-one-by-one){.peek}を10エポック分回し、[全データで学習したループ](#peek-full-batch-train){.peek}の最初の10エポックと比べる
 - 横軸はエポック（使ったデータの量）にそろえる
+- 1件ずつは、学習率 0.5 と、その 1/200 の2通りで回す
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-loss-compare
-w_one = np.array([0.0, 0.0])    # 全データで学習した w、b は次のスライドで使うので、別の名前にする
-b_one = 0.0
-lr = 0.5
-losses_one = []    # 1件ずつ：更新のたびに、全データの Loss を入れていく
+def train_one_by_one(lr, epochs):
+    """1件ずつ更新し、更新のたびに全データの Loss を記録する"""
+    w_one = np.array([0.0, 0.0])    # 全データで学習した w、b は次のスライドで使うので、別の名前にする
+    b_one = 0.0
+    losses_one = []
+    for epoch in range(epochs):
+        for i in range(len(X)):
+            p_all, loss_all = forward(X.T, y, w_one, b_one)
+            losses_one.append(np.mean(loss_all))
+            p, loss = forward(X[i], y[i], w_one, b_one)
+            d_w, d_b = backward(X[i], y[i], p)
+            w_one, b_one = update(w_one, b_one, d_w, d_b, lr)
+    return losses_one
 
-for epoch in range(10):                  # 全データを10周
-    for i in range(len(X)):
-        p_all, loss_all = forward(X.T, y, w_one, b_one)
-        losses_one.append(np.mean(loss_all))
-        p, loss = forward(X[i], y[i], w_one, b_one)
-        d_w, d_b = backward(X[i], y[i], p)
-        w_one, b_one = update(w_one, b_one, d_w, d_b, lr)
+losses_big = train_one_by_one(0.5, 10)               # 全データと同じ学習率
+losses_small = train_one_by_one(0.5 / len(X), 10)    # 学習率を 1/200 に
+epochs_one = np.arange(len(losses_big)) / len(X)     # 200回の更新で1エポック
 
 plt.figure(figsize=(6.5, 3.2))
-plt.plot(np.arange(len(losses_one)) / len(X), losses_one, label="1件ずつ")   # 200回の更新で1エポック
-plt.plot(losses_all[:11], "o-", label="全データ")                          # 1回の更新で1エポック
+plt.plot(epochs_one, losses_big, lw=1, label="1件ずつ（学習率 0.5）")
+plt.plot(epochs_one, losses_small, lw=2, label="1件ずつ（学習率 0.5/200）")
+plt.plot(losses_all[:11], "o", label="全データ（学習率 0.5）")    # 1回の更新で1エポック
 plt.xlabel("エポック")
 plt.ylabel("Loss")
-plt.legend()
+plt.legend(fontsize=8)
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -691,15 +697,19 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- 1件ずつ：1エポック目のうちに Loss が大きく下がり、その後は上下を繰り返す
-   - 1エポックで200回更新する
+- 学習率 0.5/200 の1件ずつは、全データとほぼ重なる
+   - 全データで1回更新するのは、1件ずつ小さく200回更新するのとほぼ同じ
+- 学習率 0.5 の1件ずつは、1エポック目のうちに大きく下がり、その後は上下を繰り返す
+   - 1エポックで進む量が、全データの200倍
    - 1件だけで計算した勾配で更新するので、ほかのデータの Loss が上がることもある
-- 全データ：この学習率では Loss は上下せずに下がるが、同じエポック数では1件ずつより高い
-   - $\mathcal{L}$ そのものの勾配で更新する
-   - 1エポックで1回しか更新しない
+:::
+
+::: {.takeaway}
+同じエポック数で比べたときの差は、1エポックで進む量（学習率 × 更新回数）の差
 :::
 
 
+## 学習した決定境界は直線 {#peek-line-boundary}
 
 ```{python}
 #| echo: true
