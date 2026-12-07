@@ -326,6 +326,50 @@ plt.show()
 :::
 
 
+## 活性化関数の条件 {#peek-activation-conditions}
+
+σ のように、ノードが重み付き和に通す関数は[**活性化関数**](nn-logistic.qmd#peek-neuron){.peek}（[activation function]{.en}）と呼ばれる
+
+右か左かを答えるだけなら、活性化関数は σ より、0 か 1 をくっきり出す階段関数のほうが合いそう
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-small
+# Step function vs sigma, with the tangent at the same point z = 1.5
+_zz = np.linspace(-4, 4, 400)
+_sig = 1 / (1 + np.exp(-_zz))
+_s15 = 1 / (1 + np.exp(-1.5))
+_t = np.linspace(0.4, 2.6, 2)
+fig, axes = plt.subplots(1, 2, figsize=(8.4, 2.8))
+axes[0].plot(_zz[_zz < 0], np.zeros((_zz < 0).sum()), color="#2c3e50", lw=2.5)
+axes[0].plot(_zz[_zz >= 0], np.ones((_zz >= 0).sum()), color="#2c3e50", lw=2.5)
+axes[0].plot(_t, np.ones(2), color="#e74c3c", lw=2.5)
+axes[0].text(1.5, 0.75, "傾き 0", color="#e74c3c", ha="center", fontsize=11)
+axes[0].set_title("階段関数", fontsize=12)
+axes[1].plot(_zz, _sig, color="#2c3e50", lw=2.5)
+axes[1].plot(_t, _s15 + _s15 * (1 - _s15) * (_t - 1.5), color="#e74c3c", lw=2.5)
+axes[1].text(2.0, 0.55, "傾きは 0 でない", color="#e74c3c", ha="center", fontsize=11)
+axes[1].set_title("σ", fontsize=12)
+for ax in axes:
+    ax.axhline(0, color="gray", lw=0.5); ax.axvline(0, color="gray", lw=0.5)
+    ax.set_xlabel("$z$"); ax.set_ylim(-0.15, 1.15)
+    ax.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- 階段関数では、重みを学習できない
+   - [Update](nn-logistic.qmd#peek-update){.peek}では、Loss を重みで微分した勾配で重みを動かす
+   - 階段関数の傾きは、段差のところ以外ではどこでも 0
+   - 重みを少し動かしても出力が変わらないので、勾配が 0 になり、重みが動かない
+
+::: {.callout-note title="重要ポイント"}
+- グラフが直線でない：直線だと、層を重ねても決定境界は直線に戻る
+- 微分でき、傾きが 0 ばかりでない：勾配で重みを動かせる
+:::
+
+
 ## 隠れ層では σ の代わりに ReLU（[Rectified Linear Unit]{.en}） {#peek-relu-definition}
 
 - 隠れ層のノードには、σ の代わりに ReLU がよく使われる
