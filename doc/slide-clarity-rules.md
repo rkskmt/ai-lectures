@@ -459,7 +459,7 @@ P = sigmoid(z)
 
 ### 書体と添字の規則
 
-全デッキで次のように書き分ける。学生向けの説明は [notation.qmd](../notation.qmd)（「ベクトル・行列等の表記法」、ロジスティック回帰の次の「＋」）にあり、同じ表が `#peek-notation` にある。新しい書き方を初めて使うスライドからは、その書き方を説明するスライド（データの番号は `#peek-two-indices`、ベクトルは `#peek-scalar-vector-matrix`、層の番号は `#peek-layer-index`）へ peek でつなぐ。
+全デッキで次のように書き分ける。学生向けの説明は、各書き方を初めて使うデッキに置く。書体（スカラー・ベクトル・行列）と、特徴量とデータの番号は [notation.qmd](../notation.qmd)（「ベクトル・行列等の表記法」、ロジスティック回帰の次の「＋」）にあり、`#peek-notation` はそこで扱ったものだけをまとめる。層の番号は `nn-multilayer.qmd` の `#peek-two-layer-structure`、ギリシャ文字の行列は `nn-backprop.qmd` の `#peek-backprop-idea` で説明する。新しい書き方を初めて使うスライドからは、その書き方を説明するスライド（ベクトルは `#peek-scalar-vector-matrix`、データの番号は `#peek-index-position`）へ peek でつなぐ。
 
 | 書き分けるもの | 書き方 | 例 |
 |---|---|---|
