@@ -16,20 +16,17 @@ $$z^{(i)} = w_1x^{(i)}_1 + w_2x^{(i)}_2 + b \qquad (i = 1, \ldots, N)$$
 
 ## それぞれを整理しよう {#peek-scalar-vector-matrix}
 
-| | 書き方 | 例 |
-|-----|---|---|
-| **スカラー**（[scalar]{.en}）：数 | 細字の小文字 | $z$、$b$、$w_1$ |
-| **ベクトル**（[vector]{.en}）：数の並び | 白抜き（[blackboard bold]{.en}）の小文字 | $\mathbb{w} = \begin{pmatrix} w_1 \\ w_2 \end{pmatrix}$、$\mathbb{x} = \begin{pmatrix} x_1 \\ x_2 \end{pmatrix}$ |
-| **行列**（[matrix]{.en}）：並びを並べた表 | 大文字 | 全データの特徴量 $X$ |
+| 記号 | 書き方 | 意味 |
+|---|---|-----|
+| $z$、$b$、$w_1$ | 細字の小文字 | **スカラー**（[scalar]{.en}）：数 |
+| $\mathbb{x} = \begin{pmatrix} x_1 \\ x_2 \end{pmatrix}$ | 白抜きの小文字 | **ベクトル**（[vector]{.en}）：数の並び |
+| $X$ | 大文字 | **行列**（[matrix]{.en}）：数の並びを並べた表 |
+| $\mathcal{N}$、$\mathcal{L}$ | 筆記体の大文字 | 例外的なスカラー<br>（$\mathcal{N}$：データ数、$\mathcal{L}$：損失の平均 など） |
 
 $$\scriptsize\begin{array}{ccccc}
 x = 1350 & \xrightarrow{\substack{\text{特徴量を} \\ \text{追加}}} & \mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} & \xrightarrow{\substack{\text{データを} \\ \text{追加}}} & X = \begin{pmatrix} 1350 & 1680 \\ 3.5 & 4.2 \end{pmatrix} \\[8pt]
 \text{スカラー} & & \text{ベクトル} & & \text{行列}
 \end{array}$$
-
-::: {.caption-note}
-大文字でも、$N$（データの数）と $L$（全データの損失の平均）はスカラー
-:::
 
 
 ## 右下は要素の番号、右上は何個目か {#peek-index-position}
@@ -43,14 +40,13 @@ $$z^{(i)} = w_1x^{(i)}_1 + w_2x^{(i)}_2 + b$$
 | $x^{(i)}_1$ | $i$ 個目の $\mathbb{x}$ の1番目の要素 |
 
 ::: {.caption-note}
-- 要素は数なので、細字で書く
-- 丸かっこは、2乗の $x^2$ と区別するため
+- 「（ ）」付きなのは、2乗の $x^2$ と区別するため
 :::
 
 
 ## 転置（[Transpose]{.en}） {#peek-transpose}
 
-- 転置：縦と横を入れ替える
+- 行列の縦と横を入れ替える操作
 
 $$\mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} \qquad \mathbb{x}^{\mathsf T} = \begin{pmatrix} 1350 & 3.5 \end{pmatrix}$$
 
@@ -61,8 +57,8 @@ $$X = \begin{pmatrix} 1350 & 1680 \\ 3.5 & 4.2 \end{pmatrix} \qquad X^{\mathsf T
 ## ブロードキャスト（[Broadcasting]{.en}） {#peek-broadcasting}
 
 - 行列やベクトルの和は、同じ形の行列同士しかできない
-- ただ、簡単に書きたい。そこでブロードキャスト
-  - ブロードキャスト：小さい方を複製して形をそろえて足す、という**略記**
+- しかし、単に値を足したい場合は簡単に書きたい
+- そこでブロードキャスト：小さい方を複製して形をそろえて足す、という**略記**
 
 **ベクトル ＋ スカラー：各要素に足す**
 
@@ -74,40 +70,50 @@ $$\small\begin{pmatrix} 0.1 \\ 0.3 \\ 0.5 \end{pmatrix} + 1
 $$\small\begin{pmatrix} 0.1 & 0.3 & 0.5 \\ 0.2 & 0.4 & 0.6 \end{pmatrix} + \begin{pmatrix} 1 \\ 0 \end{pmatrix}
 = \begin{pmatrix} 0.1 & 0.3 & 0.5 \\ 0.2 & 0.4 & 0.6 \end{pmatrix} + \begin{pmatrix} 1 & 1 & 1 \\ 0 & 0 & 0 \end{pmatrix}$$
 
-::: {.caption-note}
-NumPy の `+` も複製してから足す（各列に足すベクトルは、形 (n, 1) の配列）
-:::
+NumPy の `+` も、小さい方を複製してから足す
+
+```{python}
+#| echo: true
+import numpy as np
+
+v = np.array([0.1, 0.3, 0.5])
+print(v + 1)                     # ベクトル ＋ スカラー
+
+M = np.array([[0.1, 0.3, 0.5],
+              [0.2, 0.4, 0.6]])
+c = np.array([[1],
+              [0]])
+print(M + c)                     # 行列 ＋ ベクトル
+```
 
 
-## ロジスティック回帰の式を読む {#peek-read-logistic}
+## このルールでロジスティック回帰を書き直すと {#peek-read-logistic}
 
 全データの $z$ をまとめて求める式
 
-$$\underbrace{\begin{pmatrix} z^{(1)} & \cdots & z^{(N)} \end{pmatrix}}_{\mathbb{z}^{\mathsf T}}
+$$\underbrace{\begin{pmatrix} z^{(1)} & \cdots & z^{(\mathcal{N})} \end{pmatrix}}_{\mathbb{z}^{\mathsf T}}
 = \underbrace{\begin{pmatrix} w_1 & w_2 \end{pmatrix}}_{\mathbb{w}^{\mathsf T}}
-\underbrace{\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix}}_{X} + b$$
+\underbrace{\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(\mathcal{N})}_1 \\ x^{(1)}_2 & \cdots & x^{(\mathcal{N})}_2 \end{pmatrix}}_{X} + b$$
 
 | 記号 | 種類 | 意味 |
 |---|---|---|
 | $z^{(i)}$ | スカラー | $i$ 個目の $z$ |
 | $x^{(i)}_1$ | スカラー | $i$ 個目の $\mathbb{x}$ の1番目の要素 |
 | $w_1$ | スカラー | $\mathbb{w}$ の1番目の要素 |
-| $b$ | スカラー | 添字なし（全部に共通の1つ） |
-
-::: {.caption-note}
-$+\,b$：$\mathbb{z}^{\mathsf T}$ の各要素に $b$ を足す（[ブロードキャスト](#peek-broadcasting){.peek}）
-:::
+| $b$ | スカラー | 添字なし（ブロードキャスト） |
 
 
-## Loss と更新の式を読む {#peek-read-loss-update}
+
+
+## Loss と更新の式 {#peek-read-loss-update}
 
 [Loss 関数](logistic-regression.qmd#peek-q-product){.peek}
 
-$$L = \frac{1}{N}\sum_{i} \left(-\log q^{(i)}\right)$$
+$$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
 
 ::: {.caption-note}
 - $q^{(i)}$：$i$ 個目の $q$
-- $L$、$N$：大文字だがスカラー
+- $\mathcal{L}$、$\mathcal{N}$：筆記体なのでスカラー
 :::
 
 [勾配降下法の更新](logistic-regression.qmd#peek-logistic-gd){.peek}
@@ -144,6 +150,7 @@ print(w.shape, X.shape, z.shape)
 | 書き分けるもの | 書き方 | 例 |
 |---|---|---|
 | 数（スカラー） | 細字の小文字 | $z$、$b$、$w_1$ |
+| 例外的なスカラー | 筆記体の大文字 | $\mathcal{N}$、$\mathcal{L}$ |
 | 数の並び（ベクトル） | 白抜きの小文字（縦に並べる） | $\mathbb{w}$、$\mathbb{x}$ |
 | 並びを並べた表（行列） | 大文字 | $X$ |
 | 並びの何番目の要素か | 右下の添字 | $w_1$、$x_2$ |
@@ -152,7 +159,6 @@ print(w.shape, X.shape, z.shape)
 
 - 形の違うものどうしの $+$：小さい方を複製して足す（ブロードキャスト）
 - コードでは、ベクトルは1次元の配列、行列は2次元の配列
-- 大文字でも、$N$ と $L$ はスカラー
 
 
 ## （参考）白抜き文字は左側の線を二重にして書く {#peek-blackboard-bold}

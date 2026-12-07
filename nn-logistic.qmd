@@ -431,7 +431,7 @@ plt.show()
 ## まず1件ずつ更新する {#peek-one-by-one}
 
 - [データ1件の学習](#peek-one-step-code){.peek}を、全データで1件ずつ繰り返す
-- 更新のたびに、全データの Loss $L$ を記録してグラフにする
+- 更新のたびに、全データの Loss $\mathcal{L}$ を記録してグラフにする（[筆記体の大文字はスカラー](notation.qmd#peek-scalar-vector-matrix){.peek}）
 
 ```{python}
 #| echo: true
@@ -481,20 +481,20 @@ plt.show()
 
 ## 全データの勾配を平均して更新する {#peek-batch-average}
 
-- 下げたいのは、全データの Loss の平均 $L$
-- [$L$ の勾配は、1データ分の勾配の平均](logistic-regression.qmd#peek-one-at-a-time){.peek}
+- 下げたいのは、全データの Loss の平均 $\mathcal{L}$
+- [$\mathcal{L}$ の勾配は、1データ分の勾配の平均](logistic-regression.qmd#peek-one-at-a-time){.peek}
 
-$$\frac{\partial L}{\partial w_j}
-= \frac{1}{N}\sum_{i=1}^{N}\frac{\partial \ell^{(i)}}{\partial w_j}
-= \frac{1}{N}\sum_{i=1}^{N}\delta^{(i)} x^{(i)}_j,
+$$\frac{\partial \mathcal{L}}{\partial w_j}
+= \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}}\frac{\partial \ell^{(i)}}{\partial w_j}
+= \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}}\delta^{(i)} x^{(i)}_j,
 \qquad
-\frac{\partial L}{\partial b}
-= \frac{1}{N}\sum_{i=1}^{N}\delta^{(i)}$$
+\frac{\partial \mathcal{L}}{\partial b}
+= \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}}\delta^{(i)}$$
 
 ::: {.caption-note}
 - 右肩の $(i)$：$i$ 番目のデータの値
 - $\delta^{(i)} = p^{(i)} - y^{(i)}$：$i$ 番目のデータの `delta`
-- $N$：データの数
+- $\mathcal{N}$：データの数
 :::
 
 ::: {.takeaway}
@@ -502,7 +502,7 @@ $$\frac{\partial L}{\partial w_j}
 :::
 
 
-## 全データの Forward：Loss $L$ まで計算する {#peek-batch-forward}
+## 全データの Forward：Loss $\mathcal{L}$ まで計算する {#peek-batch-forward}
 
 - 全件の $z$ は、[行列で一度に計算できる](logistic-regression.qmd#peek-monitor-functions){.peek}
   - とはいえ行ごとに計算するので別に一件一件計算していくのと変わらない 
@@ -510,10 +510,10 @@ $$\frac{\partial L}{\partial w_j}
      - ただし、互いに独立 なので並列計算は可能＝GPUなら爆速
 
 $$\small\begin{aligned}
-\begin{pmatrix} z^{(1)} & \cdots & z^{(N)} \end{pmatrix}
+\begin{pmatrix} z^{(1)} & \cdots & z^{(\mathcal{N})} \end{pmatrix}
 &= \begin{pmatrix} w_1 & w_2 \end{pmatrix}
-\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix} + b\\
-&= \begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b & \cdots & w_1x^{(N)}_1 + w_2x^{(N)}_2 + b \end{pmatrix}
+\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(\mathcal{N})}_1 \\ x^{(1)}_2 & \cdots & x^{(\mathcal{N})}_2 \end{pmatrix} + b\\
+&= \begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b & \cdots & w_1x^{(\mathcal{N})}_1 + w_2x^{(\mathcal{N})}_2 + b \end{pmatrix}
 \end{aligned}$$
 
 ::: {.caption-note}
@@ -543,8 +543,8 @@ print(f"L = {L:.4f}")
 - $X$ と $\mathbb{p} - \mathbb{y}$（全データの `delta`）の積は、`delta` × 入力を全データで足した値になる
 
 $$X(\mathbb{p} - \mathbb{y})
-=\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix}
-\begin{pmatrix} \delta^{(1)} \\ \vdots \\ \delta^{(N)} \end{pmatrix}
+=\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(\mathcal{N})}_1 \\ x^{(1)}_2 & \cdots & x^{(\mathcal{N})}_2 \end{pmatrix}
+\begin{pmatrix} \delta^{(1)} \\ \vdots \\ \delta^{(\mathcal{N})} \end{pmatrix}
 =\begin{pmatrix} \sum_i \delta^{(i)} x^{(i)}_1 \\ \sum_i \delta^{(i)} x^{(i)}_2 \end{pmatrix}$$
 
 ```{python}
@@ -631,7 +631,7 @@ plt.show()
 
 ::: {.callout-note title="結果"}
 - 全データ：この学習率では、Loss は上下せずに下がる
-   - 更新に使う勾配が、全データの Loss の平均 $L$ の勾配
+   - 更新に使う勾配が、全データの Loss の平均 $\mathcal{L}$ の勾配
 - 1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する
    - 全データでの1回の更新には、200件すべての計算が必要
 :::
@@ -798,5 +798,5 @@ print(f"更新後 w = {w.round(4)}, b = {b:.4f}")
 1. フルバッチとバッチサイズ 1 それぞれの、1エポックの更新回数
 2. フルバッチの更新（各データの $z$、$p$、`delta` と、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
 3. バッチサイズ 1 の更新（各回の $z$、$p$、`delta`、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
-4. 更新前と各更新の後の、データC・Dの [Loss $\ell$](#peek-forward){.peek} とその平均 $L$
+4. 更新前と各更新の後の、データC・Dの [Loss $\ell$](#peek-forward){.peek} とその平均 $\mathcal{L}$
 5. 4 の値をもとに、フルバッチとバッチサイズ 1 で Loss の変わり方がどう違うかを説明

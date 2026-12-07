@@ -366,7 +366,7 @@ $k$：層の番号、$f'$：第 $k$ 層の活性化関数の微分
 :::
 
 
-## データが $N$ 件のときは、勾配を平均する {#peek-backward-batch}
+## データが $\mathcal{N}$ 件のときは、勾配を平均する {#peek-backward-batch}
 
 - [フルバッチの勾配](nn-logistic.qmd#peek-batch-average){.peek}と同じく、各データの勾配を平均する
 - $\delta^{[2]}$ と $\delta^{[1]}$ は、1列に1データ分が入った行列になる
@@ -375,16 +375,16 @@ $k$：層の番号、$f'$：第 $k$ 層の活性化関数の微分
 ::: {.table-style widths="36%,12%,52%"}
 | 計算 | 形 | コード |
 |---|---|---|
-| $\delta^{[2]} = P - Y$ | $(1,\ N)$ | `delta2 = P - Y` |
-| $\dfrac{\partial L}{\partial W^{[2]}} = \dfrac{1}{N}\delta^{[2]}H^{\mathsf T}$ | $(1,\ m)$ | `delta2 @ H.T / len(X)` |
-| $\dfrac{\partial L}{\partial \mathbb{b}^{[2]}}$：$\delta^{[2]}$ の行ごとの平均 | $(1,\ 1)$ | `np.sum(delta2, axis=1, keepdims=True) / len(X)` |
-| $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [Z^{[1]} > 0]$ | $(m,\ N)$ | `(W2.T @ delta2) * (Z1 > 0)` |
-| $\dfrac{\partial L}{\partial W^{[1]}} = \dfrac{1}{N}\delta^{[1]}X^{\mathsf T}$ | $(m,\ 2)$ | `delta1 @ X / len(X)` |
-| $\dfrac{\partial L}{\partial \mathbb{b}^{[1]}}$：$\delta^{[1]}$ の行ごとの平均 | $(m,\ 1)$ | `np.sum(delta1, axis=1, keepdims=True) / len(X)` |
+| $\delta^{[2]} = P - Y$ | $(1,\ \mathcal{N})$ | `delta2 = P - Y` |
+| $\dfrac{\partial \mathcal{L}}{\partial W^{[2]}} = \dfrac{1}{\mathcal{N}}\delta^{[2]}H^{\mathsf T}$ | $(1,\ m)$ | `delta2 @ H.T / len(X)` |
+| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[2]}}$：$\delta^{[2]}$ の行ごとの平均 | $(1,\ 1)$ | `np.sum(delta2, axis=1, keepdims=True) / len(X)` |
+| $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [Z^{[1]} > 0]$ | $(m,\ \mathcal{N})$ | `(W2.T @ delta2) * (Z1 > 0)` |
+| $\dfrac{\partial \mathcal{L}}{\partial W^{[1]}} = \dfrac{1}{\mathcal{N}}\delta^{[1]}X^{\mathsf T}$ | $(m,\ 2)$ | `delta1 @ X / len(X)` |
+| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[1]}}$：$\delta^{[1]}$ の行ごとの平均 | $(m,\ 1)$ | `np.sum(delta1, axis=1, keepdims=True) / len(X)` |
 :::
 
 ::: {.caption-note}
-- $L$：全データの Loss の平均、$N$：データの数、$m$：隠れ層のノードの数
+- $\mathcal{L}$：全データの Loss の平均、$\mathcal{N}$：データの数、$m$：隠れ層のノードの数
 - [`axis=1`](numpy-recipes.qmd#peek-np-axis){.peek}：行ごとに、全部の列を足す
 - `keepdims=True`：足した結果を、$(m,\ 1)$ の縦の形のまま残す
 :::
@@ -459,7 +459,7 @@ print(f"d_b2:\n{d_b2.round(4)}")
 
 - **数値微分**：パラメータを1個だけ少し動かし、Loss の変化の割合から勾配を求める方法
 
-$$\frac{\partial L}{\partial \theta} \approx \frac{L(\theta + \varepsilon) - L(\theta)}{\varepsilon}$$
+$$\frac{\partial \mathcal{L}}{\partial \theta} \approx \frac{\mathcal{L}(\theta + \varepsilon) - \mathcal{L}(\theta)}{\varepsilon}$$
 
 ::: {.caption-note}
 $\theta$：パラメータのうちのどれか1個、$\varepsilon$：小さな正の数
@@ -771,7 +771,7 @@ print(frozen["frz-mini-batch"], end="")
 - 出力層の `delta2` は、ニューロン1個のNNと同じ $P - Y$
 - 隠れ層の `delta1`：`delta2` に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける
 - 重みの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
-   - $N$ 件のデータでは、行列の積で全データ分を足して $N$ で割る
+   - $\mathcal{N}$ 件のデータでは、行列の積で全データ分を足して $\mathcal{N}$ で割る
 - 重みは乱数で初期化する
 - ミニバッチ：全データの一部を取り出したバッチ
    - `backward` は書き換えずに使える
