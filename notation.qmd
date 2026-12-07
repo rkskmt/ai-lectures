@@ -48,9 +48,51 @@ $$z^{(i)} = w_1x^{(i)}_1 + w_2x^{(i)}_2 + b$$
 :::
 
 
-## コードではベクトルが1次元、行列が2次元の配列 {#peek-ndim}
+## ロジスティック回帰の式を読む {#peek-read-logistic}
+
+[全データの $z$ をまとめて求める式](logistic-regression.qmd#peek-monitor-functions){.peek}
+
+$$\underbrace{\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}}_{\mathbb{z}}
+= \underbrace{\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}}_{X}
+\underbrace{\begin{pmatrix} w_1 \\ w_2 \end{pmatrix}}_{\mathbb{w}} + b$$
+
+| 記号 | 種類 | 意味 |
+|---|---|---|
+| $z^{(i)}$ | スカラー | $i$ 個目の $z$ |
+| $x^{(i)}_1$ | スカラー | $i$ 個目の $\mathbb{x}$ の1番目の要素 |
+| $w_1$ | スカラー | $\mathbb{w}$ の1番目の要素 |
+| $b$ | スカラー | 添字なし（全部に共通の1つ） |
+
+::: {.caption-note}
+ベクトルは、縦に並べて書くこともある（$\mathbb{z}$、$\mathbb{w}$）
+:::
+
+
+## Loss と更新の式を読む {#peek-read-loss-update}
+
+[Loss 関数](logistic-regression.qmd#peek-q-product){.peek}
+
+$$L = \frac{1}{N}\sum_{i} \left(-\log q^{(i)}\right)$$
+
+::: {.caption-note}
+- $q^{(i)}$：$i$ 個目の $q$
+- $L$、$N$：大文字だがスカラー
+:::
+
+[勾配降下法の更新](logistic-regression.qmd#peek-logistic-gd){.peek}
+
+$$w_j \leftarrow w_j-\alpha\frac{\partial \ell}{\partial w_j}$$
+
+::: {.caption-note}
+- $w_j$：$\mathbb{w}$ の $j$ 番目の要素
+- $\alpha$、$\ell$：細字なのでスカラー
+:::
+
+
+## 式の書体から、コードの配列の次元が分かる {#peek-ndim}
 
 - `ndim`：配列の次元（数そのものは 0）
+- `X @ w + b`：[$\mathbb{z} = X\mathbb{w} + b$](#peek-read-logistic){.peek} の計算
 
 ```{python}
 #| echo: true
@@ -61,8 +103,9 @@ w = np.array([0.3, -0.2])            # ベクトル
 X = np.array([[1.0, 0.5],            # 行列
               [2.0, 1.0],
               [0.5, 1.5]])
-print(np.ndim(b), w.ndim, X.ndim)
-print(w.shape, X.shape)
+z = X @ w + b                        # ベクトル
+print(np.ndim(b), w.ndim, X.ndim, z.ndim)
+print(w.shape, X.shape, z.shape)
 ```
 
 
