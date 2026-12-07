@@ -22,14 +22,13 @@ $$z^{(i)} = w_1x^{(i)}_1 + w_2x^{(i)}_2 + b \qquad (i = 1, \ldots, N)$$
 | **ベクトル**（[vector]{.en}）：数の並び | 黒板太字の小文字 | $\mathbb{w} = \begin{pmatrix} w_1 \\ w_2 \end{pmatrix}$、$\mathbb{x} = \begin{pmatrix} x_1 \\ x_2 \end{pmatrix}$ |
 | **行列**（[matrix]{.en}）：並びを並べた表 | 大文字 | 全データの特徴量 $X$ |
 
-$$\small\begin{array}{ccccc}
-x = 1350 & \xrightarrow{\substack{\text{特徴量を} \\ \text{追加}}} & \mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} & \xrightarrow{\substack{\text{データを} \\ \text{追加}}} & X = \begin{pmatrix} 1350 & 3.5 \\ 1680 & 4.2 \end{pmatrix} \\[8pt]
+$$\scriptsize\begin{array}{ccccc}
+x = 1350 & \xrightarrow{\substack{\text{特徴量を} \\ \text{追加}}} & \mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} & \xrightarrow{\substack{\text{データを} \\ \text{追加}}} & X = \begin{pmatrix} 1350 & 1680 \\ 3.5 & 4.2 \end{pmatrix} \\[8pt]
 \text{スカラー} & & \text{ベクトル} & & \text{行列}
 \end{array}$$
 
 ::: {.caption-note}
-- $X$ の各行は、縦の並びを横に寝かせたもの（[転置](#peek-transpose){.peek}）
-- 大文字でも、$N$（データの数）と $L$（全データの損失の平均）はスカラー
+大文字でも、$N$（データの数）と $L$（全データの損失の平均）はスカラー
 :::
 
 
@@ -55,9 +54,7 @@ $$z^{(i)} = w_1x^{(i)}_1 + w_2x^{(i)}_2 + b$$
 
 $$\mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} \qquad \mathbb{x}^{\mathsf T} = \begin{pmatrix} 1350 & 3.5 \end{pmatrix}$$
 
-- [並びを並べた表 $X$](#peek-scalar-vector-matrix){.peek} の各行は、縦の並びを転置したもの
-
-$$X = \begin{pmatrix} 1350 & 3.5 \\ 1680 & 4.2 \end{pmatrix} = \begin{pmatrix} (\mathbb{x}^{(1)})^{\mathsf T} \\ (\mathbb{x}^{(2)})^{\mathsf T} \end{pmatrix}$$
+$$X = \begin{pmatrix} 1350 & 1680 \\ 3.5 & 4.2 \end{pmatrix} \qquad X^{\mathsf T} = \begin{pmatrix} 1350 & 3.5 \\ 1680 & 4.2 \end{pmatrix}$$
 
 ::: {.caption-note}
 右上の $\mathsf T$：転置（丸かっこの番号とも、2乗とも別）
@@ -71,26 +68,26 @@ $$X = \begin{pmatrix} 1350 & 3.5 \\ 1680 & 4.2 \end{pmatrix} = \begin{pmatrix} (
 
 ベクトル ＋ スカラー：各要素に足す
 
-$$\begin{pmatrix} 0.1 \\ 0.3 \\ 0.5 \end{pmatrix} + 1
+$$\small\begin{pmatrix} 0.1 \\ 0.3 \\ 0.5 \end{pmatrix} + 1
 = \begin{pmatrix} 0.1 \\ 0.3 \\ 0.5 \end{pmatrix} + \begin{pmatrix} 1 \\ 1 \\ 1 \end{pmatrix}$$
 
-行列 ＋ ベクトル：ベクトルを転置して、各行に足す
+行列 ＋ ベクトル：各列に足す
 
-$$\begin{pmatrix} 0.1 & 0.2 \\ 0.3 & 0.4 \\ 0.5 & 0.6 \end{pmatrix} + \begin{pmatrix} 1 \\ 0 \end{pmatrix}
-= \begin{pmatrix} 0.1 & 0.2 \\ 0.3 & 0.4 \\ 0.5 & 0.6 \end{pmatrix} + \begin{pmatrix} 1 & 0 \\ 1 & 0 \\ 1 & 0 \end{pmatrix}$$
+$$\small\begin{pmatrix} 0.1 & 0.3 & 0.5 \\ 0.2 & 0.4 & 0.6 \end{pmatrix} + \begin{pmatrix} 1 \\ 0 \end{pmatrix}
+= \begin{pmatrix} 0.1 & 0.3 & 0.5 \\ 0.2 & 0.4 & 0.6 \end{pmatrix} + \begin{pmatrix} 1 & 1 & 1 \\ 0 & 0 & 0 \end{pmatrix}$$
 
 ::: {.caption-note}
-NumPy の `+` も、同じように複製してから足す
+NumPy の `+` も複製してから足す（各列に足すベクトルは、形 (n, 1) の配列）
 :::
 
 
 ## ロジスティック回帰の式を読む {#peek-read-logistic}
 
-[全データの $z$ をまとめて求める式](logistic-regression.qmd#peek-monitor-functions){.peek}
+全データの $z$ をまとめて求める式
 
-$$\underbrace{\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}}_{\mathbb{z}}
-= \underbrace{\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}}_{X}
-\underbrace{\begin{pmatrix} w_1 \\ w_2 \end{pmatrix}}_{\mathbb{w}} + b$$
+$$\underbrace{\begin{pmatrix} z^{(1)} & \cdots & z^{(N)} \end{pmatrix}}_{\mathbb{z}^{\mathsf T}}
+= \underbrace{\begin{pmatrix} w_1 & w_2 \end{pmatrix}}_{\mathbb{w}^{\mathsf T}}
+\underbrace{\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(N)}_1 \\ x^{(1)}_2 & \cdots & x^{(N)}_2 \end{pmatrix}}_{X} + b$$
 
 | 記号 | 種類 | 意味 |
 |---|---|---|
@@ -100,7 +97,7 @@ $$\underbrace{\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}}_{\math
 | $b$ | スカラー | 添字なし（全部に共通の1つ） |
 
 ::: {.caption-note}
-$+\,b$：$\mathbb{z}$ の各要素に $b$ を足す（[ブロードキャスト](#peek-broadcasting){.peek}）
+$+\,b$：$\mathbb{z}^{\mathsf T}$ の各要素に $b$ を足す（[ブロードキャスト](#peek-broadcasting){.peek}）
 :::
 
 
@@ -128,7 +125,6 @@ $$w_j \leftarrow w_j-\alpha\frac{\partial \ell}{\partial w_j}$$
 ## 式の書体から、コードの配列の次元が分かる {#peek-ndim}
 
 - `ndim`：配列の次元（数そのものは 0）
-- `X @ w + b`：[$\mathbb{z} = X\mathbb{w} + b$](#peek-read-logistic){.peek} の計算
 
 ```{python}
 #| echo: true
@@ -136,10 +132,10 @@ import numpy as np
 
 b = 0.1                              # スカラー
 w = np.array([0.3, -0.2])            # ベクトル
-X = np.array([[1.0, 0.5],            # 行列
+X = np.array([[1.0, 0.5],            # 行列（1行に1データの表）
               [2.0, 1.0],
               [0.5, 1.5]])
-z = X @ w + b                        # ベクトル
+z = w @ X.T + b                      # ベクトル（X.T が式の X）
 print(np.ndim(b), w.ndim, X.ndim, z.ndim)
 print(w.shape, X.shape, z.shape)
 ```
