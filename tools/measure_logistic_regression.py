@@ -66,10 +66,6 @@ def main():
     print(f"both classes occur in {lo:.0f} .. {hi:.0f}; outside it one class only "
           f"({np.sum(f < lo)} fish below, all Sea bass: {np.all(y[f < lo] == 0)}; "
           f"{np.sum(f > hi)} fish above, all Salmon: {np.all(y[f > hi] == 1)})")
-    bins = np.arange(-1200, 1300, 100)
-    hs, _ = np.histogram(fs, bins)
-    hb, _ = np.histogram(fb, bins)
-    print(f"histogram bins of 100 from -1200 to 1200: max count Salmon {hs.max()}, Sea bass {hb.max()}")
 
 
 if __name__ == "__main__":

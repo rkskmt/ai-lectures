@@ -211,30 +211,39 @@ plt.show()
 #| echo: false
 #| fig-align: center
 #| classes: fig-medium
-# f(x) of every fish for the slanted line x2 = 120 x1 + 1050: the signed
-# vertical gap (g) drawn as a segment in the right panel of #peek-far-loss
-f_salmon  = salmon_weights - (120 * salmon_brightness + 1050)
-f_seabass = seabass_weights - (120 * seabass_brightness + 1050)
-bins = np.arange(-1200, 1300, 100)
-plt.figure(figsize=(7.0, 3.8))
-plt.hist(f_salmon, bins=bins, histtype="step", edgecolor="black", linewidth=2,
-         label="Salmon")
-plt.hist(f_seabass, bins=bins, histtype="step", edgecolor="red", linewidth=2,
-         label="Sea bass")
-plt.axvline(0, color="blue", linestyle="--", linewidth=2.5)
-plt.text(-80, 10.2, "← Sea bass の側", ha="right", fontsize=11)
-plt.text(80, 10.2, "Salmon の側 →", ha="left", fontsize=11)
-plt.xlabel("データ点での $f(x)$"); plt.ylabel("データ点の数")
-plt.ylim(0, 11)
-plt.title("$f(x) = x_2 - (120x_1 + 1050)$", fontsize=11)
-plt.legend(fontsize=9, loc="center left")
-plt.grid(True, alpha=0.3)
+# Left: the slanted boundary x2 = 120 x1 + 1050 with each point's vertical gap,
+# as in #peek-far-loss. Right: the same gaps f(x) against the same brightness,
+# so the boundary becomes the horizontal line f(x) = 0
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharex=True)
+bb = np.linspace(1.6, 10.4, 50)
+axes[0].plot(bb, 120 * bb + 1050, color="blue", lw=2)
+axes[1].axhline(0, color="blue", lw=2)
+for br, wt, col, mk, name in [(salmon_brightness, salmon_weights, "black", "o", "Salmon"),
+                              (seabass_brightness, seabass_weights, "red", "s", "Sea bass")]:
+    fx = wt - (120 * br + 1050)
+    axes[0].vlines(br, wt, 120 * br + 1050, color=col, lw=1, alpha=0.35)
+    axes[0].scatter(br, wt, c=col, marker=mk, s=30, alpha=0.7, zorder=3, label=name)
+    axes[1].vlines(br, 0, fx, color=col, lw=1, alpha=0.35)
+    axes[1].scatter(br, fx, c=col, marker=mk, s=30, alpha=0.7, zorder=3)
+axes[0].set_title("決定境界　$f(x) = x_2 - (120x_1 + 1050)$", fontsize=11)
+axes[0].set_ylabel("重さ $x_2$ (g)")
+axes[0].set_ylim(1050, 2700)
+axes[0].legend(fontsize=9, loc="upper right")
+axes[1].set_title("データ点での $f(x)$", fontsize=11)
+axes[1].set_ylabel("$f(x)$ (g)")
+axes[1].text(10.2, 1150, "Salmon の側", ha="right", va="top", fontsize=11)
+axes[1].text(1.8, -1150, "Sea bass の側", ha="left", va="bottom", fontsize=11)
+axes[1].text(10.2, 40, "$f(x) = 0$", ha="right", va="bottom", fontsize=11, color="blue")
+axes[1].set_ylim(-1250, 1300)
+for ax in axes:
+    ax.set_xlabel("輝度 $x_1$")
+    ax.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
 
 ::: {.caption-note .center}
-横軸：[縦の線分](#peek-far-loss){.peek}の長さ（直線より上なら正）
+縦の線分：データ点 $x$ での $f(x)$
 :::
 
 ::: {.callout-note title="結果"}
