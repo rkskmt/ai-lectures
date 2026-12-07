@@ -133,7 +133,7 @@ A: "ニューロン1個のNN" {
   style.font-size: 26
   X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
   X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+  H1: "p₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
   X1 -> H1: "10" { style.font-size: 26 }
   X2 -> H1: "0" { style.font-size: 26; style.stroke: "#aaaaaa"; style.font-color: "#999999" }
 }
@@ -141,7 +141,7 @@ B: "ニューロン1個のNN" {
   style.font-size: 26
   X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
   X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+  H2: "p₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
   X1 -> H2: "0" { style.font-size: 26; style.stroke: "#aaaaaa"; style.font-color: "#999999" }
   X2 -> H2: "10" { style.font-size: 26 }
 }
@@ -152,15 +152,15 @@ B.H2 -> P: "10" { style.font-size: 26 }
 :::
 
 ::: {.column width="60%"}
-- ニューロン1個のNNを2つ並べ、出力 $h_1$、$h_2$ を、もう1つのノードに入れる
-   - $h_1 = \sigma(10x_1)$：直線 $x_1 = 0$ の右側なら 1 に近い
-   - $h_2 = \sigma(10x_2)$：直線 $x_2 = 0$ の上側なら 1 に近い
-   - $p = \sigma(10h_1 + 10h_2 - 15)$
+- ニューロン1個のNNを2つ並べ、出力 $p_1$、$p_2$ を、もう1つのノードに入れる
+   - $p_1 = \sigma(10x_1)$：直線 $x_1 = 0$ の右側なら 1 に近い
+   - $p_2 = \sigma(10x_2)$：直線 $x_2 = 0$ の上側なら 1 に近い
+   - $p = \sigma(10p_1 + 10p_2 - 15)$
 :::
 
 ::::
 
-| $h_1$ | $h_2$ | $z = 10h_1 + 10h_2 - 15$ | $p$ |
+| $p_1$ | $p_2$ | $z = 10p_1 + 10p_2 - 15$ | $p$ |
 |:-:|:-:|:-:|:-:|
 | 0 | 0 | $-15$ | 0.0000 |
 | 1 | 0 | $-5$ | 0.0067 |
@@ -171,9 +171,9 @@ B.H2 -> P: "10" { style.font-size: 26 }
 #| echo: false
 #| fig-align: center
 #| classes: fig-small
-h1 = 1 / (1 + np.exp(-10 * g1))
-h2 = 1 / (1 + np.exp(-10 * g2))
-pp = 1 / (1 + np.exp(-(10 * h1 + 10 * h2 - 15)))
+p1 = 1 / (1 + np.exp(-10 * g1))
+p2 = 1 / (1 + np.exp(-10 * g2))
+pp = 1 / (1 + np.exp(-(10 * p1 + 10 * p2 - 15)))
 plt.figure(figsize=(4.6, 3.4))
 plt.contourf(g1, g2, pp, levels=20, cmap="RdBu_r", vmin=0, vmax=1)
 plt.colorbar(label="$p$")
@@ -224,6 +224,7 @@ H.H2 -> O.P
 - 前のスライドで使った3つのノードを並べると、この形になる
 - **隠れ層**：入力層と出力層の間に並ぶノード
    - 各ノードが、自分の直線に対してどちら側かを答える
+   - 出力は $h$（[hidden]{.en} の頭文字）で表す：前のスライドの $p_1$、$p_2$ が $h_1$、$h_2$
 - 出力層のノードは、隠れ層の答えをまとめて決める
 
 ::: {.takeaway}
