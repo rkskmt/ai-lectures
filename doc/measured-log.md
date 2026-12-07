@@ -11,14 +11,14 @@ Data: `data/moons.csv`, written once by `tools/make_moons_data.py` (`make_moons(
 Printed output of the decks' own cells, saved by `tools/freeze_cells.py <deck>.qmd --write`:
 
 - **nn-logistic, one neuron, full batch** (w = 0, b = 0, lr 0.5; Loss and accuracy from the Forward of each epoch, i.e. before that epoch's update): epoch 1 Loss 0.6931 / 50.0%, 10 → 0.4685 / 80.0%, 100 → 0.2997 / 85.0%, 500 → 0.2728 / 87.0%, 1000 → **0.2721 / 86.5%**; after the 1000th update 0.2721 / 86.5% (the boundary figure)
-- **nn-backprop, 2-16-1, full batch** (`default_rng(0)`, lr 0.5): epoch 1 Loss 0.6158 / 67.0%, 10 → 0.3384 / 83.5%, 100 → 0.1733 / 93.5%, 1000 → 0.0136 / 100.0%, 4000 → **0.0023 / 100.0%**
-- **nn-backprop, 2-16-1, mini-batch 20** (`default_rng(0)` for the weights and then the shuffles, lr 0.5): epoch 1 Loss 0.3349 / 84.0%, 10 → 0.1918 / 93.5%, 100 → **0.0126 / 100.0%** (1000 updates; the full batch reaches 0.0136 after its 1000 updates)
+- **nn-backprop, 2-16-1, full batch** (`default_rng(0)`, `W1 = rng.normal(0, 1.0, (16, 2))` with one hidden node per row, lr 0.5): epoch 1 Loss 1.2374 / 37.5%, 10 → 0.4835 / 72.0%, 100 → 0.1765 / 92.5%, 1000 → 0.0164 / 100.0%, 4000 → **0.0035 / 100.0%**
+- **nn-backprop, 2-16-1, mini-batch 20** (`default_rng(0)` for the weights and then the shuffles, lr 0.5): epoch 1 Loss 0.4823 / 71.0%, 10 → 0.2140 / 92.5%, 100 → **0.0168 / 100.0%** (1000 updates; the full batch reaches 0.0164 after its 1000 updates)
 
 Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
 - **One neuron, one data point per update** (lr 0.5, one pass over the 200 points in file order): after the 200 updates Loss 0.2962, accuracy 86.0%. The Loss over all data, recorded before each update as in the deck, rose in 87 of the 199 steps between records. With the full batch the recorded Loss fell at every one of the 999 steps.
 - **16 hidden neurons without an activation function** (seed 0, figure `frz-stacked-linear`): Loss 0.2721, accuracy 86.5%, the same as one neuron.
-- **Width and seed** (full batch, lr 0.5, 4000 epochs; Loss / accuracy):
+- **Width and seed** (the hidden figure cells of nn-multilayer, which keep one data point per row; full batch, lr 0.5, 4000 epochs; Loss / accuracy):
 
   | width | seed 0 | seed 1 | seed 2 | seed 3 | seed 4 |
   |---|---|---|---|---|---|
@@ -28,9 +28,9 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
   | 16 | 0.0023 / 100.0% | 0.0030 / 100.0% | 0.0031 / 100.0% | 0.0030 / 100.0% | 0.0032 / 100.0% |
 
   The figure `frz-width-boundaries` of nn-multilayer shows width 2 with seed 3, width 4 with seed 4 and width 16 with seed 0: the seeds were picked so that each panel shows the boundary bending at the fold lines. Width 2 with seed 0 ends at the Loss of a single straight line, and width 4 separates all points only with seed 4, so no slide says that a given width is enough.
-- **Tweak slide of nn-backprop**: width 4 with `default_rng(0)` → Loss 0.2291, 89.0%; width 4 with `default_rng(4)` → Loss 0.0030, 100.0%.
+- **Tweak slide of nn-backprop** (student code, one hidden node per row of W1): width 4 with `default_rng(0)` → Loss 0.2721, 86.5%; width 4 with `default_rng(3)` → Loss 0.0030, 100.0%. Of the seeds 0 to 9 with width 4, only 3 and 5 separate all points (0.0030 / 100.0% each); the others end between 0.2009 and 0.2721 (86.5% to 89.5%).
 - **Zero-initialisation slide of nn-backprop** (width 16, all weights and biases 0, full batch, lr 0.5, 1000 epochs): Loss 0.6931 (= ln 2) and accuracy 50.0% at epochs 1, 10, 100 and 1000; no parameter moves, because H = 0 and W2 = 0 make every gradient 0 (b2's gradient is 0 because the 200 points are split 100/100).
-- Output weights of the trained 2-16-1 network (seed 0): 10 positive and 6 negative, largest absolute value 6.05, smallest 0.22 (no slide quotes these).
+- Output weights of the trained 2-16-1 network of nn-backprop (seed 0): 8 positive and 8 negative, largest absolute value 8.04, smallest 0.08 (no slide quotes these).
 
 `tools/explorer_export.py` trains the same 2-16-1 network on `data/moons.csv` for the explorer (snapshots after 0, 1, 10, 50, 100, 500, 1000, 2000 and 4000 updates: Loss 1.0893, 0.6158, 0.3384, 0.2190, 0.1733, 0.0315, 0.0136, 0.0058, 0.0023), so the explorer shows the numbers of the deck.
 
@@ -101,8 +101,8 @@ Measured by `tools/measure_inference.py` (the recipe network, on the validation 
 - Softmax example (mnist-project): Z = (2.0, 1.0, 0.1) → e^Z = (7.389, 2.718, 1.105), sum 11.2125, P = (0.659, 0.242, 0.099); cross entropy of the first class −log 0.659 = 0.417, and −log(1/3) = 1.099 for three equal probabilities
 - pytorch-intro (reference deck; output saved by `tools/freeze_cells.py pytorch-intro.qmd --write`, `torch.manual_seed(0)`, CPU, 4 threads; a second run on the same machine saved the same text): autograd on the 2-2-1 example gives the gradients of nn-backprop (−0.2438, −0.1219, −0.1463, −0.4875); moons 2-16-1 with SGD lr 0.5 → Loss 0.0024, 100.0% after 4000 epochs; MNIST 784-128-10 with SGD lr 0.5, batch 128, trained on the first 50,000 training images → validation accuracy 95.05, 96.78, 97.34, 96.91, 97.57% per epoch; with a second hidden layer of 64 → 95.66, 96.36, 97.00, 96.21, 97.62%. No slide states these numbers in its text
 - Worked example of nn-logistic (one neuron, x = (1.0, 0.5), y = 1, w = (0.3, −0.2), b = 0.1, lr 0.5): z = 0.3, p = 0.574443, ℓ = 0.554355, delta = −0.425557, d_w = (−0.425557, −0.212779); after the update w = (0.512779, −0.093611), b = 0.312779, p = 0.685411, ℓ = 0.377736. Exercise (batch of A and x = (−1.0, 2.0), y = 0): p_B = 0.354344, d_w = (−0.389951, 0.247954), d_b = −0.035607, w = (0.494975, −0.323977), b = 0.117803
-- Worked example of nn-multilayer and nn-backprop (2-2-1, X = (1.0 0.5), Y = (1), W1 = [[0.3, −0.4], [−0.2, 0.6]], b1 = (0.1, 0), W2 = [[0.5], [−0.3]], b2 = −0.1, lr 0.5): Z1 = (0.3, −0.1), H = (0.3, 0), Z2 = 0.05, P = 0.512497, ℓ = 0.668460; delta2 = −0.487503, d_W2 = (−0.146251, 0), delta1 = (−0.243751, 0), d_W1 = [[−0.243751, 0], [−0.121876, 0]]; after the update P = 0.6161, ℓ = 0.4844. The printed output of the decks' cells shows the same values, and the numerical derivative of the first weight is −0.2438
-- Exercises of nn-multilayer and nn-backprop on the same network: X = (−1.0 1.0), Y = (0) → Z1 = (−0.4, 1.0), P = 0.4013, delta1 = (0, −0.1204); X = (0.5 1.0), Y = (0) → Z1 = (0.05, 0.4), Z2 = −0.195, P = 0.4514, delta1 = (0.2257, −0.1354)
+- Worked example of nn-multilayer and nn-backprop (2-2-1, one data point as a column X = (1.0, 0.5)ᵀ, Y = (1), W1 = [[0.3, −0.2], [−0.4, 0.6]] with one hidden node per row, b1 = (0.1, 0)ᵀ, W2 = [[0.5, −0.3]], b2 = −0.1, lr 0.5): Z1 = (0.3, −0.1)ᵀ, H = (0.3, 0)ᵀ, Z2 = 0.05, P = 0.512497, ℓ = 0.668460; delta2 = −0.487503, d_W2 = (−0.146251, 0), delta1 = (−0.243751, 0)ᵀ, d_W1 = [[−0.243751, −0.121876], [0, 0]]; after the update P = 0.6161, ℓ = 0.4844. The printed output of the decks' cells shows the same values, and the numerical derivative of the first weight is −0.2438
+- Exercises of nn-multilayer and nn-backprop on the same network (columns written as tuples): X = (−1.0, 1.0), Y = (0) → Z1 = (−0.4, 1.0), P = 0.4013, delta1 = (0, −0.1204); X = (0.5, 1.0), Y = (0) → Z1 = (0.05, 0.4), Z2 = −0.195, P = 0.4514, delta1 = (0.2257, −0.1354)
 - GD 1D 図（optimization-gradient-descent）：f=x²−4x+3 では更新後の最小点 x=2 からのずれが $(x_{\mathrm{new}}-2)=(1-2\alpha)(x-2)$。α=0.1／0.35／0.75／1.1 の倍率は **0.8／0.3／−0.5／−1.2**（順に、遅い単調収束／速い単調収束／振動しながら収束／振幅が拡大して発散）。x₀=0・α=0.3 は7回更新後に |f′(x)|=0.0065536 < 0.01
 - GD 3D 図（optimization-gradient-descent）：f=w₁²+3w₂²、lr 0.25 → 縮小率は w₁ 方向 0.5、w₂ 方向 **−0.5**（符号反転＝ジグザグ）
 - GD 学習率 Tweak（optimization-gradient-descent、x₀=0、最大10回）：lr=0.01 は10回後 x=0.3659（x=2 に届かない）／0.75 は9回で停止、x=2.0039／**1.0 は x=4 と 0 を往復**（倍率 −1）／1.1 は10回後 x=−10.3835
