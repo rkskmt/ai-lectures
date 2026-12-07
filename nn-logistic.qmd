@@ -624,35 +624,6 @@ print(frozen["frz-full-batch"], end="")
 :::
 
 
-## Loss の下がり方を比べる
-
-```{python}
-#| echo: true
-#| eval: false
-#| label: frz-loss-compare
-plt.figure(figsize=(6.5, 3.2))
-plt.plot(losses, label="1件ずつ")
-plt.plot(losses_all[:200], label="全データ")
-plt.xlabel("更新回数")
-plt.ylabel("Loss")
-plt.legend()
-plt.grid(True, alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-::: {.fig-medium}
-![](frozen/nn-logistic-frz-loss-compare-1.png){fig-align="center"}
-:::
-
-::: {.callout-note title="結果"}
-- 全データ：この学習率では、Loss は上下せずに下がる
-   - 更新に使う勾配が、全データの Loss の平均の勾配
-- 1件ずつ：1回の更新に使うデータは1件で済むが、Loss は上下する
-   - 全データでの1回の更新には、200件すべての計算が必要
-:::
-
-
 ## 【用語】バッチ（[Batch]{.en}） {#peek-batch}
 
 - **バッチ**：1回の更新に使うデータのまとまり
@@ -682,6 +653,53 @@ plt.show()
 
 
 ## 学習した決定境界は直線 {#peek-line-boundary}
+## Loss の比較
+
+- [1件ずつ更新したループ](#peek-one-by-one){.peek}を10エポック分回し、[全データで学習したループ](#peek-full-batch-train){.peek}の最初の10エポックと比べる
+- 横軸はエポック（使ったデータの量）にそろえる
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-loss-compare
+w_one = np.array([0.0, 0.0])    # 全データで学習した w、b は次のスライドで使うので、別の名前にする
+b_one = 0.0
+lr = 0.5
+losses_one = []    # 1件ずつ：更新のたびに、全データの Loss を入れていく
+
+for epoch in range(10):                  # 全データを10周
+    for i in range(len(X)):
+        p_all, loss_all = forward(X.T, y, w_one, b_one)
+        losses_one.append(np.mean(loss_all))
+        p, loss = forward(X[i], y[i], w_one, b_one)
+        d_w, d_b = backward(X[i], y[i], p)
+        w_one, b_one = update(w_one, b_one, d_w, d_b, lr)
+
+plt.figure(figsize=(6.5, 3.2))
+plt.plot(np.arange(len(losses_one)) / len(X), losses_one, label="1件ずつ")   # 200回の更新で1エポック
+plt.plot(losses_all[:11], "o-", label="全データ")                          # 1回の更新で1エポック
+plt.xlabel("エポック")
+plt.ylabel("Loss")
+plt.legend()
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.fig-medium}
+![](frozen/nn-logistic-frz-loss-compare-1.png){fig-align="center"}
+:::
+
+::: {.callout-note title="結果"}
+- 1件ずつ：1エポック目のうちに Loss が大きく下がり、その後は上下を繰り返す
+   - 1エポックで200回更新する
+   - 1件だけで計算した勾配で更新するので、ほかのデータの Loss が上がることもある
+- 全データ：この学習率では Loss は上下せずに下がるが、同じエポック数では1件ずつより高い
+   - $\mathcal{L}$ そのものの勾配で更新する
+   - 1エポックで1回しか更新しない
+:::
+
+
 
 ```{python}
 #| echo: true
