@@ -130,40 +130,6 @@ H.H2 -> O.P
 - **隠れ層（[hidden layer]{.en}）**：入力層と出力層の間にある層
 
 
-## 重み付き和を重ねても、決定境界は直線のまま
-
-- 隠れ層のノードが、重み付き和をそのまま出力するとした場合
-   - 隠れ層：$h_1 = x_1 + x_2$、$h_2 = x_1 - x_2 + 1$
-   - 出力層の重み付き和：$z = 2h_1 + 3h_2 - 1$
-
-$$z = 2(x_1 + x_2) + 3(x_1 - x_2 + 1) - 1 = 5x_1 - x_2 + 2$$
-
-- 展開すると、ノード1個の重み付き和と同じ形になる
-
-```{python}
-#| echo: false
-#| eval: false
-#| label: frz-stacked-linear
-# 16 hidden neurons without an activation function, trained like the real network
-fig, ax = plt.subplots(figsize=(5.5, 3.5))
-_plot_boundary(ax, _train(16, 0, linear=True), "隠れ層のノード16個（活性化関数なし）", linear=True)
-plt.tight_layout()
-plt.show()
-```
-
-::: {.fig-medium}
-![](frozen/nn-multilayer-frz-stacked-linear-1.png){fig-align="center"}
-:::
-
-::: {.caption-note}
-隠れ層にノードを16個並べ、活性化関数なしで学習した結果
-:::
-
-::: {.takeaway}
-重み付き和だけを何層重ねても、作れる決定境界はニューロン1個のNNと同じ直線
-:::
-
-
 ## 活性化関数（[Activation Function]{.en}） {#peek-activation-function}
 
 - **活性化関数**：ノードが、重み付き和 $z$ に適用する関数
@@ -185,8 +151,39 @@ plt.tight_layout()
 plt.show()
 ```
 
+
+## 隠れ層で活性化関数を省くと、決定境界は直線
+
+- 隠れ層のノードが活性化関数を使わず、重み付き和をそのまま出力するとした場合
+   - 隠れ層：$h_1 = x_1 + x_2$、$h_2 = x_1 - x_2 + 1$
+   - 出力層の重み付き和：$z = 2h_1 + 3h_2 - 1$
+
+$$z = 2(x_1 + x_2) + 3(x_1 - x_2 + 1) - 1 = 5x_1 - x_2 + 2$$
+
+- 展開すると、ノード1個の重み付き和と同じ形になる
+- 決定境界 $z = 0$ は、直線 $5x_1 - x_2 + 2 = 0$
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-stacked-linear
+# 16 hidden neurons without an activation function, trained like the real network
+fig, ax = plt.subplots(figsize=(5.5, 3.5))
+_plot_boundary(ax, _train(16, 0, linear=True), "隠れ層のノード16個（活性化関数なし）", linear=True)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.fig-medium}
+![](frozen/nn-multilayer-frz-stacked-linear-1.png){fig-align="center"}
+:::
+
+::: {.caption-note}
+隠れ層にノードを16個並べ、活性化関数なしで学習した結果
+:::
+
 ::: {.takeaway}
-グラフが直線でない関数を通すと、前のスライドと同じように展開しても、重み付き和の形に戻らない
+活性化関数のない隠れ層を何層重ねても、作れる決定境界はニューロン1個のNNと同じ直線
 :::
 
 
