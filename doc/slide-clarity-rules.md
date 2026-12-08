@@ -463,7 +463,7 @@ P = sigmoid(z)
 
 ### 書体と添字の規則
 
-全デッキで次のように書き分ける。学生向けの説明は、各書き方を初めて使うデッキに置く。書体（スカラー・ベクトル・行列）、右下の添字（要素の番号）・右上の丸かっこ（何個目か）、転置、ブロードキャストは [notation.qmd](../notation.qmd)（「ベクトル・行列等の表記法」、ロジスティック回帰の次の「＋」）にあり、`#peek-notation` はそこで扱ったものだけをまとめる。層の番号は `nn-multilayer.qmd` の `#peek-two-layer-structure`、ギリシャ文字の行列は `nn-backprop.qmd` の `#peek-backprop-idea` で説明する。新しい書き方を初めて使うスライドからは、その書き方を説明するスライド（ベクトルは `#peek-scalar-vector-matrix`、右下の添字と右上の丸かっこは `#peek-index-position`、転置は `#peek-transpose`、ブロードキャストは `#peek-broadcasting`）へ peek でつなぐ。
+全デッキで次のように書き分ける。学生向けの説明は、各書き方を初めて使うデッキに置く。書体（スカラー・ベクトル・行列）、右下の添字（要素の番号）・右上の丸かっこ（何個目か）、転置、ブロードキャストは [notation.qmd](../notation.qmd)（「ベクトル・行列等の表記法」、ロジスティック回帰の次の「＋」）にあり、`#peek-notation` はそこで扱ったものだけをまとめる。層の番号は `nn-multilayer.qmd` の `#peek-two-layer-structure`、ギリシャ文字の `delta` は `nn-multilayer.qmd` の `#peek-relu-derivative` で説明する。新しい書き方を初めて使うスライドからは、その書き方を説明するスライド（ベクトルは `#peek-scalar-vector-matrix`、右下の添字と右上の丸かっこは `#peek-index-position`、転置は `#peek-transpose`、ブロードキャストは `#peek-broadcasting`）へ peek でつなぐ。
 
 | 書き分けるもの | 書き方 | 例 |
 |---|---|---|

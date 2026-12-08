@@ -1,5 +1,5 @@
 # Writes data/moons.csv: the two-class "moons" points the neural-network
-# decks train on (nn-logistic.qmd, nn-multilayer.qmd, nn-backprop.qmd).
+# decks train on (nn-logistic.qmd, nn-multilayer.qmd).
 #
 # The points are drawn from random numbers, so they are generated once here
 # and committed as values. The decks read the CSV; nothing a student runs

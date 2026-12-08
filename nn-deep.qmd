@@ -1,0 +1,93 @@
+---
+title: "層を深くする"
+subtitle: "隠れ層の出力を受け取る隠れ層"
+---
+
+## 深さ（[Depth]{.en}） {#peek-depth}
+
+```{.d2 sketch="true" width="96%"}
+direction: right
+X: "入力" { style.fill: "#e1f5ff"; style.font-size: 24 }
+B1: "隠れ層\n重み付き和 → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
+B2: "隠れ層\n重み付き和 → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
+BD: "…" { style.fill: "#ffffff"; style.stroke-dash: 4; style.font-size: 24 }
+O: "出力層\n重み付き和 → σ" { style.fill: "#fff4e1"; style.font-size: 24 }
+P: "P" { shape: text; style.font-size: 30 }
+X -> B1 -> B2 -> BD -> O -> P
+```
+
+- **深さ**：層の数
+   - 隠れ層の出力を受け取る隠れ層では、各ノードが平面を直線ではなく折れ線で分ける
+
+
+## 層が増えても、同じ計算の繰り返し {#peek-deep-backward}
+
+```{.d2 sketch="true" width="100%"}
+direction: right
+X: "X" { style.fill: "#e1f5ff"; style.font-size: 26 }
+A1: |md 第1層<br/>W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup> → ReLU| { shape: rectangle; style.fill: "#fdebd0"; style.font-size: 24 }
+A2: |md 第2層<br/>W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup> → ReLU| { shape: rectangle; style.fill: "#fdebd0"; style.font-size: 24 }
+A3: |md 第3層<br/>W<sup>[3]</sup>, \mathbb{b}<sup>[3]</sup> → σ| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 24 }
+L: "Loss" { style.fill: "#f5eef8"; style.font-size: 24 }
+X -> A1 -> A2 -> A3 -> L
+L -> A3: |md δ<sup>[3]</sup>| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 28; style.stroke-width: 3 }
+A3 -> A2: |md δ<sup>[2]</sup>| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 28; style.stroke-width: 3 }
+A2 -> A1: |md δ<sup>[1]</sup>| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 28; style.stroke-width: 3 }
+```
+
+- どの層でも、[Backward](nn-multilayer.qmd#peek-backprop){.peek} で行う計算は同じ
+   - パラメータの勾配：層に入ってきた値と、層の `delta` の積
+   - 手前の層の `delta`：`delta` に重みを掛け、手前の層の活性化関数の微分を掛ける
+
+$$\delta^{[k]} = ((W^{[k+1]})^{\mathsf T}\delta^{[k+1]}) \odot f'(Z^{[k]})$$
+
+::: {.caption-note}
+$k$：層の番号、$f'$：第 $k$ 層の活性化関数の微分
+:::
+
+- 出力層のノードが複数あるときは、行列の積 $(W^{[2]})^{\mathsf T}\delta^{[2]}$ が、各ノードから届く値を足し合わせる
+
+
+## （参考）隠れ層に ReLU を使う理由 {#peek-vanishing-gradient}
+
+- `delta` は、層を1つ手前へ進むたびに、活性化関数の微分を掛けられる
+   - ロジスティック関数の微分 $p(1-p)$ は最大でも 0.25
+   - ReLU の微分は、$Z > 0$ の側で 1
+- **勾配消失（[vanishing gradient]{.en}）**：層が多いと、入力側の層の勾配が小さくなりすぎて学習が進まなくなること
+
+```{python}
+#| echo: false
+#| fig-align: center
+import numpy as np
+import matplotlib.pyplot as plt
+import japanize_matplotlib
+plt.rcParams["font.size"] = 11
+plt.rcParams["figure.dpi"] = 100
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+zz = np.linspace(-5, 5, 300)
+sig = 1 / (1 + np.exp(-zz))
+axes[0].plot(zz, sig * (1 - sig), color="#8e44ad", lw=2.5, label="derivative of the logistic function (max 0.25)")
+axes[0].plot(zz, (zz > 0).astype(float), color="#e74c3c", lw=2.5, label="derivative of ReLU (0 or 1)")
+axes[0].axhline(0.25, color="#8e44ad", ls=":", lw=1)
+axes[0].set_ylim(-0.1, 1.3)
+axes[0].set_xlabel("$Z$")
+axes[0].set_title("Derivative of the activation function", fontsize=11)
+axes[0].legend(fontsize=9, loc="upper left")
+axes[0].grid(alpha=0.3)
+
+layers = np.arange(1, 11)
+axes[1].semilogy(layers, 0.25 ** layers, "o-", color="#8e44ad", label="logistic function: at most $0.25^n$")
+axes[1].semilogy(layers, np.ones(10), "o-", color="#e74c3c", label="ReLU ($Z > 0$ side): $1^n$")
+axes[1].set_xlabel("Number of layers passed $n$")
+axes[1].set_ylabel("Product of activation derivatives")
+axes[1].set_title("Product of the derivatives multiplied at each layer", fontsize=11)
+axes[1].legend(fontsize=9)
+axes[1].grid(alpha=0.3, which="both")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+右の図は活性化関数の微分だけを掛けた値で、実際の `delta` には各層の重みも掛かる
+:::

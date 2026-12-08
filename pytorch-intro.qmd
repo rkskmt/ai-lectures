@@ -5,7 +5,7 @@ subtitle: "自分で書いた backward を自動で計算する"
 
 ## 隠れ層を増やすと、`backward` を書き直すことになる
 
-- [手書きの数字を読むNN](mnist-project.qmd#peek-mnist-train){.peek}の隠れ層を2つに増やすと、[`backward`](nn-backprop.qmd#peek-matrix-backward){.peek} は次のようになる
+- [手書きの数字を読むNN](mnist-project.qmd#peek-mnist-train){.peek}の隠れ層を2つに増やすと、[`backward`](nn-multilayer.qmd#peek-matrix-backward){.peek} は次のようになる
 
 ```{python}
 #| echo: true
@@ -30,7 +30,7 @@ def backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):
 - 活性化関数や損失関数を変えると、微分の式を導くところからやり直す
 
 ::: {.takeaway}
-[連鎖律を出力側から順に使う](nn-backprop.qmd#peek-backprop-idea){.peek}作業は決まった手順なので、プログラムに任せられる
+[連鎖律を出力側から順に使う](nn-multilayer.qmd#peek-backprop){.peek}作業は決まった手順なので、プログラムに任せられる
 :::
 
 
@@ -76,7 +76,7 @@ print(a * 2)    # 計算の書き方は NumPy の array と同じ
 
 ## autograd の勾配は、自分で計算した勾配と一致する {#peek-autograd-check}
 
-- [勾配を計算した例](nn-backprop.qmd#peek-handcalc){.peek}と同じNN、同じデータで、Forward だけを書く
+- [勾配を計算した例](nn-multilayer.qmd#peek-two-layer-forward-hand){.peek}と同じNN、同じデータで、Forward だけを書く
 
 ```{python}
 #| echo: true
@@ -103,7 +103,7 @@ print(b2.grad)
 ```
 
 ::: {.callout-note title="結果"}
-[行列で計算した勾配](nn-backprop.qmd#peek-all-gradients){.peek}、[`backward` の出力](nn-backprop.qmd#peek-matrix-backward){.peek}と一致する
+[行列で計算した勾配](nn-multilayer.qmd#peek-all-gradients){.peek}、[`backward` の出力](nn-multilayer.qmd#peek-matrix-backward){.peek}と一致する
 :::
 
 
@@ -162,7 +162,7 @@ print(linear.weight @ x.T + linear.bias.reshape(-1, 1))      # W1 @ X.T + b1 と
 
 ## 学習ループ：Forward、`backward()`、`step()` {#peek-train-loop}
 
-- [moons.csv](data/moons.csv) を `data` フォルダに置き、[NumPy で学習したNN](nn-backprop.qmd#peek-numpy-nn-train){.peek}と同じ構成で学習する
+- [moons.csv](data/moons.csv) を `data` フォルダに置き、[NumPy で学習したNN](nn-multilayer.qmd#peek-numpy-nn-train){.peek}と同じ構成で学習する
 
 ```{python}
 #| echo: true
@@ -297,7 +297,7 @@ print(frozen["frz-deeper"], end="")
 
 ## 練習問題：autograd で自分の計算を確かめる
 
-[バックプロパゲーションの練習問題](nn-backprop.qmd#peek-backprop-exercise){.peek}のデータA・Bについて、自分で計算した勾配を autograd の勾配と照合せよ。
+[バックプロパゲーションの練習問題](nn-multilayer.qmd#peek-backprop-exercise){.peek}のデータA・Bについて、自分で計算した勾配を autograd の勾配と照合せよ。
 
 1. [autograd で勾配を求めたコード](#peek-autograd-check){.peek}の `X` と `Y` を、データAの値に変更
 2. `W1`、`b1`、`W2`、`b2` の勾配を表示し、自分の計算と照合
@@ -336,6 +336,6 @@ gradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))
 ```
 
 ::: {.callout-note title="結果"}
-- [NumPy の `backward` で求めた勾配](nn-backprop.qmd#peek-backprop-exercise){.peek}と一致する
+- [NumPy の `backward` で求めた勾配](nn-multilayer.qmd#peek-backprop-exercise){.peek}と一致する
 - データAでは、ReLU で 0 になったノード（$h_1$）の行の勾配が 0 になる
 :::

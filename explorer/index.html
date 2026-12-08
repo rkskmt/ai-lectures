@@ -285,14 +285,15 @@ function renderBoundary() {
     g.clearRect(0, 0, c.width, c.height);
     const it = M.curve.it, lo = M.curve.loss;
     const lmax = Math.max(...lo);
-    const X = i => 4 + Math.log10(it[i]) / Math.log10(4000) * (c.width - 8);
+    const itMax = it[it.length - 1];    // the last update of the training run
+    const X = i => 4 + Math.log10(it[i]) / Math.log10(itMax) * (c.width - 8);
     const Y = v => c.height - 4 - v / lmax * (c.height - 8);
     g.strokeStyle = "#2980b9"; g.lineWidth = 1.5; g.beginPath();
     for (let i = 0; i < it.length; i++) i ? g.lineTo(X(i), Y(lo[i])) : g.moveTo(X(i), Y(lo[i]));
     g.stroke();
     const cur = snapParams().it;
     if (cur > 0) {
-      const xx = 4 + Math.log10(cur) / Math.log10(4000) * (c.width - 8);
+      const xx = 4 + Math.log10(cur) / Math.log10(itMax) * (c.width - 8);
       g.strokeStyle = "#e74c3c"; g.lineWidth = 1;
       g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, c.height); g.stroke();
     }

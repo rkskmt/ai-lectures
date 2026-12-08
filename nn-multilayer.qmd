@@ -20,39 +20,42 @@ _X, _Y = _data[:, :2], _data[:, 2:]
 
 
 def _forward(X, W1, b1, W2, b2, linear=False):
-    Z1 = X @ W1 + b1
+    """The deck's forward in its layout (one hidden node per row of W1); X holds one point per column."""
+    Z1 = W1 @ X + b1
     H = Z1 if linear else np.maximum(0, Z1)
-    P = 1 / (1 + np.exp(-(H @ W2 + b2)))
+    P = 1 / (1 + np.exp(-(W2 @ H + b2)))
     return Z1, H, P
 
 
 def _train(width, seed, linear=False):
-    """Full-batch gradient descent as in nn-backprop.qmd: lr 0.5, 4000 updates."""
+    """The deck's training: one data point per update, in data order, lr 0.1, 50 epochs."""
     rng = np.random.default_rng(seed)
-    W1, b1 = rng.normal(0, 1.0, (2, width)), np.zeros(width)
-    W2, b2 = rng.normal(0, 1.0, (width, 1)), np.zeros(1)
-    for _ in range(4000):
-        Z1, H, P = _forward(_X, W1, b1, W2, b2, linear)
-        delta2 = P - _Y
-        delta1 = (delta2 @ W2.T) * (1 if linear else (Z1 > 0))
-        W2, b2 = W2 - 0.5 * H.T @ delta2 / len(_X), b2 - 0.5 * delta2.sum(axis=0) / len(_X)
-        W1, b1 = W1 - 0.5 * _X.T @ delta1 / len(_X), b1 - 0.5 * delta1.sum(axis=0) / len(_X)
+    W1, b1 = rng.normal(0, 1.0, (width, 2)), np.zeros((width, 1))
+    W2, b2 = rng.normal(0, 1.0, (1, width)), np.zeros((1, 1))
+    for _ in range(50):
+        for i in range(len(_X)):
+            x = _X[i].reshape(-1, 1)
+            Z1, H, P = _forward(x, W1, b1, W2, b2, linear)
+            delta2 = P - _Y[i, 0]
+            delta1 = (W2.T @ delta2) * (1 if linear else (Z1 > 0))
+            W2, b2 = W2 - 0.1 * delta2 @ H.T, b2 - 0.1 * delta2
+            W1, b1 = W1 - 0.1 * delta1 @ x.T, b1 - 0.1 * delta1
     return W1, b1, W2, b2
 
 
 def _plot_boundary(ax, params, title, linear=False, folds=False):
     xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))
-    grid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])
+    grid = np.vstack([xx.reshape(-1), yy.reshape(-1)])    # one grid point per column
     Z1, _, P = _forward(grid, *params, linear)
-    ax.contourf(xx, yy, (P >= 0.5).astype(int).reshape(xx.shape), levels=1, alpha=0.25,
+    ax.contourf(xx, yy, (P[0] >= 0.5).astype(int).reshape(xx.shape), levels=1, alpha=0.25,
                 colors=["#5dade2", "#f5b7b1"])
     if folds:
-        for k in range(Z1.shape[1]):
-            ax.contour(xx, yy, Z1[:, k].reshape(xx.shape), levels=[0], colors="gray", linewidths=0.8)
+        for k in range(Z1.shape[0]):
+            ax.contour(xx, yy, Z1[k].reshape(xx.shape), levels=[0], colors="gray", linewidths=0.8)
     for cls, col, mk in [(0, "#2980b9", "s"), (1, "#e74c3c", "o")]:
         m = _Y[:, 0] == cls
         ax.scatter(_X[m, 0], _X[m, 1], c=col, marker=mk, s=16, edgecolors="gray", linewidths=0.3)
-    acc = np.mean((_forward(_X, *params, linear)[2] >= 0.5) == _Y)
+    acc = np.mean((_forward(_X.T, *params, linear)[2][0] >= 0.5) == _Y[:, 0])
     ax.set_title(f"{title} | accuracy {acc:.1%}", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
 
@@ -61,7 +64,8 @@ def _draw_network(ax, nodes, edges, radius=0.55, at=0.36):
     """Network with a value on every connection (D2 stacks the labels of crossing edges).
 
     nodes: {name: (x, y, text, fill)}, or (x, y, text, fill, "one") for a node that always
-    gives 1 (smaller, dashed); edges: [(source, target, label, color)].
+    gives 1 (smaller, dashed); edges: [(source, target, label, color)] or
+    [(source, target, label, color, "line")] for a connection drawn without an arrowhead.
     Each label sits near its source (at = share of the way to the target), where
     crossing edges are still apart.
     """
@@ -72,13 +76,15 @@ def _draw_network(ax, nodes, edges, radius=0.55, at=0.36):
         ax.add_patch(plt.Circle((x, y), radii[name], facecolor=fill, edgecolor="#0d32b2", linewidth=1.8,
                                 linestyle="--" if kind == ["one"] else "-", zorder=3))
         ax.text(x, y, text, ha="center", va="center", fontsize=11, zorder=4)
-    for source, target, label, color in edges:
+    for source, target, label, color, *kind in edges:
+        assert kind in ([], ["line"]), kind
         (x0, y0), (x1, y1) = nodes[source][:2], nodes[target][:2]
         length = np.hypot(x1 - x0, y1 - y0)
         ux, uy = (x1 - x0) / length, (y1 - y0) / length
         ax.annotate("", xy=(x1 - ux * radii[target], y1 - uy * radii[target]),
                     xytext=(x0 + ux * radii[source], y0 + uy * radii[source]),
-                    arrowprops={"arrowstyle": "-|>", "color": color, "lw": 1.6}, zorder=2)
+                    arrowprops={"arrowstyle": "-" if kind == ["line"] else "-|>", "color": color, "lw": 1.6},
+                    zorder=2)
         ax.text(x0 + (x1 - x0) * at, y0 + (y1 - y0) * at, label, ha="center", va="center", fontsize=12,
                 color=color, bbox={"boxstyle": "round,pad=0.12", "fc": "white", "ec": "none"}, zorder=5)
     ax.set_xlim(min(n[0] - radii[k] for k, n in nodes.items()) - 0.1, max(n[0] + radii[k] for k, n in nodes.items()) + 0.1)
@@ -86,7 +92,14 @@ def _draw_network(ax, nodes, edges, radius=0.55, at=0.36):
     ax.set_aspect("equal"); ax.axis("off")
 
 
-_BLUE = "#0d32b2"
+_BLUE, _RED, _GRAY = "#0d32b2", "#c0392b", "#999999"
+```
+
+```{python}
+#| echo: false
+# frozen display: the training cells (eval: false) are run once by tools/freeze_cells.py
+import json
+frozen = json.load(open("frozen/nn-multilayer.json", encoding="utf-8"))
 ```
 
 ::: {.fig-medium}
@@ -340,7 +353,7 @@ plt.show()
 :::
 
 ::: {.takeaway}
-σ を通さない隠れ層を何層重ねても、作れる決定境界はロジスティック回帰と同じ
+σ を通さないと、隠れ層にノードをいくつ並べても、作れる決定境界はロジスティック回帰と同じ
 :::
 
 
@@ -382,7 +395,7 @@ plt.show()
 
 
 ::: {.callout-note title="重要ポイント"}
-- グラフが直線でない：直線だと、層を重ねても決定境界は直線に戻る
+- グラフが直線でない：直線だと、ノードをいくつ並べても決定境界は直線に戻る
 - 微分でき、傾きが 0 ばかりでない：勾配でパラメータを動かせる
 :::
 
@@ -423,8 +436,8 @@ print(relu(np.array([-2.0, 0.0, 3.0])))
 ::: {.caption-note .left}
 - [`np.maximum(0, Z)`](numpy-recipes.qmd#peek-np-maximum){.peek}：要素ごとに、0 と比べて大きいほうを残す
 - グラフが $z = 0$ で折れ曲がるので、ReLU は[線形](logistic-regression.qmd#peek-linearity){.peek}ではない
-- $z = 0$ の1点だけは微分できず、実装ではそこの傾きを 0 とする（[ReLU の微分](nn-backprop.qmd#peek-relu-derivative){.peek}）
-- [σ ではなく ReLU が選ばれる理由](nn-backprop.qmd#peek-vanishing-gradient){.peek}
+- $z = 0$ の1点だけは微分できず、実装ではそこの傾きを 0 とする（[ReLU の微分](#peek-relu-derivative){.peek}）
+- [σ ではなく ReLU が選ばれる理由](nn-deep.qmd#peek-vanishing-gradient){.peek}
 :::
 
 ::: {.takeaway}
@@ -551,17 +564,13 @@ $$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix},
 
 ## 1データを Forward する：隠れ層 {#peek-two-layer-forward-hand}
 
-- 入力は、1列に1データを書いた行列 $X = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$ とする
+- 入力は、$x_1$、$x_2$ を縦に並べた $X = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$ とする
 
 $$\begin{aligned}
 Z^{[1]} &= W^{[1]}X + \mathbb{b}^{[1]}\\
 &= \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}\begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix} + \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}
 = \begin{pmatrix} 0.3 \\ -0.1 \end{pmatrix}
 \end{aligned}$$
-
-::: {.caption-note}
-$+\,\mathbb{b}^{[1]}$：各列に足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
-:::
 
 - $Z^{[1]}$ の行ごとに、[ノード1個の重み付き和](nn-logistic.qmd#peek-forward){.peek}を計算している
    - 上の行：$0.3\times1.0 + (-0.2)\times0.5 + 0.1 = 0.3$
@@ -623,16 +632,17 @@ def sigmoid(Z):
     return 1 / (1 + np.exp(-Z))
 
 def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T が式の X）
+    Z1 = W1 @ X + b1     # 隠れ層の重み付き和
     H = relu(Z1)         # 隠れ層の出力
     Z2 = W2 @ H + b2     # 出力層の重み付き和
     P = sigmoid(Z2)      # 出力
     return Z1, H, P
 
-X = np.array([[1.0, 0.5]])       # 1行＝1データ
+X = np.array([[1.0],             # 入力 x1、x2 を縦に並べる
+              [0.5]])
 W1 = np.array([[0.3, -0.2],     # 1行＝隠れ層のノード1個の重み
                [-0.4, 0.6]])
-b1 = np.array([[0.1],           # 縦：各列に足す
+b1 = np.array([[0.1],           # 縦に並べる
                [0.0]])
 W2 = np.array([[0.5, -0.3]])
 b2 = np.array([[-0.1]])
@@ -645,7 +655,7 @@ print(f"P:\n{P.round(4)}")
 
 ::: {.callout-note title="結果"}
 - [行列で計算した値](#peek-two-layer-forward-hand){.peek}と一致する
-- `Z1` と `H` も返すのは、[勾配の計算](nn-backprop.qmd#peek-matrix-backward){.peek}で使うため
+- `Z1` と `H` も返すのは、[勾配の計算](#peek-matrix-backward){.peek}で使うため
 :::
 
 
@@ -657,7 +667,7 @@ print(f"P:\n{P.round(4)}")
 #| label: frz-width-boundaries
 # Seeds picked so that each width shows its typical best shape (doc/measured-log.md lists the others)
 fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
-for ax, (width, seed) in zip(axes, [(2, 3), (4, 4), (16, 0)]):
+for ax, (width, seed) in zip(axes, [(2, 6), (4, 3), (16, 0)]):
     _plot_boundary(ax, _train(width, seed), f"{width} hidden nodes", folds=True)
 plt.tight_layout()
 plt.show()
@@ -667,7 +677,7 @@ plt.show()
 
 ::: {.caption-note}
 - 灰色の線：ノードごとの直線（$z = 0$）
-- パラメータは勾配降下法で学習した値（勾配の求め方：[バックプロパゲーション](nn-backprop.qmd#peek-backprop){.peek}）
+- パラメータは勾配降下法で学習した値（勾配の求め方：[バックプロパゲーション](#peek-backprop){.peek}）
 - 乱数で決めた重みの初期値は、幅ごとに異なる
 :::
 
@@ -680,7 +690,17 @@ plt.show()
 :::
 
 
-## 隠れ層のノード16個の、学習済みのNN
+## NNにおける幅（[Width]{.en}） {#peek-width}
+
+- **幅**：同じ層に並ぶノードの数
+   - 幅を増やすと、ノードの直線が増える
+
+::: {.callout-note title="パラメータの数"}
+入力2個、隠れ層の幅16、出力1個のNNでは $\underbrace{16\times2}_{W^{[1]}} + \underbrace{16}_{\mathbb{b}^{[1]}} + \underbrace{1\times16}_{W^{[2]}} + \underbrace{1}_{\mathbb{b}^{[2]}} = 65$ 個
+:::
+
+
+## 隠れ層ノード16個のNN
 
 <iframe src="explorer/index.html#view=boundary" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 
@@ -706,26 +726,348 @@ plt.show()
 :::
 
 
-## 幅（[Width]{.en}）と深さ（[Depth]{.en}） {#peek-width-depth}
+## {background-color="white" .center .break-slide}
 
-```{.d2 sketch="true" width="96%"}
-direction: right
-X: "入力" { style.fill: "#e1f5ff"; style.font-size: 24 }
-B1: "隠れ層\n重み付き和 → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
-B2: "隠れ層\n重み付き和 → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
-BD: "…" { style.fill: "#ffffff"; style.stroke-dash: 4; style.font-size: 24 }
-O: "出力層\n重み付き和 → σ" { style.fill: "#fff4e1"; style.font-size: 24 }
-P: "P" { shape: text; style.font-size: 30 }
-X -> B1 -> B2 -> BD -> O -> P
+::: {.break-title}
+隠れ層まで勾配を求める
+:::
+
+
+## 出力層の勾配：ニューロン1個のNNと同じ計算 {#peek-output-gradient}
+
+- 正解は $y = 1$ とする（データは [Forward の例](#peek-two-layer-forward-hand){.peek}と同じ）
+- 出力層は、入力が $H$ に変わった[ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek}
+
+$$\delta^{[2]} = P - y = 0.5125 - 1 = -0.4875$$
+
+- パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
+
+$$\frac{\partial \ell}{\partial W^{[2]}} = \delta^{[2]}H^{\mathsf T}
+= -0.4875\times(0.3\ \ \ 0)
+= (-0.1463\ \ \ 0)$$
+
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = \delta^{[2]} = -0.4875$$
+
+::: {.caption-note}
+- $H^{\mathsf T}$：$H$ の行と列を入れ替えた行列（縦に並んだ値を横に並べる）
+- $H$ の下の要素（$h_2$）は 0 なので、$h_2$ から出る接続の重みは勾配が 0
+:::
+
+
+## 隠れ層へ：`delta` が出力層の接続を逆向きに通る {#peek-delta-hidden}
+
+- $Z^{[2]} = W^{[2]}H + \mathbb{b}^{[2]}$ なので、$H$ を少し増やすと、$Z^{[2]}$ は増やした量に重み $W^{[2]}$ を掛けた分だけ変わる
+
+$$\frac{\partial \ell}{\partial H} = (W^{[2]})^{\mathsf T}\delta^{[2]}
+= \begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix}\times(-0.4875)
+= \begin{pmatrix} -0.2438 \\ 0.1463 \end{pmatrix}$$
+
+| | 接続を通る値 | 掛ける数 |
+|---|---|---|
+| Forward | $H$（隠れ層 → 出力層） | 重み $W^{[2]}$ |
+| Backward | $\delta^{[2]}$（出力層 → 隠れ層） | 同じ重み $W^{[2]}$ |
+
+::: {.caption-note}
+$(W^{[2]})^{\mathsf T}$：$W^{[2]}$ の行と列を入れ替えた行列（横に並んだ重みを縦に並べる）
+:::
+
+
+## ReLU の微分は 0 か 1 {#peek-relu-derivative}
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-small
+zz = np.linspace(-4, 4, 200)
+plt.figure(figsize=(5.2, 2.6))
+plt.plot(zz, np.maximum(0, zz), color="#e74c3c", lw=2.5)
+plt.axhline(0, color="gray", lw=0.5); plt.axvline(0, color="gray", lw=0.5)
+plt.text(-2.2, 0.4, "slope 0", ha="center", fontsize=11)
+plt.text(1.9, 2.9, "slope 1", ha="right", fontsize=11)
+plt.xlabel("$Z^{[1]}$"); plt.ylabel("$H = \\mathrm{ReLU}(Z^{[1]})$")
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
 ```
 
-- **幅**：同じ層に並ぶノードの数
-   - 幅を増やすと、ノードの直線が増える
-- **深さ**：層の数
-   - 隠れ層の出力を受け取る隠れ層では、各ノードが平面を直線ではなく折れ線で分ける
+- $H = \mathrm{ReLU}(Z^{[1]})$ の微分は、$Z^{[1]} > 0$ なら 1、$Z^{[1]} < 0$ なら 0
+   - $Z^{[1]} = 0$ では折れ曲がっていて微分できないので、実装では 0 とする
 
-::: {.callout-note title="パラメータの数"}
-入力2個、隠れ層の幅16、出力1個のNNでは $\underbrace{16\times2}_{W^{[1]}} + \underbrace{16}_{\mathbb{b}^{[1]}} + \underbrace{1\times16}_{W^{[2]}} + \underbrace{1}_{\mathbb{b}^{[2]}} = 65$ 個
+$$\small\delta^{[1]} = \frac{\partial \ell}{\partial H} \odot [Z^{[1]} > 0]
+= \begin{pmatrix} -0.2438 \\ 0.1463 \end{pmatrix} \odot \begin{pmatrix} 1 \\ 0 \end{pmatrix}
+= \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$$
+
+::: {.caption-note}
+- $\delta^{[1]}$：Loss を隠れ層の重み付き和 $Z^{[1]}$ で微分した値（ギリシャ文字は、縦に並んだ値でも細字の小文字で書く）
+- $\odot$：同じ位置の要素どうしの掛け算
+- $[Z^{[1]} > 0]$：$Z^{[1]}$ の要素が正の位置は 1、それ以外は 0
+:::
+
+::: {.takeaway}
+Forward で ReLU が 0 にしたノードより手前には、誤差が届かない
+:::
+
+
+## 隠れ層のパラメータの勾配も、同じ規則で決まる {#peek-all-gradients}
+
+- パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
+
+$$\small\frac{\partial \ell}{\partial W^{[1]}} = \delta^{[1]}X^{\mathsf T}
+= \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}(1.0\ \ \ 0.5)
+= \begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix}$$
+
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \delta^{[1]} = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$$
+
+```{python}
+#| echo: false
+#| fig-align: center
+fig, ax = plt.subplots(figsize=(10.0, 4.7))
+# The lines to the 1 nodes start at the 1 node, so their labels sit there, away from the others
+_draw_network(ax, {
+    "x1": (0, 2.6, "$x_1 = 1.0$", "#e1f5ff"), "x2": (0, 0, "$x_2 = 0.5$", "#e1f5ff"),
+    "one1": (0, -2.4, "1", "#ffffff", "one"),
+    "h1": (4.5, 2.6, "$\\delta^{[1]} =$\n$-0.2438$", "#fdebd0"), "h2": (4.5, 0, "$\\delta^{[1]} = 0$", "#eeeeee"),
+    "one2": (4.5, -2.4, "1", "#ffffff", "one"),
+    "p": (9, 1.3, "$\\delta^{[2]} =$\n$-0.4875$", "#fff4e1"),
+    "l": (12.3, 1.3, "Loss $\\ell$", "#f5eef8"),
+}, [("l", "p", "", _RED), ("p", "h1", "−0.1463", _RED, "line"), ("p", "h2", "0", _GRAY, "line"),
+    ("one2", "p", "−0.4875", _RED, "line"),
+    ("h1", "x1", "−0.2438", _RED, "line"), ("h1", "x2", "−0.1219", _RED, "line"),
+    ("one1", "h1", "−0.2438", _RED, "line"),
+    ("h2", "x1", "0", _GRAY, "line"), ("h2", "x2", "0", _GRAY, "line"), ("one1", "h2", "0", _GRAY, "line")],
+    radius=0.9, at=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+- 丸の中：各ノードの `delta`
+- 接続の上の数：接続ごとのパラメータの勾配（灰色は勾配が 0 の接続）
+:::
+
+::: {.takeaway}
+勾配は、パラメータと同じ形の行列になる
+:::
+
+
+## バックプロパゲーション（[Backpropagation]{.en}） {#peek-backprop}
+
+```{.d2 sketch="true" width="100%"}
+grid-rows: 2
+grid-gap: 40
+A: "ニューロン1個のNNの Backward" {
+  style.font-size: 24
+  style.fill: "#ffffff"
+  style.stroke: "#bbbbbb"
+  direction: left
+  L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
+  D: "δ" { shape: circle; style.fill: "#fff4e1"; style.font-size: 30 }
+  X: "\mathbb{x}" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 30 }
+  L -> D: "p − y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  S: "" { width: 790; style.opacity: 0 }
+  X -- S: "" { style.opacity: 0 }
+  D -- X: "δ \mathbb{x}" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+}
+B: "2層NNの Backward" {
+  style.font-size: 24
+  style.fill: "#ffffff"
+  style.stroke: "#bbbbbb"
+  direction: left
+  L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
+  D2: |md δ<sup>[2]</sup>| { shape: circle; style.fill: "#fff4e1"; style.font-size: 30 }
+  D1: |md δ<sup>[1]</sup>| { shape: circle; style.fill: "#fdebd0"; style.font-size: 30 }
+  X: "X" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 30 }
+  L -> D2: "P − y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  D2 -- D1: |md δ<sup>[2]</sup> Hᵀ| { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+  D2 -> D1: |md (W<sup>[2]</sup>)ᵀ δ<sup>[2]</sup> ⊙ [Z<sup>[1]</sup> > 0]| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 26; style.stroke-width: 5 }
+  D1 -- X: |md δ<sup>[1]</sup> Xᵀ| { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+}
+```
+
+::: {.caption-note}
+赤：パラメータの勾配、緑：手前の層へ `delta` を渡す計算
+:::
+
+| Backward の計算 | [ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek} | 2層NN |
+|---|---|---|
+| 出力層の `delta` | $\delta = p - y$ | $\delta^{[2]} = P - y$ |
+| パラメータの勾配 | `delta` × 接続の元のノードの値 | 同じ規則（$\delta^{[2]}H^{\mathsf T}$、$\delta^{[1]}X^{\mathsf T}$） |
+| 手前の層の `delta` | なし（手前は入力層） | $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [Z^{[1]} > 0]$ |
+
+::: {.callout-important title="重要ポイント"}
+ニューロン1個のNNの Backward に加わるのは、`delta` を手前の層へ渡す計算
+:::
+
+::: {.takeaway}
+**バックプロパゲーション（[backpropagation]{.en}、誤差逆伝播法）**：出力側から順に[連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}を使い、すべてのパラメータの勾配を求める方法
+:::
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+`backward` を実装して学習する
+:::
+
+
+## 2層NNの `backward` {#peek-matrix-backward}
+
+```{python}
+#| echo: true
+def backward(X, y, Z1, H, P, W2):
+    delta2 = P - y                            # 出力層の delta
+    d_W2 = delta2 @ H.T
+    d_b2 = delta2
+
+    delta1 = (W2.T @ delta2) * (Z1 > 0)       # 隠れ層の delta（Z1 > 0 の位置だけ残す）
+    d_W1 = delta1 @ X.T
+    d_b1 = delta1
+    return d_W1, d_b1, d_W2, d_b2
+
+y = 1    # 正解
+d_W1, d_b1, d_W2, d_b2 = backward(X, y, Z1, H, P, W2)
+print(f"d_W1:\n{d_W1.round(4)}")
+print(f"d_b1:\n{d_b1.round(4)}")
+print(f"d_W2:\n{d_W2.round(4)}")
+print(f"d_b2:\n{d_b2.round(4)}")
+```
+
+::: {.callout-note title="結果"}
+- [行列で計算した勾配](#peek-all-gradients){.peek}と一致する
+- `(Z1 > 0)` は True / False の array で、掛け算では True が 1、False が 0 として扱われる
+:::
+
+
+## 関数で1回更新する {#peek-two-layer-update}
+
+```{python}
+#| echo: true
+def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
+    W1 = W1 - lr * d_W1
+    b1 = b1 - lr * d_b1
+    W2 = W2 - lr * d_W2
+    b2 = b2 - lr * d_b2
+    return W1, b1, W2, b2
+
+lr = 0.1
+W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+
+Z1, H, P_after = forward(X, W1, b1, W2, b2)
+print(f"P before update: {P[0, 0]:.4f}")
+print(f"P after update:  {P_after[0, 0]:.4f}")
+```
+
+::: {.callout-note title="結果"}
+- $P$ が正解の 1 に近づく
+- 学習の1回分は、[ニューロン1個のNN](nn-logistic.qmd#peek-nn-learning-cycle){.peek}と同じ `forward` → `backward` → `update`
+   - `backward` ですべての勾配を求めてから、`update` ですべてのパラメータをまとめて更新する
+:::
+
+
+## 1件ずつ更新して学習する {#peek-numpy-nn-train}
+
+- [moons.csv](data/moons.csv) を `data` フォルダに置いて[読み込み](nn-logistic.qmd#peek-moons-data){.peek}、[ニューロン1個のNN](nn-logistic.qmd#peek-one-by-one){.peek}と同じく1件ずつ更新する
+- 隠れ層のノードは16個とし、重みの初期値は乱数で決める
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-train
+def accuracy(X, y, W1, b1, W2, b2):
+    correct = 0
+    for i in range(len(X)):
+        Z1, H, P = forward(X[i].reshape(-1, 1), W1, b1, W2, b2)
+        correct += int((P[0, 0] >= 0.5) == y[i])
+    return correct / len(X)
+
+data = np.loadtxt("data/moons.csv", delimiter=",", skiprows=1)
+X = data[:, :2]
+y = data[:, 2]
+
+rng = np.random.default_rng(0)
+W1 = rng.normal(0, 1.0, (16, 2))      # 入力2個 → 隠れ層のノード16個
+b1 = np.zeros((16, 1))
+W2 = rng.normal(0, 1.0, (1, 16))      # 隠れ層のノード16個 → 出力1個
+b2 = np.zeros((1, 1))
+lr = 0.1
+
+for epoch in range(50):
+    for i in range(len(X)):
+        x = X[i].reshape(-1, 1)        # i 番目のデータを縦に並べる
+        Z1, H, P = forward(x, W1, b1, W2, b2)
+        d_W1, d_b1, d_W2, d_b2 = backward(x, y[i], Z1, H, P, W2)
+        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+
+    if epoch + 1 in [1, 10, 50]:
+        print(f"epoch {epoch + 1} | accuracy: {accuracy(X, y, W1, b1, W2, b2):.1%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-train"], end="")
+```
+
+::: {.caption-note .left}
+- [`X[i].reshape(-1, 1)`](numpy-recipes.qmd#peek-np-reshape-flat){.peek}：i 番目のデータ $(x_1, x_2)$ を2行1列に並べ直す
+- [`rng.normal(0, 1.0, (16, 2))`](numpy-recipes.qmd#peek-np-rng){.peek}：平均 0、標準偏差 1 の乱数を16行2列に並べた行列
+- [1エポック](nn-logistic.qmd#peek-epoch){.peek}に200回更新する
+:::
+
+
+## 学習した決定境界 {#peek-trained-boundary}
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-boundary
+#| code-fold: true
+#| code-summary: "決定境界を描くコード（クリックして展開）"
+import matplotlib.pyplot as plt
+import japanize_matplotlib
+
+# 平面の格子点ごとに P を計算し、P >= 0.5 かどうかで塗り分ける
+xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 200), np.linspace(-1.1, 1.7, 200))
+region = np.zeros(xx.shape)
+for r in range(xx.shape[0]):
+    for c in range(xx.shape[1]):
+        Z1, H, P = forward(np.array([[xx[r, c]], [yy[r, c]]]), W1, b1, W2, b2)
+        region[r, c] = P[0, 0] >= 0.5
+
+plt.figure(figsize=(5.8, 3.9))
+plt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
+plt.scatter(X[y == 0, 0], X[y == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
+plt.scatter(X[y == 1, 0], X[y == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
+plt.title(f"accuracy {accuracy(X, y, W1, b1, W2, b2):.1%}")
+plt.legend()
+plt.tight_layout()
+plt.show()
+```
+
+::: {.fig-medium}
+![](frozen/nn-multilayer-frz-boundary-1.png){fig-align="center"}
+:::
+
+::: {.takeaway}
+[直線では分けきれなかったデータ](nn-logistic.qmd#peek-line-boundary){.peek}を、隠れ層のあるNNは分けきる
+:::
+
+
+## **Tweak** 幅と初期値を変える {#peek-width-seed-tweak .badge-practice}
+
+- [1件ずつ更新して学習するコード](#peek-numpy-nn-train){.peek}を**書き換えて実行**（決定境界の図まで続けて実行）
+
+::: {.tweak}
+| やりたいこと | コード |
+|--|--|
+| 隠れ層の[幅](#peek-width){.peek}を 4 にする | `W1`、`b1`、`W2` の `16` を `4` に |
+| 幅 4 のまま、乱数の種を変える | `np.random.default_rng(3)` |
+:::
+
+::: {.callout-tip title="チェックポイント"}
+- 幅 4：分けきれないデータが残る
+- 幅 4 のまま種を変えると、分けきれる
+   - 同じ幅でも、初期値によって着く先が変わる（[ローカルミニマム](optimization-local-minima-appendix.qmd)）
 :::
 
 
@@ -733,14 +1075,17 @@ X -> B1 -> B2 -> BD -> O -> P
 
 - ニューロン1個のNNは、直線のどちら側かを答える
 - ニューロン1個のNNを並べ、答えを別のノードでまとめると、決定境界が折れ曲がる（隠れ層）
-   - σ を通さない隠れ層は、何層重ねても直線のまま
+   - σ を通さない隠れ層は、ノードをいくつ並べても直線のまま
 - 隠れ層の活性化関数 ReLU：$z = 0$ の直線で平面を分け、片側を 0 にする
 - 2層NNの Forward：$Z^{[1]} = W^{[1]}X + \mathbb{b}^{[1]}$ → $H = \mathrm{ReLU}(Z^{[1]})$ → $Z^{[2]} = W^{[2]}H + \mathbb{b}^{[2]}$ → $P = \sigma(Z^{[2]})$
    - 右肩の $[1]$、$[2]$ は層の番号
-   - 行列の行はノード、列はデータ
+   - 行列の行はノード
 - 隠れ層のノードを増やすと直線が増え、決定境界を細かく折れるようになる
 - 幅：同じ層に並ぶノードの数
-- 深さ：層の数
+- バックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
+   - 出力層の `delta2` は、ニューロン1個のNNと同じ $P - y$
+   - 隠れ層の `delta1`：`delta2` に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける
+   - パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
 
 ## 練習問題：別のデータを Forward する
@@ -767,7 +1112,15 @@ $$P = \sigma(-0.4) = 0.4013$$
 #| echo: true
 #| code-fold: true
 #| code-summary: "解答例を見る"
-X_new = np.array([[-1.0, 1.0]])
+W1 = np.array([[0.3, -0.2],
+               [-0.4, 0.6]])
+b1 = np.array([[0.1],
+               [0.0]])
+W2 = np.array([[0.5, -0.3]])
+b2 = np.array([[-0.1]])
+
+X_new = np.array([[-1.0],
+                  [1.0]])
 Z1, H, P = forward(X_new, W1, b1, W2, b2)
 print(f"Z1:\n{Z1}")
 print(f"H:\n{H}")
@@ -825,3 +1178,92 @@ plt.show()
 ::: {.callout-note title="結果"}
 - 折り目は、ReLU に入る値がちょうど 0 になる場所にできる
 :::
+
+
+## 練習問題：別のデータで Backward を計算する {#peek-backprop-exercise}
+
+[勾配を計算した例](#peek-all-gradients){.peek}と同じ $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$\mathbb{b}^{[2]}$ のNNで、次のデータの勾配を求めよ。関数電卓を用いてよい。
+
+::: {.table-compact}
+| | 入力 $X$ | 正解 $y$ |
+|---|:-:|:-:|
+| データA | $\begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}$ | $0$ |
+| データB | $\begin{pmatrix} 0.5 \\ 1.0 \end{pmatrix}$ | $0$ |
+:::
+
+1. データAの $Z^{[1]}$、$H$、$Z^{[2]}$、$P$ を計算
+2. データAの $\delta^{[2]}$、$\delta^{[1]}$ と、$W^{[2]}$、$\mathbb{b}^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配を計算
+3. データBでも 1 と 2 を計算
+4. [`backward`](#peek-matrix-backward){.peek} を使ったコードで、計算した勾配と一致することを確認（データごとに4つの勾配を表示）
+
+
+## 解答例：データA
+
+$$\begin{aligned}
+Z^{[1]} &= \begin{pmatrix} -0.4 \\ 1.0 \end{pmatrix}, & H &= \begin{pmatrix} 0 \\ 1.0 \end{pmatrix}\\
+Z^{[2]} &= -0.4, & P &= \sigma(-0.4) = 0.4013
+\end{aligned}$$
+
+$$\delta^{[2]} = P - y = 0.4013$$
+
+$$\frac{\partial \ell}{\partial W^{[2]}} = 0.4013\times(0\ \ \ 1.0)
+= (0\ \ \ 0.4013)$$
+
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = 0.4013$$
+
+$$\delta^{[1]} = \left(\begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix} \times 0.4013\right) \odot \begin{pmatrix} 0 \\ 1 \end{pmatrix}
+= \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
+
+$$\frac{\partial \ell}{\partial W^{[1]}}
+= \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}(-1.0\ \ \ 1.0)
+= \begin{pmatrix} 0 & 0 \\ 0.1204 & -0.1204 \end{pmatrix}$$
+
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
+
+- 上の行のノード（$h_1$）は ReLU で 0 になったので、上の行の勾配はすべて 0
+- $W^{[2]}$ の重み $-0.3$ が負なので、$\delta^{[1]}$ は $\delta^{[2]}$ と符号が逆になる
+
+
+## 解答例：データB
+
+$$\begin{aligned}
+Z^{[1]} &= \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}, & H &= \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}\\
+Z^{[2]} &= -0.195, & P &= \sigma(-0.195) = 0.4514
+\end{aligned}$$
+
+$$\delta^{[2]} = P - y = 0.4514$$
+
+$$\frac{\partial \ell}{\partial W^{[2]}} = 0.4514\times(0.05\ \ \ 0.4)
+= (0.0226\ \ \ 0.1806)$$
+
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = 0.4514$$
+
+$$\delta^{[1]} = \left(\begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix} \times 0.4514\right) \odot \begin{pmatrix} 1 \\ 1 \end{pmatrix}
+= \begin{pmatrix} 0.2257 \\ -0.1354 \end{pmatrix}$$
+
+$$\frac{\partial \ell}{\partial W^{[1]}}
+= \begin{pmatrix} 0.2257 \\ -0.1354 \end{pmatrix}(0.5\ \ \ 1.0)
+= \begin{pmatrix} 0.1129 & 0.2257 \\ -0.0677 & -0.1354 \end{pmatrix}$$
+
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} 0.2257 \\ -0.1354 \end{pmatrix}$$
+
+```{python}
+#| echo: true
+#| code-fold: true
+#| code-summary: "解答例を見る"
+W1 = np.array([[0.3, -0.2],
+               [-0.4, 0.6]])
+b1 = np.array([[0.1],
+               [0.0]])
+W2 = np.array([[0.5, -0.3]])
+b2 = np.array([[-0.1]])
+
+for name, X_ab in [("A", np.array([[-1.0], [1.0]])), ("B", np.array([[0.5], [1.0]]))]:
+    Z1, H, P = forward(X_ab, W1, b1, W2, b2)
+    d_W1, d_b1, d_W2, d_b2 = backward(X_ab, 0, Z1, H, P, W2)
+    print(f"data {name}")
+    print(f"d_W1:\n{d_W1.round(4)}")
+    print(f"d_b1:\n{d_b1.round(4)}")
+    print(f"d_W2:\n{d_W2.round(4)}")
+    print(f"d_b2:\n{d_b2.round(4)}")
+```

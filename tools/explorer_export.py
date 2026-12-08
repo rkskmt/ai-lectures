@@ -10,8 +10,9 @@
 #                              and digit-arena.qmd; the same model is the sample of
 #                              the explorer, the app and the judging page)
 #
-#   moons : nn-backprop.qmd    2-16-1, data/moons.csv, full batch, lr 0.5,
-#                              4000 epochs, default_rng(0), weights N(0, 1)
+#   moons : nn-multilayer.qmd  2-16-1, data/moons.csv, one data point per
+#                              update in data order, lr 0.1, 50 epochs
+#                              (10,000 updates), default_rng(0), weights N(0, 1)
 #   mnist : mnist-project.qmd  784-128-10, data/mnist.npz, softmax + cross
 #                              entropy, batch 128, lr 0.5, 5 epochs,
 #                              default_rng(0), weights N(0, 0.01); trained on
@@ -100,21 +101,31 @@ def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
 
 
 # ---------------------------------------------------------------- moons ----
-# Mirrors nn-backprop.qmd (forward with the sigmoid output, full-batch loop).
+# Mirrors nn-multilayer.qmd: forward and backward take one data point as a column
+# X (x1, x2), and the training loop updates after every data point.
 
 def forward_moons(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1
+    Z1 = W1 @ X + b1
     H = relu(Z1)
     Z2 = W2 @ H + b2
     P = sigmoid(Z2)
     return Z1, H, P
 
 
+def backward_moons(X, y, Z1, H, P, W2):
+    delta2 = P - y
+    d_W2 = delta2 @ H.T
+    d_b2 = delta2
+    delta1 = (W2.T @ delta2) * (Z1 > 0)
+    d_W1 = delta1 @ X.T
+    d_b1 = delta1
+    return d_W1, d_b1, d_W2, d_b2
+
+
 def export_moons():
     data = np.loadtxt(MOONS, delimiter=",", skiprows=1)
     X = data[:, :2]
     y = data[:, 2]
-    Y = y.reshape(1, -1)
 
     hidden = 16
     rng = np.random.default_rng(0)
@@ -122,15 +133,17 @@ def export_moons():
     b1 = np.zeros((hidden, 1))
     W2 = rng.normal(0, 1.0, (1, hidden))
     b2 = np.zeros((1, 1))
-    lr = 0.5
+    lr = 0.1
+    epochs = 50
 
-    snap_at = [0, 1, 10, 50, 100, 500, 1000, 2000, 4000]
+    snap_at = [0, 1, 10, 50, 100, 500, 1000, 2000, 5000, 10000]
     snapshots = []
     curve = {"it": [], "loss": [], "acc": []}
 
     def loss_acc():
-        P = forward_moons(X, W1, b1, W2, b2)[2]
-        return float(np.mean(binary_cross_entropy(Y, P))), float(np.mean((P >= 0.5) == Y))
+        # all points at once, one per column (the explorer's readout, not the deck's code)
+        P = forward_moons(X.T, W1, b1, W2, b2)[2][0]
+        return float(np.mean(binary_cross_entropy(y, P))), float(np.mean((P >= 0.5) == y))
 
     def snap(i):
         loss, acc = loss_acc()
@@ -141,18 +154,22 @@ def export_moons():
         })
 
     snap(0)
-    for epoch in range(4000):
-        Z1, H, P = forward_moons(X, W1, b1, W2, b2)
-        d_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)
-        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
-        i = epoch + 1
-        if i in snap_at:
-            snap(i)
-        if i % 20 == 0 or i == 1:
-            loss, acc = loss_acc()
-            curve["it"].append(i)
-            curve["loss"].append(rf(loss))
-            curve["acc"].append(rf(acc))
+    i = 0
+    for epoch in range(epochs):
+        for k in range(len(X)):
+            x = X[k].reshape(-1, 1)
+            Z1, H, P = forward_moons(x, W1, b1, W2, b2)
+            d_W1, d_b1, d_W2, d_b2 = backward_moons(x, y[k], Z1, H, P, W2)
+            W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+            i += 1
+            if i in snap_at:
+                snap(i)
+            if i % 20 == 0 or i == 1:
+                loss, acc = loss_acc()
+                curve["it"].append(i)
+                curve["loss"].append(rf(loss))
+                curve["acc"].append(rf(acc))
+    assert i == snap_at[-1], (i, snap_at[-1])
 
     print("[moons] snapshots (updates, loss, accuracy):")
     for s in snapshots:
