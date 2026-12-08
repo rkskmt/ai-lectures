@@ -890,6 +890,31 @@ B: "2層NNの Backward" {
 :::
 
 
+## Update：勾配でパラメータを更新 {#peek-update-check}
+
+- [ニューロン1個のNN](nn-logistic.qmd#peek-update){.peek}と同じく、パラメータを勾配の逆向きに動かす
+   - Backward ですべての勾配を求めてから、まとめて更新する
+   - 学習率は $\alpha = 0.1$ とする
+
+$$\small\begin{aligned}
+W^{[1]} &\leftarrow \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}
+ - 0.1\begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix}
+ = \begin{pmatrix} 0.3244 & -0.1878 \\ -0.4 & 0.6 \end{pmatrix}\\
+\mathbb{b}^{[1]} &\leftarrow \begin{pmatrix} 0.1 \\ 0 \end{pmatrix} - 0.1\begin{pmatrix} -0.2438 \\ 0 \end{pmatrix} = \begin{pmatrix} 0.1244 \\ 0 \end{pmatrix}\\
+W^{[2]} &\leftarrow (0.5\ \ \ {-0.3}) - 0.1\,(-0.1463\ \ \ 0) = (0.5146\ \ \ {-0.3})\\
+\mathbb{b}^{[2]} &\leftarrow -0.1 - 0.1 \times (-0.4875) = -0.0512
+\end{aligned}$$
+
+- 更新後のパラメータで、同じデータをもう一度 Forward する
+
+$$P:\ 0.5125 \longrightarrow 0.5328,
+\qquad \ell:\ 0.6685 \longrightarrow 0.6296$$
+
+::: {.takeaway}
+$P$ が正解の $y = 1$ に近づき、Loss が下がった
+:::
+
+
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
@@ -945,7 +970,7 @@ print(f"P after update:  {P_after[0, 0]:.4f}")
 ```
 
 ::: {.callout-note title="結果"}
-- $P$ が正解の 1 に近づく
+- [Update で計算した $P$](#peek-update-check){.peek}と一致する
 - 学習の1回分は、[ニューロン1個のNN](nn-logistic.qmd#peek-nn-learning-cycle){.peek}と同じ `forward` → `backward` → `update`
    - `backward` ですべての勾配を求めてから、`update` ですべてのパラメータをまとめて更新する
 :::
