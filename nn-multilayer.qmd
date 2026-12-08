@@ -750,85 +750,30 @@ $$\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = \delta^{[2]} = -0.4875$$
 :::
 
 
-## $\partial \ell / \partial h_1$、$\partial \ell / \partial h_2$ は、$\delta^{[2]}$ に $W^{[2]}$ を掛けると求まる {#peek-delta-hidden}
-
-- [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、微分の積に分ける
-
-$$\frac{\partial \ell}{\partial h_1} = \frac{\partial \ell}{\partial Z^{[2]}}\frac{\partial Z^{[2]}}{\partial h_1}$$
-
-- 左の微分は、[出力層の `delta`](#peek-output-delta){.peek}
-
-$$\frac{\partial \ell}{\partial Z^{[2]}} = \delta^{[2]}$$
-
-- 右の微分は、$W^{[2]} = (w_1\ \ \ w_2)$ と書くと
-
-$$Z^{[2]} = w_1h_1 + w_2h_2 + \mathbb{b}^{[2]}
-\qquad\Longrightarrow\qquad
-\frac{\partial Z^{[2]}}{\partial h_1} = w_1$$
-
-- 掛けると（$h_2$ も同じ）
-
-$$\frac{\partial \ell}{\partial h_1} = \delta^{[2]}w_1,
-\qquad
-\frac{\partial \ell}{\partial h_2} = \delta^{[2]}w_2$$
-
-- 例の値（$\delta^{[2]} = -0.4875$、$w_1 = 0.5$、$w_2 = -0.3$）を入れると
-
-$$\frac{\partial \ell}{\partial h_1} = -0.2438,
-\qquad
-\frac{\partial \ell}{\partial h_2} = 0.1463$$
-
-::: {.caption-note}
-縦に並べると：$\dfrac{\partial \ell}{\partial H} = (W^{[2]})^{\mathsf T}\delta^{[2]} = \begin{pmatrix} -0.2438 \\ 0.1463 \end{pmatrix}$
-:::
-
-
-## $\delta^{[2]}$ に $W^{[2]}$ を掛ける：Forward と同じ 0.5、−0.3 {#peek-delta-original-weights}
-
-::: {.fig width="85%"}
-```{python}
-#| echo: false
-#| fig-align: center
-fig, ax = plt.subplots(figsize=(8.4, 5.1))
-_GREEN = "#1e8449"
-_draw_network(ax, {
-    "x1": (0, 2.6, "$x_1 = 1.0$", "#e1f5ff"), "x2": (0, 0, "$x_2 = 0.5$", "#e1f5ff"),
-    "one1": (0, -2.4, "1", "#ffffff", "one"),
-    "h1": (4.5, 2.6, "$\\partial\\ell/\\partial h_1$\n$= -0.2438$", "#fdebd0"),
-    "h2": (4.5, 0, "$\\partial\\ell/\\partial h_2$\n$= 0.1463$", "#fdebd0"),
-    "one2": (4.5, -2.4, "1", "#ffffff", "one"),
-    "p": (9, 1.3, "$\\delta^{[2]} =$\n$-0.4875$", "#fff4e1"),
-}, [("x1", "h1", "0.3", _GRAY, "line"), ("x2", "h1", "−0.2", _GRAY, "line"), ("one1", "h1", "0.1", _GRAY, "line"),
-    ("x1", "h2", "−0.4", _GRAY, "line"), ("x2", "h2", "0.6", _GRAY, "line"), ("one1", "h2", "0", _GRAY, "line"),
-    ("one2", "p", "−0.1", _GRAY, "line"),
-    ("p", "h1", "0.5", _GREEN), ("p", "h2", "−0.3", _GREEN)], radius=0.9)
-plt.tight_layout()
-plt.show()
-```
-:::
-
-::: {.caption-note}
-- 緑の矢印：$\delta^{[2]}$ に接続のパラメータを掛けて、$h_1$、$h_2$ での微分を求める
-- 灰色の線：ほかの接続とパラメータ（この段では使わない）
-:::
-
-- 掛ける 0.5、−0.3 は、[Forward](#peek-two-layer-forward-hand){.peek}で $h_1$、$h_2$ に掛けたパラメータ $W^{[2]}$ と同じ
-
-
-## 隠れ層の `delta`：$\delta^{[2]}w$ に ReLU の微分を掛ける {#peek-relu-derivative}
+## 隠れ層の `delta`：連鎖律で3つの微分の積にする {#peek-relu-derivative}
 
 - $\delta^{[1]}$ も、[出力層の `delta`](#peek-output-delta){.peek}と同じく、Loss を重み付き和で微分したもの
-- [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、微分の積に分ける
+- [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、出力層から順に微分の積に分ける
 
-$$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z_1} = \frac{\partial \ell}{\partial h_1}\frac{\partial h_1}{\partial z_1} = \delta^{[2]}w_1 \times \mathrm{ReLU}'(z_1)$$
+$$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z_1}
+= \frac{\partial \ell}{\partial Z^{[2]}}\,\frac{\partial Z^{[2]}}{\partial h_1}\,\frac{\partial h_1}{\partial z_1}$$
 
 ::: {.caption-note}
 $z_1$：$h_1$ の重み付き和（$Z^{[1]}$ の上の要素）、$h_1 = \mathrm{ReLU}(z_1)$
 :::
 
-- 左の微分は、[$\delta^{[2]}$ に $W^{[2]}$ を掛けて求めた](#peek-delta-hidden){.peek} $\delta^{[2]}w_1$
-- 右の微分は ReLU の微分で、$z > 0$ なら 1、$z < 0$ なら 0
-   - $z = 0$ は微分できないが実装では 0 とする
+- 1つ目は、出力層の `delta`
+
+$$\frac{\partial \ell}{\partial Z^{[2]}} = \delta^{[2]}$$
+
+- 2つ目は、$W^{[2]} = (w_1\ \ \ w_2)$ と書くと
+
+$$Z^{[2]} = w_1h_1 + w_2h_2 + \mathbb{b}^{[2]}
+\qquad\Longrightarrow\qquad
+\frac{\partial Z^{[2]}}{\partial h_1} = w_1$$
+
+- 3つ目は、ReLU の微分：$z_1 > 0$ なら 1、$z_1 < 0$ なら 0
+   - $z_1 = 0$ は微分できないが実装では 0 とする
 
 ```{python}
 #| echo: false
@@ -840,20 +785,28 @@ plt.plot(zz, np.maximum(0, zz), color="#e74c3c", lw=2.5)
 plt.axhline(0, color="gray", lw=0.5); plt.axvline(0, color="gray", lw=0.5)
 plt.text(-2.2, 0.4, "slope 0", ha="center", fontsize=11)
 plt.text(1.9, 2.9, "slope 1", ha="right", fontsize=11)
-plt.xlabel("$Z^{[1]}$"); plt.ylabel("$H = \\mathrm{ReLU}(Z^{[1]})$")
+plt.xlabel("$z_1$"); plt.ylabel("$h_1 = \\mathrm{ReLU}(z_1)$")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
 
-- 例では $z_1 = 0.3 > 0$、$z_2 = -0.1 < 0$ なので
+- 掛けると（$h_2$ も同じ）
 
-$$\delta^{[1]}_1 = -0.2438 \times 1 = -0.2438,
+$$\delta^{[1]}_1 = \delta^{[2]} \times w_1 \times \mathrm{ReLU}'(z_1),
 \qquad
-\delta^{[1]}_2 = 0.1463 \times 0 = 0$$
+\delta^{[1]}_2 = \delta^{[2]} \times w_2 \times \mathrm{ReLU}'(z_2)$$
+
+- 例の値を入れる
+   - $w_1 = 0.5$、$w_2 = -0.3$ は、[Forward](#peek-two-layer-forward-hand){.peek}で $h_1$、$h_2$ に掛けたパラメータ
+   - $z_1 = 0.3 > 0$、$z_2 = -0.1 < 0$ なので、ReLU の微分は 1 と 0
+
+$$\delta^{[1]}_1 = -0.4875 \times 0.5 \times 1 = -0.2438,
+\qquad
+\delta^{[1]}_2 = -0.4875 \times (-0.3) \times 0 = 0$$
 
 ::: {.caption-note}
-- 縦に並べると：$\delta^{[1]} = \dfrac{\partial \ell}{\partial H} \odot [Z^{[1]} > 0] = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$
+- 縦に並べると：$\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [Z^{[1]} > 0] = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$
 - $\odot$：同じ位置の要素どうしの掛け算
 - $[Z^{[1]} > 0]$：$Z^{[1]}$ の要素が正の位置は 1、それ以外は 0
 - ギリシャ文字は、縦に並んだ値でも細字の小文字で書く
