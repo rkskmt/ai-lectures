@@ -437,7 +437,7 @@ print(relu(np.array([-2.0, 0.0, 3.0])))
 - [`np.maximum(0, Z)`](numpy-recipes.qmd#peek-np-maximum){.peek}：要素ごとに、0 と比べて大きいほうを残す
 - グラフが $z = 0$ で折れ曲がるので、ReLU は[線形](logistic-regression.qmd#peek-linearity){.peek}ではない
 - $z = 0$ の1点だけは微分できず、実装ではそこの傾きを 0 とする（[ReLU の微分](#peek-relu-derivative){.peek}）
-- [σ ではなく ReLU が選ばれる理由](nn-deep.qmd#peek-vanishing-gradient){.peek}
+- [σ ではなく ReLU を使う理由](#peek-why-relu){.peek}
 :::
 
 ::: {.takeaway}
@@ -472,6 +472,64 @@ plt.show()
 ::: {.takeaway}
 隠れ層のノードは、$z = 0$ の直線で平面を分け、片側でだけ値を出す
 :::
+
+
+## σ ではなく ReLU を使う理由 {#peek-why-relu}
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-small
+_z = np.linspace(-5, 5, 300)
+_sig = 1 / (1 + np.exp(-_z))
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.2))
+axes[0].plot(_z, _sig, color="#8e44ad", lw=2.5, label="σ(z)")
+axes[0].plot(_z, np.maximum(0, _z), color="#e74c3c", lw=2.5, label="ReLU(z)")
+axes[0].set_ylim(-0.5, 5); axes[0].set_title("Function", fontsize=11)
+axes[1].plot(_z, _sig * (1 - _sig), color="#8e44ad", lw=2.5, label="derivative of σ (max 0.25)")
+axes[1].plot(_z, (_z > 0).astype(float), color="#e74c3c", lw=2.5, label="derivative of ReLU (0 or 1)")
+axes[1].set_ylim(-0.1, 1.3); axes[1].set_title("Derivative", fontsize=11)
+for ax in axes:
+    ax.set_xlabel("$z$"); ax.legend(fontsize=9, loc="upper left"); ax.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- 正の側で、値をそのまま出す（傾き 1）
+   - σ は 0〜1 に押し込むので、直線から離れると値がほとんど変わらない
+   - ReLU は、直線から離れるほど値が大きくなる
+- 微分が簡単：$z > 0$ なら 1、$z < 0$ なら 0
+   - σ の微分は [$p(1-p)$](logistic-regression.qmd#peek-chain-rule){.peek} で、最大でも 0.25
+   - Backward で掛ける微分が 1 なので、誤差が小さくならずに手前へ届く（[勾配消失](nn-deep.qmd#peek-vanishing-gradient){.peek}）
+- 傾きをちょうど 1 にする理由
+   - 2 倍にしても、次の層の重みを半分にすれば同じ形になる
+   - 2 倍だと、Backward で層を通るたびに誤差が 2 倍に膨らむ
+
+
+## ReLU の弱いところと、ほかの活性化関数 {#peek-other-activations}
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-small
+_z = np.linspace(-3, 3, 300)
+_gelu = 0.5 * _z * (1 + np.tanh(np.sqrt(2 / np.pi) * (_z + 0.044715 * _z ** 3)))
+plt.figure(figsize=(6.0, 3.4))
+plt.plot(_z, np.maximum(0, _z), color="#e74c3c", lw=2.5, label="ReLU")
+plt.plot(_z, np.where(_z > 0, _z, 0.1 * _z), color="#2980b9", lw=2, ls="--", label="Leaky ReLU (slope 0.1)")
+plt.plot(_z, _gelu, color="#27ae60", lw=2, label="GELU")
+plt.xlabel("$z$"); plt.legend(fontsize=9, loc="upper left"); plt.grid(alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- ReLU の弱いところ
+   - どのデータでも $z < 0$ になったノードは、勾配が 0 のままで動かない
+   - $z = 0$ の角で、微分が 0 から 1 へ飛ぶ
+- それを直した関数もある
+   - **Leaky ReLU**：負の側にも小さい傾きを付け、誤差が少し届くようにした
+   - **GELU**：0 の近くを丸めた形で、GPT などの Transformer で使われている
+- ReLU がよく使われるのは、いちばん単純で計算が軽いから（比較1回で、指数関数が要らない）
 
 
 ## {background-color="white" .center .break-slide}
@@ -727,7 +785,7 @@ plt.show()
 ```
 
 - $H = \mathrm{ReLU}(Z^{[1]})$ の微分は、$Z^{[1]} > 0$ なら 1、$Z^{[1]} < 0$ なら 0
-   - $Z^{[1]} = 0$ では折れ曲がっていて微分できないので、実装では 0 とする
+   - $Z^{[1]} = 0$ は微分できないが実装では 0 とする
 - [Forward の例](#peek-two-layer-forward-hand){.peek}の $Z^{[1]}$ から、ReLU の微分を求める
 
 $$[Z^{[1]} > 0] = \left[\begin{pmatrix} 0.3 \\ -0.1 \end{pmatrix} > 0\right] = \begin{pmatrix} 1 \\ 0 \end{pmatrix}$$
