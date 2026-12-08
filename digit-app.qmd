@@ -112,11 +112,11 @@ print(frozen["frz-test"], end="")
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-訓練データと違う画像
+データを整形してそろえる
 :::
 
 
-## 画像を右へずらす
+## 画像を右へずらすと認識できるか
 
 ```{python}
 #| echo: false
@@ -124,7 +124,7 @@ print(frozen["frz-test"], end="")
 #| label: frz-shift-images
 fig, axes = plt.subplots(1, 5, figsize=(11, 2.7))
 _x8 = data["x_train"][50001]    # the validation image used on the next slides
-for ax, s in zip(axes, [0, 4, 8, 11, 14]):
+for ax, s in zip(axes, [0, 2, 4, 6, 8]):
     _moved = np.zeros_like(_x8)
     _moved[:, s:] = _x8[:, :28 - s]
     ax.imshow(_moved, cmap="gray_r")
@@ -135,8 +135,9 @@ plt.show()
 
 ![](frozen/digit-app-frz-shift-images-1.png){fig-align="center"}
 
-::: {.callout-important title="質問"}
-検証データの画像を全部 4 画素だけ右へずらすと、正答率はどうなるか？
+
+::: {.takeaway}
+検証データの画像を 4 画素だけ右へずらしても人間には余裕で認識できるが。。。
 :::
 
 
@@ -159,7 +160,7 @@ def shift_right(x, s):
     out[:, :, s:] = x[:, :, :28 - s]
     return out
 
-shifts = [0, 4, 8, 11, 14]
+shifts = [0, 2, 4, 6, 8]
 accs = []
 for s in shifts:
     x_moved = shift_right(x_val, s)
@@ -572,11 +573,11 @@ for name, p in [("original NN", (W1, b1, W2, b2)), ("NN with my digits", params)
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-学習済みモデルを別マシンへポーティングするには
+学習済みモデルを別マシンにもっていく
 :::
 
 ::: {.break-subtitle}
-Webアプリ`としてJSで動かしてみる
+WebアプリとしてJSで動かしてみる
 :::
 
 ## 学習し直したパラメータを保存する {#peek-save-again}
