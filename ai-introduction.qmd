@@ -128,29 +128,29 @@ axes[0].scatter(X_b[y_b == 0, 0], X_b[y_b == 0, 1], c="#2980b9", marker="s", s=1
 axes[0].scatter(X_b[y_b == 1, 0], X_b[y_b == 1, 1], c="#e74c3c", marker="o", s=18)
 axes[0].plot(xs, -(w[0] * xs + b) / w[1], "k--", lw=1.5)
 axes[0].set_ylim(X_b[:, 1].min() - 1.5, X_b[:, 1].max() + 1.5)
-axes[0].set_title("分類：どっちのグループ？", fontsize=11)
+axes[0].set_title("Classification: which group?", fontsize=11)
 
 rng = np.random.default_rng(0)
 x_r = rng.uniform(0, 10, 50)
 y_r = 2.1 * x_r + 5 + rng.normal(0, 3.5, 50)
 axes[1].scatter(x_r, y_r, c="#7d3c98", s=18)
 axes[1].plot([0, 10], [5, 26], color="black", ls="--", lw=1.5)
-axes[1].set_title("回帰：値はいくつ？", fontsize=11)
+axes[1].set_title("Regression: what value?", fontsize=11)
 
 X_c, _ = make_blobs(n_samples=120, centers=3, cluster_std=1.0, random_state=3)
 labels = KMeans(n_clusters=3, n_init=10, random_state=0).fit_predict(X_c)
 for k, col in enumerate(["#16a085", "#d68910", "#884ea0"]):
     axes[2].scatter(X_c[labels == k, 0], X_c[labels == k, 1], c=col, s=18)
-axes[2].set_title("クラスタリング：どんなまとまり？", fontsize=11)
+axes[2].set_title("Clustering: what groups?", fontsize=11)
 
 # generation: learn the shape of one cluster, then draw brand-new points from it
 src = X_c[labels == 0]
 new_pts = rng.multivariate_normal(src.mean(axis=0), np.cov(src.T), 15)
-axes[3].scatter(src[:, 0], src[:, 1], c="#b2babb", s=18, label="学習データ")
+axes[3].scatter(src[:, 0], src[:, 1], c="#b2babb", s=18, label="train data")
 axes[3].scatter(new_pts[:, 0], new_pts[:, 1], c="#e74c3c", marker="*", s=90,
-                label="新しく作った点")
+                label="generated points")
 axes[3].legend(fontsize=8, loc="upper left")
-axes[3].set_title("生成：新しいデータを作る", fontsize=11)
+axes[3].set_title("Generation: create new data", fontsize=11)
 
 for ax in axes:
     ax.set_xticks([]); ax.set_yticks([])
@@ -182,13 +182,13 @@ ax.axis("off")
 
 ax.axvspan(1974, 1980, color="#aab7c4", alpha=0.45)
 ax.axvspan(1987, 1993, color="#aab7c4", alpha=0.45)
-ax.text(1977, 2.25, "冬の時代", ha="center", fontsize=11, color="#34495e")
-ax.text(1990, 2.25, "冬の時代", ha="center", fontsize=11, color="#34495e")
+ax.text(1977, 2.25, "AI winter", ha="center", fontsize=11, color="#34495e")
+ax.text(1990, 2.25, "AI winter", ha="center", fontsize=11, color="#34495e")
 
-eras = [(1956, 1974, "第1次ブーム\n推論・探索", "#f9e79f"),
-        (1980, 1987, "第2次ブーム\n知識・エキスパートシステム", "#abebc6"),
-        (1993, 2012, "機械学習の時代", "#aed6f1"),
-        (2012, 2030, "第3次ブーム\n深層学習・LLM", "#f5b7b1")]
+eras = [(1956, 1974, "1st boom\nreasoning & search", "#f9e79f"),
+        (1980, 1987, "2nd boom\nknowledge & expert systems", "#abebc6"),
+        (1993, 2012, "machine learning era", "#aed6f1"),
+        (2012, 2030, "3rd boom\ndeep learning & LLMs", "#f5b7b1")]
 for x0, x1, label, color in eras:
     ax.axvspan(x0, x1, ymin=0.42, ymax=0.58, color=color)
     ax.text((x0 + x1) / 2, 1.62, label, ha="center", fontsize=10.5)
@@ -196,8 +196,8 @@ for x0, x1, label, color in eras:
 ax.annotate("", xy=(2030, 0), xytext=(1948, 0),
             arrowprops={"arrowstyle": "->", "color": "#4a4a4a", "linewidth": 2})
 
-events = [(1956, "ダートマス会議", 1), (1966, "ELIZA", -1), (1972, "シェーキー", 1),
-          (1982, "第五世代\nコンピュータ", -1), (1997, "Deep Blue", 1),
+events = [(1956, "Dartmouth\nworkshop", 1), (1966, "ELIZA", -1), (1972, "Shakey", 1),
+          (1982, "Fifth Generation\nComputer", -1), (1997, "Deep Blue", 1),
           (2012, "AlexNet", -1), (2017, "Transformer", 1), (2022, "ChatGPT", -1)]
 for year, label, pos in events:
     ax.plot([year, year], [0, pos * 0.55], color="#4a4a4a", lw=1.2)
@@ -713,8 +713,8 @@ mlp_acc = (mlp.predict(X_moon) == y_moon).mean()
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 4))
 for ax, Zi, title in [
-        (axes[0], Z_rule, f"人間が書いたルール「横位置 > 0.5 なら赤」　正答率 {rule_acc:.0%}"),
-        (axes[1], Z, f"データから学習した境界　正答率 {mlp_acc:.0%}")]:
+        (axes[0], Z_rule, f"Hand-written rule: red if x > 0.5 | accuracy {rule_acc:.0%}"),
+        (axes[1], Z, f"Boundary learned from data | accuracy {mlp_acc:.0%}")]:
     ax.contourf(xx, yy, Zi, alpha=0.25, levels=1, colors=["#5dade2", "#f5b7b1"])
     for cls, col, m in [(0, "#2980b9", "s"), (1, "#e74c3c", "o")]:
         mask = y_moon == cls
@@ -901,8 +901,8 @@ logo_images = {
 llm_events = pd.DataFrame({
     "x": [0, 1, 2, 3, 4, 5, 6, 7],
     "year_label": [
-        "2012年", "2013年", "2014年", "2017年",
-        "2018年", "2020年", "2022年", "2023-25年",
+        "2012", "2013", "2014", "2017",
+        "2018", "2020", "2022", "2023-25",
     ],
     "baseline": [0, 0, 0, 0, 0, 0, 0, 0],
     "position": [1, -1, 1, -1, 1, -1, 1, -1],
@@ -927,14 +927,14 @@ llm_events = pd.DataFrame({
         ["OpenAI", "Meta", "DeepSeek"],
     ],
     "detail": [
-        "画像認識で\n深層学習が注目される",
-        "単語の意味を\nベクトルで表す",
-        "翻訳などで\n入力から出力へ変換",
-        "Transformerの登場",
-        "事前学習モデルが広がる",
-        "モデルの巨大化と\n少数例での汎化",
-        "自然な対話が\n日常的な入口になる",
-        "高性能化、マルチモーダル化、\n推論・効率化へ",
+        "deep learning takes off\nin image recognition",
+        "word meanings\nas vectors",
+        "sequence in, sequence out\n(e.g. translation)",
+        "the Transformer arrives",
+        "pretrained models spread",
+        "huge models,\nfew-shot generalization",
+        "natural chat becomes\nthe everyday interface",
+        "stronger, multimodal,\nreasoning & efficiency",
     ],
 })
 
@@ -1040,7 +1040,7 @@ ax.annotate(
 ax.set_xlim(-0.45, 7.75)
 ax.set_ylim(-1.75, 1.65)
 ax.set_axis_off()
-ax.set_title("DNNブームから現在へ：深層学習、系列モデル、LLM", fontsize=18, pad=18)
+ax.set_title("From the DNN boom to today: deep learning, sequence models, LLMs", fontsize=18, pad=18)
 plt.tight_layout()
 plt.show()
 ```

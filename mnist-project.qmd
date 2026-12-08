@@ -103,7 +103,7 @@ for i in range(size):
         axes[1].text(j, i, str(block[i, j]), ha="center", va="center", fontsize=8,
                      color="white" if block[i, j] > 128 else "black")
 axes[1].set_xticks([]); axes[1].set_yticks([])
-axes[1].set_title("赤い枠の中の値", fontsize=11)
+axes[1].set_title("Values inside the red box", fontsize=11)
 plt.tight_layout()
 plt.show()
 ```
@@ -124,11 +124,11 @@ plt.show()
 #| classes: fig-small
 fig, axes = plt.subplots(2, 1, figsize=(9.0, 2.6), gridspec_kw={"height_ratios": [3.2, 1]})
 axes[0].imshow(np.hstack(list(frozen["first16"][:3])), cmap="gray_r")
-axes[0].set_title("x_train の先頭3枚（1枚が 28×28）", fontsize=10)
+axes[0].set_title("First 3 images of x_train (28×28 each)", fontsize=10)
 axes[0].axis("off")
 axes[1].imshow(frozen["first16"][:3].reshape(3, 784), cmap="gray_r", aspect="auto", interpolation="nearest")
 axes[1].set_yticks([0, 1, 2]); axes[1].set_xticks([0, 783])
-axes[1].set_title("X_train の先頭3行（1行が 784個）", fontsize=10)
+axes[1].set_title("First 3 rows of X_train (784 values each)", fontsize=10)
 plt.tight_layout()
 plt.show()
 ```
@@ -239,14 +239,14 @@ $$P = \left(\frac{7.389}{11.21},\ \frac{2.718}{11.21},\ \frac{1.105}{11.21}\righ
 z_demo = np.array([2.0, 1.0, 0.1])
 p_demo = np.exp(z_demo) / np.sum(np.exp(z_demo))
 fig, axes = plt.subplots(1, 2, figsize=(9.0, 2.9))
-names = ["クラス 0", "クラス 1", "クラス 2"]
+names = ["class 0", "class 1", "class 2"]
 axes[0].bar(names, z_demo, color="#5dade2")
-axes[0].set_title("重み付き和 $Z$", fontsize=11)
+axes[0].set_title("Weighted sum $Z$", fontsize=11)
 axes[1].bar(names, p_demo, color="#e74c3c")
 for i, v in enumerate(p_demo):
     axes[1].text(i, v + 0.02, f"{v:.3f}", ha="center", fontsize=10)
 axes[1].set_ylim(0, 0.85)
-axes[1].set_title("確率 $P$（合計 1）", fontsize=11)
+axes[1].set_title("Prob $P$ (sum 1)", fontsize=11)
 for ax in axes:
     ax.grid(axis="y", alpha=0.3)
 plt.tight_layout()
@@ -423,8 +423,8 @@ W1_moved[0, 0] += eps             # W1 の左上の重みだけを少し動か�
 Z1_moved, H_moved, P_moved = forward(X, W1_moved, b1, W2, b2)
 L_moved = np.mean(cross_entropy(Y, P_moved))
 
-print(f"数値微分: {(L_moved - L) / eps:.4f}")
-print(f"backward: {d_W1[0, 0]:.4f}")
+print(f"numerical: {(L_moved - L) / eps:.4f}")
+print(f"backward:  {d_W1[0, 0]:.4f}")
 ```
 
 ::: {.callout-note title="答え"}
@@ -491,8 +491,8 @@ for scale in [1.0, 0.01]:
     Xb, Yb = X_train[:128], Y_train[:, :128]
     Z1, H, P = forward(Xb, W1, b1, W2, b2)
     Z2 = W2 @ H + b2
-    print(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} "
-          f"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}")
+    print(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
+          f"| loss: {np.mean(cross_entropy(Yb, P)):.2f}")
 ```
 
 ```{python}
@@ -542,7 +542,7 @@ for epoch in range(5):
     # 学習に使っていない検証データで正答率を測る
     Z1, H, P = forward(X_val, W1, b1, W2, b2)
     acc = np.mean(np.argmax(P, axis=0) == y_val)
-    print(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}")
+    print(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
 ```
 
 ```{python}
@@ -570,14 +570,14 @@ def save_model(path, name, W1, b1, W2, b2):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(model, f)
 
-save_model("data/model.json", "見本", W1, b1, W2, b2)
+save_model("data/model.json", "sample", W1, b1, W2, b2)
 ```
 
 ::: {.caption-note .left}
 - `round(4)`：小数点以下4桁に丸める
 - `tolist()`：array を、Python のリストに変える
 - `json.dump(model, f)`：辞書を、JSON 形式でファイルに書き込む
-- `"見本"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
+- `"sample"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
 :::
 
 - 保存した `model.json` を読み込めば、学習し直さずに予測を計算できる
@@ -614,7 +614,7 @@ save_model("data/model.json", "見本", W1, b1, W2, b2)
 #| eval: false
 Z1, H, P = forward(X_test, W1, b1, W2, b2)
 pred = np.argmax(P, axis=0)
-print(f"テスト正答率: {np.mean(pred == y_test):.2%}")
+print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 ```
 
 ```{python}
@@ -628,7 +628,7 @@ _show("test_lines")
 fig, axes = plt.subplots(2, 8, figsize=(10, 3.0))
 for ax, img, pred, true in zip(axes.flat, frozen["test16"], frozen["test16_pred"], frozen["test16_true"]):
     ax.imshow(img, cmap="gray_r")
-    ax.set_title(f"予測 {pred}", fontsize=10, color="black" if pred == true else "red")
+    ax.set_title(f"pred {pred}", fontsize=10, color="black" if pred == true else "red")
     ax.axis("off")
 plt.tight_layout()
 plt.show()
@@ -676,12 +676,12 @@ np.fill_diagonal(off_diag, 0)
 fig, ax = plt.subplots(figsize=(6.2, 5.0))
 im = ax.imshow(off_diag, cmap="Reds")
 ax.set_xticks(range(10)); ax.set_yticks(range(10))
-ax.set_xlabel("予測"); ax.set_ylabel("正解")
+ax.set_xlabel("Pred"); ax.set_ylabel("True")
 for i in range(10):
     for j in range(10):
         if i != j and conf[i, j] >= 8:
             ax.text(j, i, str(conf[i, j]), ha="center", va="center", fontsize=10)
-ax.set_title("間違えた枚数（8枚以上のマスに枚数を表示）", fontsize=11)
+ax.set_title("Number of mistakes (shown in cells with 8 or more)", fontsize=11)
 fig.colorbar(im, ax=ax, shrink=0.8)
 plt.tight_layout()
 plt.show()
@@ -702,7 +702,7 @@ plt.show()
 fig, axes = plt.subplots(1, 8, figsize=(11, 2.0))
 for ax, img, p, t in zip(axes.flat, frozen["wrong8"], frozen["wrong8_pred"], frozen["wrong8_true"]):
     ax.imshow(img, cmap="gray_r")
-    ax.set_title(f"予測 {p}（正解 {t}）", fontsize=11, color="red")
+    ax.set_title(f"pred {p} (true {t})", fontsize=11, color="red")
     ax.axis("off")
 plt.tight_layout()
 plt.show()
@@ -725,7 +725,7 @@ plt.show()
 fig, axes = plt.subplots(1, 6, figsize=(11, 2.7))
 for ax, img, p, q, t in zip(axes.flat, frozen["top6"], frozen["top6_pred"], frozen["top6_prob"], frozen["top6_true"]):
     ax.imshow(img, cmap="gray_r")
-    ax.set_title(f"予測 {p}（確率 {q:.1%}）\n正解 {t}", fontsize=11, color="red")
+    ax.set_title(f"pred {p} (prob {q:.1%})\ntrue {t}", fontsize=11, color="red")
     ax.axis("off")
 plt.tight_layout()
 plt.show()
@@ -759,7 +759,7 @@ plt.show()
 #| echo: false
 #| fig-align: center
 fig, axes = plt.subplots(2, 8, figsize=(11, 3.1))
-for row, W, label in [(0, frozen["W_init8"], "学習前"), (1, frozen["W_trained8"], "学習後")]:
+for row, W, label in [(0, frozen["W_init8"], "before training"), (1, frozen["W_trained8"], "after training")]:
     for k in range(8):
         w_img = W[k].reshape(28, 28)
         v = np.abs(w_img).max()

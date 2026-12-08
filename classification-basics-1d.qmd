@@ -180,12 +180,12 @@ plt.show()
 #| fig-align: center
 #| code-fold: false
 #| code-summary: "code"
-print(f"Salmon   - 最小: {min(salmon_weights)}g, 最大: {max(salmon_weights)}g, 平均: {np.mean(salmon_weights):.0f}g")
-print(f"Sea bass - 最小: {min(seabass_weights)}g, 最大: {max(seabass_weights)}g, 平均: {np.mean(seabass_weights):.0f}g")
+print(f"Salmon   - min: {min(salmon_weights)}g, max: {max(salmon_weights)}g, mean: {np.mean(salmon_weights):.0f}g")
+print(f"Sea bass - min: {min(seabass_weights)}g, max: {max(seabass_weights)}g, mean: {np.mean(seabass_weights):.0f}g")
 overlap_min = max(min(salmon_weights), min(seabass_weights))
 overlap_max = min(max(salmon_weights), max(seabass_weights))
 if overlap_max >= overlap_min:
-    print(f"\n重なり範囲: {overlap_min}g - {overlap_max}g")
+    print(f"\noverlap: {overlap_min}g - {overlap_max}g")
 ```
 
 ::: {.callout-warning title="ここまでで分かること"}
@@ -635,7 +635,7 @@ from scipy.stats import norm
 
 x = np.linspace(-4, 6.5, 400)
 fig, axes = plt.subplots(2, 2, figsize=(9.5, 7.2), gridspec_kw={"height_ratios": [1, 2]})
-for col, (mu, title) in enumerate([(2.5, "よく分かれる特徴量"), (0.5, "ほとんど分かれない特徴量")]):
+for col, (mu, title) in enumerate([(2.5, "Well-separated feature"), (0.5, "Barely separated feature")]):
     ax = axes[0, col]
     ax.plot(x, norm.pdf(x, mu, 1), color="black", lw=2, label="Salmon")
     ax.plot(x, norm.pdf(x, 0, 1), color="red", lw=2, label="Sea bass")
@@ -646,12 +646,12 @@ for col, (mu, title) in enumerate([(2.5, "よく分かれる特徴量"), (0.5, "
     ax = axes[1, col]
     t = np.linspace(-6, 9, 600)          # thresholds from "all Salmon" to "all Sea bass"
     ax.plot(norm.sf(t, 0, 1), norm.sf(t, mu, 1), color="#e74c3c", lw=2.5)
-    ax.plot([0, 1], [0, 1], color="gray", linestyle="--", lw=1.2, label="ランダムに判定")
+    ax.plot([0, 1], [0, 1], color="gray", linestyle="--", lw=1.2, label="random guess")
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(-0.02, 1.02)
     ax.set_aspect("equal")
     ax.set_xlabel("FP Rate")
-    ax.set_ylabel("TP Rate（Recall）")
+    ax.set_ylabel("TP Rate (Recall)")
     ax.legend(loc="lower right", fontsize=9)
     ax.grid(True, alpha=0.3)
 plt.tight_layout()
@@ -681,10 +681,10 @@ for threshold in range(np.min(weights), np.max(weights) + 2):   # 最小値か�
     fpr.append(FP / (FP + TN))
 
 plt.figure(figsize=(5, 5))
-plt.plot(fpr, tpr, color="#e74c3c", label="重さで判定")
-plt.plot([0, 1], [0, 1], color="gray", linestyle="--", label="ランダムに判定")
+plt.plot(fpr, tpr, color="#e74c3c", label="classify by weight")
+plt.plot([0, 1], [0, 1], color="gray", linestyle="--", label="random guess")
 plt.xlabel("FP Rate")
-plt.ylabel("TP Rate（Recall）")
+plt.ylabel("TP Rate (Recall)")
 plt.legend()
 plt.grid(True, alpha=0.3)
 plt.show()
@@ -706,7 +706,7 @@ for i in range(len(fpr) - 1):
     width  = fpr[i] - fpr[i + 1]          # 台形の幅（閾値を上げると FP Rate は下がる）
     height = (tpr[i] + tpr[i + 1]) / 2    # 上底と下底の平均
     auc += width * height
-print(f"重さの AUC: {auc:.3f}")
+print(f"AUC of weight: {auc:.3f}")
 ```
 
 ```{python}

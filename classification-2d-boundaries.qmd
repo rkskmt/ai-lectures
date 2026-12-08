@@ -302,7 +302,7 @@ def gini(n_salmon, n_seabass):
     p_seabass = n_seabass / n
     return 1 - (p_salmon**2 + p_seabass**2)
 
-print(f"分割前（Salmon 40, Sea bass 40）: Gini={gini(40, 40):.3f}")
+print(f"before split (Salmon 40, Sea bass 40): Gini={gini(40, 40):.3f}")
 
 # 縦線の左右それぞれに、Salmon と Sea bass が何匹いるか
 left_salmon = np.sum(salmon_brightness < lightness_threshold)
@@ -450,7 +450,7 @@ def weighted_gini_at(threshold):
 
 # 候補：2.0 から 10.0 の手前まで 0.5 刻み
 candidates = np.arange(2.0, 10.0, 0.5)
-print(f"候補の数: {len(candidates)}")
+print(f"number of candidates: {len(candidates)}")
 
 best_threshold = None
 best_gini = 1.0
@@ -459,7 +459,7 @@ for threshold in candidates:
     if g < best_gini:
         best_threshold = threshold
         best_gini = g
-print(f"最適な閾値: {best_threshold:.2f}（weighted Gini {best_gini:.3f}）")
+print(f"best threshold: {best_threshold:.2f} (weighted Gini {best_gini:.3f})")
 ```
 
 ::: {.callout-tip title="結果"}
@@ -489,11 +489,11 @@ fine_ginis = [weighted_gini_at(t) for t in fine]
 data_values = np.unique(list(salmon_brightness) + list(seabass_brightness))
 
 plt.figure(figsize=(7, 3.6))
-plt.plot(fine, fine_ginis, color="#2980b9", linewidth=1.5, label="0.01 刻み")
+plt.plot(fine, fine_ginis, color="#2980b9", linewidth=1.5, label="step 0.01")
 plt.plot(data_values, np.full(len(data_values), 0.12), "|", color="black",
-         markersize=10, label="データに現れる輝度の値")
-plt.xlabel("閾値（輝度）")
-plt.ylabel("加重平均ジニ不純度")
+         markersize=10, label="lightness values in the data")
+plt.xlabel("Threshold (lightness)")
+plt.ylabel("Weighted Gini impurity")
 plt.legend(loc="upper center")
 plt.grid(True, alpha=0.4)
 plt.tight_layout()
@@ -525,7 +525,7 @@ plt.show()
 
 # 候補：データに現れる輝度の値を全部（2つの配列をつなげ、重複を除いて昇順に）
 candidates = np.unique(list(salmon_brightness) + list(seabass_brightness))
-print(f"候補の数: {len(candidates)}")
+print(f"number of candidates: {len(candidates)}")
 
 best_threshold = None
 best_gini = 1.0
@@ -534,7 +534,7 @@ for threshold in candidates:
     if g < best_gini:
         best_threshold = threshold
         best_gini = g
-print(f"最適な閾値: {best_threshold:.2f}（weighted Gini {best_gini:.3f}）")
+print(f"best threshold: {best_threshold:.2f} (weighted Gini {best_gini:.3f})")
 ```
 
 
@@ -556,8 +556,8 @@ plt.figure(figsize=(7, 4))
 plt.plot(candidates, ginis, "o-", color="#2980b9", markersize=4)
 plt.scatter([candidates[best_i]], [ginis[best_i]], color="#e74c3c", s=120,
             zorder=3, label=f"best: {candidates[best_i]:.2f}")
-plt.xlabel("閾値（輝度）")
-plt.ylabel("加重平均ジニ不純度")
+plt.xlabel("Threshold (lightness)")
+plt.ylabel("Weighted Gini impurity")
 plt.legend()
 plt.grid(True, alpha=0.4)
 plt.tight_layout()
@@ -752,11 +752,11 @@ feature_names = ["Lightness", "Weight"]
 split1_feature = 0  # Lightness
 split1_threshold, split1_gini, split1_left_mask = find_best_split_for_feature(X, y, split1_feature)
 
-print(f"1回目の分割:")
-print(f"  特徴量: {feature_names[split1_feature]}")
-print(f"  閾値: {split1_threshold:.2f}")
-print(f"  ジニ不純度: {split1_gini:.3f}")
-print(f"  左側: {sum(split1_left_mask)}個, 右側: {sum(~split1_left_mask)}個")
+print(f"1st split:")
+print(f"  feature: {feature_names[split1_feature]}")
+print(f"  threshold: {split1_threshold:.2f}")
+print(f"  Gini impurity: {split1_gini:.3f}")
+print(f"  left: {sum(split1_left_mask)}, right: {sum(~split1_left_mask)}")
 ```
 
 
@@ -800,19 +800,19 @@ split2_feature = 1  # Weight（交互なので重さ）
 X_left = X[split1_left_mask]
 y_left = y[split1_left_mask]
 split2_left_threshold, split2_left_gini, _ = find_best_split_for_feature(X_left, y_left, split2_feature)
-print(f"2回目の分割（左側）:")
-print(f"  特徴量: {feature_names[split2_feature]}")
-print(f"  閾値: {split2_left_threshold:.0f}")
-print(f"  ジニ不純度: {split2_left_gini:.3f}")
+print(f"2nd split (left):")
+print(f"  feature: {feature_names[split2_feature]}")
+print(f"  threshold: {split2_left_threshold:.0f}")
+print(f"  Gini impurity: {split2_left_gini:.3f}")
 
 # 右側を重さで分割
 X_right = X[~split1_left_mask]
 y_right = y[~split1_left_mask]
 split2_right_threshold, split2_right_gini, _ = find_best_split_for_feature(X_right, y_right, split2_feature)
-print(f"\n2回目の分割（右側）:")
-print(f"  特徴量: {feature_names[split2_feature]}")
-print(f"  閾値: {split2_right_threshold:.0f}")
-print(f"  ジニ不純度: {split2_right_gini:.3f}")
+print(f"\n2nd split (right):")
+print(f"  feature: {feature_names[split2_feature]}")
+print(f"  threshold: {split2_right_threshold:.0f}")
+print(f"  Gini impurity: {split2_right_gini:.3f}")
 ```
 
 
@@ -886,7 +886,7 @@ accuracy_alt = (TP + TN) / (TP + TN + FP + FN)
 precision_alt = TP / (TP + FP) if (TP + FP) > 0 else 0
 recall_alt = TP / (TP + FN) if (TP + FN) > 0 else 0
 
-print(f"交互分割決定木の性能 (深さ2):")
+print(f"alternating-split tree (depth 2):")
 print(f"  TP={TP}, FP={FP}, FN={FN}, TN={TN}")
 print(f"  Accuracy:  {accuracy_alt:.3f}")
 print(f"  Precision: {precision_alt:.3f}")
@@ -916,7 +916,7 @@ regions = np.array([region_of(X[i, 0], X[i, 1]) for i in range(len(X))])
 salmon_share = []                                   # 領域ごとの、Salmon の割合
 for r in range(4):
     salmon_share.append(np.mean(y[regions == r]))  # y は 1 = Salmon、0 = Sea bass
-    print(f"領域 {r}: {np.sum(regions == r)} 匹のうち Salmon の割合 {salmon_share[r]:.2f}")
+    print(f"region {r}: {np.sum(regions == r)} fish, Salmon share {salmon_share[r]:.2f}")
 
 scores_tree = np.array([salmon_share[r] for r in regions])   # 各点のスコア：入った領域の Salmon の割合
 ```
@@ -932,11 +932,11 @@ grid_score = np.array([salmon_share[region_of(a, b)] for a, b in zip(gx.reshape(
 
 plt.figure(figsize=(9, 6.2))
 shade = plt.contourf(gx, gy, grid_score, levels=np.linspace(0, 1, 11), cmap="Blues", alpha=0.45)
-plt.colorbar(shade, label="スコア（領域の Salmon の割合）")
+plt.colorbar(shade, label="Score (Salmon share of the region)")
 plt.contour(gx, gy, grid_score, levels=[0.5], colors="black", linewidths=3)
 plt.scatter(salmon_brightness, salmon_weights, c="black", marker="o", s=60, alpha=0.8, label="Salmon")
 plt.scatter(seabass_brightness, seabass_weights, c="red", marker="s", s=60, alpha=0.8, label="Sea bass")
-plt.plot([], [], color="black", linewidth=3, label="決定境界（スコア 0.5）")
+plt.plot([], [], color="black", linewidth=3, label="decision boundary (score 0.5)")
 plt.xlabel("Lightness", fontsize=13)
 plt.ylabel("Weight (g)", fontsize=13)
 plt.legend(fontsize=11, loc="upper right")
@@ -979,13 +979,13 @@ def auc_of(tpr, fpr):
 
 tpr, fpr = roc_points(scores_tree, y)
 auc_tree = auc_of(tpr, fpr)
-print(f"交互分割の決定木（深さ 2）の AUC: {auc_tree:.3f}")
+print(f"AUC of the alternating-split tree (depth 2): {auc_tree:.3f}")
 
 plt.figure(figsize=(5, 5))
-plt.plot(fpr, tpr, color="#e74c3c", marker="o", label="交互分割の決定木")
-plt.plot([0, 1], [0, 1], color="gray", linestyle="--", label="ランダムに判定")
+plt.plot(fpr, tpr, color="#e74c3c", marker="o", label="alternating-split tree")
+plt.plot([0, 1], [0, 1], color="gray", linestyle="--", label="random guess")
 plt.xlabel("FP Rate")
-plt.ylabel("TP Rate（Recall）")
+plt.ylabel("TP Rate (Recall)")
 plt.legend()
 plt.grid(True, alpha=0.3)
 plt.show()
@@ -1029,7 +1029,7 @@ accuracy_tree = accuracy_score(y, y_pred_tree)
 precision_tree = precision_score(y, y_pred_tree)
 recall_tree = recall_score(y, y_pred_tree)
 
-print(f"決定木の性能:")
+print(f"decision tree:")
 print(f"  Accuracy:  {accuracy_tree:.3f}")
 print(f"  Precision: {precision_tree:.3f}")
 print(f"  Recall:    {recall_tree:.3f}")
@@ -1175,10 +1175,10 @@ accuracy_hand  = accuracy_score(y, y_pred_hand)
 precision_hand = precision_score(y, y_pred_hand)
 recall_hand    = recall_score(y, y_pred_hand)
 
-print("| モデル | Accuracy | Precision | Recall |")
+print("| Model | Accuracy | Precision | Recall |")
 print("|---|---|---|---|")
-print(f"| 人が決めた閾値（輝度 5.5） | {accuracy_hand:.3f} | {precision_hand:.3f} | {recall_hand:.3f} |")
-print(f"| 決定木（深さ3） | {accuracy_tree:.3f} | {precision_tree:.3f} | {recall_tree:.3f} |")
+print(f"| Hand-set threshold (lightness 5.5) | {accuracy_hand:.3f} | {precision_hand:.3f} | {recall_hand:.3f} |")
+print(f"| Decision tree (depth 3) | {accuracy_tree:.3f} | {precision_tree:.3f} | {recall_tree:.3f} |")
 ```
 
 ::: {.takeaway}
@@ -1230,10 +1230,10 @@ for ax, depth in zip(axes, [1, 3, None]):
     ax.scatter(seabass_brightness, seabass_weights, c="red", marker="s", s=35,
                alpha=0.7, edgecolors="darkred", label="Sea bass")
     acc = accuracy_score(y, m.predict(X))
-    label = "無制限" if depth is None else f"深さ{depth}"
-    ax.set_title(f"{label}　正答率 {acc:.1%}", fontsize=11)
-    ax.set_xlabel("輝度")
-axes[0].set_ylabel("重さ (g)")
+    label = "unlimited" if depth is None else f"depth {depth}"
+    ax.set_title(f"{label} | accuracy {acc:.1%}", fontsize=11)
+    ax.set_xlabel("Lightness")
+axes[0].set_ylabel("Weight (g)")
 axes[0].legend(fontsize=8, loc="upper left")
 plt.tight_layout()
 plt.show()
@@ -1397,8 +1397,8 @@ def plot_boundary(model, X, y):
     plt.contourf(xx, yy, Z, alpha=0.3, levels=1, colors=["lightcoral", "lightblue"])
     plt.scatter(X[y == 1, 0], X[y == 1, 1], c="blue", marker="o", label="versicolor")
     plt.scatter(X[y == 0, 0], X[y == 0, 1], c="red", marker="s", label="virginica")
-    plt.xlabel("花弁の長さ (cm)")
-    plt.ylabel("花弁の幅 (cm)")
+    plt.xlabel("Petal length (cm)")
+    plt.ylabel("Petal width (cm)")
     plt.legend()
     plt.show()
 ```
@@ -1412,7 +1412,7 @@ def plot_boundary(model, X, y):
 #| code-summary: "解答例を見る"
 
 # 前提のコードは実行済みとする
-names = ["花弁の長さ", "花弁の幅"]
+names = ["petal length", "petal width"]
 
 for f in [0, 1]:
     x = X[:, f]
@@ -1433,7 +1433,7 @@ for f in [0, 1]:
     accuracy = (TP + TN) / len(y)
     precision = TP / (TP + FP)
     recall = TP / (TP + FN)
-    print(f"{names[f]} < {best_threshold}: 加重平均ジニ不純度 {best_gini:.3f}")
+    print(f"{names[f]} < {best_threshold}: weighted Gini {best_gini:.3f}")
     print(f"  TP={TP}, FP={FP}, FN={FN}, TN={TN}")
     print(f"  Accuracy {accuracy:.3f}, Precision {precision:.3f}, Recall {recall:.3f}")
 ```
@@ -1454,7 +1454,7 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score
 N = 2
 model = DecisionTreeClassifier(max_depth=N).fit(X, y)
 y_pred = model.predict(X)
-print(f"深さ{N}: Accuracy {accuracy_score(y, y_pred):.3f}, "
+print(f"depth {N}: Accuracy {accuracy_score(y, y_pred):.3f}, "
       f"Precision {precision_score(y, y_pred):.3f}, Recall {recall_score(y, y_pred):.3f}")
 
 plot_boundary(model, X, y)

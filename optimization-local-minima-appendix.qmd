@@ -139,19 +139,19 @@ plt.plot(x_range, f_poly(x_range), "b-", linewidth=2, alpha=0.5, label="f(x)")
 
 plt.plot(history_local, [f_poly(h) for h in history_local],
          "ro-", markersize=10, linewidth=2, label=f"x0 = {x0_local}")
-plt.annotate("左の谷に着く", xy=(x_local_final, f_local_final), xytext=(-0.6, 7.5),
+plt.annotate("reaches the left valley", xy=(x_local_final, f_local_final), xytext=(-0.6, 7.5),
              fontsize=11, ha="center", color="#c0392b",
              arrowprops={"arrowstyle": "->", "color": "#c0392b", "lw": 1.8})
 
 plt.plot(history_global, [f_poly(h) for h in history_global],
          "go-", markersize=10, linewidth=2, label=f"x0 = {x0_global}")
-plt.annotate("右の谷に着く", xy=(x_global_final, f_global_final), xytext=(6.4, -7.5),
+plt.annotate("reaches the right valley", xy=(x_global_final, f_global_final), xytext=(6.4, -7.5),
              fontsize=11, ha="center", color="#1e8449",
              arrowprops={"arrowstyle": "->", "color": "#1e8449", "lw": 1.8})
 
 plt.xlabel("x", fontsize=13)
 plt.ylabel("f(x)", fontsize=13)
-plt.title("スタート地点ごとの軌跡", fontsize=14, fontweight="bold")
+plt.title("Trajectory from each start", fontsize=14, fontweight="bold")
 plt.legend(fontsize=11)
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
@@ -250,11 +250,11 @@ def paint_gd(ax):
 xs_gd = np.linspace(-1.5, 7.5, 300)
 paint_gd(axg1)
 axg1.plot(xs_gd, f_poly(xs_gd), "b-", linewidth=2.5)
-axg1.plot(x_local, y_local, "ro", markersize=13, zorder=5, label="ローカルミニマム")
-axg1.plot(x_global, y_global, "g*", markersize=20, zorder=5, label="グローバルミニマム")
+axg1.plot(x_local, y_local, "ro", markersize=13, zorder=5, label="local minimum")
+axg1.plot(x_global, y_global, "g*", markersize=20, zorder=5, label="global minimum")
 axg1.axvline(x_max, color="#b9770e", ls=":", lw=1.8)
 axg1.set_ylabel("f(x)", fontsize=12)
-axg1.set_title("関数の形（背景の色＝その x からスタートしたときの行き先）",
+axg1.set_title("Shape of the function (background color = where a start at that x ends up)",
                fontsize=13, fontweight="bold")
 axg1.legend(fontsize=10, loc="upper center")
 axg1.grid(True, alpha=0.3)
@@ -262,16 +262,16 @@ axg1.grid(True, alpha=0.3)
 paint_gd(axg2)
 for mask, color in [(gd_left, "red"), (gd_right, "green")]:
     axg2.scatter(x0_dense[mask], gd_points[mask], c=color, s=22, zorder=3)
-for yv, color, lbl in [(x_local, "red", f"x={x_local:.2f}（左の谷）"),
-                       (x_global, "green", f"x={x_global:.2f}（右の谷）")]:
+for yv, color, lbl in [(x_local, "red", f"x={x_local:.2f} (left valley)"),
+                       (x_global, "green", f"x={x_global:.2f} (right valley)")]:
     axg2.axhline(y=yv, color=color, linestyle="--", linewidth=1.5, alpha=0.7)
     axg2.text(7.45, yv + 0.15, lbl, ha="right", fontsize=10, color=color)
 axg2.axvline(x_max, color="#b9770e", ls=":", lw=1.8)
-axg2.text(x_max + 0.12, 3.3, f"境界＝丘のてっぺん（x≈{x_max:.2f}）",
+axg2.text(x_max + 0.12, 3.3, f"boundary = hilltop (x≈{x_max:.2f})",
           fontsize=10, color="#b9770e")
-axg2.set_xlabel("スタート地点 x0", fontsize=12)
-axg2.set_ylabel("たどり着いた場所", fontsize=12)
-axg2.set_title("引力圏", fontsize=13, fontweight="bold")
+axg2.set_xlabel("Start x0", fontsize=12)
+axg2.set_ylabel("Where it ends up", fontsize=12)
+axg2.set_title("Basins of attraction", fontsize=13, fontweight="bold")
 axg2.set_xlim(-1.5, 7.5)
 axg2.grid(True, alpha=0.3)
 plt.tight_layout()
@@ -315,8 +315,8 @@ def descend(start, lr=0.1, n=60):
 fig3d = go.Figure()
 fig3d.add_trace(go.Surface(x=w1g, y=w2g, z=Fg, colorscale="Blues",
                            opacity=0.75, showscale=False))
-for start, col, name in [((0.1, 2.0), "#e74c3c", "スタート (0.1, 2)"),
-                         ((-0.1, 2.0), "#e67e22", "スタート (−0.1, 2)")]:
+for start, col, name in [((0.1, 2.0), "#e74c3c", "start (0.1, 2)"),
+                         ((-0.1, 2.0), "#e67e22", "start (−0.1, 2)")]:
     tr = descend(start)
     fig3d.add_trace(go.Scatter3d(
         x=tr[:, 0], y=tr[:, 1], z=(tr[:, 0]**2 - 1)**2 + 0.5 * tr[:, 1]**2 + 0.03,
@@ -466,20 +466,20 @@ f_list = [r[1] for r in grid_results]
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
 ax1.scatter(x0_grid, xf_list, c=f_list, cmap="RdYlGn_r", s=100, edgecolors="black")
-ax1.axhline(y=x_local, color="r", linestyle="--", linewidth=2, alpha=0.5, label="ローカルミニマム")
-ax1.axhline(y=x_global, color="g", linestyle="--", linewidth=2, alpha=0.5, label="グローバルミニマム")
-ax1.set_xlabel("スタート地点 x0", fontsize=12)
-ax1.set_ylabel("たどり着いた場所", fontsize=12)
-ax1.set_title("スタート地点と収束点", fontsize=13, fontweight="bold")
+ax1.axhline(y=x_local, color="r", linestyle="--", linewidth=2, alpha=0.5, label="local minimum")
+ax1.axhline(y=x_global, color="g", linestyle="--", linewidth=2, alpha=0.5, label="global minimum")
+ax1.set_xlabel("Start x0", fontsize=12)
+ax1.set_ylabel("Where it ends up", fontsize=12)
+ax1.set_title("Start and point of convergence", fontsize=13, fontweight="bold")
 ax1.legend(fontsize=9.5)
 ax1.grid(True, alpha=0.3)
 
 ax2.scatter(x0_grid, f_list, c=f_list, cmap="RdYlGn_r", s=100, edgecolors="black")
-ax2.axhline(y=y_local, color="r", linestyle="--", linewidth=2, alpha=0.5, label="ローカルミニマムの値")
-ax2.axhline(y=y_global, color="g", linestyle="--", linewidth=2, alpha=0.5, label="グローバルミニマムの値")
-ax2.set_xlabel("スタート地点 x0", fontsize=12)
-ax2.set_ylabel("収束時の f(x)", fontsize=12)
-ax2.set_title("収束時の f(x)", fontsize=13, fontweight="bold")
+ax2.axhline(y=y_local, color="r", linestyle="--", linewidth=2, alpha=0.5, label="value at the local minimum")
+ax2.axhline(y=y_global, color="g", linestyle="--", linewidth=2, alpha=0.5, label="value at the global minimum")
+ax2.set_xlabel("Start x0", fontsize=12)
+ax2.set_ylabel("f(x) at convergence", fontsize=12)
+ax2.set_title("f(x) at convergence", fontsize=13, fontweight="bold")
 ax2.legend(fontsize=9.5)
 ax2.grid(True, alpha=0.3)
 plt.tight_layout()

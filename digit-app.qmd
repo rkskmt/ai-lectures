@@ -99,7 +99,7 @@ x_test, y_test = data["x_test"], data["y_test"]
 
 P = predict(x_test, W1, b1, W2, b2)
 pred = np.argmax(P, axis=0)
-print(f"テスト正答率: {np.mean(pred == y_test):.2%}")
+print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 ```
 
 ```{python}
@@ -125,7 +125,7 @@ print(frozen["frz-test"], end="")
 fig, axes = plt.subplots(1, 5, figsize=(11, 2.7))
 for ax, s in zip(axes, [0, 1, 2, 3, 4]):
     ax.imshow(np.roll(data["x_train"][50000], s, axis=1), cmap="gray_r")    # the first validation image
-    ax.set_title(f"{s} 画素"); ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title(f"{s} px"); ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
 plt.show()
 ```
@@ -156,14 +156,14 @@ for s in shifts:
     x_moved = np.roll(x_val, s, axis=2)    # 全部の画像を右へ s 画素ずらす
     P = predict(x_moved, W1, b1, W2, b2)
     accs.append(np.mean(np.argmax(P, axis=0) == y_val))
-    print(f"{s} 画素 | 検証正答率: {accs[-1]:.2%}")
+    print(f"{s} px | val accuracy: {accs[-1]:.2%}")
 
 plt.figure(figsize=(6.0, 3.2))
 plt.plot(shifts, accs, "o-")
 plt.xticks(shifts)
 plt.ylim(0, 1)
-plt.xlabel("右へずらした画素数")
-plt.ylabel("検証正答率")
+plt.xlabel("Shift to the right (px)")
+plt.ylabel("Val accuracy")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -204,8 +204,8 @@ fig, axes = plt.subplots(1, 2, figsize=(8.4, 4.0))
 for ax, s, z in zip(axes, (0, 4), _z):
     ax.imshow(_w, cmap="RdBu_r", vmin=-_v, vmax=_v)
     ax.contour(np.roll(_x, s, axis=1), levels=[0.5], colors="black", linewidths=2)
-    ax.set_title(("そのまま" if s == 0 else f"右へ {s} 画素") + f"　重み付き和 {z[_j, 0]:.2f}"
-                 + f"　予測 {(_p0 if s == 0 else _p4)[_i]}")
+    ax.set_title(("as is" if s == 0 else f"{s} px right") + f" | weighted sum {z[_j, 0]:.2f}"
+                 + f" | pred {(_p0 if s == 0 else _p4)[_i]}")
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
 plt.show()
@@ -242,9 +242,9 @@ def center(x):
     return out
 
 x_moved = np.roll(x_val, 4, axis=2)
-for name, x in [("ずらしたまま", x_moved), ("重心をそろえる", center(x_moved))]:
+for name, x in [("shifted", x_moved), ("centered", center(x_moved))]:
     P = predict(x, W1, b1, W2, b2)
-    print(f"{name} | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
+    print(f"{name} | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
 ```
 
 ```{python}
@@ -294,8 +294,8 @@ def load_digit(path):
 
 x = load_digit("my_digit.png")
 P = predict(x, W1, b1, W2, b2)
-print("予測:", np.argmax(P, axis=0)[0])
-print("確率:", P[:, 0].round(2))
+print("pred:", np.argmax(P, axis=0)[0])
+print("prob:", P[:, 0].round(2))
 ```
 
 ::: {.callout-tip title="うまく読めないとき"}
@@ -322,7 +322,7 @@ from PIL import Image
 
 six = np.array(Image.open("data/lying-six.png"))    # 重心はそろえてある
 P = predict(six, W1, b1, W2, b2)
-print("予測:", np.argmax(P, axis=0)[0], " 確率:", np.max(P).round(3))
+print("pred:", np.argmax(P, axis=0)[0], " prob:", np.max(P).round(3))
 ```
 
 ```{python}
@@ -361,7 +361,7 @@ def turn(x, angles):
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1, b1, W2, b2)
-    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
+    print(f"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
 ```
 
 ```{python}
@@ -419,7 +419,7 @@ def train(x, y):
             b1 = b1 - lr * d_b1
             W2 = W2 - lr * d_W2
             b2 = b2 - lr * d_b2
-        print(f"{epoch + 1}エポック目が終わった")
+        print(f"epoch {epoch + 1} done")
     return W1, b1, W2, b2
 ```
 
@@ -437,13 +437,13 @@ W1_more, b1_more, W2_more, b2_more = train(x_more, y_more)
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1_more, b1_more, W2_more, b2_more)
-    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
+    print(f"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
 ```
 
 ```{python}
 #| echo: false
 # frozen display: output of the cell above, without train()'s progress lines
-print("".join(l for l in frozen["frz-augment"].splitlines(keepends=True) if "エポック目が終わった" not in l), end="")
+print("".join(l for l in frozen["frz-augment"].splitlines(keepends=True) if not (l.startswith("epoch ") and l.rstrip().endswith(" done"))), end="")
 ```
 
 ::: {.callout-note title="結果"}
@@ -472,14 +472,14 @@ for limit in [15, 30, 45, 90, 180]:
     pred = np.argmax(predict(x_val, *params), axis=0)
     six_to_nine = np.mean(pred[y_val == 6] == 9)
     answer = np.argmax(predict(six, *params))
-    print(f"±{limit} 度 | 検証正答率: {np.mean(pred == y_val):.2%} "
-          f"| 6 を 9 と読む割合: {six_to_nine:.2%} | 寝た 6 の予測: {answer}")
+    print(f"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%} "
+          f"| 6 read as 9: {six_to_nine:.2%} | pred for the sideways 6: {answer}")
 ```
 
 ```{python}
 #| echo: false
 # frozen display: output of the cell above, without train()'s progress lines
-print("".join(l for l in frozen["frz-limit"].splitlines(keepends=True) if "エポック目が終わった" not in l), end="")
+print("".join(l for l in frozen["frz-limit"].splitlines(keepends=True) if not (l.startswith("epoch ") and l.rstrip().endswith(" done"))), end="")
 ```
 
 ::: {.caption-note .left}
@@ -522,9 +522,9 @@ x_more = np.concatenate([x_train, np.repeat(x_mine[tr], 100, axis=0)])
 y_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])
 params = train(x_more, y_more)
 
-for name, p in [("もとのNN", (W1, b1, W2, b2)), ("自分の字を足したNN", params)]:
+for name, p in [("original NN", (W1, b1, W2, b2)), ("NN with my digits", params)]:
     pred = np.argmax(predict(x_mine[te], *p), axis=0)
-    print(f"{name} | 自分の字の正答率: {np.mean(pred == y_mine[te]):.2%}")
+    print(f"{name} | accuracy on my digits: {np.mean(pred == y_mine[te]):.2%}")
 ```
 
 ::: {.caption-note .left}
@@ -563,7 +563,7 @@ def save_model(path, name, W1, b1, W2, b2):
 ```{python}
 #| echo: true
 #| eval: false
-save_model("my_model.json", "ニックネーム", *params)    # 自分の字を足したNN
+save_model("my_model.json", "nickname", *params)    # 自分の字を足したNN
 ```
 
 ::: {.caption-note .left}
@@ -593,7 +593,7 @@ save_model("my_model.json", "ニックネーム", *params)    # 自分の字を�
 ## **Tweak** 読める字を増やす {.badge-practice}
 
 1. [回した字を足すコード](#peek-augment){.peek}を**書き換えて実行**
-2. 学習したパラメータを保存：`save_model("my_model.json", "ニックネーム", W1_more, b1_more, W2_more, b2_more)`
+2. 学習したパラメータを保存：`save_model("my_model.json", "nickname", W1_more, b1_more, W2_more, b2_more)`
 3. 保存した `my_model.json` を[アプリ](#peek-app){.peek}にドロップする
 
 ::: {.tweak}
@@ -655,7 +655,7 @@ def thicken(x):
 x_turned = x_test[:, ::-1, ::-1]
 P = predict(x_turned, W1, b1, W2, b2)
 pred = np.argmax(P, axis=0)
-print(f"正答率: {np.mean(pred == y_test):.2%}")
+print(f"accuracy: {np.mean(pred == y_test):.2%}")
 
 for d in range(10):
     mask = y_test == d                         # 正解が d の画像だけを選ぶ

@@ -88,7 +88,7 @@ def draw_clusters(ax, xs, ys, labels, cx, cy, old_cx=None, old_cy=None):
     for j in range(len(cx)):
         mask = labels == j
         ax.scatter(xs[mask], ys[mask], c=cluster_colors[j], marker=cluster_markers[j],
-                   s=50, alpha=0.7, label=f"クラスタ {j}")
+                   s=50, alpha=0.7, label=f"cluster {j}")
     for j in range(len(cx)):
         ax.scatter(cx[j], cy[j], c=cluster_colors[j], s=260, marker="*", edgecolors="black", zorder=5)
     if old_cx is not None:
@@ -97,7 +97,7 @@ def draw_clusters(ax, xs, ys, labels, cx, cy, old_cx=None, old_cy=None):
                        edgecolors="black", zorder=4, alpha=0.3)
             ax.annotate("", xy=(cx[j], cy[j]), xytext=(old_cx[j], old_cy[j]),
                         arrowprops=dict(arrowstyle="->", color=cluster_colors[j], lw=2))
-    ax.set_xlabel("輝度"); ax.set_ylabel("重さ (g)")
+    ax.set_xlabel("Lightness"); ax.set_ylabel("Weight (g)")
     ax.legend(); ax.grid(True, alpha=0.3)
 ```
 
@@ -106,8 +106,8 @@ def draw_clusters(ax, xs, ys, labels, cx, cy, old_cx=None, old_cy=None):
 #| fig-align: center
 plt.figure(figsize=(5.5, 3.4))
 plt.scatter(brightness, weights, c="gray", s=50, alpha=0.7, edgecolors="dimgray")
-plt.xlabel("輝度"); plt.ylabel("重さ (g)")
-plt.title("ラベルのない80個の点")
+plt.xlabel("Lightness"); plt.ylabel("Weight (g)")
+plt.title("80 unlabeled points")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -195,8 +195,8 @@ idx = np.arange(len(brightness))    # 0〜79 の配列
 np.random.shuffle(idx)              # ランダムに並べ替え
 cx = brightness[idx[:k]]            # 先頭 k 個の輝度を、重心の輝度（横の座標）にする
 cy = weights[idx[:k]]               # 同じ k 個の重さを、重心の重さ（縦の座標）にする
-print("重心の輝度:", cx)
-print("重心の重さ:", cy)
+print("centroid lightness:", cx)
+print("centroid weight:   ", cy)
 ```
 
 ```{python}
@@ -207,18 +207,18 @@ k = 2
 idx = np.array([6, 48])
 cx = brightness[idx[:k]]
 cy = weights[idx[:k]]
-print("重心の輝度:", cx)
-print("重心の重さ:", cy)
+print("centroid lightness:", cx)
+print("centroid weight:   ", cy)
 ```
 
 ```{python}
 #| echo: false
 #| fig-align: center
 fig, ax = plt.subplots(figsize=(5.8, 3.6))
-ax.scatter(brightness, weights, c="lightgray", s=50, edgecolors="gray", label="80個の点（まだ所属なし）")
+ax.scatter(brightness, weights, c="lightgray", s=50, edgecolors="gray", label="80 points (not assigned yet)")
 for j in range(k):
-    ax.scatter(cx[j], cy[j], c=cluster_colors[j], s=260, marker="*", edgecolors="black", zorder=5, label=f"重心 {j}")
-ax.set_xlabel("輝度"); ax.set_ylabel("重さ (g)")
+    ax.scatter(cx[j], cy[j], c=cluster_colors[j], s=260, marker="*", edgecolors="black", zorder=5, label=f"centroid {j}")
+ax.set_xlabel("Lightness"); ax.set_ylabel("Weight (g)")
 ax.legend(); ax.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -246,8 +246,8 @@ def distance(x1, y1, x2, y2):                      # 2点 (x1, y1) と (x2, y2) 
 dists = []
 for j in range(k):
     dists.append(distance(brightness[0], weights[0], cx[j], cy[j]))   # 0番目の点から重心 j まで
-    print(f"重心 {j} までの距離: {dists[j]:.1f}")
-print(f"一番近い重心: {np.argmin(dists)}")         # 最小値の位置（番号）
+    print(f"distance to centroid {j}: {dists[j]:.1f}")
+print(f"nearest centroid: {np.argmin(dists)}")  # 最小値の位置（番号）
 ```
 
 ```{python}
@@ -261,9 +261,9 @@ for j in range(k):
     ax.plot([x0, cx[j]], [y0, cy[j]], color=cluster_colors[j], lw=1.5, ls="--")
     ax.annotate(f"{d:.1f}", xy=((x0 + cx[j]) / 2, (y0 + cy[j]) / 2),
                 color=cluster_colors[j], fontsize=10, ha="left", va="bottom")
-    ax.scatter(cx[j], cy[j], c=cluster_colors[j], s=260, marker="*", edgecolors="black", zorder=5, label=f"重心 {j}")
-ax.scatter(x0, y0, c="black", s=90, zorder=6, label="0番目の点")
-ax.set_xlabel("輝度"); ax.set_ylabel("重さ (g)")
+    ax.scatter(cx[j], cy[j], c=cluster_colors[j], s=260, marker="*", edgecolors="black", zorder=5, label=f"centroid {j}")
+ax.scatter(x0, y0, c="black", s=90, zorder=6, label="point 0")
+ax.set_xlabel("Lightness"); ax.set_ylabel("Weight (g)")
 ax.legend(); ax.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -288,7 +288,7 @@ def assign(xs, ys, cx, cy):                                  # 点の座標 xs, 
 
 labels = assign(brightness, weights, cx, cy)                 # 80個の点の所属クラスタの番号
 print(labels[:10])                                           # 先頭10個（0 か 1）
-print(f"クラスタ 0: {np.sum(labels == 0)} 個, クラスタ 1: {np.sum(labels == 1)} 個")
+print(f"cluster 0: {np.sum(labels == 0)} points, cluster 1: {np.sum(labels == 1)} points")
 ```
 
 ```{python}
@@ -321,8 +321,8 @@ def update(xs, ys, labels, cx, cy):
     return np.array(new_cx), np.array(new_cy)
 
 new_cx, new_cy = update(brightness, weights, labels, cx, cy)
-print("更新前 輝度:", cx.round(1), " 重さ:", cy.round(1))
-print("更新後 輝度:", new_cx.round(1), " 重さ:", new_cy.round(1))
+print("before | lightness:", cx.round(1), " weight:", cy.round(1))
+print("after  | lightness:", new_cx.round(1), " weight:", new_cy.round(1))
 ```
 
 ```{python}
@@ -346,11 +346,11 @@ for step in range(1, 101):
     labels = assign(brightness, weights, cx, cy)                    # 手順2
     new_cx, new_cy = update(brightness, weights, labels, cx, cy)    # 手順3
     if np.all(new_cx == cx) and np.all(new_cy == cy):               # 全要素が等しい → 重心が動かなかった
-        print(f"{step} 周目で重心が動かなくなった")
+        print(f"centroids stopped moving at step {step}")
         break
     cx, cy = new_cx, new_cy
 
-print("重心の輝度:", cx.round(1), " 重心の重さ:", cy.round(1))
+print("centroid lightness:", cx.round(1), " centroid weight:", cy.round(1))
 ```
 
 ```{python}
@@ -434,15 +434,15 @@ ax.fill_between(hensachi, pdf, where=z >= 2.2, color="tab:red", alpha=0.45)
 for z0, color, y_label in [(1.0, "tab:blue", 0.53), (2.2, "tab:red", 0.40)]:
     h = 50 + 10 * z0
     ax.axvline(h, color=color, lw=1.5, ls="--")
-    ax.text(h, y_label, f"偏差値 {h:.0f} 以上\n上位 {upper_tail(z0):.1f}%",
+    ax.text(h, y_label, f"T-score {h:.0f} or above\ntop {upper_tail(z0):.1f}%",
             color=color, fontsize=11, ha="center", va="bottom",
             bbox=dict(facecolor="white", edgecolor="none", pad=2))   # label sits on its own dashed line
 ax.axvline(50, color="gray", lw=1, ls=":")
 ax.set_xticks([20, 30, 40, 50, 60, 70, 80])
-ax.set_xlabel("偏差値")
+ax.set_xlabel("T-score (50 + 10z)")
 sec = ax.secondary_xaxis("top", functions=(lambda h: (h - 50) / 10, lambda zz: 50 + 10 * zz))
 sec.set_xticks([-3, -2, -1, 0, 1, 2, 3])
-sec.set_xlabel("z（平均から標準偏差いくつ分）")
+sec.set_xlabel("z (number of std from the mean)")
 ax.set_yticks([])
 ax.set_ylim(0, 0.64)
 for s in ("left", "right", "top"):
@@ -469,8 +469,8 @@ plt.show()
 z_brightness = (brightness - brightness.mean()) / brightness.std()   # 輝度の z
 z_weights = (weights - weights.mean()) / weights.std()               # 重さの z
 
-print(f"輝度: 平均 {brightness.mean():.2f}, 標準偏差 {brightness.std():.2f}")
-print(f"重さ: 平均 {weights.mean():.2f}, 標準偏差 {weights.std():.2f}")
+print(f"lightness: mean {brightness.mean():.2f}, std {brightness.std():.2f}")
+print(f"weight:    mean {weights.mean():.2f}, std {weights.std():.2f}")
 print(z_brightness[:3].round(2), z_weights[:3].round(2))   # 先頭3個。どちらも「平均から標準偏差いくつ分ずれているか」
 ```
 
@@ -479,8 +479,8 @@ print(z_brightness[:3].round(2), z_weights[:3].round(2))   # 先頭3個。どち
 #| fig-align: center
 fig, ax = plt.subplots(figsize=(5.0, 3.6))
 ax.scatter(z_brightness, z_weights, c="gray", s=50, alpha=0.7, edgecolors="dimgray")
-ax.set_xlabel("輝度（標準化）"); ax.set_ylabel("重さ（標準化）")
-ax.set_title("標準化後")
+ax.set_xlabel("Lightness (standardized)"); ax.set_ylabel("Weight (standardized)")
+ax.set_title("After standardization")
 ax.set_aspect("equal"); ax.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -519,7 +519,7 @@ def kmeans(xs, ys, cx, cy):                                # 手順2〜4：初�
 #| eval: false
 cx, cy = init_centroids(z_brightness, z_weights, 2)               # 手順1
 labels_z, cx_z, cy_z = kmeans(z_brightness, z_weights, cx, cy)    # 手順2〜4
-print(f"クラスタ 0: {np.sum(labels_z == 0)} 個, クラスタ 1: {np.sum(labels_z == 1)} 個")
+print(f"cluster 0: {np.sum(labels_z == 0)} points, cluster 1: {np.sum(labels_z == 1)} points")
 ```
 
 ```{python}
@@ -528,7 +528,7 @@ print(f"クラスタ 0: {np.sum(labels_z == 0)} 個, クラスタ 1: {np.sum(lab
 # the same fixed points as steps 1-4 (see doc/measured-log.md).
 idx = np.array([6, 48])
 labels_z, cx_z, cy_z = kmeans(z_brightness, z_weights, z_brightness[idx], z_weights[idx])
-print(f"クラスタ 0: {np.sum(labels_z == 0)} 個, クラスタ 1: {np.sum(labels_z == 1)} 個")
+print(f"cluster 0: {np.sum(labels_z == 0)} points, cluster 1: {np.sum(labels_z == 1)} points")
 ```
 
 ```{python}
@@ -546,8 +546,8 @@ plt.figure(figsize=(5.8, 3.6))
 for j in range(2):
     mask = labels_z == j                       # 所属は標準化データで決めた結果
     plt.scatter(brightness[mask], weights[mask],   # 座標は元の単位で描く
-                c=colors[j], marker=markers[j], s=50, alpha=0.7, label=f"クラスタ {j}")
-plt.xlabel("輝度"); plt.ylabel("重さ (g)")
+                c=colors[j], marker=markers[j], s=50, alpha=0.7, label=f"cluster {j}")
+plt.xlabel("Lightness"); plt.ylabel("Weight (g)")
 plt.legend(); plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -657,8 +657,8 @@ labels_B, cx_B, cy_B = kmeans(bx, by, bx[init_B], by[init_B])
 blob_colors = ["#e74c3c", "#2980b9", "#27ae60", "#8e44ad", "#f39c12"]
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
-for ax, labs, cxs, cys, title in [(axes[0], labels_A, cx_A, cy_A, "初期値 A から"),
-                                  (axes[1], labels_B, cx_B, cy_B, "初期値 B から")]:
+for ax, labs, cxs, cys, title in [(axes[0], labels_A, cx_A, cy_A, "From initial values A"),
+                                  (axes[1], labels_B, cx_B, cy_B, "From initial values B")]:
     for j in range(5):
         ax.scatter(bx[labs == j], by[labs == j], c=blob_colors[j], s=12, alpha=0.6)
         ax.scatter(cxs[j], cys[j], c=blob_colors[j], s=240, marker="*", edgecolors="black", zorder=5)
@@ -684,8 +684,8 @@ plt.show()
 #| fig-align: center
 #| classes: fig-small
 fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0))
-for ax, labs, cxs, cys, title in [(axes[0], labels_A, cx_A, cy_A, "初期値 A から"),
-                                  (axes[1], labels_B, cx_B, cy_B, "初期値 B から")]:
+for ax, labs, cxs, cys, title in [(axes[0], labels_A, cx_A, cy_A, "From initial values A"),
+                                  (axes[1], labels_B, cx_B, cy_B, "From initial values B")]:
     for i in range(len(bx)):
         j = labs[i]
         ax.plot([bx[i], cxs[j]], [by[i], cys[j]], color="gray", lw=0.5, alpha=0.6, zorder=1)
@@ -732,8 +732,8 @@ def sse(xs, ys, labels, cx, cy):
         total += np.sum((xs[mask] - cx[j])**2 + (ys[mask] - cy[j])**2)  # 重心までの距離の2乗を合計
     return total
 
-print(f"A の SSE: {sse(bx, by, labels_A, cx_A, cy_A):.1f}")
-print(f"B の SSE: {sse(bx, by, labels_B, cx_B, cy_B):.1f}")
+print(f"SSE of A: {sse(bx, by, labels_A, cx_A, cy_A):.1f}")
+print(f"SSE of B: {sse(bx, by, labels_B, cx_B, cy_B):.1f}")
 ```
 
 ::: {.callout-note title="結果"}
@@ -755,9 +755,9 @@ print(f"B の SSE: {sse(bx, by, labels_B, cx_B, cy_B):.1f}")
 cx, cy = init_centroids(bx, by, 5)                            # 手順1：出発点（ランダム）
 for step in range(1, 5):                                      # 手順4：繰り返し
     labels = assign(bx, by, cx, cy)                           # 手順2
-    print(f"{step} 周目 assign 後: SSE={sse(bx, by, labels, cx, cy):.2f}")
+    print(f"step {step} after assign: SSE={sse(bx, by, labels, cx, cy):.2f}")
     cx, cy = update(bx, by, labels, cx, cy)                   # 手順3
-    print(f"{step} 周目 update 後: SSE={sse(bx, by, labels, cx, cy):.2f}")
+    print(f"step {step} after update: SSE={sse(bx, by, labels, cx, cy):.2f}")
 ```
 
 ```{python}
@@ -766,9 +766,9 @@ for step in range(1, 5):                                      # 手順4：繰り
 cx, cy = bx[init_A], by[init_A]
 for step in range(1, 5):
     labels = assign(bx, by, cx, cy)
-    print(f"{step} 周目 assign 後: SSE={sse(bx, by, labels, cx, cy):.2f}")
+    print(f"step {step} after assign: SSE={sse(bx, by, labels, cx, cy):.2f}")
     cx, cy = update(bx, by, labels, cx, cy)
-    print(f"{step} 周目 update 後: SSE={sse(bx, by, labels, cx, cy):.2f}")
+    print(f"step {step} after update: SSE={sse(bx, by, labels, cx, cy):.2f}")
 ```
 
 ::: {.callout-note title="結果"}
@@ -816,12 +816,12 @@ ax.plot(range(1, n + 1), trace_stop, "o-", color=line, ms=4, lw=1.5)
 ax.plot([n, n], [trace_stop[-1], sse_moved], ls="--", color=move, lw=1.5)
 ax.plot(range(n, n + len(trace_after) + 1), [sse_moved] + trace_after, "o-", color=line, ms=4, lw=1.5)
 ax.scatter([n], [sse_moved], color=move, s=30, zorder=3)
-ax.annotate("本来はここで止まる", (n, trace_stop[-1]), xytext=(-8, -14), textcoords="offset points",
+ax.annotate("would stop here", (n, trace_stop[-1]), xytext=(-8, -14), textcoords="offset points",
             ha="right", va="top", fontsize=10, color=line)
-ax.annotate("重心を動かす", (n, sse_moved), xytext=(-8, 0), textcoords="offset points",
+ax.annotate("move the centroids", (n, sse_moved), xytext=(-8, 0), textcoords="offset points",
             ha="right", va="center", fontsize=10, color=move)
 ax.set_xticks(range(1, n + len(trace_after) + 1))
-ax.set_xlabel("何周目"); ax.set_ylabel("SSE")
+ax.set_xlabel("Step"); ax.set_ylabel("SSE")
 ax.spines[["top", "right"]].set_visible(False)
 plt.tight_layout()
 plt.show()
@@ -861,7 +861,7 @@ def kmeans_best(xs, ys, k, n_init=10):
     return best_labels, best_cx, best_cy
 
 labels_best, cx_best, cy_best = kmeans_best(bx, by, 5)
-print(f"10回の最良の SSE: {sse(bx, by, labels_best, cx_best, cy_best):.2f}")
+print(f"best SSE of 10 runs: {sse(bx, by, labels_best, cx_best, cy_best):.2f}")
 ```
 
 ```{python}
@@ -877,7 +877,7 @@ scores = []
 for init in restart_inits:
     labs, cxs, cys = kmeans(bx, by, bx[init], by[init])
     scores.append(sse(bx, by, labs, cxs, cys))
-print(f"10回の最良の SSE: {min(scores):.2f}")
+print(f"best SSE of 10 runs: {min(scores):.2f}")
 ```
 
 ```{python}
@@ -889,9 +889,9 @@ for b, v in zip(bars, scores):
     if np.isclose(v, min(scores)):
         b.set_color("#27ae60")
 ax.axhline(min(scores), color="#27ae60", ls="--", lw=1)
-ax.set_title("初期値を変えた10回の SSE", fontsize=10)
+ax.set_title("SSE of 10 runs with different initial values", fontsize=10)
 ax.set_xticks(range(1, 11))
-ax.set_xlabel("何回目"); ax.set_ylabel("SSE")
+ax.set_xlabel("Run"); ax.set_ylabel("SSE")
 plt.tight_layout()
 plt.show()
 ```
@@ -1101,9 +1101,9 @@ print(np.array(sse_list).round(1))
 #| fig-align: center
 plt.figure(figsize=(6, 3.5))
 plt.plot(list(ks), sse_list, "o-", color="#2980b9")
-plt.xlabel("クラスタ数 k")
-plt.ylabel("SSE（クラスタ内二乗和）")
-plt.title("エルボー法")
+plt.xlabel("Number of clusters k")
+plt.ylabel("SSE (within-cluster sum of squares)")
+plt.title("Elbow method")
 plt.grid(True, alpha=0.4)
 plt.tight_layout()
 plt.show()
@@ -1133,8 +1133,8 @@ X_moon = np.vstack([np.column_stack([np.cos(t), np.sin(t)]),
 # (tools/measure_clustering_kmeans.py), so the figure is the same on every render.
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
 for ax, (X_ex, init, title) in zip(axes, [
-    (X_circ, [0, 45], "同心円"),
-    (X_moon, [0, 1], "三日月形")
+    (X_circ, [0, 45], "Concentric circles"),
+    (X_moon, [0, 1], "Two moons")
 ]):
     xs, ys = X_ex[:, 0], X_ex[:, 1]
     labs, _, _ = kmeans(xs, ys, xs[init], ys[init])
@@ -1234,10 +1234,10 @@ px = np.array([0.0, 0.0, 4.0, 4.0])   # A, B, C, D の横の座標
 py = np.array([0.0, 2.0, 0.0, 2.0])   # A, B, C, D の縦の座標
 
 labels, cx, cy = kmeans(px, py, np.array([0.0, 0.0]), np.array([0.0, 2.0]))   # 初期重心 (0,0), (0,2)
-print(f"初期重心 (0,0), (0,2): labels={labels}, SSE={sse(px, py, labels, cx, cy):.1f}")
+print(f"initial centroids (0,0), (0,2): labels={labels}, SSE={sse(px, py, labels, cx, cy):.1f}")
 
 labels, cx, cy = kmeans(px, py, np.array([0.0, 4.0]), np.array([0.0, 0.0]))   # 初期重心 (0,0), (4,0)
-print(f"初期重心 (0,0), (4,0): labels={labels}, SSE={sse(px, py, labels, cx, cy):.1f}")
+print(f"initial centroids (0,0), (4,0): labels={labels}, SSE={sse(px, py, labels, cx, cy):.1f}")
 ```
 
 ::: {.callout-note title="結果"}
@@ -1316,8 +1316,8 @@ m_sd, s_sd = x_sd.mean(), x_sd.std()
 
 fig, ax = plt.subplots(figsize=(6.4, 3.4))
 ax.axvspan(m_sd - s_sd, m_sd + s_sd, color="tab:blue", alpha=0.12,
-           label=f"平均 ± 標準偏差（{m_sd - s_sd:.0f}〜{m_sd + s_sd:.0f}）")
-ax.axvline(m_sd, color="gray", ls="--", lw=1.2, label=f"平均 {m_sd:.0f}")
+           label=f"mean $\\pm$ std ({m_sd - s_sd:.0f} to {m_sd + s_sd:.0f})")
+ax.axvline(m_sd, color="gray", ls="--", lw=1.2, label=f"mean {m_sd:.0f}")
 for i, v in enumerate(x_sd):
     row = len(x_sd) - i                                  # data 1 on top
     d = v - m_sd
@@ -1329,9 +1329,9 @@ for i, v in enumerate(x_sd):
     ax.text(v + (0.25 if d >= 0 else -0.25), row, label, color="tab:red",
             ha="left" if d >= 0 else "right", va="center", fontsize=10)
 ax.set_yticks(range(1, len(x_sd) + 1))
-ax.set_yticklabels([f"データ {len(x_sd) + 1 - r}" for r in range(1, len(x_sd) + 1)])
+ax.set_yticklabels([f"data {len(x_sd) + 1 - r}" for r in range(1, len(x_sd) + 1)])
 ax.set_xlim(0, 10.5); ax.set_ylim(0.3, len(x_sd) + 0.7)
-ax.set_xlabel("輝度")
+ax.set_xlabel("Lightness")
 ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=9, frameon=False)
 ax.grid(True, axis="x", alpha=0.3)
 plt.tight_layout()
@@ -1380,8 +1380,8 @@ img_pts = np.random.default_rng(3).uniform(20, img_size - 20, size=(40, 2))
 img_mark = np.array([480, 120])                          # highlighted point
 to_norm = lambda p: (p - img_size / 2) / img_size        # subtract center, divide by size
 num = lambda v: f"{v:g}".replace("-", "−")
-panels = [("ピクセル座標（640 × 480）", img_pts, img_mark, np.zeros(2), img_size),
-          ("正規化した座標", to_norm(img_pts), to_norm(img_mark), np.full(2, -0.5), np.ones(2))]
+panels = [("Pixel coordinates (640 x 480)", img_pts, img_mark, np.zeros(2), img_size),
+          ("Normalized coordinates", to_norm(img_pts), to_norm(img_mark), np.full(2, -0.5), np.ones(2))]
 fig, axes = plt.subplots(1, 2, figsize=(8, 3.4), gridspec_kw={"width_ratios": [1.3, 1]})
 for ax, (title, pts, mark, (x0, y0), (w, h)) in zip(axes, panels):
     xt, yt = [x0, x0 + w / 2, x0 + w], [y0, y0 + h / 2, y0 + h]
@@ -1407,7 +1407,7 @@ fig.canvas.draw()                                        # fix axes positions af
 x_from, x_to = axes[0].get_position().x1, axes[1].get_position().x0
 axes[0].annotate("", xy=(x_to - 0.01, 0.5), xytext=(x_from + 0.01, 0.5), xycoords="figure fraction",
                  arrowprops=dict(arrowstyle="->", lw=1.5, color="dimgray"))
-fig.text((x_from + x_to) / 2, 0.55, "正規化", ha="center", va="bottom", fontsize=11, color="dimgray")
+fig.text((x_from + x_to) / 2, 0.55, "normalize", ha="center", va="bottom", fontsize=11, color="dimgray")
 plt.show()
 ```
 

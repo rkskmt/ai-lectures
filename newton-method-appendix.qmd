@@ -179,9 +179,9 @@ q = (f_poly(x0_demo) + f_poly_prime(x0_demo) * (xs_q - x0_demo)
 
 plt.figure(figsize=(10, 4.2))
 plt.plot(x_range, f_poly(x_range), "b-", linewidth=2.5, label="f(x)")
-plt.plot(xs_q, q, "r--", linewidth=2, label=f"x = {x0_demo} に当てはめた放物線")
+plt.plot(xs_q, q, "r--", linewidth=2, label=f"parabola fitted at x = {x0_demo}")
 plt.plot(x0_demo, f_poly(x0_demo), "ko", markersize=10)
-plt.plot(x1_demo, f_poly(x1_demo), "r*", markersize=18, label="放物線の頂点 → 次の x")
+plt.plot(x1_demo, f_poly(x1_demo), "r*", markersize=18, label="vertex of the parabola → next x")
 plt.ylim(-16, 12)
 plt.xlabel("x", fontsize=12)
 plt.ylabel("f(x)", fontsize=12)
@@ -269,13 +269,13 @@ xs_w = np.linspace(-1.7, 7.6, 400)
 axL.plot(xs_w, f_poly(xs_w), "b-", lw=2)
 axL.plot(hist_hill, [f_poly(h) for h in hist_hill], "o-", color="#c0392b", ms=7)
 axL.add_patch(plt.Rectangle((1.3, 2.45), 0.7, 0.4, fill=False, ec="#555", lw=1.2))
-axL.set_title("全体図", fontsize=11)
+axL.set_title("Overview", fontsize=11)
 axL.grid(True, alpha=0.3)
 
 xs_z = np.linspace(1.3, 2.0, 300)
 axR.plot(xs_z, f_poly(xs_z), "b-", lw=2.5)
 axR.plot(x_max, f_poly(x_max), "^", color="darkorange", ms=14,
-         zorder=5, label="丘のてっぺん（極大）")
+         zorder=5, label="hilltop (local max)")
 axR.plot(hist_hill, [f_poly(h) for h in hist_hill], "o", color="#c0392b", ms=9, zorder=4)
 for i in range(len(hist_hill) - 1):
     axR.annotate("", xy=(hist_hill[i + 1], f_poly(hist_hill[i + 1])),
@@ -286,7 +286,7 @@ for i, h in enumerate(hist_hill):
                  xytext=(0, -16), ha="center", fontsize=10, fontweight="bold")
 axR.set_xlim(1.3, 2.0)
 axR.set_ylim(2.55, 2.75)
-axR.set_title("左の四角の中を拡大", fontsize=11)
+axR.set_title("Zoom into the box on the left", fontsize=11)
 axR.legend(fontsize=9.5, loc="lower right")
 axR.grid(True, alpha=0.3)
 plt.tight_layout()
@@ -353,12 +353,12 @@ basin_colors = {0: ("red", 0.22), 1: ("green", 0.22), 2: ("orange", 0.3)}
 
 paint_basins(ax1, newton_labels, basin_colors)
 ax1.plot(x_range, f_poly(x_range), "b-", linewidth=2.5)
-ax1.plot(x_local, y_local, "ro", markersize=13, zorder=5, label="ローカルミニマム")
-ax1.plot(x_global, y_global, "g*", markersize=20, zorder=5, label="グローバルミニマム")
+ax1.plot(x_local, y_local, "ro", markersize=13, zorder=5, label="local minimum")
+ax1.plot(x_global, y_global, "g*", markersize=20, zorder=5, label="global minimum")
 ax1.plot(x_max, f_poly(x_max), "^", color="darkorange", markersize=13, zorder=5,
-         label="山頂（極大）")
+         label="peak (local max)")
 ax1.set_ylabel("f(x)", fontsize=12)
-ax1.set_title("関数の形（背景の色＝その x からスタートしたときの行き先）",
+ax1.set_title("Shape of the function (background color = where a start at that x ends up)",
               fontsize=13, fontweight="bold")
 ax1.legend(fontsize=10, loc="upper center")
 ax1.grid(True, alpha=0.3)
@@ -366,17 +366,17 @@ ax1.grid(True, alpha=0.3)
 paint_basins(ax2, newton_labels, basin_colors)
 for mask, color in [(to_local, "red"), (to_global, "green"), (to_max, "darkorange")]:
     ax2.scatter(x0_dense[mask], newton_points[mask], c=color, s=22, zorder=3)
-for yv, color, lbl in [(x_local, "red", f"x={x_local:.2f}（左の谷）"),
-                       (x_global, "green", f"x={x_global:.2f}（右の谷）"),
-                       (x_max, "darkorange", f"x={x_max:.2f}（山頂）")]:
+for yv, color, lbl in [(x_local, "red", f"x={x_local:.2f} (left valley)"),
+                       (x_global, "green", f"x={x_global:.2f} (right valley)"),
+                       (x_max, "darkorange", f"x={x_max:.2f} (peak)")]:
     ax2.axhline(y=yv, color=color, linestyle="--", linewidth=1.5, alpha=0.7)
     ax2.text(7.45, yv + 0.15, lbl, ha="right", fontsize=10, color=color)
-ax2.annotate("グローバルミニマムの手前なのに\n左の谷へ飛ばされる帯",
+ax2.annotate("band just before the global minimum\nthat is thrown to the left valley",
              xy=(3.9, x_local), xytext=(2.6, -2.6), fontsize=10, ha="center",
              arrowprops={"arrowstyle": "->", "color": "#333"})
-ax2.set_xlabel("スタート地点 x0", fontsize=12)
-ax2.set_ylabel("たどり着いた場所", fontsize=12)
-ax2.set_title("引力圏", fontsize=13, fontweight="bold")
+ax2.set_xlabel("Start x0", fontsize=12)
+ax2.set_ylabel("Where it ends up", fontsize=12)
+ax2.set_title("Basins of attraction", fontsize=13, fontweight="bold")
 ax2.set_xlim(-1.5, 7.5)
 ax2.set_ylim(-3.2, 7.2)
 ax2.grid(True, alpha=0.3)
@@ -414,25 +414,25 @@ xs_f = np.linspace(-1.7, 7.6, 400)
 ax.plot(xs_f, f_poly(xs_f), "b-", lw=2.5, label="f(x)")
 xs_q = np.linspace(-5.3, 7.3, 400)
 ax.plot(xs_q, q_fit(xs_q), "--", color="#8e44ad", lw=2,
-        label="x0=4 に当てはめた放物線（上に凸）")
+        label="parabola fitted at x0=4 (concave down)")
 
 ax.axvspan(x_infl_left, x_infl, color="orange", alpha=0.12)
-ax.text(2.5, 23.5, "上に凸の区間（f″< 0）", ha="center", fontsize=10.5, color="#b9770e")
+ax.text(2.5, 23.5, "concave-down region (f″ < 0)", ha="center", fontsize=10.5, color="#b9770e")
 ax.axvline(x_infl, color="#b9770e", ls=":", lw=1.5)
-ax.text(x_infl + 0.15, 16, "変曲点（f″=0）\n近いほど f′/f″ が大きくなる", fontsize=9.5,
+ax.text(x_infl + 0.15, 16, "inflection point (f″=0)\nthe closer, the larger f′/f″", fontsize=9.5,
         color="#b9770e", ha="left")
 
 ax.plot(x0_jump, f_poly(x0_jump), "o", color="black", ms=10, zorder=5)
 ax.text(x0_jump + 0.15, f_poly(x0_jump) - 2.8,
-        "スタート x0=4\n（目の前は右下りの坂）", fontsize=10, ha="left")
+        "start x0=4\n(downhill to the right)", fontsize=10, ha="left")
 ax.plot(x_next, q_fit(x_next), "X", color="#8e44ad", ms=13, zorder=5)
-ax.text(x_next, q_fit(x_next) + 1.6, "放物線の頂点（傾きゼロ）\n→ Newton法はここに飛ぶ",
+ax.text(x_next, q_fit(x_next) + 1.6, "vertex of the parabola (slope 0)\n→ Newton's method jumps here",
         ha="center", fontsize=10, color="#8e44ad")
 ax.annotate("", xy=(x_next + 0.3, q_fit(x_next) - 1.2),
             xytext=(x0_jump - 0.2, f_poly(x0_jump) + 0.8),
             arrowprops={"arrowstyle": "->", "color": "#c0392b", "lw": 2.5,
                         "connectionstyle": "arc3,rad=0.25"})
-ax.text(-3.2, 6.0, f"一歩 = −f′/f″ = {x_next - x0_jump:.0f}", fontsize=11, color="#c0392b",
+ax.text(-3.2, 6.0, f"step = −f′/f″ = {x_next - x0_jump:.0f}", fontsize=11, color="#c0392b",
         fontweight="bold", ha="center")
 
 ax.plot(0, f_poly(0), "ro", ms=10, zorder=5)
@@ -549,7 +549,7 @@ axA.plot(x_local, y_local, "ro", markersize=13, zorder=5)
 axA.plot(x_global, y_global, "g*", markersize=20, zorder=5)
 axA.axvline(x_max, color="#b9770e", ls=":", lw=1.5)
 axA.set_ylabel("f(x)", fontsize=12)
-axA.set_title("検査入りの Newton法", fontsize=13, fontweight="bold")
+axA.set_title("Newton's method with a check", fontsize=13, fontweight="bold")
 axA.grid(True, alpha=0.3)
 
 paint_basins(axB, safe_labels, basin_colors)
@@ -558,9 +558,9 @@ for mask, color in [(safe_local, "red"), (safe_global, "green")]:
 axB.axhline(y=x_local, color="red", linestyle="--", linewidth=1.5, alpha=0.7)
 axB.axhline(y=x_global, color="green", linestyle="--", linewidth=1.5, alpha=0.7)
 axB.axvline(x_max, color="#b9770e", ls=":", lw=1.5)
-axB.text(x_max + 0.1, 3.3, "境界＝丘のてっぺん", fontsize=10, color="#b9770e")
-axB.set_xlabel("スタート地点 x0", fontsize=12)
-axB.set_ylabel("たどり着いた場所", fontsize=12)
+axB.text(x_max + 0.1, 3.3, "boundary = hilltop", fontsize=10, color="#b9770e")
+axB.set_xlabel("Start x0", fontsize=12)
+axB.set_ylabel("Where it ends up", fontsize=12)
 axB.set_xlim(-1.5, 7.5)
 axB.grid(True, alpha=0.3)
 plt.tight_layout()

@@ -240,8 +240,8 @@ def export_mnist():
         Xb, Yb = X_train[:128], Y_train[:, :128]
         Z1, H, P = forward(Xb, W1, b1, W2, b2)
         Z2 = W2 @ H + b2
-        init_lines.append(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} "
-                          f"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}")
+        init_lines.append(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
+                          f"| loss: {np.mean(cross_entropy(Yb, P)):.2f}")
 
     # ミニバッチで学習する
     rng = np.random.default_rng(0)
@@ -271,7 +271,7 @@ def export_mnist():
 
         Z1, H, P = forward(X_val, W1, b1, W2, b2)
         acc = np.mean(np.argmax(P, axis=0) == y_val)
-        epoch_lines.append(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}")
+        epoch_lines.append(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
         print(f"[mnist] {epoch_lines[-1]}")
     print(f"[mnist] largest |Z2| seen in training: {z2_max:.1f} (exp overflows near 709)")
 
@@ -282,7 +282,7 @@ def export_mnist():
     P_train = forward(X_train, W1, b1, W2, b2)[2]
     train_acc = float(np.mean(np.argmax(P_train, axis=0) == y_train))
     print(f"[mnist] accuracy: test {acc_full:.2%} ({int(np.sum(pred != y_test))} mistakes), train {train_acc:.2%}")
-    test_lines = [f"テスト正答率: {acc_full:.2%}"]
+    test_lines = [f"test accuracy: {acc_full:.2%}"]
 
     # 混同行列
     conf = np.zeros((10, 10), dtype=int)

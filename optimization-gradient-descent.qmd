@@ -76,9 +76,9 @@ sse_xs = np.linspace(centers[0, 0] - 2, centers[0, 0] + 2, 300)
 sse_vals = np.array([sse_at(v) for v in sse_xs])
 
 panels = [
-    ("閾値で分類（コストが最低）", "重さの閾値 (g)", "総コスト（万円）", cost_ts, cost_vals, "steps-post"),
-    ("決定木（ジニ不純度が最低）", "輝度の閾値", "加重平均ジニ不純度", gini_ts, gini_vals, "steps-post"),
-    ("k-means（SSEが最低）", "片方の重心の横座標（他は固定）", "SSE", sse_xs, sse_vals, "default"),
+    ("Threshold classifier (lowest cost)", "Weight threshold (g)", "Total cost (10k yen)", cost_ts, cost_vals, "steps-post"),
+    ("Decision tree (lowest Gini impurity)", "Lightness threshold", "Weighted Gini impurity", gini_ts, gini_vals, "steps-post"),
+    ("k-means (lowest SSE)", "x of one centroid (others fixed)", "SSE", sse_xs, sse_vals, "default"),
 ]
 fig, axes = plt.subplots(1, 3, figsize=(12, 3.5))
 for ax, (title, xlabel, ylabel, xs, ys, style) in zip(axes, panels):
@@ -141,8 +141,8 @@ for t, col, ls in [(1600, "black", "--"), (2000, "gray", ":")]:
     ax.text(t, ax.get_ylim()[1] * 0.97, f"{t}g", ha="center", va="top",
             fontsize=9, fontweight="bold", bbox=dict(fc="white", ec="none", alpha=0.8))
 ax.set_xlim(1000, 2600)
-ax.set_xlabel("重さ (g)"); ax.set_ylabel("匹数")
-ax.set_title("パラメータ＝閾値の位置", fontsize=11)
+ax.set_xlabel("Weight (g)"); ax.set_ylabel("Number of fish")
+ax.set_title("Parameter = position of the threshold", fontsize=11)
 ax.legend(fontsize=9)
 ax.grid(True, alpha=0.3)
 
@@ -151,16 +151,16 @@ ax = axes[1]
 ax.plot(thresholds, losses, color="#8e44ad", lw=2)
 for t, col in [(1600, "black"), (2000, "gray")]:
     ax.scatter(t, n_errors(t), c=col, s=70, zorder=4)
-    ax.annotate(f"{t}g → {n_errors(t)}匹", (t, n_errors(t)),
+    ax.annotate(f"{t}g → {n_errors(t)} fish", (t, n_errors(t)),
                 textcoords="offset points", xytext=(10, 6), fontsize=9)
 ax.axvline(best_t, color="green", ls="--", alpha=0.5)
 ax.scatter(best_t, losses.min(), marker="*", c="green", s=180, zorder=5)
-ax.annotate(f"谷底：{best_t}g（誤分類{losses.min()}匹）", (best_t, losses.min()),
+ax.annotate(f"bottom: {best_t}g ({losses.min()} misclassified)", (best_t, losses.min()),
             textcoords="offset points", xytext=(10, -16), fontsize=9, color="green")
 ax.set_xlim(1000, 2600)
 ax.set_ylim(0, losses.max() + 6)
-ax.set_xlabel("閾値 (g) ＝ パラメータ"); ax.set_ylabel("誤分類の数 ＝ 損失")
-ax.set_title("損失関数", fontsize=11)
+ax.set_xlabel("Threshold (g) = parameter"); ax.set_ylabel("Number misclassified = loss")
+ax.set_title("Loss function", fontsize=11)
 ax.grid(True, alpha=0.3)
 
 plt.tight_layout()
@@ -190,11 +190,11 @@ ax.hist(seabass_weights, bins=bins, histtype="step", lw=2, color="#2980b9", labe
 for thr, col, ls, acc, label_x, label_ha in [(1600, "black", "--", "80%", 1600, "center"),
                                              (2000, "gray", ":", "65%", 2015, "left")]:
     ax.axvline(thr, color=col, ls=ls, lw=2)
-    ax.text(label_x, ax.get_ylim()[1] * 0.97, f"{thr}g（正答率{acc}）",
+    ax.text(label_x, ax.get_ylim()[1] * 0.97, f"{thr}g (accuracy {acc})",
             ha=label_ha, va="top", fontsize=9, fontweight="bold",
             bbox=dict(fc="white", ec="none", alpha=0.8))
-ax.set_xlabel("重さ (g)"); ax.set_ylabel("匹数")
-ax.set_title("閾値：数字1個 ＝ 縦線の位置", fontsize=11)
+ax.set_xlabel("Weight (g)"); ax.set_ylabel("Number of fish")
+ax.set_title("Threshold: 1 number = position of the vertical line", fontsize=11)
 ax.legend(fontsize=9)
 ax.grid(True, alpha=0.3)
 
@@ -206,12 +206,12 @@ ax.scatter(seabass_brightness, seabass_weights, c="#2980b9", marker="s", s=35,
            alpha=0.7, edgecolors="gray", lw=0.4, label="Sea bass")
 xr = np.linspace(1.5, 10.5, 50)
 ax.plot(xr,  95 * xr + 1150, color="black", ls="--", lw=2,
-        label="傾き95・切片1150（正答率91%）")
+        label="slope 95, intercept 1150 (accuracy 91%)")
 ax.plot(xr, -40 * xr + 2100, color="gray", ls=":", lw=2,
-        label="傾き-40・切片2100（正答率63%）")
+        label="slope -40, intercept 2100 (accuracy 63%)")
 ax.set_xlim(1.5, 10.5); ax.set_ylim(1000, 2600)
-ax.set_xlabel("輝度"); ax.set_ylabel("重さ (g)")
-ax.set_title("傾きと切片：数字2個 ＝ 直線の向きと位置", fontsize=11)
+ax.set_xlabel("Lightness"); ax.set_ylabel("Weight (g)")
+ax.set_title("Slope and intercept: 2 numbers = direction and position of the line", fontsize=11)
 ax.legend(fontsize=8, loc="upper right")
 ax.grid(True, alpha=0.3)
 
@@ -239,13 +239,13 @@ ax = axes[0]
 ax.scatter(cand, np.zeros(len(cand)), s=6, color="#34495e")
 ax.set_ylim(-1, 1)
 ax.set_yticks([])
-ax.set_xlabel("閾値の候補")
-ax.set_title("パラメータ1個", fontsize=11)
+ax.set_xlabel("Threshold candidates")
+ax.set_title("1 parameter", fontsize=11)
 
 ax = axes[1]
 ax.scatter(g1.ravel(), g2.ravel(), s=1, color="#34495e")
-ax.set_xlabel("傾きの候補"); ax.set_ylabel("切片の候補")
-ax.set_title("パラメータ2個", fontsize=11)
+ax.set_xlabel("Slope candidates"); ax.set_ylabel("Intercept candidates")
+ax.set_title("2 parameters", fontsize=11)
 
 for ax in axes:
     ax.set_xticks([])
@@ -324,13 +324,13 @@ xr_gd = np.linspace(-1.2, 5.2, 200)
 plt.figure(figsize=(6.5, 3.2))
 plt.plot(xr_gd, f(xr_gd), color="#2980b9", lw=2)
 tx = np.linspace(-1.1, 1.1, 10)
-plt.plot(tx, f(0) + f_prime(0) * tx, color="#e67e22", lw=2, label="接線（傾き −4）")
+plt.plot(tx, f(0) + f_prime(0) * tx, color="#e67e22", lw=2, label="tangent (slope −4)")
 plt.scatter(0, f(0), c="#e74c3c", s=100, zorder=4)
 plt.annotate("", xy=(1.3, f(0)), xytext=(0.05, f(0)),
              arrowprops={"arrowstyle": "->", "color": "#c0392b", "lw": 2.5})
-plt.text(2.7, 3.3, "傾きは負（下り坂）\n→ 逆方向＝右へ進む", fontsize=10, color="#c0392b")
+plt.text(2.7, 3.3, "negative slope (downhill)\n→ go the opposite way: right", fontsize=10, color="#c0392b")
 plt.axvline(2, color="green", ls="--", alpha=0.5)
-plt.text(2, 4.8, "最小値 x=2", ha="center", fontsize=9, color="green")
+plt.text(2, 4.8, "minimum x=2", ha="center", fontsize=9, color="green")
 plt.ylim(-1.6, 5.4); plt.xlim(-1.2, 5.2)
 plt.legend(fontsize=9, loc="upper right")
 plt.grid(alpha=0.3)
@@ -399,18 +399,18 @@ def plot_gd_step(step):
     plt.figure(figsize=(6.2, 3.0))
     plt.plot(xr_gd, f(xr_gd), color="#2980b9", lw=2)
     plt.axvline(2, color="green", ls="--", alpha=0.5)
-    plt.text(2, 3.6, "最小値 x=2", ha="center", fontsize=9, color="green")
+    plt.text(2, 3.6, "minimum x=2", ha="center", fontsize=9, color="green")
     for p in xs_03[:step - 1]:
         plt.scatter(p, f(p), c="gray", s=40, zorder=3)
     tx = np.linspace(x0 - 1.1, x0 + 1.1, 10)
     plt.plot(tx, f(x0) + f_prime(x0) * (tx - x0), color="#e67e22", lw=1.8,
-             label=f"接線（傾き {f_prime(x0):+.2f}）")
+             label=f"tangent (slope {f_prime(x0):+.2f})")
     plt.scatter(x0, f(x0), c="#e74c3c", s=90, zorder=4,
-                label=f"いまの位置 x={x0:.3f}")
+                label=f"current x={x0:.3f}")
     plt.annotate("", xy=(x1, f(x1)), xytext=(x0, f(x0)),
                  arrowprops={"arrowstyle": "->", "color": "#c0392b", "lw": 2.2})
     plt.scatter(x1, f(x1), facecolors="white", edgecolors="#c0392b", s=90,
-                lw=2, zorder=4, label=f"更新後 x={x1:.3f}")
+                lw=2, zorder=4, label=f"after update x={x1:.3f}")
     plt.ylim(-1.6, 4.2); plt.xlim(-1.2, 5.2)
     plt.legend(fontsize=8.5, loc="upper right")
     plt.grid(alpha=0.3)
@@ -546,7 +546,7 @@ for i, p in enumerate(xs_03):
                  ha="center", fontsize=9, fontweight="bold")
 plt.axvline(2, color="green", ls="--", alpha=0.5)
 plt.text(2, 3.6, "x=2", ha="center", fontsize=9, color="green")
-plt.title("5点の軌跡", fontsize=11)
+plt.title("Trajectories of 5 points", fontsize=11)
 plt.ylim(-1.6, 4.2); plt.xlim(-1.2, 5.2)
 plt.grid(alpha=0.3)
 plt.tight_layout()
@@ -583,11 +583,11 @@ for iteration in range(1, max_iter + 1):
     print(f"iter {iteration:2d}: x = {x:.4f}")
 
     if abs(f_prime(x)) < tolerance:
-        print("ほぼ収束（|f'(x)| < 0.01）")
+        print("nearly converged (|f'(x)| < 0.01)")
         break
 
-print(f"最終 x = {x:.4f}")
-print(f"最終 f(x) = {f(x):.4f}")
+print(f"final x = {x:.4f}")
+print(f"final f(x) = {f(x):.4f}")
 ```
 
 ::: {.callout-note title="結果"}
@@ -622,10 +622,10 @@ $x$ が最小値 $x = 2$ に近づき、ほとんど動かなくなった：**�
 #| classes: fig-medium
 fig, axes = plt.subplots(2, 2, figsize=(10, 6))
 configs = [
-    (0.1, 15, "小さい α=0.1\nゆっくり収束"),
-    (0.35, 10, "α=0.35\n単調に収束"),
-    (0.75, 10, "α=0.75\n振動しながら収束"),
-    (1.1, 6, "大きすぎる α=1.1\n振幅が拡大して発散"),
+    (0.1, 15, "small α=0.1\nconverges slowly"),
+    (0.35, 10, "α=0.35\nconverges monotonically"),
+    (0.75, 10, "α=0.75\noscillates and converges"),
+    (1.1, 6, "too large α=1.1\noscillation grows and diverges"),
 ]
 
 for ax, (lr, n_iter, title) in zip(axes.flat, configs):
@@ -791,7 +791,7 @@ fig3d.add_trace(go.Surface(x=w1g, y=w2g, z=Fg, colorscale="Blues",
                            opacity=0.75, showscale=False))
 fig3d.add_trace(go.Scatter3d(
     x=traj[:, 0], y=traj[:, 1], z=traj[:, 0]**2 + 3 * traj[:, 1]**2 + 0.2,
-    mode="lines+markers", name="勾配降下の道のり",
+    mode="lines+markers", name="gradient descent path",
     line=dict(color="#e74c3c", width=6), marker=dict(size=3.5, color="#e74c3c")))
 fig3d.update_layout(
     scene=dict(xaxis_title="w1", yaxis_title="w2", zaxis_title="f(w1, w2)",
