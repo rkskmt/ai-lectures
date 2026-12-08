@@ -649,54 +649,6 @@ print(f"P:\n{P.round(4)}")
 :::
 
 
-## 決定境界は、折り目を横切るところで折れる {#peek-fold-bend}
-
-```{python}
-#| echo: false
-#| fig-align: center
-#| classes: fig-medium
-# Decision boundary of the hand-computed network of the Forward slides (no training)
-_W1h = np.array([[0.3, -0.4], [-0.2, 0.6]]); _b1h = np.array([0.1, 0.0])
-_W2h = np.array([[0.5], [-0.3]]); _b2h = np.array([-0.1])
-_xx, _yy = np.meshgrid(np.linspace(-1.6, 2.6, 400), np.linspace(-1.1, 1.7, 400))
-_Z1g, _, _Pg = _forward(np.column_stack([_xx.reshape(-1), _yy.reshape(-1)]), _W1h, _b1h, _W2h, _b2h)
-plt.figure(figsize=(6.2, 4.0))
-plt.contourf(_xx, _yy, (_Pg >= 0.5).astype(int).reshape(_xx.shape), levels=1, alpha=0.25,
-             colors=["#5dade2", "#f5b7b1"])
-for _k in range(2):
-    plt.contour(_xx, _yy, _Z1g[:, _k].reshape(_xx.shape), levels=[0], colors="gray", linewidths=1.4,
-                linestyles="--")
-plt.contour(_xx, _yy, (_Pg - 0.5).reshape(_xx.shape), levels=[0], colors="black", linewidths=2.4)
-plt.plot(0.6, 0.4, "ko", ms=7)
-plt.text(0.5, 1.5, "fold of $h_1$", color="dimgray", fontsize=11, ha="right")
-plt.text(2.55, 1.05, "fold of $h_2$", color="dimgray", fontsize=11, ha="right")
-plt.text(2.0, -0.7, "$h_2 = 0$ side", fontsize=11, ha="center")
-plt.text(1.0, 1.3, "$h_2 > 0$ side", fontsize=11, ha="center")
-plt.xlabel("$x_1$"); plt.ylabel("$x_2$")
-plt.tight_layout()
-plt.show()
-```
-
-::: {.caption-note}
-- 黒い線：[Forward を計算したNN](#peek-two-layer-forward-hand){.peek}の決定境界（$P = 0.5$、つまり $Z^{[2]} = 0$）
-- 灰色の破線：$h_1$、$h_2$ の折り目
-- 赤い領域：$P \geq 0.5$、青い領域：$P < 0.5$
-:::
-
-- 折り目で区切った領域の中では、各ノードの出力 $h$ は「0」か「重み付き和そのまま」に決まる
-- そのため領域ごとに、$Z^{[2]}$ は $x_1, x_2$ の重み付き和になり、$Z^{[2]} = 0$ は直線になる
-   - $h_2 = 0$ の側：$Z^{[2]} = 0.5h_1 - 0.1 = 0.15x_1 - 0.1x_2 - 0.05$
-   - $h_2 > 0$ の側：$Z^{[2]} = 0.5h_1 - 0.3h_2 - 0.1 = 0.27x_1 - 0.28x_2 - 0.05$
-
-::: {.caption-note}
-どちらも $h_1 > 0$ の側の式（$h_1 = 0$ の側では $Z^{[2]} \leq -0.1$ なので、決定境界はない）
-:::
-
-::: {.takeaway}
-決定境界は、領域ごとの直線を、折り目のところでつないだ折れ線
-:::
-
-
 ## 隠れ層のノードを増やすと、決定境界を細かく折れるようになる {#peek-curved-boundary}
 
 ```{python}
@@ -720,7 +672,6 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- 決定境界が折れるのは、折り目を横切る場所
 - 隠れ層のノードが多いほど折り目が増え、決定境界を細かく折れるようになる
 :::
 
@@ -877,5 +828,4 @@ plt.show()
 
 ::: {.callout-note title="結果"}
 - 折り目は、ReLU に入る値がちょうど 0 になる場所にできる
-- [2次元の入力で決定境界が折れる](#peek-fold-bend){.peek}のも、同じ仕組み
 :::
