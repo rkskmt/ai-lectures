@@ -815,7 +815,20 @@ plt.show()
 - 掛ける 0.5、−0.3 は、[Forward](#peek-two-layer-forward-hand){.peek}で $h_1$、$h_2$ に掛けたパラメータ $W^{[2]}$ と同じ
 
 
-## ReLU の微分は 0 か 1 {#peek-relu-derivative}
+## 隠れ層の `delta`：$\delta^{[2]}w$ に ReLU の微分を掛ける {#peek-relu-derivative}
+
+- $\delta^{[1]}$ も、[出力層の `delta`](#peek-output-delta){.peek}と同じく、Loss を重み付き和で微分したもの
+- [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、微分の積に分ける
+
+$$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z_1} = \frac{\partial \ell}{\partial h_1}\frac{\partial h_1}{\partial z_1} = \delta^{[2]}w_1 \times \mathrm{ReLU}'(z_1)$$
+
+::: {.caption-note}
+$z_1$：$h_1$ の重み付き和（$Z^{[1]}$ の上の要素）、$h_1 = \mathrm{ReLU}(z_1)$
+:::
+
+- 左の微分は、[$\delta^{[2]}$ に $W^{[2]}$ を掛けて求めた](#peek-delta-hidden){.peek} $\delta^{[2]}w_1$
+- 右の微分は ReLU の微分で、$z > 0$ なら 1、$z < 0$ なら 0
+   - $z = 0$ は微分できないが実装では 0 とする
 
 ```{python}
 #| echo: false
@@ -833,20 +846,17 @@ plt.tight_layout()
 plt.show()
 ```
 
-- $H = \mathrm{ReLU}(Z^{[1]})$ の微分は、$Z^{[1]} > 0$ なら 1、$Z^{[1]} < 0$ なら 0
-   - $Z^{[1]} = 0$ は微分できないが実装では 0 とする
-- [Forward の例](#peek-two-layer-forward-hand){.peek}の $Z^{[1]}$ から、ReLU の微分を求める
+- 例では $z_1 = 0.3 > 0$、$z_2 = -0.1 < 0$ なので
 
-$$[Z^{[1]} > 0] = \left[\begin{pmatrix} 0.3 \\ -0.1 \end{pmatrix} > 0\right] = \begin{pmatrix} 1 \\ 0 \end{pmatrix}$$
-
-$$\small\delta^{[1]} = \frac{\partial \ell}{\partial H} \odot [Z^{[1]} > 0]
-= \begin{pmatrix} -0.2438 \\ 0.1463 \end{pmatrix} \odot \begin{pmatrix} 1 \\ 0 \end{pmatrix}
-= \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$$
+$$\delta^{[1]}_1 = -0.2438 \times 1 = -0.2438,
+\qquad
+\delta^{[1]}_2 = 0.1463 \times 0 = 0$$
 
 ::: {.caption-note}
-- $\delta^{[1]}$：Loss を隠れ層の重み付き和 $Z^{[1]}$ で微分した値（ギリシャ文字は、縦に並んだ値でも細字の小文字で書く）
+- 縦に並べると：$\delta^{[1]} = \dfrac{\partial \ell}{\partial H} \odot [Z^{[1]} > 0] = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$
 - $\odot$：同じ位置の要素どうしの掛け算
 - $[Z^{[1]} > 0]$：$Z^{[1]}$ の要素が正の位置は 1、それ以外は 0
+- ギリシャ文字は、縦に並んだ値でも細字の小文字で書く
 :::
 
 ::: {.takeaway}
