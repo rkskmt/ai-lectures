@@ -3560,7 +3560,7 @@
     "href": "digit-app.html#section",
     "title": "手書き数字アプリ",
     "section": "",
-    "text": "訓練データと違う画像"
+    "text": "データを整形してそろえる"
   },
   {
     "objectID": "digit-app.html#section-1",
@@ -3570,18 +3570,11 @@
     "text": "訓練データを増やす"
   },
   {
-    "objectID": "digit-app.html#画像を右へずらす",
-    "href": "digit-app.html#画像を右へずらす",
-    "title": "手書き数字アプリ",
-    "section": "画像を右へずらす",
-    "text": "画像を右へずらす\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n検証データの画像を全部 4 画素だけ右へずらすと、正答率はどうなるか？"
-  },
-  {
     "objectID": "digit-app.html#peek-shift",
     "href": "digit-app.html#peek-shift",
     "title": "手書き数字アプリ",
     "section": "ずらした画像の正答率",
-    "text": "ずらした画像の正答率\n\n\n比べる実験には、検証データ（訓練データの最後の1万枚）を使う\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\ndef shift_right(x, s):\n    \"\"\"画像（N枚）を全部、右へ s 画素ずらす（右端からはみ出た部分は捨てる）\"\"\"\n    out = np.zeros_like(x)\n    out[:, :, s:] = x[:, :, :28 - s]\n    return out\n\nshifts = [0, 4, 8, 11, 14]\naccs = []\nfor s in shifts:\n    x_moved = shift_right(x_val, s)\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=0) == y_val))\n    print(f\"{s} px | val accuracy: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"Shift to the right (px)\")\nplt.ylabel(\"Val accuracy\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 px | val accuracy: 97.13%\n4 px | val accuracy: 31.48%\n8 px | val accuracy: 7.83%\n11 px | val accuracy: 14.74%\n14 px | val accuracy: 16.08%\n\n\n\n\n\n\n\n\n\n\nout[:, :, s:] = x[:, :, :28 - s]：どの画像も、左から 28 - s 列を s 列目から先へ写す（左の s 列は 0 のまま）"
+    "text": "ずらした画像の正答率\n\n\n比べる実験には、検証データ（訓練データの最後の1万枚）を使う\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\ndef shift_right(x, s):\n    \"\"\"画像（N枚）を全部、右へ s 画素ずらす（右端からはみ出た部分は捨てる）\"\"\"\n    out = np.zeros_like(x)\n    out[:, :, s:] = x[:, :, :28 - s]\n    return out\n\nshifts = [0, 2, 4, 6, 8]\naccs = []\nfor s in shifts:\n    x_moved = shift_right(x_val, s)\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=0) == y_val))\n    print(f\"{s} px | val accuracy: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"Shift to the right (px)\")\nplt.ylabel(\"Val accuracy\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 px | val accuracy: 97.13%\n2 px | val accuracy: 80.70%\n4 px | val accuracy: 31.48%\n6 px | val accuracy: 9.95%\n8 px | val accuracy: 7.83%\n\n\n\n\n\n\n\n\n\n\nout[:, :, s:] = x[:, :, :28 - s]：どの画像も、左から 28 - s 列を s 列目から先へ写す（左の s 列は 0 のまま）"
   },
   {
     "objectID": "digit-app.html#重みは画素の場所ごとに決まっている",
@@ -3609,7 +3602,7 @@
     "href": "digit-app.html#section-2",
     "title": "手書き数字アプリ",
     "section": "",
-    "text": "学習済みモデルを別マシンへポーティングするには\n\n\nWebアプリ`としてJSで動かしてみる"
+    "text": "学習済みモデルを別マシンにもっていく\n\n\nWebアプリとしてJSで動かしてみる"
   },
   {
     "objectID": "digit-app.html#まとめ",
@@ -4688,5 +4681,12 @@
     "title": "手書き数字アプリ",
     "section": "傾いた字を読めるようにするには",
     "text": "傾いた字を読めるようにするには\n\n\n人が書く字は傾く。少し傾いただけでも、読み間違いが増える\n位置と同じように、傾きもそろえられるか？\n\n寝た 6 は、回す向きによって 6 にも 9 にも見える\nどちらへ戻すかは、何の数字かが分からないと決められない\n\nそろえられないので、傾いた字の読み方をNNに学ばせる\n\n\n\n\n\n\n\n\n質問\n\n\n傾いた字を、どうやって訓練データに入れるか？"
+  },
+  {
+    "objectID": "digit-app.html#画像を右へずらすと認識できるか",
+    "href": "digit-app.html#画像を右へずらすと認識できるか",
+    "title": "手書き数字アプリ",
+    "section": "画像を右へずらすと認識できるか",
+    "text": "画像を右へずらすと認識できるか\n\n\n\n\n\n\n\n検証データの画像を 4 画素だけ右へずらしても人間には余裕で認識できるが。。。"
   }
 ]
