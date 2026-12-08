@@ -79,13 +79,13 @@ def relu(Z):
 
 def softmax(Z):
     E = np.exp(Z)
-    return E / np.sum(E, axis=1, keepdims=True)
+    return E / np.sum(E, axis=0, keepdims=True)
 
 def predict(x, W1, b1, W2, b2):
-    """0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""
+    """0〜255 の値の画像（N枚）から、数字ごとの確率 P（10行N列）を計算する"""
     X = x.reshape(-1, 784) / 255
-    H = relu(X @ W1 + b1)
-    return softmax(H @ W2 + b2)
+    H = relu(W1 @ X.T + b1)
+    return softmax(W2 @ H + b2)
 ```
 
 ```{python}
@@ -108,8 +108,8 @@ from PIL import Image
 # 「学習用に保存」の画像は白い背景に黒い字なので、反転して背景を 0 にする
 mine = 255 - np.array(Image.open("data/mine.png").convert("L"))
 P = predict(mine, W1, b1, W2, b2)
-print("予測:", np.argmax(P, axis=1)[0])
-print("確率:", P[0].round(2))
+print("予測:", np.argmax(P, axis=0)[0])
+print("確率:", P[:, 0].round(2))
 
 plt.imshow(mine, cmap="gray_r")    # NNに入った 28×28 の画像
 plt.show()
@@ -130,7 +130,7 @@ plt.show()
 #| eval: false
 #| label: frz-erase
 # For each case: the first correctly read image of that digit whose answer changes to the given digit
-_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
+_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=0)
 _cases = [(8, 3, "左半分", np.s_[:, :, :14]), (9, 7, "下半分", np.s_[:, 14:, :]),
           (3, 5, "右上", np.s_[:, :14, 14:]), (0, 6, "右上", np.s_[:, :14, 14:])]
 fig, axes = plt.subplots(2, 4, figsize=(10.5, 5.4))
@@ -138,7 +138,7 @@ for k, (d, to, name, region) in enumerate(_cases):
     _e = x_test.copy()
     _e[region] = 0
     _pe = predict(_e, W1, b1, W2, b2)
-    i = int(np.where((y_test == d) & (_pred == d) & (np.argmax(_pe, axis=1) == to))[0][0])
+    i = int(np.where((y_test == d) & (_pred == d) & (np.argmax(_pe, axis=0) == to))[0][0])
     axes[0, k].imshow(x_test[i], cmap="gray_r"); axes[0, k].set_title(f"予測 {_pred[i]}", fontsize=13)
     axes[1, k].imshow(_e[i], cmap="gray_r")
     axes[1, k].set_title(f"{name}を消す　予測 {to}", fontsize=13, color="red")
@@ -172,7 +172,7 @@ for r in range(28):
         hidden = x.copy()
         hidden[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
         P = predict(hidden, W1, b1, W2, b2)
-        prob_map[r, c] = P[0, 8]
+        prob_map[r, c] = P[8, 0]
 
 plt.figure(figsize=(8.5, 3.6))
 plt.subplot(1, 2, 1)
@@ -200,7 +200,7 @@ plt.show()
 #| eval: false
 #| label: frz-occlusion-all
 # First correctly read test image of each digit; the same 7x7 erasure as the student cell
-_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
+_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=0)
 fig, axes = plt.subplots(2, 10, figsize=(15, 3.4))
 for d in range(10):
     i = int(np.where((y_test == d) & (_pred == d))[0][0])
@@ -209,7 +209,7 @@ for d in range(10):
         r, c = divmod(k, 28)
         _b[k, max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
     axes[0, d].imshow(x_test[i], cmap="gray_r")
-    axes[1, d].imshow(predict(_b, W1, b1, W2, b2)[:, d].reshape(28, 28), vmin=0, vmax=1)
+    axes[1, d].imshow(predict(_b, W1, b1, W2, b2)[d].reshape(28, 28), vmin=0, vmax=1)
 for ax in axes.flat:
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
@@ -258,7 +258,7 @@ _items = [("雑音", _noise), ("全部黒", np.full((28, 28), 255, np.uint8)), (
           ("文字 A", _center(_letter("A"))), ("文字 K", _center(_letter("K")))]
 fig, axes = plt.subplots(1, 5, figsize=(12.5, 3.3))
 for ax, (name, img) in zip(axes, _items):
-    p = predict(img, W1, b1, W2, b2)[0]
+    p = predict(img, W1, b1, W2, b2)[:, 0]
     ax.imshow(img, cmap="gray_r", vmin=0, vmax=255)
     ax.set_title(f"{name}\n予測 {p.argmax()}（確率 {p.max():.1%}）", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
@@ -283,8 +283,8 @@ plt.show()
 #| eval: false
 #| label: frz-reject
 P = predict(x_val, W1, b1, W2, b2)
-correct = np.argmax(P, axis=1) == y_val
-top = np.max(P, axis=1)            # 画像ごとの、最大の確率
+correct = np.argmax(P, axis=0) == y_val
+top = np.max(P, axis=0)            # 画像ごとの、最大の確率
 for t in [0.5, 0.7, 0.9, 0.99]:
     answered = top >= t
     print(f"閾値 {t} | 答えた割合: {np.mean(answered):.1%} "
@@ -300,7 +300,7 @@ print(frozen["frz-reject"], end="")
 ::: {.callout-note title="結果"}
 - 閾値を上げるほど、答えた画像の正答率は上がり、答える割合は下がる
    - どこで止めるかは、[間違いの損失と人手のコスト](classification-basics-1d.qmd#peek-cost){.peek}で決まる
-- 上の全部黒の画像のように高い確率で間違える画像は、閾値では防げない
+- [高い確率を出して間違えた画像](mnist-project.qmd#peek-confident-mistakes){.peek}は、閾値では防げない
 :::
 
 
@@ -324,7 +324,7 @@ for ax, deg, name in zip(axes, [-60, 0, 120], ["時計回りに起こす", "書�
     x = np.roll(x, (round(14 - (x * ys).sum() / t), round(14 - (x * xs).sum() / t)), axis=(0, 1))
     if deg == 0:
         x = np.array(_six)
-    p = predict(x, W1, b1, W2, b2)[0]
+    p = predict(x, W1, b1, W2, b2)[:, 0]
     ax.imshow(x, cmap="gray_r")
     ax.set_title(f"{name}\n予測 {p.argmax()}（確率 {p.max():.1%}）", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
@@ -378,7 +378,7 @@ plt.show()
 #| label: frz-round
 for d in [4, 3, 2, 1, 0]:
     P = predict(x_val, W1.round(d), b1.round(d), W2.round(d), b2.round(d))
-    acc = np.mean(np.argmax(P, axis=1) == y_val)
+    acc = np.mean(np.argmax(P, axis=0) == y_val)
     print(f"小数点以下 {d} 桁 | 検証正答率: {acc:.2%}")
 ```
 
@@ -389,7 +389,7 @@ print(frozen["frz-round"], end="")
 ```
 
 ::: {.callout-note title="結果"}
-- 小数点以下2桁までは、正答率は変わらない
+- 小数点以下2桁までは、正答率はほとんど変わらない
    - 1桁にすると少し下がる
 - 整数にすると読めなくなる
 :::
@@ -400,7 +400,7 @@ print(frozen["frz-round"], end="")
 ```{python}
 #| echo: false
 #| fig-align: center
-w = W1[:, 7].reshape(28, 28)
+w = W1[7].reshape(28, 28)
 v = np.abs(w).max()
 fig, axes = plt.subplots(1, 5, figsize=(12.5, 3.0))
 for ax in axes:
@@ -434,9 +434,9 @@ plt.show()
 ### Python（NumPy）
 
 ```python
-H = relu(X @ W1 + b1)
+H = relu(W1 @ X.T + b1)
 
-P = softmax(H @ W2 + b2)
+P = softmax(W2 @ H + b2)
 ```
 :::
 
@@ -447,13 +447,13 @@ P = softmax(H @ W2 + b2)
 for (let j = 0; j < b1.length; j++) {
   let z = b1[j];
   for (let i = 0; i < x.length; i++)
-    z += x[i] * W1[i][j];
+    z += W1[j][i] * x[i];
   H.push(Math.max(0, z));
 }
 for (let k = 0; k < b2.length; k++) {
   let z = b2[k];
   for (let j = 0; j < H.length; j++)
-    z += H[j] * W2[j][k];
+    z += W2[k][j] * H[j];
   Z2.push(z);
 }
 const top = Math.max(...Z2);

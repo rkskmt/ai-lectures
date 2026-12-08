@@ -13,16 +13,16 @@ import numpy as np
 
 def backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):
     delta3 = P - Y                             # 出力層の delta
-    d_W3 = H2.T @ delta3 / len(X)
-    d_b3 = np.sum(delta3, axis=0) / len(X)
+    d_W3 = delta3 @ H2.T / len(X)
+    d_b3 = np.sum(delta3, axis=1, keepdims=True) / len(X)
 
-    delta2 = (delta3 @ W3.T) * (Z2 > 0)        # 2つ目の隠れ層の delta
-    d_W2 = H1.T @ delta2 / len(X)
-    d_b2 = np.sum(delta2, axis=0) / len(X)
+    delta2 = (W3.T @ delta3) * (Z2 > 0)        # 2つ目の隠れ層の delta
+    d_W2 = delta2 @ H1.T / len(X)
+    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
 
-    delta1 = (delta2 @ W2.T) * (Z1 > 0)        # 1つ目の隠れ層の delta
-    d_W1 = X.T @ delta1 / len(X)
-    d_b1 = np.sum(delta1, axis=0) / len(X)
+    delta1 = (W2.T @ delta2) * (Z1 > 0)        # 1つ目の隠れ層の delta
+    d_W1 = delta1 @ X / len(X)                 # X が式の Xᵀ
+    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
     return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3
 ```
 
@@ -80,18 +80,18 @@ print(a * 2)    # 計算の書き方は NumPy の array と同じ
 
 ```{python}
 #| echo: true
-X = torch.tensor([[1.0, 0.5]])
+X = torch.tensor([[1.0, 0.5]])                  # 1行＝1データ
 Y = torch.tensor([[1.0]])
-W1 = torch.tensor([[0.3, -0.4],
-                   [-0.2, 0.6]], requires_grad=True)
-b1 = torch.tensor([0.1, 0.0], requires_grad=True)
-W2 = torch.tensor([[0.5],
-                   [-0.3]], requires_grad=True)
-b2 = torch.tensor([-0.1], requires_grad=True)
+W1 = torch.tensor([[0.3, -0.2],
+                   [-0.4, 0.6]], requires_grad=True)    # 1行＝隠れ層のノード1個の重み
+b1 = torch.tensor([[0.1],
+                   [0.0]], requires_grad=True)
+W2 = torch.tensor([[0.5, -0.3]], requires_grad=True)
+b2 = torch.tensor([[-0.1]], requires_grad=True)
 
-Z1 = X @ W1 + b1
+Z1 = W1 @ X.T + b1
 H = torch.relu(Z1)
-Z2 = H @ W2 + b2
+Z2 = W2 @ H + b2
 P = torch.sigmoid(Z2)
 L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))
 
@@ -112,11 +112,11 @@ print(b2.grad)
 ```{.d2 sketch="true" width="100%"}
 direction: right
 X: "X" { style.fill: "#e1f5ff"; style.font-size: 28 }
-Z1: "Z₁ =\nXW₁ + b₁" { style.fill: "#fff4e1"; style.font-size: 28 }
-H: "H =\nReLU(Z₁)" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
-Z2: "Z₂ =\nHW₂ + b₂" { style.fill: "#fff4e1"; style.font-size: 28 }
-P: "P =\nσ(Z₂)" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
-L: "L" { style.fill: "#f5eef8"; style.font-size: 28 }
+Z1: |md Z<sup>[1]</sup> =<br/>W<sup>[1]</sup>X + \mathbb{b}<sup>[1]</sup>| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 28 }
+H: |md H =<br/>ReLU(Z<sup>[1]</sup>)| { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
+Z2: |md Z<sup>[2]</sup> =<br/>W<sup>[2]</sup>H + \mathbb{b}<sup>[2]</sup>| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 28 }
+P: |md P =<br/>σ(Z<sup>[2]</sup>)| { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
+L: "Loss" { style.fill: "#f5eef8"; style.font-size: 28 }
 X -> Z1 -> H -> Z2 -> P -> L
 L -> P: "" { style.stroke: "#c0392b"; style.stroke-width: 3 }
 P -> Z2: "" { style.stroke: "#c0392b"; style.stroke-width: 3 }
@@ -140,13 +140,13 @@ torch.manual_seed(0)           # 乱数の種
 linear = nn.Linear(2, 3)       # 入力2個、ノード3個の層（重みは乱数で初期化される）
 x = torch.tensor([[1.0, 2.0]])
 
-print(linear(x))
-print(x @ linear.weight.T + linear.bias)    # 中身は重み付き和
+print(linear(x))                                             # 1行＝1データ
+print(linear.weight @ x.T + linear.bias.reshape(-1, 1))      # W1 @ X.T + b1 と同じ重み付き和（1列＝1データ）
 ```
 
 | PyTorch | 自分で書いたコード |
 |---|---|
-| `nn.Linear(2, 16)` | `W1`、`b1` と `X @ W1 + b1` |
+| `nn.Linear(2, 16)` | `W1`、`b1` と `W1 @ X.T + b1` |
 | `nn.ReLU()` | `relu` |
 | `nn.Sequential(…)` | `forward`（部品を順に適用する） |
 | `nn.BCEWithLogitsLoss()` | `sigmoid` と `binary_cross_entropy` の平均 |
@@ -154,8 +154,9 @@ print(x @ linear.weight.T + linear.bias)    # 中身は重み付き和
 | `L.backward()` | `backward` |
 | `optimizer.step()` | `update` |
 
-::: {.caption-note}
-`nn.Linear` は重みを（ノードの数, 入力の数）の形で持つので、式では `.T` で行と列を入れ替える
+::: {.caption-note .left}
+- `linear.weight`：自分のコードの `W1` と同じ（ノードの数, 入力の数）の形
+- `linear(x)`：重み付き和を1行に1データで返す（自分のコードの `Z1` の行と列を入れ替えた形）
 :::
 
 
@@ -310,16 +311,16 @@ print(frozen["frz-deeper"], end="")
 #| code-fold: true
 #| code-summary: "解答例を見る"
 def gradients(X, Y):
-    W1 = torch.tensor([[0.3, -0.4],
-                       [-0.2, 0.6]], requires_grad=True)
-    b1 = torch.tensor([0.1, 0.0], requires_grad=True)
-    W2 = torch.tensor([[0.5],
-                       [-0.3]], requires_grad=True)
-    b2 = torch.tensor([-0.1], requires_grad=True)
+    W1 = torch.tensor([[0.3, -0.2],
+                       [-0.4, 0.6]], requires_grad=True)
+    b1 = torch.tensor([[0.1],
+                       [0.0]], requires_grad=True)
+    W2 = torch.tensor([[0.5, -0.3]], requires_grad=True)
+    b2 = torch.tensor([[-0.1]], requires_grad=True)
 
-    Z1 = X @ W1 + b1
+    Z1 = W1 @ X.T + b1
     H = torch.relu(Z1)
-    Z2 = H @ W2 + b2
+    Z2 = W2 @ H + b2
     P = torch.sigmoid(Z2)
     L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))
     L.backward()
@@ -336,5 +337,5 @@ gradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))
 
 ::: {.callout-note title="結果"}
 - [NumPy の `backward` で求めた勾配](nn-backprop.qmd#peek-backprop-exercise){.peek}と一致する
-- データAでは、ReLU で 0 になったノードの列の勾配が 0 になる
+- データAでは、ReLU で 0 になったノード（$h_1$）の行の勾配が 0 になる
 :::

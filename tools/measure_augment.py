@@ -81,8 +81,8 @@ def stroke_copies(x, rng):
 def train(x, y, params=None, epochs=5, seed=0):
     rng = np.random.default_rng(seed)
     if params is None:
-        W1, b1 = rng.normal(0, 0.01, (784, 128)), np.zeros(128)
-        W2, b2 = rng.normal(0, 0.01, (128, 10)), np.zeros(10)
+        W1, b1 = rng.normal(0, 0.01, (128, 784)), np.zeros((128, 1))
+        W2, b2 = rng.normal(0, 0.01, (10, 128)), np.zeros((10, 1))
     else:
         W1, b1, W2, b2 = params
     X, Y = x.reshape(-1, 784) / 255, one_hot(y)
@@ -91,13 +91,14 @@ def train(x, y, params=None, epochs=5, seed=0):
         rng.shuffle(idx)
         for start in range(0, len(X), 128):
             batch = idx[start:start + 128]
-            Xb, Yb = X[batch], Y[batch]
+            Xb, Yb = X[batch], Y[:, batch]
             Z1, H, P = forward(Xb, W1, b1, W2, b2)
             W1, b1, W2, b2 = update(W1, b1, W2, b2, *backward(Xb, Yb, Z1, H, P, W2), 0.5)
     return W1, b1, W2, b2
 
 
 def predict(x, params):
+    """Probabilities, one column per image (as the decks' predict)."""
     return forward(x.reshape(-1, 784) / 255, *params)[2]
 
 
@@ -113,10 +114,10 @@ TESTS["thin"] = center(np.stack([thin(a) for a in x_val]))
 def report(name, params):
     print(f"[{name}]")
     for t, x in TESTS.items():
-        pred = np.argmax(predict(x, params), axis=1)
+        pred = np.argmax(predict(x, params), axis=0)
         six_nine = np.mean(pred[y_val == 6] == 9), np.mean(pred[y_val == 9] == 6)
         print(f"    {t:16s} accuracy {np.mean(pred == y_val):.2%}   6 read as 9 {six_nine[0]:.2%}   9 read as 6 {six_nine[1]:.2%}")
-    p = predict(six[None], params)[0]
+    p = predict(six[None], params)[:, 0]
     print("    lying 6          " + "  ".join(f"{k}: {p[k]:.3f}" for k in np.argsort(-p)[:3]), flush=True)
 
 
@@ -160,7 +161,7 @@ def arm_sample():
     out.write_text("const MORE_MODEL = " + json.dumps(model, ensure_ascii=False, separators=(",", ":")) + ";\n",
                    encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1024:.0f} KB), "
-          f"test accuracy {np.mean(np.argmax(predict(x_test, (W1, b1, W2, b2)), axis=1) == y_test):.2%}")
+          f"test accuracy {np.mean(np.argmax(predict(x_test, (W1, b1, W2, b2)), axis=0) == y_test):.2%}")
 
 
 if __name__ == "__main__":

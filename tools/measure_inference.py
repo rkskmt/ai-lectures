@@ -44,23 +44,24 @@ Y_train = one_hot(y_train)
 def train(seed=0):
     """The training cell of mnist-project.qmd."""
     rng = np.random.default_rng(seed)
-    W1 = rng.normal(0, 0.01, (784, 128))
-    b1 = np.zeros(128)
-    W2 = rng.normal(0, 0.01, (128, 10))
-    b2 = np.zeros(10)
+    W1 = rng.normal(0, 0.01, (128, 784))
+    b1 = np.zeros((128, 1))
+    W2 = rng.normal(0, 0.01, (10, 128))
+    b2 = np.zeros((10, 1))
     idx = np.arange(len(X_train))
     for epoch in range(5):
         rng.shuffle(idx)
         for start in range(0, len(X_train), 128):
             batch = idx[start:start + 128]
-            Xb, Yb = X_train[batch], Y_train[batch]
+            Xb, Yb = X_train[batch], Y_train[:, batch]
             Z1, H, P = forward(Xb, W1, b1, W2, b2)
             W1, b1, W2, b2 = update(W1, b1, W2, b2, *backward(Xb, Yb, Z1, H, P, W2), 0.5)
     return W1, b1, W2, b2
 
 
 def probs(X, params):
-    return forward(X, *params)[2]
+    """Probabilities with one row per image (the transpose of the decks' P), for the tables below."""
+    return forward(X, *params)[2].T
 
 
 def acc(X, params):
@@ -201,21 +202,21 @@ def arm_occlude(params):
 
 def arm_neurons(params):
     W1, b1, W2, b2 = params
-    H = forward(X_val, *params)[1]
-    fires = np.mean(H > 0, axis=0)
+    H = forward(X_val, *params)[1]    # one row per hidden node
+    fires = np.mean(H > 0, axis=1)
     print(f"[neurons] fire for no validation image: {int(np.sum(fires == 0))} of 128; for every image: {int(np.sum(fires == 1))}; "
           f"share of images per neuron: min {fires.min():.3f} median {np.median(fires):.3f} max {fires.max():.3f}")
     drops = []
     for k in range(128):
         W = W2.copy()
-        W[k] = 0
+        W[:, k] = 0
         drops.append(acc(X_val, (W1, b1, W, b2)))
     drops = np.array(drops)
     print(f"[neurons] one neuron removed: worst {drops.min():.2%} (neuron {drops.argmin()}), median {np.median(drops):.2%}, best {drops.max():.2%}")
     order = np.random.default_rng(0).permutation(128)
     for n in [0, 8, 16, 32, 64, 96, 112, 120]:
         W = W2.copy()
-        W[order[:n]] = 0
+        W[:, order[:n]] = 0
         print(f"[neurons] {n} neurons removed in a fixed random order: {acc(X_val, (W1, b1, W, b2)):.2%}")
 
 

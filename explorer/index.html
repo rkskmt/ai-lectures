@@ -129,7 +129,7 @@ function setTabs() {
   document.getElementById("hint").textContent = HINTS[S.view];
   document.getElementById("mnist-model").hidden = S.view === "boundary";
   document.getElementById("model-name").textContent = MODEL.name;
-  document.getElementById("sample").hidden = MODEL === MN.model;
+  document.getElementById("sample").hidden = MODEL === SAMPLE;
 }
 
 // =================================================================
@@ -146,13 +146,13 @@ const sx = x => (x - BD.x0) / (BD.x1 - BD.x0) * BD.W;
 const sy = y => BD.H - (y - BD.y0) / (BD.y1 - BD.y0) * BD.H;
 
 function snapParams() { return M.snapshots[S.it]; }
-// weights are stored flat: W1 row-major (2 rows x hidden), W2 (hidden), b2 (one number)
-function unitParams(s, j) { return { a1: s.W1[j], a2: s.W1[M.hidden + j], b: s.b1[j], v: s.W2[j] }; }
+// weights are stored flat: W1 row-major (hidden rows x 2), b1 (hidden), W2 (hidden), b2 (one number)
+function unitParams(s, j) { return { a1: s.W1[2 * j], a2: s.W1[2 * j + 1], b: s.b1[j], v: s.W2[j] }; }
 
 function moonsForwardP(s, x, yv) {
   let u = s.b2;
   for (let j = 0; j < M.hidden; j++) {
-    const z = s.W1[j] * x + s.W1[M.hidden + j] * yv + s.b1[j];
+    const z = s.W1[2 * j] * x + s.W1[2 * j + 1] * yv + s.b1[j];
     if (z > 0) u += s.W2[j] * z;
   }
   return 1 / (1 + Math.exp(-u));
@@ -347,13 +347,14 @@ function renderBoundary() {
 // MNIST: the sample model, or the model.json the viewer dropped (digit-model.js)
 // =================================================================
 const MN = DATA.mnist;
-let MODEL = MN.model;
+const SAMPLE = DigitModel.check(MN.model, "見本");
+let MODEL = SAMPLE;
 DigitModel.acceptFiles({
   button: document.getElementById("load"), multiple: false,
   onModels: models => { MODEL = models[0]; S.wunit = 0; renderAll(); },
   showErrors: text => { document.getElementById("errors").textContent = text; },
 });
-document.getElementById("sample").onclick = () => { MODEL = MN.model; S.wunit = 0; renderAll(); };
+document.getElementById("sample").onclick = () => { MODEL = SAMPLE; S.wunit = 0; renderAll(); };
 
 function paint28(canvas, x, scale) {
   DigitModel.paint(canvas, x);
@@ -388,7 +389,7 @@ function renderDraw() {
         <h2>数字ごとの確率</h2>
         <div id="dr-big"></div>
         <div class="bars" id="dr-bars"></div>
-        <div class="note">${MODEL === MN.model ? `テストデータの正答率 ${(MN.test_acc * 100).toFixed(1)}%` : ""}</div>
+        <div class="note">${MODEL === SAMPLE ? `テストデータの正答率 ${(MN.test_acc * 100).toFixed(1)}%` : ""}</div>
       </div>
     </div>`;
 
@@ -480,9 +481,9 @@ function weightImage(canvas, j, scale) {
   const g = canvas.getContext("2d");
   const im = g.createImageData(28, 28);
   let vmax = 1e-9;
-  for (let i = 0; i < 784; i++) vmax = Math.max(vmax, Math.abs(MODEL.W1[i][j]));
+  for (let i = 0; i < 784; i++) vmax = Math.max(vmax, Math.abs(MODEL.W1[j][i]));
   for (let i = 0; i < 784; i++) {
-    const t = MODEL.W1[i][j] / vmax;   // -1 .. 1
+    const t = MODEL.W1[j][i] / vmax;   // -1 .. 1
     const k = i * 4;
     if (t >= 0) {  // white -> red (#e74c3c)
       im.data[k] = 255 - Math.round((255 - 231) * t);
@@ -542,9 +543,9 @@ function renderWeights() {
     const votes = document.getElementById("wt-votes");
     votes.innerHTML = "";
     let vmax = 1e-9;
-    for (let k = 0; k < 10; k++) vmax = Math.max(vmax, Math.abs(MODEL.W2[j][k]));
+    for (let k = 0; k < 10; k++) vmax = Math.max(vmax, Math.abs(MODEL.W2[k][j]));
     for (let k = 0; k < 10; k++) {
-      const v = MODEL.W2[j][k];
+      const v = MODEL.W2[k][j];
       const row = document.createElement("div");
       row.className = "bar";
       row.innerHTML = `<span class="ch">${k}</span>

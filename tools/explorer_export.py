@@ -19,7 +19,11 @@
 #                              10,000 are the validation data, the test data
 #                              is read once after training
 #
-# The functions repeat the decks' student code line for line. The deck's data
+# The functions repeat the decks' student code line for line, in the decks'
+# column layout: X is the data table (one row per data point), a weight matrix
+# has one row per node (W1 is hidden x inputs), biases are columns, and Z1, H, P
+# hold one column per data point (W1 @ X.T + b1).
+# The deck's data
 # and training cells are `eval: false` and its hidden cells read the npz, so
 # rendering neither needs data/mnist.npz nor trains. It also prints the measured
 # facts that go into doc/measured-log.md (never write a number on a slide that
@@ -78,12 +82,12 @@ def binary_cross_entropy(y, p):
 
 def backward(X, Y, Z1, H, P, W2):
     delta2 = P - Y
-    d_W2 = H.T @ delta2 / len(X)
-    d_b2 = np.sum(delta2, axis=0) / len(X)
+    d_W2 = delta2 @ H.T / len(X)
+    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
 
-    delta1 = (delta2 @ W2.T) * (Z1 > 0)
-    d_W1 = X.T @ delta1 / len(X)
-    d_b1 = np.sum(delta1, axis=0) / len(X)
+    delta1 = (W2.T @ delta2) * (Z1 > 0)
+    d_W1 = delta1 @ X / len(X)
+    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
     return d_W1, d_b1, d_W2, d_b2
 
 
@@ -99,9 +103,9 @@ def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
 # Mirrors nn-backprop.qmd (forward with the sigmoid output, full-batch loop).
 
 def forward_moons(X, W1, b1, W2, b2):
-    Z1 = X @ W1 + b1
+    Z1 = W1 @ X.T + b1
     H = relu(Z1)
-    Z2 = H @ W2 + b2
+    Z2 = W2 @ H + b2
     P = sigmoid(Z2)
     return Z1, H, P
 
@@ -110,14 +114,14 @@ def export_moons():
     data = np.loadtxt(MOONS, delimiter=",", skiprows=1)
     X = data[:, :2]
     y = data[:, 2]
-    Y = y.reshape(-1, 1)
+    Y = y.reshape(1, -1)
 
     hidden = 16
     rng = np.random.default_rng(0)
-    W1 = rng.normal(0, 1.0, (2, hidden))
-    b1 = np.zeros(hidden)
-    W2 = rng.normal(0, 1.0, (hidden, 1))
-    b2 = np.zeros(1)
+    W1 = rng.normal(0, 1.0, (hidden, 2))
+    b1 = np.zeros((hidden, 1))
+    W2 = rng.normal(0, 1.0, (1, hidden))
+    b2 = np.zeros((1, 1))
     lr = 0.5
 
     snap_at = [0, 1, 10, 50, 100, 500, 1000, 2000, 4000]
@@ -130,10 +134,10 @@ def export_moons():
 
     def snap(i):
         loss, acc = loss_acc()
-        # W1 is stored row-major (2 rows x hidden), as explorer/index.html reads it
+        # W1 is stored flat, row-major (hidden rows x 2), as explorer/index.html reads it
         snapshots.append({
             "it": i, "loss": rf(loss), "acc": rf(acc),
-            "W1": rl(W1), "b1": rl(b1), "W2": rl(W2), "b2": rf(b2[0]),
+            "W1": rl(W1), "b1": rl(b1), "W2": rl(W2), "b2": rf(b2[0, 0]),
         })
 
     snap(0)
@@ -168,26 +172,26 @@ def export_moons():
 
 def softmax(Z):
     E = np.exp(Z)
-    return E / np.sum(E, axis=1, keepdims=True)
+    return E / np.sum(E, axis=0, keepdims=True)
 
 
 def one_hot(y):
-    Y = np.zeros((len(y), 10))
+    Y = np.zeros((10, len(y)))
     for i in range(len(y)):
-        Y[i, y[i]] = 1
+        Y[y[i], i] = 1
     return Y
 
 
 def cross_entropy(Y, P):
     eps = 1e-10
     P = np.clip(P, eps, 1.0)
-    return -np.sum(Y * np.log(P), axis=1)
+    return -np.sum(Y * np.log(P), axis=0)
 
 
 def forward(X, W1, b1, W2, b2):
-    Z1 = X @ W1 + b1
+    Z1 = W1 @ X.T + b1
     H = relu(Z1)
-    Z2 = H @ W2 + b2
+    Z2 = W2 @ H + b2
     P = softmax(Z2)
     return Z1, H, P
 
@@ -217,34 +221,34 @@ def export_mnist():
     scale_lines = [f"{X_train.shape} {X_test.shape}", f"{X_train.min()} {X_train.max()}"]
 
     Y_train = one_hot(y_train)
-    onehot_lines = [f"{Y_train.shape}", f"{y_train[0]} {Y_train[0]}"]
+    onehot_lines = [f"{Y_train.shape}", f"{y_train[0]} {Y_train[:, 0]}"]
 
     # 検証データを分ける
-    X_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]
-    X_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]
+    X_val, Y_val, y_val = X_train[50000:], Y_train[:, 50000:], y_train[50000:]
+    X_train, Y_train, y_train = X_train[:50000], Y_train[:, :50000], y_train[:50000]
     split_lines = [f"{X_train.shape} {X_val.shape}"]
 
     # 重みの初期値：weighted sums and Loss before training, for two scales
     init_lines = []
     for scale in [1.0, 0.01]:
         rng = np.random.default_rng(0)
-        W1 = rng.normal(0, scale, (784, 128))
-        b1 = np.zeros(128)
-        W2 = rng.normal(0, scale, (128, 10))
-        b2 = np.zeros(10)
+        W1 = rng.normal(0, scale, (128, 784))
+        b1 = np.zeros((128, 1))
+        W2 = rng.normal(0, scale, (10, 128))
+        b2 = np.zeros((10, 1))
 
-        Xb, Yb = X_train[:128], Y_train[:128]
+        Xb, Yb = X_train[:128], Y_train[:, :128]
         Z1, H, P = forward(Xb, W1, b1, W2, b2)
-        Z2 = H @ W2 + b2
+        Z2 = W2 @ H + b2
         init_lines.append(f"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} "
                           f"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}")
 
     # ミニバッチで学習する
     rng = np.random.default_rng(0)
-    W1 = rng.normal(0, 0.01, (784, 128))
-    b1 = np.zeros(128)
-    W2 = rng.normal(0, 0.01, (128, 10))
-    b2 = np.zeros(10)
+    W1 = rng.normal(0, 0.01, (128, 784))
+    b1 = np.zeros((128, 1))
+    W2 = rng.normal(0, 0.01, (10, 128))
+    b2 = np.zeros((10, 1))
     W1_init = W1.copy()
     lr = 0.5
     batch_size = 128
@@ -258,25 +262,25 @@ def export_mnist():
         loss_sum = 0.0
         for start in range(0, len(X_train), batch_size):
             batch = idx[start:start + batch_size]
-            Xb, Yb = X_train[batch], Y_train[batch]
+            Xb, Yb = X_train[batch], Y_train[:, batch]
             Z1, H, P = forward(Xb, W1, b1, W2, b2)
-            z2_max = max(z2_max, float(np.max(np.abs(H @ W2 + b2))))
+            z2_max = max(z2_max, float(np.max(np.abs(W2 @ H + b2))))
             loss_sum += np.sum(cross_entropy(Yb, P))
             d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
             W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
 
         Z1, H, P = forward(X_val, W1, b1, W2, b2)
-        acc = np.mean(np.argmax(P, axis=1) == y_val)
+        acc = np.mean(np.argmax(P, axis=0) == y_val)
         epoch_lines.append(f"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}")
         print(f"[mnist] {epoch_lines[-1]}")
     print(f"[mnist] largest |Z2| seen in training: {z2_max:.1f} (exp overflows near 709)")
 
     # predictions over the whole test set (full precision)
     Z1, H, P = forward(X_test, W1, b1, W2, b2)
-    pred = np.argmax(P, axis=1)
+    pred = np.argmax(P, axis=0)
     acc_full = float(np.mean(pred == y_test))
     P_train = forward(X_train, W1, b1, W2, b2)[2]
-    train_acc = float(np.mean(np.argmax(P_train, axis=1) == y_train))
+    train_acc = float(np.mean(np.argmax(P_train, axis=0) == y_train))
     print(f"[mnist] accuracy: test {acc_full:.2%} ({int(np.sum(pred != y_test))} mistakes), train {train_acc:.2%}")
     test_lines = [f"テスト正答率: {acc_full:.2%}"]
 
@@ -302,12 +306,12 @@ def export_mnist():
 
     # 自信満々の間違い: mistakes sorted by the probability given to the wrong answer
     wrong = np.where(pred != y_test)[0]
-    wrong_prob = P[wrong, pred[wrong]]
+    wrong_prob = P[pred[wrong], wrong]
     order = np.argsort(-wrong_prob)
     top6 = wrong[order[:6]]
     print("[mnist] most confident mistakes (p, true->pred, test index):")
     for i in top6:
-        print(f"  p={P[i, pred[i]]:.3f}  {y_test[i]} -> {pred[i]}  idx={i}")
+        print(f"  p={P[pred[i], i]:.3f}  {y_test[i]} -> {pred[i]}  idx={i}")
 
     FROZEN.parent.mkdir(exist_ok=True)
     np.savez_compressed(
@@ -319,9 +323,9 @@ def export_mnist():
         test16=x_test[:16], test16_pred=pred[:16], test16_true=y_test[:16],
         wrong8=x_test[wrong[:8]], wrong8_pred=pred[wrong[:8]], wrong8_true=y_test[wrong[:8]],
         conf=conf,
-        top6=x_test[top6], top6_pred=pred[top6], top6_prob=P[top6, pred[top6]], top6_true=y_test[top6],
-        # one row per hidden neuron: the first 8 columns of W1 before and after training
-        W_init8=W1_init[:, :8].T, W_trained8=W1[:, :8].T,
+        top6=x_test[top6], top6_pred=pred[top6], top6_prob=P[pred[top6], top6], top6_true=y_test[top6],
+        # one row per hidden node: the first 8 rows of W1 before and after training
+        W_init8=W1_init[:8], W_trained8=W1[:8],
     )
     print(f"[mnist] wrote {FROZEN.relative_to(ROOT)} ({FROZEN.stat().st_size:,} bytes)")
 
@@ -331,7 +335,7 @@ def export_mnist():
 
     # rounded weights (what the explorer ships): verify that rounding is free
     W1_r, b1_r, W2_r, b2_r = W1.round(ND), b1.round(ND), W2.round(ND), b2.round(ND)
-    pred_r = np.argmax(forward(X_test, W1_r, b1_r, W2_r, b2_r)[2], axis=1)
+    pred_r = np.argmax(forward(X_test, W1_r, b1_r, W2_r, b2_r)[2], axis=0)
     acc_round = float(np.mean(pred_r == y_test))
     print(f"[mnist] test accuracy full={acc_full:.4f}  rounded({ND}dp)={acc_round:.4f}")
     if abs(acc_full - acc_round) > 0.001:

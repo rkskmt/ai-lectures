@@ -1,7 +1,8 @@
 # Measures what mnist-project.qmd claims beyond its own printed output (that
 # output and the explorer's weights come from tools/explorer_export.py).
 #
-# The functions repeat the deck's student code line for line: 784-128-10,
+# The functions repeat the deck's student code line for line (column layout:
+# W1 is hidden x 784, biases are columns, P has one column per image): 784-128-10,
 # ReLU, softmax + cross entropy, mini-batch gradient descent with
 # np.random.default_rng(seed), weights N(0, scale), biases 0. It trains on the
 # first 50,000 training images and reports the accuracy on the last 10,000
@@ -44,37 +45,37 @@ def relu(Z):
 
 def softmax(Z):
     E = np.exp(Z)
-    return E / np.sum(E, axis=1, keepdims=True)
+    return E / np.sum(E, axis=0, keepdims=True)
 
 
 def one_hot(y):
-    Y = np.zeros((len(y), 10))
+    Y = np.zeros((10, len(y)))
     for i in range(len(y)):
-        Y[i, y[i]] = 1
+        Y[y[i], i] = 1
     return Y
 
 
 def cross_entropy(Y, P):
     eps = 1e-10
     P = np.clip(P, eps, 1.0)
-    return -np.sum(Y * np.log(P), axis=1)
+    return -np.sum(Y * np.log(P), axis=0)
 
 
 def forward(X, W1, b1, W2, b2):
-    Z1 = X @ W1 + b1
+    Z1 = W1 @ X.T + b1
     H = relu(Z1)
-    Z2 = H @ W2 + b2
+    Z2 = W2 @ H + b2
     P = softmax(Z2)
     return Z1, H, P
 
 
 def backward(X, Y, Z1, H, P, W2):
     delta2 = P - Y
-    d_W2 = H.T @ delta2 / len(X)
-    d_b2 = np.sum(delta2, axis=0) / len(X)
-    delta1 = (delta2 @ W2.T) * (Z1 > 0)
-    d_W1 = X.T @ delta1 / len(X)
-    d_b1 = np.sum(delta1, axis=0) / len(X)
+    d_W2 = delta2 @ H.T / len(X)
+    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
+    delta1 = (W2.T @ delta2) * (Z1 > 0)
+    d_W1 = delta1 @ X / len(X)
+    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
     return d_W1, d_b1, d_W2, d_b2
 
 
@@ -94,10 +95,10 @@ def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=
     X_val = x_val.reshape(-1, 784) / divide
     X_test = x_test.reshape(-1, 784) / divide
     rng = np.random.default_rng(seed)
-    W1 = rng.normal(0, scale, (784, width))
-    b1 = np.zeros(width)
-    W2 = rng.normal(0, scale, (width, 10))
-    b2 = np.zeros(10)
+    W1 = rng.normal(0, scale, (width, 784))
+    b1 = np.zeros((width, 1))
+    W2 = rng.normal(0, scale, (10, width))
+    b2 = np.zeros((10, 1))
     idx = np.arange(len(X_train))
     z2_max, rows = 0.0, []
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
@@ -106,18 +107,18 @@ def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=
             loss_sum = 0.0
             for start in range(0, len(X_train), batch_size):
                 batch = idx[start:start + batch_size]
-                Xb, Yb = X_train[batch], Y_train[batch]
+                Xb, Yb = X_train[batch], Y_train[:, batch]
                 Z1, H, P = forward(Xb, W1, b1, W2, b2)
-                z2_max = max(z2_max, float(np.max(np.abs(H @ W2 + b2))))
+                z2_max = max(z2_max, float(np.max(np.abs(W2 @ H + b2))))
                 loss_sum += np.sum(cross_entropy(Yb, P))
                 d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
                 W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
             Z1, H, P = forward(X_val, W1, b1, W2, b2)
-            rows.append((loss_sum / len(X_train), np.mean(np.argmax(P, axis=1) == y_val)))
+            rows.append((loss_sum / len(X_train), np.mean(np.argmax(P, axis=0) == y_val)))
         Z1, H, P = forward(X_train, W1, b1, W2, b2)
-        train_acc = np.mean(np.argmax(P, axis=1) == y_train)
+        train_acc = np.mean(np.argmax(P, axis=0) == y_train)
         Z1, H, P = forward(X_test, W1, b1, W2, b2)
-        test_acc = np.mean(np.argmax(P, axis=1) == y_test)
+        test_acc = np.mean(np.argmax(P, axis=0) == y_test)
     shown = rows if epochs <= 5 else [rows[i] for i in (0, 4, 9, 14, 19)]
     print(f"[{label or 'run'}] scale={scale} lr={lr} seed={seed} width={width} batch={batch_size} "
           f"epochs={epochs} divide={divide}\n"
@@ -130,13 +131,13 @@ def before_training(scale):
     """Weighted sums and Loss of the untrained network on the first 128 training images."""
     X = x_train.reshape(-1, 784)[:128] / 255
     rng = np.random.default_rng(0)
-    W1, b1 = rng.normal(0, scale, (784, 128)), np.zeros(128)
-    W2, b2 = rng.normal(0, scale, (128, 10)), np.zeros(10)
+    W1, b1 = rng.normal(0, scale, (128, 784)), np.zeros((128, 1))
+    W2, b2 = rng.normal(0, scale, (10, 128)), np.zeros((10, 1))
     Z1, H, P = forward(X, W1, b1, W2, b2)
-    Z2 = H @ W2 + b2
+    Z2 = W2 @ H + b2
     print(f"[init] scale={scale}: max|Z1| {np.max(np.abs(Z1)):.1f}, max|Z2| {np.max(np.abs(Z2)):.1f}, "
-          f"largest probability of the first image {np.max(P[0]):.4f}, "
-          f"Loss {np.mean(cross_entropy(Y_train[:128], P)):.4f} (ln 10 = {np.log(10):.4f})")
+          f"largest probability of the first image {np.max(P[:, 0]):.4f}, "
+          f"Loss {np.mean(cross_entropy(Y_train[:, :128], P)):.4f} (ln 10 = {np.log(10):.4f})")
 
 
 def arm_recipe():

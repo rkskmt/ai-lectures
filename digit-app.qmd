@@ -74,13 +74,13 @@ def relu(Z):
 
 def softmax(Z):
     E = np.exp(Z)
-    return E / np.sum(E, axis=1, keepdims=True)
+    return E / np.sum(E, axis=0, keepdims=True)
 
 def predict(x, W1, b1, W2, b2):
-    """0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""
+    """0〜255 の値の画像（N枚）から、数字ごとの確率 P（10行N列）を計算する"""
     X = x.reshape(-1, 784) / 255
-    H = relu(X @ W1 + b1)
-    return softmax(H @ W2 + b2)
+    H = relu(W1 @ X.T + b1)
+    return softmax(W2 @ H + b2)
 
 print(W1.shape, b1.shape, W2.shape, b2.shape)
 ```
@@ -98,7 +98,7 @@ data = np.load("data/mnist.npz")
 x_test, y_test = data["x_test"], data["y_test"]
 
 P = predict(x_test, W1, b1, W2, b2)
-pred = np.argmax(P, axis=1)
+pred = np.argmax(P, axis=0)
 print(f"テスト正答率: {np.mean(pred == y_test):.2%}")
 ```
 
@@ -107,10 +107,6 @@ print(f"テスト正答率: {np.mean(pred == y_test):.2%}")
 # frozen display: output of the cell above
 print(frozen["frz-test"], end="")
 ```
-
-::: {.callout-note title="結果"}
-[学習したNNにテストデータを読ませたとき](mnist-project.qmd#peek-mnist-test){.peek}と同じ正答率になる
-:::
 
 
 ## {background-color="white" .center .break-slide}
@@ -159,7 +155,7 @@ accs = []
 for s in shifts:
     x_moved = np.roll(x_val, s, axis=2)    # 全部の画像を右へ s 画素ずらす
     P = predict(x_moved, W1, b1, W2, b2)
-    accs.append(np.mean(np.argmax(P, axis=1) == y_val))
+    accs.append(np.mean(np.argmax(P, axis=0) == y_val))
     print(f"{s} 画素 | 検証正答率: {accs[-1]:.2%}")
 
 plt.figure(figsize=(6.0, 3.2))
@@ -196,19 +192,19 @@ print(frozen["frz-shift"], end="")
 #| label: frz-shift-why
 # The first correctly read image whose answer changes when it is moved by 4 pixels,
 # and the hidden neuron whose weighted sum falls most
-_p0 = np.argmax(predict(x_val, W1, b1, W2, b2), axis=1)
-_p4 = np.argmax(predict(np.roll(x_val, 4, axis=2), W1, b1, W2, b2), axis=1)
+_p0 = np.argmax(predict(x_val, W1, b1, W2, b2), axis=0)
+_p4 = np.argmax(predict(np.roll(x_val, 4, axis=2), W1, b1, W2, b2), axis=0)
 _i = int(np.where((_p0 == y_val) & (_p4 != y_val))[0][0])
 _x = x_val[_i] / 255
-_z = [np.roll(_x, s, axis=1).reshape(1, 784) @ W1 + b1 for s in (0, 4)]
+_z = [W1 @ np.roll(_x, s, axis=1).reshape(784, 1) + b1 for s in (0, 4)]
 _j = int(np.argmax(_z[0] - _z[1]))
-_w = W1[:, _j].reshape(28, 28)
+_w = W1[_j].reshape(28, 28)
 _v = np.abs(_w).max()
 fig, axes = plt.subplots(1, 2, figsize=(8.4, 4.0))
 for ax, s, z in zip(axes, (0, 4), _z):
     ax.imshow(_w, cmap="RdBu_r", vmin=-_v, vmax=_v)
     ax.contour(np.roll(_x, s, axis=1), levels=[0.5], colors="black", linewidths=2)
-    ax.set_title(("そのまま" if s == 0 else f"右へ {s} 画素") + f"　重み付き和 {z[0, _j]:.2f}"
+    ax.set_title(("そのまま" if s == 0 else f"右へ {s} 画素") + f"　重み付き和 {z[_j, 0]:.2f}"
                  + f"　予測 {(_p0 if s == 0 else _p4)[_i]}")
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
@@ -248,7 +244,7 @@ def center(x):
 x_moved = np.roll(x_val, 4, axis=2)
 for name, x in [("ずらしたまま", x_moved), ("重心をそろえる", center(x_moved))]:
     P = predict(x, W1, b1, W2, b2)
-    print(f"{name} | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}")
+    print(f"{name} | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
 ```
 
 ```{python}
@@ -298,8 +294,8 @@ def load_digit(path):
 
 x = load_digit("my_digit.png")
 P = predict(x, W1, b1, W2, b2)
-print("予測:", np.argmax(P, axis=1)[0])
-print("確率:", P[0].round(2))
+print("予測:", np.argmax(P, axis=0)[0])
+print("確率:", P[:, 0].round(2))
 ```
 
 ::: {.callout-tip title="うまく読めないとき"}
@@ -326,7 +322,7 @@ from PIL import Image
 
 six = np.array(Image.open("data/lying-six.png"))    # 重心はそろえてある
 P = predict(six, W1, b1, W2, b2)
-print("予測:", np.argmax(P, axis=1)[0], " 確率:", np.max(P).round(3))
+print("予測:", np.argmax(P, axis=0)[0], " 確率:", np.max(P).round(3))
 ```
 
 ```{python}
@@ -365,7 +361,7 @@ def turn(x, angles):
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1, b1, W2, b2)
-    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}")
+    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
 ```
 
 ```{python}
@@ -391,33 +387,33 @@ print(frozen["frz-turned"], end="")
 def train(x, y):
     """画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する"""
     X = x.reshape(-1, 784) / 255
-    Y = np.zeros((len(y), 10))
+    Y = np.zeros((10, len(y)))
     for i in range(len(y)):
-        Y[i, y[i]] = 1
+        Y[y[i], i] = 1
 
     rng = np.random.default_rng(0)
-    W1 = rng.normal(0, 0.01, (784, 128))
-    b1 = np.zeros(128)
-    W2 = rng.normal(0, 0.01, (128, 10))
-    b2 = np.zeros(10)
+    W1 = rng.normal(0, 0.01, (128, 784))
+    b1 = np.zeros((128, 1))
+    W2 = rng.normal(0, 0.01, (10, 128))
+    b2 = np.zeros((10, 1))
     lr = 0.5
     idx = np.arange(len(X))
     for epoch in range(5):
         rng.shuffle(idx)
         for start in range(0, len(X), 128):
             batch = idx[start:start + 128]
-            Xb, Yb = X[batch], Y[batch]
+            Xb, Yb = X[batch], Y[:, batch]
             # Forward
-            Z1 = Xb @ W1 + b1
+            Z1 = W1 @ Xb.T + b1
             H = relu(Z1)
-            P = softmax(H @ W2 + b2)
+            P = softmax(W2 @ H + b2)
             # Backward
             delta2 = P - Yb
-            d_W2 = H.T @ delta2 / len(Xb)
-            d_b2 = np.sum(delta2, axis=0) / len(Xb)
-            delta1 = (delta2 @ W2.T) * (Z1 > 0)
-            d_W1 = Xb.T @ delta1 / len(Xb)
-            d_b1 = np.sum(delta1, axis=0) / len(Xb)
+            d_W2 = delta2 @ H.T / len(Xb)
+            d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(Xb)
+            delta1 = (W2.T @ delta2) * (Z1 > 0)
+            d_W1 = delta1 @ Xb / len(Xb)
+            d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(Xb)
             # Update
             W1 = W1 - lr * d_W1
             b1 = b1 - lr * d_b1
@@ -440,7 +436,7 @@ W1_more, b1_more, W2_more, b2_more = train(x_more, y_more)
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1_more, b1_more, W2_more, b2_more)
-    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}")
+    print(f"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
 ```
 
 ```{python}
@@ -472,7 +468,7 @@ for limit in [15, 30, 45, 90, 180]:
     x_more = np.concatenate([x_train, turn(x_train, angles)])
     params = train(x_more, y_more)
 
-    pred = np.argmax(predict(x_val, *params), axis=1)
+    pred = np.argmax(predict(x_val, *params), axis=0)
     six_to_nine = np.mean(pred[y_val == 6] == 9)
     answer = np.argmax(predict(six, *params))
     print(f"±{limit} 度 | 検証正答率: {np.mean(pred == y_val):.2%} "
@@ -526,7 +522,7 @@ y_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])
 params = train(x_more, y_more)
 
 for name, p in [("もとのNN", (W1, b1, W2, b2)), ("自分の字を足したNN", params)]:
-    pred = np.argmax(predict(x_mine[te], *p), axis=1)
+    pred = np.argmax(predict(x_mine[te], *p), axis=0)
     print(f"{name} | 自分の字の正答率: {np.mean(pred == y_mine[te]):.2%}")
 ```
 
@@ -657,7 +653,7 @@ def thicken(x):
 #| label: frz-turn
 x_turned = x_test[:, ::-1, ::-1]
 P = predict(x_turned, W1, b1, W2, b2)
-pred = np.argmax(P, axis=1)
+pred = np.argmax(P, axis=0)
 print(f"正答率: {np.mean(pred == y_test):.2%}")
 
 for d in range(10):
