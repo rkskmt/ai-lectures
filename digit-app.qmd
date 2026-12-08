@@ -123,8 +123,11 @@ print(frozen["frz-test"], end="")
 #| eval: false
 #| label: frz-shift-images
 fig, axes = plt.subplots(1, 5, figsize=(11, 2.7))
-for ax, s in zip(axes, [0, 1, 2, 3, 4]):
-    ax.imshow(np.roll(data["x_train"][50000], s, axis=1), cmap="gray_r")    # the first validation image
+_x8 = data["x_train"][50001]    # the validation image used on the next slides
+for ax, s in zip(axes, [0, 4, 8, 11, 14]):
+    _moved = np.zeros_like(_x8)
+    _moved[:, s:] = _x8[:, :28 - s]
+    ax.imshow(_moved, cmap="gray_r")
     ax.set_title(f"{s} px"); ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
 plt.show()
@@ -150,10 +153,16 @@ import japanize_matplotlib
 
 x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証データ
 
-shifts = [0, 1, 2, 3, 4]
+def shift_right(x, s):
+    """画像（N枚）を全部、右へ s 画素ずらす（右端からはみ出た部分は捨てる）"""
+    out = np.zeros_like(x)
+    out[:, :, s:] = x[:, :, :28 - s]
+    return out
+
+shifts = [0, 4, 8, 11, 14]
 accs = []
 for s in shifts:
-    x_moved = np.roll(x_val, s, axis=2)    # 全部の画像を右へ s 画素ずらす
+    x_moved = shift_right(x_val, s)
     P = predict(x_moved, W1, b1, W2, b2)
     accs.append(np.mean(np.argmax(P, axis=0) == y_val))
     print(f"{s} px | val accuracy: {accs[-1]:.2%}")
@@ -180,7 +189,7 @@ print(frozen["frz-shift"], end="")
 :::
 
 ::: {.caption-note .left}
-`np.roll(x, s, axis=2)`：array の値を、列の方向へ `s` 個ずらす
+`out[:, :, s:] = x[:, :, :28 - s]`：どの画像も、左から `28 - s` 列を `s` 列目から先へ写す（左の `s` 列は 0 のまま）
 :::
 
 
@@ -190,22 +199,22 @@ print(frozen["frz-shift"], end="")
 #| echo: false
 #| eval: false
 #| label: frz-shift-why
-# The first correctly read image whose answer changes when it is moved by 4 pixels,
-# and the hidden neuron whose weighted sum falls most
-_p0 = np.argmax(predict(x_val, W1, b1, W2, b2), axis=0)
-_p4 = np.argmax(predict(np.roll(x_val, 4, axis=2), W1, b1, W2, b2), axis=0)
-_i = int(np.where((_p0 == y_val) & (_p4 != y_val))[0][0])
-_x = x_val[_i] / 255
-_z = [W1 @ np.roll(_x, s, axis=1).reshape(784, 1) + b1 for s in (0, 4)]
+# The 8 shown on the previous slides, and the hidden neuron whose weighted sum falls most
+_i = 1
+_xs = [shift_right(x_val[_i:_i + 1], s)[0] / 255 for s in (0, 4)]
+_pred = [int(np.argmax(predict(x * 255, W1, b1, W2, b2), axis=0)[0]) for x in _xs]
+assert _pred[0] == y_val[_i] and _pred[1] != y_val[_i], \
+    "this image must be read correctly as is and misread after a 4 px shift; pick another one"
+_z = [W1 @ x.reshape(784, 1) + b1 for x in _xs]
 _j = int(np.argmax(_z[0] - _z[1]))
 _w = W1[_j].reshape(28, 28)
 _v = np.abs(_w).max()
 fig, axes = plt.subplots(1, 2, figsize=(8.4, 4.0))
-for ax, s, z in zip(axes, (0, 4), _z):
+for ax, s, x, z, p in zip(axes, (0, 4), _xs, _z, _pred):
     ax.imshow(_w, cmap="RdBu_r", vmin=-_v, vmax=_v)
-    ax.contour(np.roll(_x, s, axis=1), levels=[0.5], colors="black", linewidths=2)
+    ax.contour(x, levels=[0.5], colors="black", linewidths=2)
     ax.set_title(("as is" if s == 0 else f"{s} px right") + f" | weighted sum {z[_j, 0]:.2f}"
-                 + f" | pred {(_p0 if s == 0 else _p4)[_i]}")
+                 + f" | pred {p}")
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
 plt.show()
@@ -241,7 +250,7 @@ def center(x):
         out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))
     return out
 
-x_moved = np.roll(x_val, 4, axis=2)
+x_moved = shift_right(x_val, 4)
 for name, x in [("shifted", x_moved), ("centered", center(x_moved))]:
     P = predict(x, W1, b1, W2, b2)
     print(f"{name} | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
@@ -254,7 +263,8 @@ print(frozen["frz-center"], end="")
 ```
 
 ::: {.caption-note .left}
-重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置
+- 重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置
+- `np.roll(a, (dy, dx), axis=(0, 1))`：array の値を、縦に `dy` 個、横に `dx` 個ずらす（はみ出た値は反対側に入る）
 :::
 
 ::: {.takeaway}
