@@ -659,73 +659,6 @@ print(f"P:\n{P.round(4)}")
 :::
 
 
-## 隠れ層のノードを増やすと、決定境界を細かく折れるようになる {#peek-curved-boundary}
-
-```{python}
-#| echo: false
-#| eval: false
-#| label: frz-width-boundaries
-# Seeds picked so that each width shows its typical best shape (doc/measured-log.md lists the others)
-fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
-for ax, (width, seed) in zip(axes, [(2, 6), (4, 3), (16, 0)]):
-    _plot_boundary(ax, _train(width, seed), f"{width} hidden nodes", folds=True)
-plt.tight_layout()
-plt.show()
-```
-
-![](frozen/nn-multilayer-frz-width-boundaries-1.png){fig-align="center"}
-
-::: {.caption-note}
-- 灰色の線：ノードごとの直線（$z = 0$）
-- パラメータは勾配降下法で学習した値（勾配の求め方：[バックプロパゲーション](#peek-backprop){.peek}）
-- 乱数で決めた重みの初期値は、幅ごとに異なる
-:::
-
-::: {.callout-note title="結果"}
-- 隠れ層のノードが多いほど直線が増え、決定境界を細かく折れるようになる
-:::
-
-::: {.takeaway}
-曲がって見える決定境界は、細かく折れた折れ線
-:::
-
-
-## NNにおける幅（[Width]{.en}） {#peek-width}
-
-- **幅**：同じ層に並ぶノードの数
-   - 幅を増やすと、ノードの直線が増える
-
-::: {.callout-note title="パラメータの数"}
-入力2個、隠れ層の幅16、出力1個のNNでは $\underbrace{16\times2}_{W^{[1]}} + \underbrace{16}_{\mathbb{b}^{[1]}} + \underbrace{1\times16}_{W^{[2]}} + \underbrace{1}_{\mathbb{b}^{[2]}} = 65$ 個
-:::
-
-
-## 隠れ層ノード16個のNN
-
-<iframe src="explorer/index.html#view=boundary" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
-
-[エクスプローラを別タブで開く](explorer/index.html#view=boundary){target="_blank"}
-
-::: {.callout-tip title="チェックポイント"}
-- マスをクリックすると、対応するノードの直線だけが表示される
-   - 矢印の側：$z > 0$ の側（ReLU が値をそのまま出す側）
-   - マスの下の色の棒：出力層の重み（赤は $p$ を上げる向き、青は下げる向き）
-:::
-
-
-## 隠れ層のノードの数を変えて学習する（TensorFlow Playground）
-
-<iframe src="https://playground.tensorflow.org/#activation=relu&dataset=circle&networkShape=4&learningRate=0.03&noise=5&x=true&y=true&problem=classification" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
-
-[TensorFlow Playground を別タブで開く](https://playground.tensorflow.org/#activation=relu&dataset=circle&networkShape=4&learningRate=0.03&noise=5&x=true&y=true&problem=classification){target="_blank"}
-
-::: {.callout-tip title="チェックポイント"}
-- ▶ を押すと学習が始まる
-- 隠れ層のノードを 4個 → 3個 → 2個 → 1個 と減らすと、決定境界の形はどう変わる？
-   - カーソルを乗せたノードの出力が、右の大きな図に表示される（色の境目がノードの直線）
-:::
-
-
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
@@ -1053,6 +986,73 @@ plt.show()
 :::
 
 
+## 隠れ層のノードを増やすと、決定境界を細かく折れるようになる {#peek-curved-boundary}
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-width-boundaries
+# Seeds picked so that each width shows its typical best shape (doc/measured-log.md lists the others)
+fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
+for ax, (width, seed) in zip(axes, [(2, 6), (4, 3), (16, 0)]):
+    _plot_boundary(ax, _train(width, seed), f"{width} hidden nodes", folds=True)
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/nn-multilayer-frz-width-boundaries-1.png){fig-align="center"}
+
+::: {.caption-note}
+- 灰色の線：ノードごとの直線（$z = 0$）
+- パラメータは勾配降下法で学習した値（勾配の求め方：[バックプロパゲーション](#peek-backprop){.peek}）
+- 乱数で決めた重みの初期値は、幅ごとに異なる
+:::
+
+::: {.callout-note title="結果"}
+- 隠れ層のノードが多いほど直線が増え、決定境界を細かく折れるようになる
+:::
+
+::: {.takeaway}
+曲がって見える決定境界は、細かく折れた折れ線
+:::
+
+
+## NNにおける幅（[Width]{.en}） {#peek-width}
+
+- **幅**：同じ層に並ぶノードの数
+   - 幅を増やすと、ノードの直線が増える
+
+::: {.callout-note title="パラメータの数"}
+入力2個、隠れ層の幅16、出力1個のNNでは $\underbrace{16\times2}_{W^{[1]}} + \underbrace{16}_{\mathbb{b}^{[1]}} + \underbrace{1\times16}_{W^{[2]}} + \underbrace{1}_{\mathbb{b}^{[2]}} = 65$ 個
+:::
+
+
+## 隠れ層ノード16個のNN
+
+<iframe src="explorer/index.html#view=boundary" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
+
+[エクスプローラを別タブで開く](explorer/index.html#view=boundary){target="_blank"}
+
+::: {.callout-tip title="チェックポイント"}
+- マスをクリックすると、対応するノードの直線だけが表示される
+   - 矢印の側：$z > 0$ の側（ReLU が値をそのまま出す側）
+   - マスの下の色の棒：出力層の重み（赤は $p$ を上げる向き、青は下げる向き）
+:::
+
+
+## 隠れ層のノードの数を変えて学習する（TensorFlow Playground）
+
+<iframe src="https://playground.tensorflow.org/#activation=relu&dataset=circle&networkShape=4&learningRate=0.03&noise=5&x=true&y=true&problem=classification" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
+
+[TensorFlow Playground を別タブで開く](https://playground.tensorflow.org/#activation=relu&dataset=circle&networkShape=4&learningRate=0.03&noise=5&x=true&y=true&problem=classification){target="_blank"}
+
+::: {.callout-tip title="チェックポイント"}
+- ▶ を押すと学習が始まる
+- 隠れ層のノードを 4個 → 3個 → 2個 → 1個 と減らすと、決定境界の形はどう変わる？
+   - カーソルを乗せたノードの出力が、右の大きな図に表示される（色の境目がノードの直線）
+:::
+
+
 ## **Tweak** 幅と初期値を変える {#peek-width-seed-tweak .badge-practice}
 
 - [1件ずつ更新して学習するコード](#peek-numpy-nn-train){.peek}を**書き換えて実行**（決定境界の図まで続けて実行）
@@ -1080,12 +1080,12 @@ plt.show()
 - 2層NNの Forward：$Z^{[1]} = W^{[1]}X + \mathbb{b}^{[1]}$ → $H = \mathrm{ReLU}(Z^{[1]})$ → $Z^{[2]} = W^{[2]}H + \mathbb{b}^{[2]}$ → $P = \sigma(Z^{[2]})$
    - 右肩の $[1]$、$[2]$ は層の番号
    - 行列の行はノード
-- 隠れ層のノードを増やすと直線が増え、決定境界を細かく折れるようになる
-- 幅：同じ層に並ぶノードの数
 - バックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
    - 出力層の `delta2` は、ニューロン1個のNNと同じ $P - y$
    - 隠れ層の `delta1`：`delta2` に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける
    - パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
+- 隠れ層のノードを増やすと直線が増え、決定境界を細かく折れるようになる
+- 幅：同じ層に並ぶノードの数
 
 
 ## 練習問題：別のデータを Forward する
