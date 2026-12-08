@@ -3594,8 +3594,8 @@
     "objectID": "digit-app.html#peek-center",
     "href": "digit-app.html#peek-center",
     "title": "手書き数字アプリ",
-    "section": "重心をそろえてから読ませる",
-    "text": "重心をそろえてから読ませる\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = shift_right(x_val, 4)\nfor name, x in [(\"shifted\", x_moved), (\"centered\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\nshifted | val accuracy: 31.48%\ncentered | val accuracy: 97.12%\n\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\nnp.roll(a, (dy, dx), axis=(0, 1))：array の値を、縦に dy 個、横に dx 個ずらす（はみ出た値は反対側に入る）\n\n\n\n前処理（preprocessing）：入力するデータを、訓練データと同じ形にそろえること"
+    "section": "位置合わせ（Alignment）",
+    "text": "位置合わせ（Alignment）\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = shift_right(x_val, 4)\nfor name, x in [(\"shifted\", x_moved), (\"centered\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\nshifted | val accuracy: 31.48%\ncentered | val accuracy: 97.12%\n\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\nnp.roll(a, (dy, dx), axis=(0, 1))：array の値を、縦に dy 個、横に dx 個ずらす（はみ出た値は反対側に入る）\n\n\n\n位置合わせ（alignment）：入力する字を、訓練データと同じ位置へ動かすこと\n位置合わせのように、入力するデータを訓練データと同じ形にそろえることを前処理（preprocessing）という"
   },
   {
     "objectID": "digit-app.html#peek-own-digit",
@@ -3609,14 +3609,14 @@
     "href": "digit-app.html#section-2",
     "title": "手書き数字アプリ",
     "section": "",
-    "text": "アプリにする"
+    "text": "学習済みモデルを別マシンへポーティングするには\n\n\nWebアプリ`としてJSで動かしてみる"
   },
   {
     "objectID": "digit-app.html#まとめ",
     "href": "digit-app.html#まとめ",
     "title": "手書き数字アプリ",
     "section": "まとめ",
-    "text": "まとめ\n\n\n推論：学習したパラメータを使って、新しいデータの予測を計算すること\n\n必要なのは、パラメータ（model.json）と forward\n\n前処理：入力するデータを、訓練データと同じ形にそろえること\nデータ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと\n\n変えすぎると、区別していた字（6 と 9）が区別できなくなる\n\n自分の字を訓練データに足すときは、足さなかった字で正答率を測る"
+    "text": "まとめ\n\n\n推論：学習したパラメータを使って、新しいデータの予測を計算すること\n\n必要なのは、パラメータ（model.json）と forward\n\n前処理：入力するデータを、訓練データと同じ形にそろえること\n\n位置合わせ：字の位置を、訓練データと同じ場所へ動かす\n\nデータ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと\n\n変えすぎると、区別していた字（6 と 9）が区別できなくなる\n\n自分の字を訓練データに足すときは、足さなかった字で正答率を測る"
   },
   {
     "objectID": "digit-app.html#練習問題180度回した画像を読ませる",
@@ -3651,14 +3651,14 @@
     "href": "digit-app.html#peek-turn",
     "title": "手書き数字アプリ",
     "section": "回した画像の正答率",
-    "text": "回した画像の正答率\n\n\n訓練データには、大きく傾いた字がほとんどない\n検証データの画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\n0 deg | val accuracy: 97.13%\n15 deg | val accuracy: 93.05%\n30 deg | val accuracy: 74.98%\n45 deg | val accuracy: 47.65%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array"
+    "text": "回した画像の正答率\n\n\n検証データの画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\n0 deg | val accuracy: 97.13%\n15 deg | val accuracy: 93.05%\n30 deg | val accuracy: 74.98%\n45 deg | val accuracy: 47.65%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array\n\n\n\n\n\n\n\n\n結果\n\n\n\n回す角度が大きいほど、正答率が下がる\n訓練データには大きく傾いた字がほとんどないので、NNは傾いた字の読み方を学んでいない"
   },
   {
     "objectID": "digit-app.html#peek-augment",
     "href": "digit-app.html#peek-augment",
     "title": "手書き数字アプリ",
-    "section": "回した字を訓練データに足す",
-    "text": "回した字を訓練データに足す\n\n\n訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回した画像を作る\nもとの画像と合わせた10万枚で、はじめから学習する\n\n\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((10, len(y)))\n    for i in range(len(y)):\n        Y[y[i], i] = 1\n\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, 0.01, (128, 784))\n    b1 = np.zeros((128, 1))\n    W2 = rng.normal(0, 0.01, (10, 128))\n    b2 = np.zeros((10, 1))\n    lr = 0.5\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb, Yb = X[batch], Y[:, batch]\n            # Forward\n            Z1 = W1 @ Xb.T + b1\n            H = relu(Z1)\n            P = softmax(W2 @ H + b2)\n            # Backward\n            delta2 = P - Yb\n            d_W2 = delta2 @ H.T / len(Xb)\n            d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(Xb)\n            delta1 = (W2.T @ delta2) * (Z1 &gt; 0)\n            d_W1 = delta1 @ Xb / len(Xb)\n            d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(Xb)\n            # Update\n            W1 = W1 - lr * d_W1\n            b1 = b1 - lr * d_b1\n            W2 = W2 - lr * d_W2\n            b2 = b2 - lr * d_b2\n        print(f\"epoch {epoch + 1} done\")\n    return W1, b1, W2, b2\n\n\nx_train, y_train = data[\"x_train\"][:50000], data[\"y_train\"][:50000]    # 学習に使う5万枚\n\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度\nx_more = np.concatenate([x_train, turn(x_train, angles)])\ny_more = np.concatenate([y_train, y_train])\nW1_more, b1_more, W2_more, b2_more = train(x_more, y_more)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1_more, b1_more, W2_more, b2_more)\n    print(f\"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\n0 deg | val accuracy: 97.41%\n15 deg | val accuracy: 96.41%\n30 deg | val accuracy: 92.53%\n45 deg | val accuracy: 78.41%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n回した画像だけでなく、回していない画像の正答率も上がる\nforward、backward、update は変えず、訓練データだけを変えた\n\n\n\n\n\n\nデータ拡張（data augmentation）：もとの画像を少し変えた画像を作り、訓練データを増やすこと"
+    "section": "データ拡張（Data Augmentation）",
+    "text": "データ拡張（Data Augmentation）\n\n\n傾いた字を新しく集めるには、何万枚も書いてもらい、1枚ずつ正解を付けなければならない\n手元の字を少し回しても、何の数字かは変わらない（少し傾いた 3 も 3）\n\n回した字を作れば、正解を付け直さずに訓練データを増やせる\n\n訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回した画像を作る\nもとの画像と合わせた10万枚で、はじめから学習する\n\n\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((10, len(y)))\n    for i in range(len(y)):\n        Y[y[i], i] = 1\n\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, 0.01, (128, 784))\n    b1 = np.zeros((128, 1))\n    W2 = rng.normal(0, 0.01, (10, 128))\n    b2 = np.zeros((10, 1))\n    lr = 0.5\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb, Yb = X[batch], Y[:, batch]\n            # Forward\n            Z1 = W1 @ Xb.T + b1\n            H = relu(Z1)\n            P = softmax(W2 @ H + b2)\n            # Backward\n            delta2 = P - Yb\n            d_W2 = delta2 @ H.T / len(Xb)\n            d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(Xb)\n            delta1 = (W2.T @ delta2) * (Z1 &gt; 0)\n            d_W1 = delta1 @ Xb / len(Xb)\n            d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(Xb)\n            # Update\n            W1 = W1 - lr * d_W1\n            b1 = b1 - lr * d_b1\n            W2 = W2 - lr * d_W2\n            b2 = b2 - lr * d_b2\n        print(f\"epoch {epoch + 1} done\")\n    return W1, b1, W2, b2\n\n\nx_train, y_train = data[\"x_train\"][:50000], data[\"y_train\"][:50000]    # 学習に使う5万枚\n\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度\nx_more = np.concatenate([x_train, turn(x_train, angles)])\ny_more = np.concatenate([y_train, y_train])\nW1_more, b1_more, W2_more, b2_more = train(x_more, y_more)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1_more, b1_more, W2_more, b2_more)\n    print(f\"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\n0 deg | val accuracy: 97.41%\n15 deg | val accuracy: 96.41%\n30 deg | val accuracy: 92.53%\n45 deg | val accuracy: 78.41%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n回した画像だけでなく、回していない画像の正答率も上がる\nforward、backward、update は変えず、訓練データだけを変えた\n\n\n\n\n\n\nデータ拡張（data augmentation）：もとの画像を少し変えた画像を作り、訓練データを増やすこと"
   },
   {
     "objectID": "digit-app.html#peek-augment-limit",
@@ -3790,15 +3790,15 @@
     "objectID": "digit-arena.html#peek-round",
     "href": "digit-arena.html#peek-round",
     "title": "実際に書いた文字を推論",
-    "section": "パラメータの桁を減らす",
-    "text": "パラメータの桁を減らす\n\n\nパラメータは 101,770 個あり、model.json には小数点以下4桁で保存してある\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_val, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=0) == y_val)\n    print(f\"decimals: {d} | val accuracy: {acc:.2%}\")\n\n\n\ndecimals: 4 | val accuracy: 97.13%\ndecimals: 3 | val accuracy: 97.12%\ndecimals: 2 | val accuracy: 97.13%\ndecimals: 1 | val accuracy: 96.84%\ndecimals: 0 | val accuracy: 9.91%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下2桁までは、正答率はほとんど変わらない\n\n1桁にすると少し下がる\n\n整数にすると読めなくなる"
+    "section": "量子化（Quantization）",
+    "text": "量子化（Quantization）\n\n\nパラメータは 101,770 個あり、model.json には1個ずつ小数点以下4桁で書いてある\n桁が多いほどファイルは大きくなり、送るのにも、小さな機器に入れるのにも不利になる\n桁を減らせば軽くなるが、読めなくなっては意味がない\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_val, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=0) == y_val)\n    print(f\"decimals: {d} | val accuracy: {acc:.2%}\")\n\n\n\ndecimals: 4 | val accuracy: 97.13%\ndecimals: 3 | val accuracy: 97.12%\ndecimals: 2 | val accuracy: 97.13%\ndecimals: 1 | val accuracy: 96.84%\ndecimals: 0 | val accuracy: 9.91%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下2桁までは、正答率はほとんど変わらない\n\n1桁にすると少し下がる\n\n整数にすると読めなくなる\n\n\n\n\n\n\n量子化（quantization）：パラメータを少ない桁で表し、モデルを軽くすること"
   },
   {
     "objectID": "digit-arena.html#桁を減らした重み",
     "href": "digit-arena.html#桁を減らした重み",
     "title": "実際に書いた文字を推論",
     "section": "桁を減らした重み",
-    "text": "桁を減らした重み\n\n\n\n\n\n\n\n\n\n\n\n隠れ層のノード1個の重み（赤が正、青が負、白が 0）\n\n\n小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る\nW1 の重みの大半は −0.5 と 0.5 の間にあり、整数に丸めると 0 になる\n量子化（quantization）：パラメータを少ない桁で表し、モデルを軽くすること"
+    "text": "桁を減らした重み\n\n\n\n\n\n\n\n\n\n\n\n隠れ層のノード1個の重み（赤が正、青が負、白が 0）\n\n\n小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る\nW1 の重みの大半は −0.5 と 0.5 の間にあり、整数に丸めると 0 になる"
   },
   {
     "objectID": "digit-arena.html#peek-js-forward",
@@ -4681,5 +4681,12 @@
     "title": "隠れ層とReLUで境界を複雑に",
     "section": "活性化関数の条件",
     "text": "活性化関数の条件\n\nσ のように、ノードが重み付き和に通す関数は活性化関数（activation function）と呼ばれる\n右か左かを答えるだけなら、活性化関数は σ より、0 か 1 をくっきり出す階段関数のほうが合いそう\n\n\n\n\n\n\n\n\n\n\n階段関数では、重みを学習できない\n\nUpdateでは、Loss を重みで微分した勾配で重みを動かす\n階段関数の傾きは、段差のところ以外ではどこでも 0\n重みを少し動かしても出力が変わらないので、勾配が 0 になり、重みが動かない\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n\nグラフが直線でない：直線だと、層を重ねても決定境界は直線に戻る\n微分でき、傾きが 0 ばかりでない：勾配で重みを動かせる"
+  },
+  {
+    "objectID": "digit-app.html#傾いた字を読めるようにするには",
+    "href": "digit-app.html#傾いた字を読めるようにするには",
+    "title": "手書き数字アプリ",
+    "section": "傾いた字を読めるようにするには",
+    "text": "傾いた字を読めるようにするには\n\n\n人が書く字は傾く。少し傾いただけでも、読み間違いが増える\n位置と同じように、傾きもそろえられるか？\n\n寝た 6 は、回す向きによって 6 にも 9 にも見える\nどちらへ戻すかは、何の数字かが分からないと決められない\n\nそろえられないので、傾いた字の読み方をNNに学ばせる\n\n\n\n\n\n\n\n\n質問\n\n\n傾いた字を、どうやって訓練データに入れるか？"
   }
 ]

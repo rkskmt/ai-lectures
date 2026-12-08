@@ -260,7 +260,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="ee0b6ef95e083fb9455daae2138492ac59ec8441">
+  <meta name="qmd-web-source" content="c864cf24651dbca448b43a17374eac0b356f8e8f">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -370,7 +370,7 @@ rkskmt
 <ul>
 <li><a href="data/model.json">model.json</a>（または自分の <code>my_model.json</code>）と <a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> を <code>data</code> フォルダに置く</li>
 </ul>
-<div id="dd02479d" class="cell" data-execution_count="3">
+<div id="49e9d630" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> json</span>
 <span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-3"><a aria-label="3"></a></span>
@@ -400,7 +400,7 @@ rkskmt
 <span id="cb2-5"><a aria-label="5"></a>x_test, y_test <span class="op">=</span> data[<span class="st">"x_test"</span>], data[<span class="st">"y_test"</span>]</span>
 <span id="cb2-6"><a aria-label="6"></a>x_val, y_val <span class="op">=</span> data[<span class="st">"x_train"</span>][<span class="dv">50000</span>:], data[<span class="st">"y_train"</span>][<span class="dv">50000</span>:]    <span class="co"># 検証データ</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="469a6813" class="cell" data-execution_count="5">
+<div id="e344cd8c" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
 <span id="cb3-2"><a aria-label="2"></a></span>
 <span id="cb3-3"><a aria-label="3"></a><span class="co"># 「学習用に保存」の画像は白い背景に黒い字なので、反転して背景を 0 にする</span></span>
@@ -566,7 +566,7 @@ rkskmt
 <span id="cb5-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"threshold </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss"> | answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(answered)<span class="sc">:.1%}</span><span class="ss"> "</span></span>
 <span id="cb5-7"><a aria-label="7"></a>          <span class="ss">f"| accuracy on answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(correct[answered])<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="3070c11b" class="cell" data-execution_count="11">
+<div id="acd47981" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-stdout">
 <pre><code>threshold 0.5 | answered: 99.3% | accuracy on answered: 97.57%
 threshold 0.7 | answered: 96.9% | accuracy on answered: 98.58%
@@ -600,7 +600,7 @@ threshold 0.99 | answered: 77.1% | accuracy on answered: 99.88%</code></pre>
 <section id="peek-ambiguous" class="slide level2">
 <h2>画像だけでは決められない字</h2>
 <div class="slide-body">
-<div id="041bc94e" class="cell" data-execution_count="12">
+<div id="43abf54e" class="cell" data-execution_count="12">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -674,10 +674,12 @@ threshold 0.99 | answered: 77.1% | accuracy on answered: 99.88%</code></pre>
 </div>
 </section>
 <section id="peek-round" class="slide level2">
-<h2>パラメータの桁を減らす</h2>
+<h2>量子化（<span class="en">Quantization</span>）</h2>
 <div class="slide-body">
 <ul>
-<li>パラメータは 101,770 個あり、<code>model.json</code> には小数点以下4桁で保存してある</li>
+<li>パラメータは 101,770 個あり、<code>model.json</code> には1個ずつ小数点以下4桁で書いてある</li>
+<li>桁が多いほどファイルは大きくなり、送るのにも、小さな機器に入れるのにも不利になる</li>
+<li>桁を減らせば軽くなるが、読めなくなっては意味がない</li>
 </ul>
 <div title="質問">
 <div class="callout callout-important callout-titled callout-style-default">
@@ -700,7 +702,7 @@ threshold 0.99 | answered: 77.1% | accuracy on answered: 99.88%</code></pre>
 <span id="cb7-3"><a aria-label="3"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>) <span class="op">==</span> y_val)</span>
 <span id="cb7-4"><a aria-label="4"></a>    <span class="bu">print</span>(<span class="ss">f"decimals: </span><span class="sc">{</span>d<span class="sc">}</span><span class="ss"> | val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="e02a8b74" class="cell" data-execution_count="14">
+<div id="4608933a" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-stdout">
 <pre><code>decimals: 4 | val accuracy: 97.13%
 decimals: 3 | val accuracy: 97.12%
@@ -730,12 +732,15 @@ decimals: 0 | val accuracy: 9.91%</code></pre>
 </div>
 </div>
 </div>
+<div class="takeaway">
+<p><strong>量子化（<span class="en">quantization</span>）</strong>：パラメータを少ない桁で表し、モデルを軽くすること</p>
+</div>
 </div>
 </section>
 <section id="桁を減らした重み" class="slide level2">
 <h2>桁を減らした重み</h2>
 <div class="slide-body">
-<div id="bfc492ea" class="cell" data-execution_count="15">
+<div id="0af09904" class="cell" data-execution_count="15">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -750,7 +755,6 @@ decimals: 0 | val accuracy: 9.91%</code></pre>
 <ul>
 <li>小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る</li>
 <li><code>W1</code> の重みの大半は −0.5 と 0.5 の間にあり、整数に丸めると 0 になる</li>
-<li><strong>量子化（<span class="en">quantization</span>）</strong>：パラメータを少ない桁で表し、モデルを軽くすること</li>
 </ul>
 </div>
 </section>
