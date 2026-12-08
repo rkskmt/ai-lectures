@@ -15,21 +15,29 @@ const DigitModel = (() => {
     return rows.map(row => numbers(row, width, name));
   }
 
-  // {name, W1 (784 x m), b1 (m), W2 (m x 10), b2 (10)}; the width m is free
+  // A model as the NumPy code saves it: {name, W1 (m x 784), b1 (m x 1), W2 (10 x m), b2 (10 x 1)},
+  // one row per node and the biases as columns; the width m is free. Returned with b1 and b2 as
+  // plain lists of numbers. Files saved before the decks used this layout (W1 784 x m, b1 a plain
+  // list) are refused with a message, not converted.
+  function check(d, fallbackName) {
+    if (d === null || typeof d !== "object") throw new Error("JSON の中身が辞書ではありません");
+    for (const key of ["W1", "b1", "W2", "b2"]) if (!Array.isArray(d[key])) throw new Error(`${key} がありません`);
+    const m = d.b1.length;
+    if (m === 0) throw new Error("b1 が空です");
+    if (typeof d.b1[0] === "number") throw new Error("古い形の model.json です（W1 が 784 行）。今のスライドのコードで学習し、保存し直してください");
+    return {
+      name: typeof d.name === "string" && d.name.trim() !== "" ? d.name.trim() : fallbackName,
+      W1: matrix(d.W1, m, 784, "W1"), b1: matrix(d.b1, m, 1, "b1").map(row => row[0]),
+      W2: matrix(d.W2, 10, m, "W2"), b2: matrix(d.b2, 10, 1, "b2").map(row => row[0]),
+    };
+  }
+
   function parse(text, fileName) {
     let d;
     try { d = JSON.parse(text); } catch (e) {
       throw new Error(/\b(NaN|Infinity)\b/.test(text) ? "nan か inf が含まれています（学習に失敗しています）" : "JSON として読めません");
     }
-    if (d === null || typeof d !== "object") throw new Error("JSON の中身が辞書ではありません");
-    for (const key of ["W1", "b1", "W2", "b2"]) if (!Array.isArray(d[key])) throw new Error(`${key} がありません`);
-    const m = d.b1.length;
-    if (m === 0) throw new Error("b1 が空です");
-    return {
-      name: typeof d.name === "string" && d.name.trim() !== "" ? d.name.trim() : fileName,
-      W1: matrix(d.W1, 784, m, "W1"), b1: numbers(d.b1, m, "b1"),
-      W2: matrix(d.W2, m, 10, "W2"), b2: numbers(d.b2, 10, "b2"),
-    };
+    return check(d, fileName);
   }
 
   // the same calculation as the NumPy forward; returns the 10 probabilities
@@ -39,13 +47,13 @@ const DigitModel = (() => {
     for (let j = 0; j < b1.length; j++) {
       let z = b1[j];
       for (let i = 0; i < x.length; i++)
-        z += x[i] * W1[i][j];
+        z += W1[j][i] * x[i];
       H.push(Math.max(0, z));
     }
     for (let k = 0; k < b2.length; k++) {
       let z = b2[k];
       for (let j = 0; j < H.length; j++)
-        z += H[j] * W2[j][k];
+        z += W2[k][j] * H[j];
       Z2.push(z);
     }
     const top = Math.max(...Z2);
@@ -120,5 +128,5 @@ const DigitModel = (() => {
     return read;
   }
 
-  return { parse, forward, read, paint, acceptFiles };
+  return { check, parse, forward, read, paint, acceptFiles };
 })();

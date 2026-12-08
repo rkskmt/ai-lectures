@@ -199,6 +199,8 @@
   </style>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="custom.css">
+  <!-- Not deferred: it must set its MathJax hook before MathJax loads. -->
+  <script src="double-struck.js"></script>
   <script>
   // MathJax v2's HTML-CSS renderer (Quarto hardcodes config=TeX-AMS_HTML-full)
   // measures glyph widths in the live DOM, so when its TeX webfonts arrive
@@ -258,7 +260,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="f70da223ad7f7d94e97d234270f46f17fd2f5740">
+  <meta name="qmd-web-source" content="226bd6d6dd7e75492494130b8901522d51e4ae3a">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -368,7 +370,7 @@ rkskmt
 <ul>
 <li><a href="data/model.json">model.json</a>（または自分の <code>my_model.json</code>）と <a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> を <code>data</code> フォルダに置く</li>
 </ul>
-<div id="170575d1" class="cell" data-execution_count="3">
+<div id="92d4d46a" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> json</span>
 <span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-3"><a aria-label="3"></a></span>
@@ -382,13 +384,13 @@ rkskmt
 <span id="cb1-11"><a aria-label="11"></a></span>
 <span id="cb1-12"><a aria-label="12"></a><span class="kw">def</span> softmax(Z):</span>
 <span id="cb1-13"><a aria-label="13"></a>    E <span class="op">=</span> np.exp(Z)</span>
-<span id="cb1-14"><a aria-label="14"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-14"><a aria-label="14"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">0</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb1-15"><a aria-label="15"></a></span>
 <span id="cb1-16"><a aria-label="16"></a><span class="kw">def</span> predict(x, W1, b1, W2, b2):</span>
-<span id="cb1-17"><a aria-label="17"></a>    <span class="co">"""0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する"""</span></span>
+<span id="cb1-17"><a aria-label="17"></a>    <span class="co">"""0〜255 の値の画像（N枚）から、数字ごとの確率 P（10行N列）を計算する"""</span></span>
 <span id="cb1-18"><a aria-label="18"></a>    X <span class="op">=</span> x.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
-<span id="cb1-19"><a aria-label="19"></a>    H <span class="op">=</span> relu(X <span class="op">@</span> W1 <span class="op">+</span> b1)</span>
-<span id="cb1-20"><a aria-label="20"></a>    <span class="cf">return</span> softmax(H <span class="op">@</span> W2 <span class="op">+</span> b2)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-19"><a aria-label="19"></a>    H <span class="op">=</span> relu(W1 <span class="op">@</span> X.T <span class="op">+</span> b1)</span>
+<span id="cb1-20"><a aria-label="20"></a>    <span class="cf">return</span> softmax(W2 <span class="op">@</span> H <span class="op">+</span> b2)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div id="frz-load" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
@@ -398,14 +400,14 @@ rkskmt
 <span id="cb2-5"><a aria-label="5"></a>x_test, y_test <span class="op">=</span> data[<span class="st">"x_test"</span>], data[<span class="st">"y_test"</span>]</span>
 <span id="cb2-6"><a aria-label="6"></a>x_val, y_val <span class="op">=</span> data[<span class="st">"x_train"</span>][<span class="dv">50000</span>:], data[<span class="st">"y_train"</span>][<span class="dv">50000</span>:]    <span class="co"># 検証データ</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="7df77a30" class="cell" data-execution_count="5">
+<div id="1106b4b0" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
 <span id="cb3-2"><a aria-label="2"></a></span>
 <span id="cb3-3"><a aria-label="3"></a><span class="co"># 「学習用に保存」の画像は白い背景に黒い字なので、反転して背景を 0 にする</span></span>
 <span id="cb3-4"><a aria-label="4"></a>mine <span class="op">=</span> <span class="dv">255</span> <span class="op">-</span> np.array(Image.<span class="bu">open</span>(<span class="st">"data/mine.png"</span>).convert(<span class="st">"L"</span>))</span>
 <span id="cb3-5"><a aria-label="5"></a>P <span class="op">=</span> predict(mine, W1, b1, W2, b2)</span>
-<span id="cb3-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="st">"予測:"</span>, np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>)[<span class="dv">0</span>])</span>
-<span id="cb3-7"><a aria-label="7"></a><span class="bu">print</span>(<span class="st">"確率:"</span>, P[<span class="dv">0</span>].<span class="bu">round</span>(<span class="dv">2</span>))</span>
+<span id="cb3-6"><a aria-label="6"></a><span class="bu">print</span>(<span class="st">"予測:"</span>, np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>)[<span class="dv">0</span>])</span>
+<span id="cb3-7"><a aria-label="7"></a><span class="bu">print</span>(<span class="st">"確率:"</span>, P[:, <span class="dv">0</span>].<span class="bu">round</span>(<span class="dv">2</span>))</span>
 <span id="cb3-8"><a aria-label="8"></a></span>
 <span id="cb3-9"><a aria-label="9"></a>plt.imshow(mine, cmap<span class="op">=</span><span class="st">"gray_r"</span>)    <span class="co"># NNに入った 28×28 の画像</span></span>
 <span id="cb3-10"><a aria-label="10"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
@@ -459,7 +461,7 @@ rkskmt
 <span id="cb4-6"><a aria-label="6"></a>        hidden <span class="op">=</span> x.copy()</span>
 <span id="cb4-7"><a aria-label="7"></a>        hidden[<span class="bu">max</span>(r <span class="op">-</span> <span class="dv">3</span>, <span class="dv">0</span>):r <span class="op">+</span> <span class="dv">4</span>, <span class="bu">max</span>(c <span class="op">-</span> <span class="dv">3</span>, <span class="dv">0</span>):c <span class="op">+</span> <span class="dv">4</span>] <span class="op">=</span> <span class="dv">0</span></span>
 <span id="cb4-8"><a aria-label="8"></a>        P <span class="op">=</span> predict(hidden, W1, b1, W2, b2)</span>
-<span id="cb4-9"><a aria-label="9"></a>        prob_map[r, c] <span class="op">=</span> P[<span class="dv">0</span>, <span class="dv">8</span>]</span>
+<span id="cb4-9"><a aria-label="9"></a>        prob_map[r, c] <span class="op">=</span> P[<span class="dv">8</span>, <span class="dv">0</span>]</span>
 <span id="cb4-10"><a aria-label="10"></a></span>
 <span id="cb4-11"><a aria-label="11"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">8.5</span>, <span class="fl">3.6</span>))</span>
 <span id="cb4-12"><a aria-label="12"></a>plt.subplot(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>)</span>
@@ -557,19 +559,19 @@ rkskmt
 </ul>
 <div id="frz-reject" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a>P <span class="op">=</span> predict(x_val, W1, b1, W2, b2)</span>
-<span id="cb5-2"><a aria-label="2"></a>correct <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val</span>
-<span id="cb5-3"><a aria-label="3"></a>top <span class="op">=</span> np.<span class="bu">max</span>(P, axis<span class="op">=</span><span class="dv">1</span>)            <span class="co"># 画像ごとの、最大の確率</span></span>
+<span id="cb5-2"><a aria-label="2"></a>correct <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>) <span class="op">==</span> y_val</span>
+<span id="cb5-3"><a aria-label="3"></a>top <span class="op">=</span> np.<span class="bu">max</span>(P, axis<span class="op">=</span><span class="dv">0</span>)            <span class="co"># 画像ごとの、最大の確率</span></span>
 <span id="cb5-4"><a aria-label="4"></a><span class="cf">for</span> t <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">0.7</span>, <span class="fl">0.9</span>, <span class="fl">0.99</span>]:</span>
 <span id="cb5-5"><a aria-label="5"></a>    answered <span class="op">=</span> top <span class="op">&gt;=</span> t</span>
 <span id="cb5-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"閾値 </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss"> | 答えた割合: </span><span class="sc">{</span>np<span class="sc">.</span>mean(answered)<span class="sc">:.1%}</span><span class="ss"> "</span></span>
 <span id="cb5-7"><a aria-label="7"></a>          <span class="ss">f"| 答えた画像の正答率: </span><span class="sc">{</span>np<span class="sc">.</span>mean(correct[answered])<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="e3ac39e7" class="cell" data-execution_count="11">
+<div id="a7066441" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-stdout">
-<pre><code>閾値 0.5 | 答えた割合: 99.3% | 答えた画像の正答率: 97.59%
-閾値 0.7 | 答えた割合: 97.0% | 答えた画像の正答率: 98.52%
-閾値 0.9 | 答えた割合: 92.5% | 答えた画像の正答率: 99.38%
-閾値 0.99 | 答えた割合: 78.4% | 答えた画像の正答率: 99.87%</code></pre>
+<pre><code>閾値 0.5 | 答えた割合: 99.3% | 答えた画像の正答率: 97.57%
+閾値 0.7 | 答えた割合: 96.9% | 答えた画像の正答率: 98.58%
+閾値 0.9 | 答えた割合: 92.1% | 答えた画像の正答率: 99.38%
+閾値 0.99 | 答えた割合: 77.1% | 答えた画像の正答率: 99.88%</code></pre>
 </div>
 </div>
 <div title="結果">
@@ -587,7 +589,7 @@ rkskmt
 <ul>
 <li>どこで止めるかは、<a href="./classification-basics-1d.html#peek-cost" class="peek">間違いの損失と人手のコスト</a>で決まる</li>
 </ul></li>
-<li>上の全部黒の画像のように高い確率で間違える画像は、閾値では防げない</li>
+<li><a href="./mnist-project.html#peek-confident-mistakes" class="peek">高い確率を出して間違えた画像</a>は、閾値では防げない</li>
 </ul>
 </div>
 </div>
@@ -598,7 +600,7 @@ rkskmt
 <section id="peek-ambiguous" class="slide level2">
 <h2>画像だけでは決められない字</h2>
 <div class="slide-body">
-<div id="96b818cd" class="cell" data-execution_count="12">
+<div id="38f98bae" class="cell" data-execution_count="12">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -695,15 +697,15 @@ rkskmt
 <div id="frz-round" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a aria-label="1"></a><span class="cf">for</span> d <span class="kw">in</span> [<span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">0</span>]:</span>
 <span id="cb7-2"><a aria-label="2"></a>    P <span class="op">=</span> predict(x_val, W1.<span class="bu">round</span>(d), b1.<span class="bu">round</span>(d), W2.<span class="bu">round</span>(d), b2.<span class="bu">round</span>(d))</span>
-<span id="cb7-3"><a aria-label="3"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val)</span>
+<span id="cb7-3"><a aria-label="3"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>) <span class="op">==</span> y_val)</span>
 <span id="cb7-4"><a aria-label="4"></a>    <span class="bu">print</span>(<span class="ss">f"小数点以下 </span><span class="sc">{</span>d<span class="sc">}</span><span class="ss"> 桁 | 検証正答率: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="a6417676" class="cell" data-execution_count="14">
+<div id="aa4b6185" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-stdout">
-<pre><code>小数点以下 4 桁 | 検証正答率: 97.24%
-小数点以下 3 桁 | 検証正答率: 97.25%
-小数点以下 2 桁 | 検証正答率: 97.28%
-小数点以下 1 桁 | 検証正答率: 96.50%
+<pre><code>小数点以下 4 桁 | 検証正答率: 97.13%
+小数点以下 3 桁 | 検証正答率: 97.12%
+小数点以下 2 桁 | 検証正答率: 97.13%
+小数点以下 1 桁 | 検証正答率: 96.84%
 小数点以下 0 桁 | 検証正答率: 9.91%</code></pre>
 </div>
 </div>
@@ -718,7 +720,7 @@ rkskmt
 </div>
 <div class="callout-content">
 <ul>
-<li>小数点以下2桁までは、正答率は変わらない
+<li>小数点以下2桁までは、正答率はほとんど変わらない
 <ul>
 <li>1桁にすると少し下がる</li>
 </ul></li>
@@ -733,7 +735,7 @@ rkskmt
 <section id="桁を減らした重み" class="slide level2">
 <h2>桁を減らした重み</h2>
 <div class="slide-body">
-<div id="3969404c" class="cell" data-execution_count="15">
+<div id="48b6f0c9" class="cell" data-execution_count="15">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -761,21 +763,21 @@ rkskmt
 <div class="columns">
 <div class="column" style="width:42%;">
 <h3 id="pythonnumpy">Python（NumPy）</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a aria-label="1"></a>H <span class="op">=</span> relu(X <span class="op">@</span> W1 <span class="op">+</span> b1)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a aria-label="1"></a>H <span class="op">=</span> relu(W1 <span class="op">@</span> X.T <span class="op">+</span> b1)</span>
 <span id="cb9-2"><a aria-label="2"></a></span>
-<span id="cb9-3"><a aria-label="3"></a>P <span class="op">=</span> softmax(H <span class="op">@</span> W2 <span class="op">+</span> b2)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-3"><a aria-label="3"></a>P <span class="op">=</span> softmax(W2 <span class="op">@</span> H <span class="op">+</span> b2)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div><div class="column" style="width:58%;">
 <h3 id="javascript">JavaScript</h3>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript"><span id="cb10-1"><a aria-label="1"></a><span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> b1<span class="op">.</span><span class="at">length</span><span class="op">;</span> j<span class="op">++</span>) {</span>
 <span id="cb10-2"><a aria-label="2"></a>  <span class="kw">let</span> z <span class="op">=</span> b1[j]<span class="op">;</span></span>
 <span id="cb10-3"><a aria-label="3"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> x<span class="op">.</span><span class="at">length</span><span class="op">;</span> i<span class="op">++</span>)</span>
-<span id="cb10-4"><a aria-label="4"></a>    z <span class="op">+=</span> x[i] <span class="op">*</span> W1[i][j]<span class="op">;</span></span>
+<span id="cb10-4"><a aria-label="4"></a>    z <span class="op">+=</span> W1[j][i] <span class="op">*</span> x[i]<span class="op">;</span></span>
 <span id="cb10-5"><a aria-label="5"></a>  H<span class="op">.</span><span class="fu">push</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> z))<span class="op">;</span></span>
 <span id="cb10-6"><a aria-label="6"></a>}</span>
 <span id="cb10-7"><a aria-label="7"></a><span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;</span> b2<span class="op">.</span><span class="at">length</span><span class="op">;</span> k<span class="op">++</span>) {</span>
 <span id="cb10-8"><a aria-label="8"></a>  <span class="kw">let</span> z <span class="op">=</span> b2[k]<span class="op">;</span></span>
 <span id="cb10-9"><a aria-label="9"></a>  <span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> H<span class="op">.</span><span class="at">length</span><span class="op">;</span> j<span class="op">++</span>)</span>
-<span id="cb10-10"><a aria-label="10"></a>    z <span class="op">+=</span> H[j] <span class="op">*</span> W2[j][k]<span class="op">;</span></span>
+<span id="cb10-10"><a aria-label="10"></a>    z <span class="op">+=</span> W2[k][j] <span class="op">*</span> H[j]<span class="op">;</span></span>
 <span id="cb10-11"><a aria-label="11"></a>  Z2<span class="op">.</span><span class="fu">push</span>(z)<span class="op">;</span></span>
 <span id="cb10-12"><a aria-label="12"></a>}</span>
 <span id="cb10-13"><a aria-label="13"></a><span class="kw">const</span> top <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">...</span>Z2)<span class="op">;</span></span>

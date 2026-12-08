@@ -1397,7 +1397,7 @@
     "href": "mnist-project.html#peek-mnist-train",
     "title": "手書き文字分類",
     "section": "ミニバッチで学習する",
-    "text": "ミニバッチで学習する\n\n\n学習に使う画像は5万枚あり、フルバッチでは1エポックに1回しか更新できない\nミニバッチを128枚にすると、1エポックに391回更新できる\n\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 0.01, (784, 128))\nb1 = np.zeros(128)\nW2 = rng.normal(0, 0.01, (128, 10))\nb2 = np.zeros(10)\nlr = 0.5\nbatch_size = 128\nidx = np.arange(len(X_train))                    # 画像の番号 0〜49999\n\nfor epoch in range(5):\n    rng.shuffle(idx)                             # 番号をランダムに並べ替える\n    loss_sum = 0.0\n    for start in range(0, len(X_train), batch_size):\n        batch = idx[start:start + batch_size]    # 128枚分の番号\n        Xb, Yb = X_train[batch], Y_train[batch]\n        Z1, H, P = forward(Xb, W1, b1, W2, b2)\n        loss_sum += np.sum(cross_entropy(Yb, P))\n        d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)\n        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    # 学習に使っていない検証データで正答率を測る\n    Z1, H, P = forward(X_val, W1, b1, W2, b2)\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}\")\n\n\n\n1エポック | 訓練Loss: 0.4331 | 検証正答率: 94.74%\n2エポック | 訓練Loss: 0.1606 | 検証正答率: 96.27%\n3エポック | 訓練Loss: 0.1138 | 検証正答率: 96.64%\n4エポック | 訓練Loss: 0.0866 | 検証正答率: 97.10%\n5エポック | 訓練Loss: 0.0713 | 検証正答率: 97.24%\n\n\n\n2クラスの点を分類したコードと同じループで、手書きの数字を読めるようになった"
+    "text": "ミニバッチで学習する\n\n\n学習に使う画像は5万枚あり、フルバッチでは1エポックに1回しか更新できない\nミニバッチを128枚にすると、1エポックに391回更新できる\n\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 0.01, (128, 784))\nb1 = np.zeros((128, 1))\nW2 = rng.normal(0, 0.01, (10, 128))\nb2 = np.zeros((10, 1))\nlr = 0.5\nbatch_size = 128\nidx = np.arange(len(X_train))                    # 画像の番号 0〜49999\n\nfor epoch in range(5):\n    rng.shuffle(idx)                             # 番号をランダムに並べ替える\n    loss_sum = 0.0\n    for start in range(0, len(X_train), batch_size):\n        batch = idx[start:start + batch_size]    # 128枚分の番号\n        Xb, Yb = X_train[batch], Y_train[:, batch]    # Y は1列に1データ\n        Z1, H, P = forward(Xb, W1, b1, W2, b2)\n        loss_sum += np.sum(cross_entropy(Yb, P))\n        d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)\n        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    # 学習に使っていない検証データで正答率を測る\n    Z1, H, P = forward(X_val, W1, b1, W2, b2)\n    acc = np.mean(np.argmax(P, axis=0) == y_val)\n    print(f\"{epoch + 1}エポック | 訓練Loss: {loss_sum / len(X_train):.4f} | 検証正答率: {acc:.2%}\")\n\n\n\n1エポック | 訓練Loss: 0.4344 | 検証正答率: 94.85%\n2エポック | 訓練Loss: 0.1619 | 検証正答率: 96.27%\n3エポック | 訓練Loss: 0.1145 | 検証正答率: 96.73%\n4エポック | 訓練Loss: 0.0877 | 検証正答率: 96.94%\n5エポック | 訓練Loss: 0.0730 | 検証正答率: 97.13%\n\n\n\n2クラスの点を分類したコードと同じループで、手書きの数字を読めるようになった"
   },
   {
     "objectID": "nn-backprop.html#peek-handcalc",
@@ -3070,7 +3070,7 @@
     "href": "nn-multilayer.html#section",
     "title": "隠れ層とReLUで境界を複雑に",
     "section": "",
-    "text": "2層ニューラルネットワーク（隠れ層1つ＋出力層）を作る"
+    "text": "ニューラルネットワークを作る\n\n\n2層（隠れ層1つ＋出力層）"
   },
   {
     "objectID": "nn-multilayer.html#peek-weight-matrix",
@@ -3126,7 +3126,7 @@
     "href": "nn-multilayer.html#練習問題relu-で折れ線を作る",
     "title": "隠れ層とReLUで境界を複雑に",
     "section": "練習問題：ReLU で折れ線を作る",
-    "text": "練習問題：ReLU で折れ線を作る\n\n入力が \\(x\\) だけのNNを考える。隠れ層のノードの出力を \\(h_1 = \\mathrm{ReLU}(x)\\)、\\(h_2 = \\mathrm{ReLU}(x - 1)\\)、出力層の重み付き和を \\(z = h_1 - 2h_2\\) とする。\n\n\\(x = -1,\\ 0,\\ 1,\\ 2,\\ 3\\) での \\(h_1\\)、\\(h_2\\)、\\(z\\) を計算\n\\(z\\) のグラフが折れる \\(x\\) の値と、それぞれの折り目を作るノードを解答\n\\(-2 \\leq x \\leq 3\\) の範囲で \\(z\\) のグラフを描き、1 で計算した5点を重ねて表示"
+    "text": "練習問題：ReLU で折れ線を作る\n\n入力が \\(x\\) だけのNNを考える。隠れ層のノードの出力を \\(h_1 = \\mathrm{ReLU}(x)\\)、\\(h_2 = \\mathrm{ReLU}(x - 1)\\)、出力層の重み付き和を \\(z = h_1 - 2h_2\\) とする。このNNの \\(z\\) を計算し、グラフに描け。\n\n\\(x = -1,\\ 0,\\ 1,\\ 2,\\ 3\\) での \\(h_1\\)、\\(h_2\\)、\\(z\\) を計算\n\\(z\\) のグラフが折れる \\(x\\) の値と、それぞれの折り目を作るノードを特定\n\\(-2 \\leq x \\leq 3\\) の範囲で \\(z\\) のグラフを描き、1 で計算した5点を重ねて表示"
   },
   {
     "objectID": "nn-multilayer.html#解答例relu-で折れ線を作る",
@@ -3322,7 +3322,7 @@
     "href": "mnist-project.html#peek-mnist-structure",
     "title": "手書き文字分類",
     "section": "出力層のノードを10個にする",
-    "text": "出力層のノードを10個にする\n\n\n\n2クラスの分類では、出力層のノード1個が「\\(y = 1\\) である確率」を出した\n10クラスでは数字ごとの確率が必要なので、出力層のノードを10個にする\n\nW2 は \\((128,\\ 10)\\)、P は \\((\\mathcal{N},\\ 10)\\) の行列になる"
+    "text": "出力層のノードを10個にする\n\n\n\n2クラスの分類では、出力層のノード1個が「\\(y = 1\\) である確率」を出した\n10クラスでは数字ごとの確率が必要なので、出力層のノードを10個にする\n\nW2 は \\((10,\\ 128)\\)、P は \\((10,\\ \\mathcal{N})\\) の行列になる"
   },
   {
     "objectID": "mnist-project.html#peek-softmax",
@@ -3336,63 +3336,63 @@
     "href": "mnist-project.html#peek-softmax-code",
     "title": "手書き文字分類",
     "section": "ソフトマックスを NumPy で書く",
-    "text": "ソフトマックスを NumPy で書く\n\n\ndef softmax(Z):\n    E = np.exp(Z)                                  # すべての値を正にする\n    return E / np.sum(E, axis=1, keepdims=True)    # 行ごとの合計で割る\n\nZ = np.array([[2.0, 1.0, 0.1],\n              [1.0, 1.0, 1.0]])    # 1行＝1データ、1列＝1クラス\nP = softmax(Z)\nprint(P.round(3))\nprint(np.sum(P, axis=1))\n\nE = np.exp(Z)\nprint(np.sum(E, axis=1).shape)                   # 行ごとの合計が2個並ぶ\nprint(np.sum(E, axis=1, keepdims=True).shape)    # 2行1列の形のまま残す\n\n[[0.659 0.242 0.099]\n [0.333 0.333 0.333]]\n[1. 1.]\n(2,)\n(2, 1)\n\n\n\n\naxis=1：行ごとに、全部の列を足す\nkeepdims=True：足したあとも行列の形を残す（2行3列の E を、行ごとに割れるようになる）"
+    "text": "ソフトマックスを NumPy で書く\n\n\ndef softmax(Z):\n    E = np.exp(Z)                                  # すべての値を正にする\n    return E / np.sum(E, axis=0, keepdims=True)    # 列ごとの合計で割る\n\nZ = np.array([[2.0, 1.0],\n              [1.0, 1.0],\n              [0.1, 1.0]])    # 1列＝1データ、1行＝1クラス\nP = softmax(Z)\nprint(P.round(3))\nprint(np.sum(P, axis=0))\n\nE = np.exp(Z)\nprint(np.sum(E, axis=0).shape)                   # 列ごとの合計が2個並ぶ\nprint(np.sum(E, axis=0, keepdims=True).shape)    # 1行2列の形のまま残す\n\n[[0.659 0.333]\n [0.242 0.333]\n [0.099 0.333]]\n[1. 1.]\n(2,)\n(1, 2)\n\n\n\n\naxis=0：列ごとに、全部の行を足す\nkeepdims=True：足したあとも行列の形を残す（3行2列の E を、列ごとに割れるようになる）"
   },
   {
     "objectID": "mnist-project.html#peek-one-hot",
     "href": "mnist-project.html#peek-one-hot",
     "title": "手書き文字分類",
     "section": "正解ラベルを one-hot にする",
-    "text": "正解ラベルを one-hot にする\n\n\nbackward の delta2 = P - Y には、P と同じ形の正解 Y が必要\none-hot 表現（one-hot encoding）：正解のクラスの列だけを 1、ほかの列を 0 にした表し方\n\n\ndef one_hot(y):\n    Y = np.zeros((len(y), 10))\n    for i in range(len(y)):\n        Y[i, y[i]] = 1         # 正解のクラスの列だけ 1 にする\n    return Y\n\nprint(one_hot(np.array([5, 0, 4])))\n\n[[0. 0. 0. 0. 0. 1. 0. 0. 0. 0.]\n [1. 0. 0. 0. 0. 0. 0. 0. 0. 0.]\n [0. 0. 0. 0. 1. 0. 0. 0. 0. 0.]]\n\n\n\nY_train = one_hot(y_train)\nprint(Y_train.shape)\nprint(y_train[0], Y_train[0])\n\n\n\n(60000, 10)\n5 [0. 0. 0. 0. 0. 1. 0. 0. 0. 0.]"
+    "text": "正解ラベルを one-hot にする\n\n\nbackward の delta2 = P - Y には、P と同じ形の正解 Y が必要\none-hot 表現（one-hot encoding）：正解のクラスの位置だけを 1、ほかを 0 にした表し方\n\nP と同じく1列が1データで、正解のクラスの行だけが 1\n\n\n\ndef one_hot(y):\n    Y = np.zeros((10, len(y)))\n    for i in range(len(y)):\n        Y[y[i], i] = 1         # i 番目のデータの列で、正解のクラスの行だけ 1 にする\n    return Y\n\nprint(one_hot(np.array([5, 0, 4])))\n\n[[0. 1. 0.]\n [0. 0. 0.]\n [0. 0. 0.]\n [0. 0. 0.]\n [0. 0. 1.]\n [1. 0. 0.]\n [0. 0. 0.]\n [0. 0. 0.]\n [0. 0. 0.]\n [0. 0. 0.]]\n\n\n\nY_train = one_hot(y_train)\nprint(Y_train.shape)\nprint(y_train[0], Y_train[:, 0])\n\n\n\n(10, 60000)\n5 [0. 0. 0. 0. 0. 1. 0. 0. 0. 0.]"
   },
   {
     "objectID": "mnist-project.html#peek-multi-cross-entropy",
     "href": "mnist-project.html#peek-multi-cross-entropy",
     "title": "手書き文字分類",
     "section": "多クラスの交差エントロピー（Cross Entropy）",
-    "text": "多クラスの交差エントロピー（Cross Entropy）\n\n\\[\\ell = -\\sum_k Y_k \\log P_k\\]\n\n\\(Y_k\\) が 1 なのは正解のクラスだけなので、残るのは \\(-\\log\\)（正解のクラスに出した確率）\n二値交差エントロピーは、この式の2クラスの場合\n\n\ndef cross_entropy(Y, P):\n    \"\"\"1データ分の Loss ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 にならないようにする\n    P = np.clip(P, eps, 1.0)\n    return -np.sum(Y * np.log(P), axis=1)\n\nY = np.array([[1.0, 0.0, 0.0],\n              [0.0, 0.0, 1.0]])    # 正解はクラス 0 とクラス 2\nprint(cross_entropy(Y, P).round(3))\n\n[0.417 1.099]\n\n\n\n1行目は \\(-\\log 0.659\\)、2行目は \\(-\\log \\dfrac{1}{3}\\)"
+    "text": "多クラスの交差エントロピー（Cross Entropy）\n\n\\[\\ell = -\\sum_k Y_k \\log P_k\\]\n\n\\(Y_k\\) が 1 なのは正解のクラスだけなので、残るのは \\(-\\log\\)（正解のクラスに出した確率）\n二値交差エントロピーは、この式の2クラスの場合\n\n\ndef cross_entropy(Y, P):\n    \"\"\"1データ分の Loss ℓ を、データの数だけまとめて計算する\"\"\"\n    eps = 1e-10\n    # log(0) は計算できないため、確率が厳密な 0 にならないようにする\n    P = np.clip(P, eps, 1.0)\n    return -np.sum(Y * np.log(P), axis=0)\n\nY = np.array([[1.0, 0.0],\n              [0.0, 0.0],\n              [0.0, 1.0]])    # 正解はクラス 0 とクラス 2\nprint(cross_entropy(Y, P).round(3))\n\n[0.417 1.099]\n\n\n\n1つ目のデータは \\(-\\log 0.659\\)、2つ目のデータは \\(-\\log \\dfrac{1}{3}\\)"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-forward",
     "href": "mnist-project.html#peek-mnist-forward",
     "title": "手書き文字分類",
     "section": "forward は1行だけ書き換える",
-    "text": "forward は1行だけ書き換える\n\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef backward(X, Y, Z1, H, P, W2):\n    delta2 = P - Y                            # 出力層の delta\n    d_W2 = H.T @ delta2 / len(X)\n    d_b2 = np.sum(delta2, axis=0) / len(X)\n\n    delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)       # 隠れ層の delta（Z1 &gt; 0 の位置だけ残す）\n    d_W1 = X.T @ delta1 / len(X)\n    d_b1 = np.sum(delta1, axis=0) / len(X)\n    return d_W1, d_b1, d_W2, d_b2\n\ndef update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):\n    W1 = W1 - lr * d_W1\n    b1 = b1 - lr * d_b1\n    W2 = W2 - lr * d_W2\n    b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = X @ W1 + b1     # 隠れ層の重み付き和\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = H @ W2 + b2     # 出力層の重み付き和\n    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）\n    return Z1, H, P\n\n\n\n\n\n\n\n\n質問\n\n\nbackward の delta2 = P - Y は、\\(\\sigma\\) と二値交差エントロピーの組から求めた式。ソフトマックスと交差エントロピーの組でも、このまま使えるか？"
+    "text": "forward は1行だけ書き換える\n\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef backward(X, Y, Z1, H, P, W2):\n    delta2 = P - Y                            # 出力層の delta\n    d_W2 = delta2 @ H.T / len(X)\n    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)\n\n    delta1 = (W2.T @ delta2) * (Z1 &gt; 0)       # 隠れ層の delta（Z1 &gt; 0 の位置だけ残す）\n    d_W1 = delta1 @ X / len(X)                # X が式の Xᵀ\n    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)\n    return d_W1, d_b1, d_W2, d_b2\n\ndef update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):\n    W1 = W1 - lr * d_W1\n    b1 = b1 - lr * d_b1\n    W2 = W2 - lr * d_W2\n    b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T が式の X）\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = W2 @ H + b2     # 出力層の重み付き和\n    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）\n    return Z1, H, P\n\n\n\n\n\n\n\n\n質問\n\n\nbackward の delta2 = P - Y は、\\(\\sigma\\) と二値交差エントロピーの組から求めた式。ソフトマックスと交差エントロピーの組でも、このまま使えるか？"
   },
   {
     "objectID": "mnist-project.html#peek-backward-check",
     "href": "mnist-project.html#peek-backward-check",
     "title": "手書き文字分類",
     "section": "backward は書き換えなくてよい",
-    "text": "backward は書き換えなくてよい\n\n\n数値微分なら、式を導かなくても勾配を確かめられる\n入力3個、隠れ層4個、出力3個の小さなNNで比べる\n\n\nX = np.array([[0.5, -1.0, 2.0],\n              [1.5, 0.5, -0.5]])    # 2データ\nY = np.array([[0.0, 1.0, 0.0],\n              [1.0, 0.0, 0.0]])     # 正解はクラス 1 とクラス 0\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 1.0, (3, 4))\nb1 = np.zeros(4)\nW2 = rng.normal(0, 1.0, (4, 3))\nb2 = np.zeros(3)\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nd_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)\nL = np.mean(cross_entropy(Y, P))\n\neps = 1e-6\nW1_moved = W1.copy()\nW1_moved[0, 0] += eps             # W1 の左上の重みだけを少し動かす\nZ1_moved, H_moved, P_moved = forward(X, W1_moved, b1, W2, b2)\nL_moved = np.mean(cross_entropy(Y, P_moved))\n\nprint(f\"数値微分: {(L_moved - L) / eps:.4f}\")\nprint(f\"backward: {d_W1[0, 0]:.4f}\")\n\n数値微分: 1.0193\nbackward: 1.0193\n\n\n\n\n\n\n\n\n\n答え\n\n\n\nbackward の値は数値微分と一致する\nソフトマックスと交差エントロピーの組でも delta2 = P - Y になる（理由）\n\nbackward と update は書き換えなくてよい"
+    "text": "backward は書き換えなくてよい\n\n\n数値微分なら、式を導かなくても勾配を確かめられる\n入力3個、隠れ層4個、出力3個の小さなNNで比べる\n\n\nX = np.array([[0.5, -1.0, 2.0],\n              [1.5, 0.5, -0.5]])    # 2データ（1行＝1データ）\nY = np.array([[0.0, 1.0],\n              [1.0, 0.0],\n              [0.0, 0.0]])          # 正解はクラス 1 とクラス 0（1列＝1データ）\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 1.0, (4, 3))\nb1 = np.zeros((4, 1))\nW2 = rng.normal(0, 1.0, (3, 4))\nb2 = np.zeros((3, 1))\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nd_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)\nL = np.mean(cross_entropy(Y, P))\n\neps = 1e-6\nW1_moved = W1.copy()\nW1_moved[0, 0] += eps             # W1 の左上の重みだけを少し動かす\nZ1_moved, H_moved, P_moved = forward(X, W1_moved, b1, W2, b2)\nL_moved = np.mean(cross_entropy(Y, P_moved))\n\nprint(f\"数値微分: {(L_moved - L) / eps:.4f}\")\nprint(f\"backward: {d_W1[0, 0]:.4f}\")\n\n数値微分: 0.0955\nbackward: 0.0955\n\n\n\n\n\n\n\n\n\n答え\n\n\n\nbackward の値は数値微分と一致する\nソフトマックスと交差エントロピーの組でも delta2 = P - Y になる（理由）\n\nbackward と update は書き換えなくてよい"
   },
   {
     "objectID": "mnist-project.html#peek-argmax",
     "href": "mnist-project.html#peek-argmax",
     "title": "手書き文字分類",
     "section": "予測：確率が最大のクラスを選ぶ",
-    "text": "予測：確率が最大のクラスを選ぶ\n\n\nP = np.array([[0.1, 0.7, 0.2],\n              [0.5, 0.3, 0.2]])\npred = np.argmax(P, axis=1)    # 行ごとに、値が最大の列の番号\nprint(pred)\n\ny = np.array([1, 2])           # 正解\nprint(np.mean(pred == y))      # 正答率\n\n[1 0]\n0.5\n\n\n\nnp.argmax に axis=1 を付けると、行ごとに最大の位置を返す"
+    "text": "予測：確率が最大のクラスを選ぶ\n\n\nP = np.array([[0.1, 0.5],\n              [0.7, 0.3],\n              [0.2, 0.2]])     # 1列＝1データ\npred = np.argmax(P, axis=0)    # 列ごとに、値が最大の行の番号\nprint(pred)\n\ny = np.array([1, 2])           # 正解\nprint(np.mean(pred == y))      # 正答率\n\n[1 0]\n0.5\n\n\n\nnp.argmax に axis=0 を付けると、列ごとに最大の位置を返す"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-init",
     "href": "mnist-project.html#peek-mnist-init",
     "title": "手書き文字分類",
     "section": "重みの初期値：標準偏差 1 と 0.01 を比べる",
-    "text": "重みの初期値：標準偏差 1 と 0.01 を比べる\n\n\n2クラスの点のNNと同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる\n\n\nfor scale in [1.0, 0.01]:\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, scale, (784, 128))    # 入力784個 → 隠れ層128個\n    b1 = np.zeros(128)\n    W2 = rng.normal(0, scale, (128, 10))     # 隠れ層128個 → 出力10個\n    b2 = np.zeros(10)\n\n    Xb, Yb = X_train[:128], Y_train[:128]\n    Z1, H, P = forward(Xb, W1, b1, W2, b2)\n    Z2 = H @ W2 + b2\n    print(f\"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} \"\n          f\"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}\")\n\n\n\n標準偏差 1.0 | Z2 の絶対値の最大: 245.04 | Loss: 21.41\n標準偏差 0.01 | Z2 の絶対値の最大: 0.02 | Loss: 2.30\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n標準偏差 1：ノード1個が数百個の入力を足すので、重み付き和が大きくなる\n\nソフトマックスが 0 か 1 に近い確率を出し、外れたデータの Loss が大きい\n\n標準偏差 0.01：Loss は \\(\\log 10 \\approx 2.30\\)（10クラスに同じ確率を出したときの値）とほぼ同じ\n\n\n\n\n\n\n入力の数が多い層では、重みを小さい乱数で初期化する"
+    "text": "重みの初期値：標準偏差 1 と 0.01 を比べる\n\n\n2クラスの点のNNと同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる\n\n\nfor scale in [1.0, 0.01]:\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, scale, (128, 784))    # 入力784個 → 隠れ層128個\n    b1 = np.zeros((128, 1))\n    W2 = rng.normal(0, scale, (10, 128))     # 隠れ層128個 → 出力10個\n    b2 = np.zeros((10, 1))\n\n    Xb, Yb = X_train[:128], Y_train[:, :128]\n    Z1, H, P = forward(Xb, W1, b1, W2, b2)\n    Z2 = W2 @ H + b2\n    print(f\"標準偏差 {scale} | Z2 の絶対値の最大: {np.max(np.abs(Z2)):.2f} \"\n          f\"| Loss: {np.mean(cross_entropy(Yb, P)):.2f}\")\n\n\n\n標準偏差 1.0 | Z2 の絶対値の最大: 255.23 | Loss: 19.19\n標準偏差 0.01 | Z2 の絶対値の最大: 0.03 | Loss: 2.30\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n標準偏差 1：ノード1個が数百個の入力を足すので、重み付き和が大きくなる\n\nソフトマックスが 0 か 1 に近い確率を出し、外れたデータの Loss が大きい\n\n標準偏差 0.01：Loss は \\(\\log 10 \\approx 2.30\\)（10クラスに同じ確率を出したときの値）とほぼ同じ\n\n\n\n\n\n\n入力の数が多い層では、重みを小さい乱数で初期化する"
   },
   {
     "objectID": "mnist-project.html#tweak-学習の設定を変える",
     "href": "mnist-project.html#tweak-学習の設定を変える",
     "title": "手書き文字分類",
     "section": "Tweak 学習の設定を変える",
-    "text": "Tweak 学習の設定を変える\n\n\nミニバッチで学習するコードを書き換えて実行\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n重みの初期値を標準偏差 1 にする\nW1 と W2 の 0.01 を 1.0 に\n\n\nフルバッチにする\nbatch_size = 50000\n\n\n隠れ層の幅を変える\n128 を3か所とも 8 に、次に 512 に\n\n\n長く学習する\nrange(5) を range(20) に\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n標準偏差 1：検証正答率が下がる\nフルバッチ：5エポックで更新は5回だけになり、正答率は低いまま\n幅 8 でも9割を超えるか？ 幅 512 でどれだけ上がるか？\n20エポック：訓練 Loss は下がり続けるのに、検証正答率は途中からほとんど上がらなくなる（汎化ギャップ）"
+    "text": "Tweak 学習の設定を変える\n\n\nミニバッチで学習するコードを書き換えて実行\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n重みの初期値を標準偏差 1 にする\nW1 と W2 の 0.01 を 1.0 に\n\n\nフルバッチにする\nbatch_size = 50000\n\n\n隠れ層の幅を変える\nW1、b1、W2 の 128 を 8 に、次に 512 に\n\n\n長く学習する\nrange(5) を range(20) に\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n標準偏差 1：検証正答率が下がる\nフルバッチ：5エポックで更新は5回だけになり、正答率は低いまま\n幅 8 でも9割を超えるか？ 幅 512 でどれだけ上がるか？\n20エポック：訓練 Loss は下がり続けるのに、検証正答率は途中からほとんど上がらなくなる（汎化ギャップ）"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-confusion",
     "href": "mnist-project.html#peek-mnist-confusion",
     "title": "手書き文字分類",
     "section": "混同行列を作る",
-    "text": "混同行列を作る\n\n\n2クラスの混同行列（confusion matrix）を、10クラスに広げる\n\n行が正解の数字、列が予測した数字\n\n\n\nconf = np.zeros((10, 10), dtype=int)\nfor i in range(len(y_test)):\n    conf[y_test[i], pred[i]] += 1    # 正解の行、予測の列に 1 を足す\nprint(conf)\n\n\n\n[[ 969    0    0    1    1    1    3    0    3    2]\n [   0 1127    2    1    0    1    2    0    2    0]\n [   4    3 1003    1    5    0    3    5    8    0]\n [   0    0    6  985    0    2    0    4    8    5]\n [   0    0    2    0  975    0    4    1    0    0]\n [   5    2    0   12    3  851    9    1    6    3]\n [   5    4    0    1    5    3  936    0    4    0]\n [   1    8   13    5    5    0    0  982    4   10]\n [   5    1    5    3    4    6    5    3  941    1]\n [   3    5    1    4   28    1    1    6    2  958]]\n\n\n\n対角線の上の数が、正しく読めた枚数"
+    "text": "混同行列を作る\n\n\n2クラスの混同行列（confusion matrix）を、10クラスに広げる\n\n行が正解の数字、列が予測した数字\n\n\n\nconf = np.zeros((10, 10), dtype=int)\nfor i in range(len(y_test)):\n    conf[y_test[i], pred[i]] += 1    # 正解の行、予測の列に 1 を足す\nprint(conf)\n\n\n\n[[ 972    0    1    1    1    0    2    0    2    1]\n [   0 1129    1    1    0    0    2    0    2    0]\n [   6    5 1000    2    5    1    3    6    4    0]\n [   1    1    8  984    0    1    0    4    6    5]\n [   0    0    6    0  972    0    3    1    0    0]\n [   5    3    1   12    5  844    9    1    7    5]\n [   4    4    0    1    8    4  932    0    5    0]\n [   1   10   13    2    3    0    0  987    2   10]\n [   5    3    3    6    7    2    5    4  936    3]\n [   3    8    0    4   25    1    1    4    3  960]]\n\n\n\n対角線の上の数が、正しく読めた枚数"
   },
   {
     "objectID": "mnist-project.html#どの数字をどの数字と間違えるか",
@@ -3413,7 +3413,7 @@
     "href": "mnist-project.html#peek-mnist-weights",
     "title": "手書き文字分類",
     "section": "学習した重みを画像にする",
-    "text": "学習した重みを画像にする\n\n\nW1 の1列は、隠れ層のノード1個が持つ784個の重み\n\n28×28 に並べ直すと、画素ごとの重みを画像として表示できる\n\n\n\nw = W1[:, 0].reshape(28, 28)    # 隠れ層の1個目のノードの重み\nplt.imshow(w, cmap=\"RdBu_r\")    # 赤：正の重み、青：負の重み\nplt.colorbar()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n隠れ層の先頭8個のノードの重み（上：初期値、下：5エポック学習したあと）\n\n\n\n\n\n\n\n\n結果\n\n\n\n赤い場所に筆跡があると重み付き和が増え、青い場所にあると減る\n学習前は乱数のままで、学習後は多くのノードで画像の中央に模様ができている"
+    "text": "学習した重みを画像にする\n\n\nW1 の1行は、隠れ層のノード1個が持つ784個の重み\n\n28×28 に並べ直すと、画素ごとの重みを画像として表示できる\n\n\n\nw = W1[0].reshape(28, 28)       # 隠れ層の1個目のノードの重み\nplt.imshow(w, cmap=\"RdBu_r\")    # 赤：正の重み、青：負の重み\nplt.colorbar()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n隠れ層の先頭8個のノードの重み（上：初期値、下：5エポック学習したあと）\n\n\n\n\n\n\n\n\n結果\n\n\n\n赤い場所に筆跡があると重み付き和が増え、青い場所にあると減る\n学習前は乱数のままで、学習後は多くのノードで画像の中央に模様ができている"
   },
   {
     "objectID": "mnist-project.html#数字を書いて読ませる",
@@ -3441,7 +3441,7 @@
     "href": "mnist-project.html#解答例数字ごとの正答率を調べる",
     "title": "手書き文字分類",
     "section": "解答例：数字ごとの正答率を調べる",
-    "text": "解答例：数字ごとの正答率を調べる\n\n\n\n解答例を見る\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\n\nfor d in range(10):\n    mask = y_test == d                              # 正解が d の画像だけを選ぶ\n    print(f\"{d}: {np.mean(pred[mask] == d):.1%}\")\n\n\n\n\n0: 98.9%\n1: 99.3%\n2: 97.2%\n3: 97.5%\n4: 99.3%\n5: 95.4%\n6: 97.7%\n7: 95.5%\n8: 96.6%\n9: 94.9%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n正答率が最も低い数字は 9\n混同行列の 9 の行で、対角線の次に大きいのは 4 の列\n\n9 は 4 と最も多く間違えられる"
+    "text": "解答例：数字ごとの正答率を調べる\n\n\n\n解答例を見る\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=0)\n\nfor d in range(10):\n    mask = y_test == d                              # 正解が d の画像だけを選ぶ\n    print(f\"{d}: {np.mean(pred[mask] == d):.1%}\")\n\n\n\n\n0: 99.2%\n1: 99.5%\n2: 96.9%\n3: 97.4%\n4: 99.0%\n5: 94.6%\n6: 97.3%\n7: 96.0%\n8: 96.1%\n9: 95.1%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n正答率が最も低い数字は 5\n混同行列の 5 の行で、対角線の次に大きいのは 3 の列\n\n5 は 3 と最も多く間違えられる"
   },
   {
     "objectID": "mnist-project.html#peek-softmax-delta",
@@ -3455,7 +3455,7 @@
     "href": "pytorch-intro.html#隠れ層を増やすとbackward-を書き直すことになる",
     "title": "PyTorch入門",
     "section": "隠れ層を増やすと、backward を書き直すことになる",
-    "text": "隠れ層を増やすと、backward を書き直すことになる\n\n\n手書きの数字を読むNNの隠れ層を2つに増やすと、backward は次のようになる\n\n\nimport numpy as np\n\ndef backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):\n    delta3 = P - Y                             # 出力層の delta\n    d_W3 = H2.T @ delta3 / len(X)\n    d_b3 = np.sum(delta3, axis=0) / len(X)\n\n    delta2 = (delta3 @ W3.T) * (Z2 &gt; 0)        # 2つ目の隠れ層の delta\n    d_W2 = H1.T @ delta2 / len(X)\n    d_b2 = np.sum(delta2, axis=0) / len(X)\n\n    delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)        # 1つ目の隠れ層の delta\n    d_W1 = X.T @ delta1 / len(X)\n    d_b1 = np.sum(delta1, axis=0) / len(X)\n    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3\n\n\nforward と update も、層の数に合わせて書き直す\n活性化関数や損失関数を変えると、微分の式を導くところからやり直す\n\n\n連鎖律を出力側から順に使う作業は決まった手順なので、プログラムに任せられる"
+    "text": "隠れ層を増やすと、backward を書き直すことになる\n\n\n手書きの数字を読むNNの隠れ層を2つに増やすと、backward は次のようになる\n\n\nimport numpy as np\n\ndef backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):\n    delta3 = P - Y                             # 出力層の delta\n    d_W3 = delta3 @ H2.T / len(X)\n    d_b3 = np.sum(delta3, axis=1, keepdims=True) / len(X)\n\n    delta2 = (W3.T @ delta3) * (Z2 &gt; 0)        # 2つ目の隠れ層の delta\n    d_W2 = delta2 @ H1.T / len(X)\n    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)\n\n    delta1 = (W2.T @ delta2) * (Z1 &gt; 0)        # 1つ目の隠れ層の delta\n    d_W1 = delta1 @ X / len(X)                 # X が式の Xᵀ\n    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)\n    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3\n\n\nforward と update も、層の数に合わせて書き直す\n活性化関数や損失関数を変えると、微分の式を導くところからやり直す\n\n\n連鎖律を出力側から順に使う作業は決まった手順なので、プログラムに任せられる"
   },
   {
     "objectID": "pytorch-intro.html#pytorch",
@@ -3476,7 +3476,7 @@
     "href": "pytorch-intro.html#peek-autograd-check",
     "title": "PyTorch入門",
     "section": "autograd の勾配は、自分で計算した勾配と一致する",
-    "text": "autograd の勾配は、自分で計算した勾配と一致する\n\n\n勾配を計算した例と同じNN、同じデータで、Forward だけを書く\n\n\nX = torch.tensor([[1.0, 0.5]])\nY = torch.tensor([[1.0]])\nW1 = torch.tensor([[0.3, -0.4],\n                   [-0.2, 0.6]], requires_grad=True)\nb1 = torch.tensor([0.1, 0.0], requires_grad=True)\nW2 = torch.tensor([[0.5],\n                   [-0.3]], requires_grad=True)\nb2 = torch.tensor([-0.1], requires_grad=True)\n\nZ1 = X @ W1 + b1\nH = torch.relu(Z1)\nZ2 = H @ W2 + b2\nP = torch.sigmoid(Z2)\nL = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n\nL.backward()        # backward は書いていない\nprint(W1.grad)\nprint(b1.grad)\nprint(W2.grad)\nprint(b2.grad)\n\ntensor([[-0.2438,  0.0000],\n        [-0.1219,  0.0000]])\ntensor([-0.2438,  0.0000])\ntensor([[-0.1463],\n        [ 0.0000]])\ntensor([-0.4875])\n\n\n\n\n\n\n\n\n\n結果\n\n\n行列で計算した勾配、backward の出力と一致する"
+    "text": "autograd の勾配は、自分で計算した勾配と一致する\n\n\n勾配を計算した例と同じNN、同じデータで、Forward だけを書く\n\n\nX = torch.tensor([[1.0, 0.5]])                  # 1行＝1データ\nY = torch.tensor([[1.0]])\nW1 = torch.tensor([[0.3, -0.2],\n                   [-0.4, 0.6]], requires_grad=True)    # 1行＝隠れ層のノード1個の重み\nb1 = torch.tensor([[0.1],\n                   [0.0]], requires_grad=True)\nW2 = torch.tensor([[0.5, -0.3]], requires_grad=True)\nb2 = torch.tensor([[-0.1]], requires_grad=True)\n\nZ1 = W1 @ X.T + b1\nH = torch.relu(Z1)\nZ2 = W2 @ H + b2\nP = torch.sigmoid(Z2)\nL = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n\nL.backward()        # backward は書いていない\nprint(W1.grad)\nprint(b1.grad)\nprint(W2.grad)\nprint(b2.grad)\n\ntensor([[-0.2438, -0.1219],\n        [ 0.0000,  0.0000]])\ntensor([[-0.2438],\n        [ 0.0000]])\ntensor([[-0.1463,  0.0000]])\ntensor([[-0.4875]])\n\n\n\n\n\n\n\n\n\n結果\n\n\n行列で計算した勾配、backward の出力と一致する"
   },
   {
     "objectID": "pytorch-intro.html#backward-は記録した計算を逆向きにたどる",
@@ -3490,21 +3490,21 @@
     "href": "pytorch-intro.html#peek-nn-parts",
     "title": "PyTorch入門",
     "section": "torch.nn の部品は、自分で書いたコードに対応する",
-    "text": "torch.nn の部品は、自分で書いたコードに対応する\n\n\nimport torch.nn as nn\n\ntorch.manual_seed(0)           # 乱数の種\nlinear = nn.Linear(2, 3)       # 入力2個、ノード3個の層（重みは乱数で初期化される）\nx = torch.tensor([[1.0, 2.0]])\n\nprint(linear(x))\nprint(x @ linear.weight.T + linear.bias)    # 中身は重み付き和\n\ntensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddmmBackward0&gt;)\ntensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddBackward0&gt;)\n\n\n\n\n\n\n\n\n\nPyTorch\n自分で書いたコード\n\n\n\n\nnn.Linear(2, 16)\nW1、b1 と X @ W1 + b1\n\n\nnn.ReLU()\nrelu\n\n\nnn.Sequential(…)\nforward（部品を順に適用する）\n\n\nnn.BCEWithLogitsLoss()\nsigmoid と binary_cross_entropy の平均\n\n\nnn.CrossEntropyLoss()\nsoftmax と cross_entropy の平均\n\n\nL.backward()\nbackward\n\n\noptimizer.step()\nupdate\n\n\n\n\nnn.Linear は重みを（ノードの数, 入力の数）の形で持つので、式では .T で行と列を入れ替える"
+    "text": "torch.nn の部品は、自分で書いたコードに対応する\n\n\nimport torch.nn as nn\n\ntorch.manual_seed(0)           # 乱数の種\nlinear = nn.Linear(2, 3)       # 入力2個、ノード3個の層（重みは乱数で初期化される）\nx = torch.tensor([[1.0, 2.0]])\n\nprint(linear(x))                                             # 1行＝1データ\nprint(linear.weight @ x.T + linear.bias.reshape(-1, 1))      # W1 @ X.T + b1 と同じ重み付き和（1列＝1データ）\n\ntensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddmmBackward0&gt;)\ntensor([[ 0.7393],\n        [-1.0621],\n        [ 0.0441]], grad_fn=&lt;AddBackward0&gt;)\n\n\n\n\n\n\n\n\n\nPyTorch\n自分で書いたコード\n\n\n\n\nnn.Linear(2, 16)\nW1、b1 と W1 @ X.T + b1\n\n\nnn.ReLU()\nrelu\n\n\nnn.Sequential(…)\nforward（部品を順に適用する）\n\n\nnn.BCEWithLogitsLoss()\nsigmoid と binary_cross_entropy の平均\n\n\nnn.CrossEntropyLoss()\nsoftmax と cross_entropy の平均\n\n\nL.backward()\nbackward\n\n\noptimizer.step()\nupdate\n\n\n\n\n\nlinear.weight：自分のコードの W1 と同じ（ノードの数, 入力の数）の形\nlinear(x)：重み付き和を1行に1データで返す（自分のコードの Z1 の行と列を入れ替えた形）"
   },
   {
     "objectID": "pytorch-intro.html#peek-torch-mnist",
     "href": "pytorch-intro.html#peek-torch-mnist",
     "title": "PyTorch入門",
     "section": "手書きの数字を読むNNを PyTorch で書く",
-    "text": "手書きの数字を読むNNを PyTorch で書く\n\n\nmnist.npz を data フォルダに置き、NumPy のコードと同じ構成、同じミニバッチ、同じ検証データで学習する\n\n\ndata = np.load(\"data/mnist.npz\")\nX_all = torch.tensor(data[\"x_train\"].reshape(-1, 784) / 255, dtype=torch.float32)\ny_all = torch.tensor(data[\"y_train\"], dtype=torch.long)\nX_train, y_train = X_all[:50000], y_all[:50000]    # 学習に使う5万枚\nX_val, y_val = X_all[50000:], y_all[50000:]        # 検証データ\n\ndef train(model, epochs=5, lr=0.5, batch_size=128):\n    loss_fn = nn.CrossEntropyLoss()        # softmax と Loss をまとめて計算する\n    optimizer = torch.optim.SGD(model.parameters(), lr=lr)\n    for epoch in range(epochs):\n        idx = torch.randperm(len(X_train))               # 番号を並べ替える\n        for start in range(0, len(X_train), batch_size):\n            batch = idx[start:start + batch_size]\n            L = loss_fn(model(X_train[batch]), y_train[batch])\n            optimizer.zero_grad()\n            L.backward()\n            optimizer.step()\n\n        pred = torch.argmax(model(X_val), dim=1)\n        acc = torch.mean((pred == y_val).float())\n        print(f\"{epoch + 1}エポック | 検証正答率: {acc:.2%}\")\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 10),\n)\ntrain(model)\n\n\n\n1エポック | 検証正答率: 95.05%\n2エポック | 検証正答率: 96.78%\n3エポック | 検証正答率: 97.34%\n4エポック | 検証正答率: 96.91%\n5エポック | 検証正答率: 97.57%\n\n\n\n\nnn.CrossEntropyLoss には、正解を one-hot にせず、数字のまま渡す\ntorch.randperm(n)：0 から n−1 までの番号を、ランダムな順に並べた tensor"
+    "text": "手書きの数字を読むNNを PyTorch で書く\n\n\nmnist.npz を data フォルダに置き、NumPy のコードと同じ構成、同じミニバッチ、同じ検証データで学習する\n\n\ndata = np.load(\"data/mnist.npz\")\nX_all = torch.tensor(data[\"x_train\"].reshape(-1, 784) / 255, dtype=torch.float32)\ny_all = torch.tensor(data[\"y_train\"], dtype=torch.long)\nX_train, y_train = X_all[:50000], y_all[:50000]    # 学習に使う5万枚\nX_val, y_val = X_all[50000:], y_all[50000:]        # 検証データ\n\ndef train(model, epochs=5, lr=0.5, batch_size=128):\n    loss_fn = nn.CrossEntropyLoss()        # softmax と Loss をまとめて計算する\n    optimizer = torch.optim.SGD(model.parameters(), lr=lr)\n    for epoch in range(epochs):\n        idx = torch.randperm(len(X_train))               # 番号を並べ替える\n        for start in range(0, len(X_train), batch_size):\n            batch = idx[start:start + batch_size]\n            L = loss_fn(model(X_train[batch]), y_train[batch])\n            optimizer.zero_grad()\n            L.backward()\n            optimizer.step()\n\n        pred = torch.argmax(model(X_val), dim=1)\n        acc = torch.mean((pred == y_val).float())\n        print(f\"{epoch + 1}エポック | 検証正答率: {acc:.2%}\")\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 10),\n)\ntrain(model)\n\n\n\n1エポック | 検証正答率: 95.04%\n2エポック | 検証正答率: 96.80%\n3エポック | 検証正答率: 97.23%\n4エポック | 検証正答率: 96.90%\n5エポック | 検証正答率: 97.52%\n\n\n\n\nnn.CrossEntropyLoss には、正解を one-hot にせず、数字のまま渡す\ntorch.randperm(n)：0 から n−1 までの番号を、ランダムな順に並べた tensor"
   },
   {
     "objectID": "pytorch-intro.html#peek-torch-deeper",
     "href": "pytorch-intro.html#peek-torch-deeper",
     "title": "PyTorch入門",
     "section": "隠れ層を増やす：モデルの定義を書き足すだけ",
-    "text": "隠れ層を増やす：モデルの定義を書き足すだけ\n\n\ntorch.manual_seed(0)\ndeeper = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 64),     # 追加した隠れ層\n    nn.ReLU(),\n    nn.Linear(64, 10),\n)\ntrain(deeper)\n\n\n\n1エポック | 検証正答率: 95.66%\n2エポック | 検証正答率: 96.36%\n3エポック | 検証正答率: 97.00%\n4エポック | 検証正答率: 96.21%\n5エポック | 検証正答率: 97.62%\n\n\n\ntrain は1行も書き換えていない"
+    "text": "隠れ層を増やす：モデルの定義を書き足すだけ\n\n\ntorch.manual_seed(0)\ndeeper = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 64),     # 追加した隠れ層\n    nn.ReLU(),\n    nn.Linear(64, 10),\n)\ntrain(deeper)\n\n\n\n1エポック | 検証正答率: 95.67%\n2エポック | 検証正答率: 95.90%\n3エポック | 検証正答率: 97.16%\n4エポック | 検証正答率: 95.90%\n5エポック | 検証正答率: 97.41%\n\n\n\ntrain は1行も書き換えていない"
   },
   {
     "objectID": "pytorch-intro.html#練習問題autograd-で自分の計算を確かめる",
@@ -3518,7 +3518,7 @@
     "href": "pytorch-intro.html#解答例autograd-で自分の計算を確かめる",
     "title": "PyTorch入門",
     "section": "解答例：autograd で自分の計算を確かめる",
-    "text": "解答例：autograd で自分の計算を確かめる\n\n\n\n解答例を見る\ndef gradients(X, Y):\n    W1 = torch.tensor([[0.3, -0.4],\n                       [-0.2, 0.6]], requires_grad=True)\n    b1 = torch.tensor([0.1, 0.0], requires_grad=True)\n    W2 = torch.tensor([[0.5],\n                       [-0.3]], requires_grad=True)\n    b2 = torch.tensor([-0.1], requires_grad=True)\n\n    Z1 = X @ W1 + b1\n    H = torch.relu(Z1)\n    Z2 = H @ W2 + b2\n    P = torch.sigmoid(Z2)\n    L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n    L.backward()\n    print(W1.grad)\n    print(b1.grad)\n    print(W2.grad)\n    print(b2.grad)\n\nprint(\"data A\")\ngradients(torch.tensor([[-1.0, 1.0]]), torch.tensor([[0.0]]))\nprint(\"data B\")\ngradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))\n\n\ndata A\ntensor([[ 0.0000,  0.1204],\n        [ 0.0000, -0.1204]])\ntensor([ 0.0000, -0.1204])\ntensor([[0.0000],\n        [0.4013]])\ntensor([0.4013])\ndata B\ntensor([[ 0.1129, -0.0677],\n        [ 0.2257, -0.1354]])\ntensor([ 0.2257, -0.1354])\ntensor([[0.0226],\n        [0.1806]])\ntensor([0.4514])\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nNumPy の backward で求めた勾配と一致する\nデータAでは、ReLU で 0 になったノードの列の勾配が 0 になる"
+    "text": "解答例：autograd で自分の計算を確かめる\n\n\n\n解答例を見る\ndef gradients(X, Y):\n    W1 = torch.tensor([[0.3, -0.2],\n                       [-0.4, 0.6]], requires_grad=True)\n    b1 = torch.tensor([[0.1],\n                       [0.0]], requires_grad=True)\n    W2 = torch.tensor([[0.5, -0.3]], requires_grad=True)\n    b2 = torch.tensor([[-0.1]], requires_grad=True)\n\n    Z1 = W1 @ X.T + b1\n    H = torch.relu(Z1)\n    Z2 = W2 @ H + b2\n    P = torch.sigmoid(Z2)\n    L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n    L.backward()\n    print(W1.grad)\n    print(b1.grad)\n    print(W2.grad)\n    print(b2.grad)\n\nprint(\"data A\")\ngradients(torch.tensor([[-1.0, 1.0]]), torch.tensor([[0.0]]))\nprint(\"data B\")\ngradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))\n\n\ndata A\ntensor([[ 0.0000,  0.0000],\n        [ 0.1204, -0.1204]])\ntensor([[ 0.0000],\n        [-0.1204]])\ntensor([[0.0000, 0.4013]])\ntensor([[0.4013]])\ndata B\ntensor([[ 0.1129,  0.2257],\n        [-0.0677, -0.1354]])\ntensor([[ 0.2257],\n        [-0.1354]])\ntensor([[0.0226, 0.1806]])\ntensor([[0.4514]])\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nNumPy の backward で求めた勾配と一致する\nデータAでは、ReLU で 0 になったノード（\\(h_1\\)）の行の勾配が 0 になる"
   },
   {
     "objectID": "mnist-project.html#peek-confident-mistakes",
@@ -3546,14 +3546,14 @@
     "href": "digit-app.html#peek-inference-code",
     "title": "手書き数字アプリ",
     "section": "推論のコード",
-    "text": "推論のコード\n\n\nパラメータを保存した model.json を、新しい Python ファイルから読み込む\n\n保存していない場合は、model.json を data フォルダに置く\n\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\nprint(W1.shape, b1.shape, W2.shape, b2.shape)\n\n(784, 128) (128,) (128, 10) (10,)"
+    "text": "推論のコード\n\n\nパラメータを保存した model.json を、新しい Python ファイルから読み込む\n\n保存していない場合は、model.json を data フォルダに置く\n\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=0, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（10行N列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(W1 @ X.T + b1)\n    return softmax(W2 @ H + b2)\n\nprint(W1.shape, b1.shape, W2.shape, b2.shape)\n\n(128, 784) (128, 1) (10, 128) (10, 1)"
   },
   {
     "objectID": "digit-app.html#テストデータの正答率",
     "href": "digit-app.html#テストデータの正答率",
     "title": "手書き数字アプリ",
     "section": "テストデータの正答率",
-    "text": "テストデータの正答率\n\n\nmnist.npz を data フォルダに置き、テストデータを読み込む\n\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]\n\nP = predict(x_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"テスト正答率: {np.mean(pred == y_test):.2%}\")\n\n\n\nテスト正答率: 97.27%\n\n\n\n\n\n\n\n\n\n結果\n\n\n学習したNNにテストデータを読ませたときと同じ正答率になる"
+    "text": "テストデータの正答率\n\n\nmnist.npz を data フォルダに置き、テストデータを読み込む\n\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]\n\nP = predict(x_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=0)\nprint(f\"テスト正答率: {np.mean(pred == y_test):.2%}\")\n\n\n\nテスト正答率: 97.27%"
   },
   {
     "objectID": "digit-app.html#section",
@@ -3581,7 +3581,7 @@
     "href": "digit-app.html#peek-shift",
     "title": "手書き数字アプリ",
     "section": "ずらした画像の正答率",
-    "text": "ずらした画像の正答率\n\n\n比べる実験には、検証データ（訓練データの最後の1万枚）を使う\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\nshifts = [0, 1, 2, 3, 4]\naccs = []\nfor s in shifts:\n    x_moved = np.roll(x_val, s, axis=2)    # 全部の画像を右へ s 画素ずらす\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=1) == y_val))\n    print(f\"{s} 画素 | 検証正答率: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"右へずらした画素数\")\nplt.ylabel(\"検証正答率\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 画素 | 検証正答率: 97.24%\n1 画素 | 検証正答率: 94.82%\n2 画素 | 検証正答率: 79.83%\n3 画素 | 検証正答率: 53.73%\n4 画素 | 検証正答率: 31.26%\n\n\n\n\n\n\n\n\n\n\nnp.roll(x, s, axis=2)：array の値を、列の方向へ s 個ずらす"
+    "text": "ずらした画像の正答率\n\n\n比べる実験には、検証データ（訓練データの最後の1万枚）を使う\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\nshifts = [0, 1, 2, 3, 4]\naccs = []\nfor s in shifts:\n    x_moved = np.roll(x_val, s, axis=2)    # 全部の画像を右へ s 画素ずらす\n    P = predict(x_moved, W1, b1, W2, b2)\n    accs.append(np.mean(np.argmax(P, axis=0) == y_val))\n    print(f\"{s} 画素 | 検証正答率: {accs[-1]:.2%}\")\n\nplt.figure(figsize=(6.0, 3.2))\nplt.plot(shifts, accs, \"o-\")\nplt.xticks(shifts)\nplt.ylim(0, 1)\nplt.xlabel(\"右へずらした画素数\")\nplt.ylabel(\"検証正答率\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n0 画素 | 検証正答率: 97.24%\n1 画素 | 検証正答率: 94.82%\n2 画素 | 検証正答率: 79.83%\n3 画素 | 検証正答率: 53.73%\n4 画素 | 検証正答率: 31.26%\n\n\n\n\n\n\n\n\n\n\nnp.roll(x, s, axis=2)：array の値を、列の方向へ s 個ずらす"
   },
   {
     "objectID": "digit-app.html#重みは画素の場所ごとに決まっている",
@@ -3595,14 +3595,14 @@
     "href": "digit-app.html#peek-center",
     "title": "手書き数字アプリ",
     "section": "重心をそろえてから読ませる",
-    "text": "重心をそろえてから読ませる\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = np.roll(x_val, 4, axis=2)\nfor name, x in [(\"ずらしたまま\", x_moved), (\"重心をそろえる\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}\")\n\n\n\nずらしたまま | 検証正答率: 31.26%\n重心をそろえる | 検証正答率: 97.10%\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\n\n\n前処理（preprocessing）：入力するデータを、訓練データと同じ形にそろえること"
+    "text": "重心をそろえてから読ませる\n\n\n入力する前に、訓練データと同じ位置へ字を動かす\n\n\ndef center(x):\n    \"\"\"画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす\"\"\"\n    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        total = np.sum(x[i])\n        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か\n        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か\n        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))\n    return out\n\nx_moved = np.roll(x_val, 4, axis=2)\nfor name, x in [(\"ずらしたまま\", x_moved), (\"重心をそろえる\", center(x_moved))]:\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{name} | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\nずらしたまま | 検証正答率: 31.26%\n重心をそろえる | 検証正答率: 97.10%\n\n\n\n重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置\n\n\n前処理（preprocessing）：入力するデータを、訓練データと同じ形にそろえること"
   },
   {
     "objectID": "digit-app.html#peek-own-digit",
     "href": "digit-app.html#peek-own-digit",
     "title": "手書き数字アプリ",
     "section": "紙に書いた字を読ませる",
-    "text": "紙に書いた字を読ませる\n\n\n紙に数字を書いて撮影し、my_digit.png として保存する\nMNIST と同じ形（背景が 0、大きさ 20×20、重心が中央）にそろえてから読ませる\n\n\nfrom PIL import Image\n\ndef load_digit(path):\n    \"\"\"白い背景に黒い字の画像を読み込み、MNIST と同じ形（28×28）にそろえる\"\"\"\n    # 1. 白黒で読み込み、背景が 0、字が 255 になるように変換\n    a = np.array(Image.open(path).convert(\"L\"), dtype=float)\n    a = (a.max() - a) / (a.max() - a.min()) * 255\n\n    # 2. 字のある範囲を切り出し、長い辺を 20 画素に縮小\n    rows, cols = np.where(a &gt; 80)\n    a = a[rows.min():rows.max() + 1, cols.min():cols.max() + 1]\n    h, w = a.shape\n    s = 20 / max(h, w)\n    img = Image.fromarray(a.astype(np.uint8))\n    small = np.array(img.resize((max(1, round(w * s)), max(1, round(h * s)))))\n\n    # 3. 28×28 の画像に置き、重心をそろえる\n    h, w = small.shape\n    x = np.zeros((1, 28, 28), dtype=np.uint8)\n    x[0, (28 - h) // 2:(28 - h) // 2 + h, (28 - w) // 2:(28 - w) // 2 + w] = small\n    return center(x)[0]\n\nx = load_digit(\"my_digit.png\")\nP = predict(x, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=1)[0])\nprint(\"確率:\", P[0].round(2))\n\n\n\n\n\n\n\n\nうまく読めないとき\n\n\n\n太いペンで大きく書く（MNIST の字は線が太い）\n白い紙に書き、明るい場所で撮影する\nplt.imshow(x, cmap=\"gray_r\") で、NNに入力した画像を確かめる"
+    "text": "紙に書いた字を読ませる\n\n\n紙に数字を書いて撮影し、my_digit.png として保存する\nMNIST と同じ形（背景が 0、大きさ 20×20、重心が中央）にそろえてから読ませる\n\n\nfrom PIL import Image\n\ndef load_digit(path):\n    \"\"\"白い背景に黒い字の画像を読み込み、MNIST と同じ形（28×28）にそろえる\"\"\"\n    # 1. 白黒で読み込み、背景が 0、字が 255 になるように変換\n    a = np.array(Image.open(path).convert(\"L\"), dtype=float)\n    a = (a.max() - a) / (a.max() - a.min()) * 255\n\n    # 2. 字のある範囲を切り出し、長い辺を 20 画素に縮小\n    rows, cols = np.where(a &gt; 80)\n    a = a[rows.min():rows.max() + 1, cols.min():cols.max() + 1]\n    h, w = a.shape\n    s = 20 / max(h, w)\n    img = Image.fromarray(a.astype(np.uint8))\n    small = np.array(img.resize((max(1, round(w * s)), max(1, round(h * s)))))\n\n    # 3. 28×28 の画像に置き、重心をそろえる\n    h, w = small.shape\n    x = np.zeros((1, 28, 28), dtype=np.uint8)\n    x[0, (28 - h) // 2:(28 - h) // 2 + h, (28 - w) // 2:(28 - w) // 2 + w] = small\n    return center(x)[0]\n\nx = load_digit(\"my_digit.png\")\nP = predict(x, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=0)[0])\nprint(\"確率:\", P[:, 0].round(2))\n\n\n\n\n\n\n\n\nうまく読めないとき\n\n\n\n太いペンで大きく書く（MNIST の字は線が太い）\n白い紙に書き、明るい場所で撮影する\nplt.imshow(x, cmap=\"gray_r\") で、NNに入力した画像を確かめる"
   },
   {
     "objectID": "digit-app.html#section-2",
@@ -3630,7 +3630,7 @@
     "href": "digit-app.html#解答例180度回した画像を読ませる",
     "title": "手書き数字アプリ",
     "section": "解答例：180度回した画像を読ませる",
-    "text": "解答例：180度回した画像を読ませる\n\n\n\n解答例を見る\nx_turned = x_test[:, ::-1, ::-1]\nP = predict(x_turned, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"正答率: {np.mean(pred == y_test):.2%}\")\n\nfor d in range(10):\n    mask = y_test == d                         # 正解が d の画像だけを選ぶ\n    shares = []\n    for k in range(10):\n        shares.append(np.mean(pred[mask] == k))    # k と予測された割合\n    print(f\"{d}: {np.argmax(shares)} ({np.max(shares):.1%})\")\n\n\n\n\n正答率: 30.39%\n0: 0 (40.8%)\n1: 1 (86.7%)\n2: 0 (30.3%)\n3: 8 (60.5%)\n4: 4 (51.2%)\n5: 5 (55.5%)\n6: 9 (65.3%)\n7: 6 (74.4%)\n8: 8 (35.4%)\n9: 6 (78.0%)\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n0、1、4、5、8 は、回しても同じ数字と読まれることが最も多い\n6 は 9、9 は 6 と読まれることが最も多い\n2、3、7 を回した形の数字はないが、NNは別の数字を答える"
+    "text": "解答例：180度回した画像を読ませる\n\n\n\n解答例を見る\nx_turned = x_test[:, ::-1, ::-1]\nP = predict(x_turned, W1, b1, W2, b2)\npred = np.argmax(P, axis=0)\nprint(f\"正答率: {np.mean(pred == y_test):.2%}\")\n\nfor d in range(10):\n    mask = y_test == d                         # 正解が d の画像だけを選ぶ\n    shares = []\n    for k in range(10):\n        shares.append(np.mean(pred[mask] == k))    # k と予測された割合\n    print(f\"{d}: {np.argmax(shares)} ({np.max(shares):.1%})\")\n\n\n\n\n正答率: 30.39%\n0: 0 (40.8%)\n1: 1 (86.7%)\n2: 0 (30.3%)\n3: 8 (60.5%)\n4: 4 (51.2%)\n5: 5 (55.5%)\n6: 9 (65.3%)\n7: 6 (74.4%)\n8: 8 (35.4%)\n9: 6 (78.0%)\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n0、1、4、5、8 は、回しても同じ数字と読まれることが最も多い\n6 は 9、9 は 6 と読まれることが最も多い\n2、3、7 を回した形の数字はないが、NNは別の数字を答える"
   },
   {
     "objectID": "mnist-project.html#peek-save-model",
@@ -3644,35 +3644,35 @@
     "href": "digit-app.html#peek-lying-six",
     "title": "手書き数字アプリ",
     "section": "位置をそろえても読めない字",
-    "text": "位置をそろえても読めない字\n\n\nアプリで書いた字 lying-six.png を data フォルダに置いて読ませる\n\n\nfrom PIL import Image\n\nsix = np.array(Image.open(\"data/lying-six.png\"))    # 重心はそろえてある\nP = predict(six, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=1)[0], \" 確率:\", np.max(P).round(3))\n\n予測: 2  確率: 0.706\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n書いた人は 6 のつもりで書いた。重心をそろえても 6 と読めないのはなぜか？"
+    "text": "位置をそろえても読めない字\n\n\nアプリで書いた字 lying-six.png を data フォルダに置いて読ませる\n\n\nfrom PIL import Image\n\nsix = np.array(Image.open(\"data/lying-six.png\"))    # 重心はそろえてある\nP = predict(six, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=0)[0], \" 確率:\", np.max(P).round(3))\n\n予測: 2  確率: 0.823\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n質問\n\n\n書いた人は 6 のつもりで書いた。重心をそろえても 6 と読めないのはなぜか？"
   },
   {
     "objectID": "digit-app.html#peek-turn",
     "href": "digit-app.html#peek-turn",
     "title": "手書き数字アプリ",
     "section": "回した画像の正答率",
-    "text": "回した画像の正答率\n\n\n訓練データには、大きく傾いた字がほとんどない\n検証データの画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}\")\n\n\n\n0 度 | 検証正答率: 97.24%\n15 度 | 検証正答率: 93.31%\n30 度 | 検証正答率: 76.61%\n45 度 | 検証正答率: 49.80%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array"
+    "text": "回した画像の正答率\n\n\n訓練データには、大きく傾いた字がほとんどない\n検証データの画像を全部同じ角度だけ回して、正答率を測る\n\n\ndef turn(x, angles):\n    \"\"\"画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回し、重心をそろえる\"\"\"\n    out = np.zeros_like(x)\n    for i in range(len(x)):\n        img = Image.fromarray(x[i])\n        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))\n    return center(out)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1, b1, W2, b2)\n    print(f\"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\n0 度 | 検証正答率: 97.24%\n15 度 | 検証正答率: 93.31%\n30 度 | 検証正答率: 76.61%\n45 度 | 検証正答率: 49.80%\n\n\n\nnp.full(n, deg)：deg を n 個並べた array"
   },
   {
     "objectID": "digit-app.html#peek-augment",
     "href": "digit-app.html#peek-augment",
     "title": "手書き数字アプリ",
     "section": "回した字を訓練データに足す",
-    "text": "回した字を訓練データに足す\n\n\n訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回した画像を作る\nもとの画像と合わせた10万枚で、はじめから学習する\n\n\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((len(y), 10))\n    for i in range(len(y)):\n        Y[i, y[i]] = 1\n\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, 0.01, (784, 128))\n    b1 = np.zeros(128)\n    W2 = rng.normal(0, 0.01, (128, 10))\n    b2 = np.zeros(10)\n    lr = 0.5\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb, Yb = X[batch], Y[batch]\n            # Forward\n            Z1 = Xb @ W1 + b1\n            H = relu(Z1)\n            P = softmax(H @ W2 + b2)\n            # Backward\n            delta2 = P - Yb\n            d_W2 = H.T @ delta2 / len(Xb)\n            d_b2 = np.sum(delta2, axis=0) / len(Xb)\n            delta1 = (delta2 @ W2.T) * (Z1 &gt; 0)\n            d_W1 = Xb.T @ delta1 / len(Xb)\n            d_b1 = np.sum(delta1, axis=0) / len(Xb)\n            # Update\n            W1 = W1 - lr * d_W1\n            b1 = b1 - lr * d_b1\n            W2 = W2 - lr * d_W2\n            b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\n\nx_train, y_train = data[\"x_train\"][:50000], data[\"y_train\"][:50000]    # 学習に使う5万枚\n\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度\nx_more = np.concatenate([x_train, turn(x_train, angles)])\ny_more = np.concatenate([y_train, y_train])\nW1_more, b1_more, W2_more, b2_more = train(x_more, y_more)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1_more, b1_more, W2_more, b2_more)\n    print(f\"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=1) == y_val):.2%}\")\n\n\n\n0 度 | 検証正答率: 97.67%\n15 度 | 検証正答率: 96.75%\n30 度 | 検証正答率: 93.23%\n45 度 | 検証正答率: 80.03%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n回した画像だけでなく、回していない画像の正答率も上がる\nforward、backward、update は変えず、訓練データだけを変えた\n\n\n\n\n\n\nデータ拡張（data augmentation）：もとの画像を少し変えた画像を作り、訓練データを増やすこと"
+    "text": "回した字を訓練データに足す\n\n\n訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回した画像を作る\nもとの画像と合わせた10万枚で、はじめから学習する\n\n\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((10, len(y)))\n    for i in range(len(y)):\n        Y[y[i], i] = 1\n\n    rng = np.random.default_rng(0)\n    W1 = rng.normal(0, 0.01, (128, 784))\n    b1 = np.zeros((128, 1))\n    W2 = rng.normal(0, 0.01, (10, 128))\n    b2 = np.zeros((10, 1))\n    lr = 0.5\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb, Yb = X[batch], Y[:, batch]\n            # Forward\n            Z1 = W1 @ Xb.T + b1\n            H = relu(Z1)\n            P = softmax(W2 @ H + b2)\n            # Backward\n            delta2 = P - Yb\n            d_W2 = delta2 @ H.T / len(Xb)\n            d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(Xb)\n            delta1 = (W2.T @ delta2) * (Z1 &gt; 0)\n            d_W1 = delta1 @ Xb / len(Xb)\n            d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(Xb)\n            # Update\n            W1 = W1 - lr * d_W1\n            b1 = b1 - lr * d_b1\n            W2 = W2 - lr * d_W2\n            b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\n\nx_train, y_train = data[\"x_train\"][:50000], data[\"y_train\"][:50000]    # 学習に使う5万枚\n\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度\nx_more = np.concatenate([x_train, turn(x_train, angles)])\ny_more = np.concatenate([y_train, y_train])\nW1_more, b1_more, W2_more, b2_more = train(x_more, y_more)\n\nfor deg in [0, 15, 30, 45]:\n    x = turn(x_val, np.full(len(x_val), deg))\n    P = predict(x, W1_more, b1_more, W2_more, b2_more)\n    print(f\"{deg} 度 | 検証正答率: {np.mean(np.argmax(P, axis=0) == y_val):.2%}\")\n\n\n\n0 度 | 検証正答率: 97.67%\n15 度 | 検証正答率: 96.75%\n30 度 | 検証正答率: 93.23%\n45 度 | 検証正答率: 80.03%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n回した画像だけでなく、回していない画像の正答率も上がる\nforward、backward、update は変えず、訓練データだけを変えた\n\n\n\n\n\n\nデータ拡張（data augmentation）：もとの画像を少し変えた画像を作り、訓練データを増やすこと"
   },
   {
     "objectID": "digit-app.html#peek-augment-limit",
     "href": "digit-app.html#peek-augment-limit",
     "title": "手書き数字アプリ",
     "section": "どこまで回して学習するか",
-    "text": "どこまで回して学習するか\n\n\n回す角度の範囲を広げながら、学習し直して比べる\n\n\nfor limit in [15, 30, 45, 90, 180]:\n    angles = np.random.default_rng(1).uniform(-limit, limit, len(x_train))\n    x_more = np.concatenate([x_train, turn(x_train, angles)])\n    params = train(x_more, y_more)\n\n    pred = np.argmax(predict(x_val, *params), axis=1)\n    six_to_nine = np.mean(pred[y_val == 6] == 9)\n    answer = np.argmax(predict(six, *params))\n    print(f\"±{limit} 度 | 検証正答率: {np.mean(pred == y_val):.2%} \"\n          f\"| 6 を 9 と読む割合: {six_to_nine:.2%} | 寝た 6 の予測: {answer}\")\n\n\n\n±15 度 | 検証正答率: 97.49% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 2\n±30 度 | 検証正答率: 97.67% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7\n±45 度 | 検証正答率: 97.10% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 2\n±90 度 | 検証正答率: 96.65% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 3\n±180 度 | 検証正答率: 95.62% | 6 を 9 と読む割合: 0.83% | 寝た 6 の予測: 5\n\n\n\npredict(x, *params)：params に入っている4つの値を、順に引数として渡す書き方\n\n\n\n\n\n\n\n\n結果\n\n\n\n±30 度より広く回すほど、回していない画像の正答率は下がる\n180 度まで回すと、6 を回した形と 9 の区別がなくなり、回していない 6 まで 9 と読み始める\n\n\n\n\n\n\n足す画像は、実際に書かれそうな字に近い範囲で変える"
+    "text": "どこまで回して学習するか\n\n\n回す角度の範囲を広げながら、学習し直して比べる\n\n\nfor limit in [15, 30, 45, 90, 180]:\n    angles = np.random.default_rng(1).uniform(-limit, limit, len(x_train))\n    x_more = np.concatenate([x_train, turn(x_train, angles)])\n    params = train(x_more, y_more)\n\n    pred = np.argmax(predict(x_val, *params), axis=0)\n    six_to_nine = np.mean(pred[y_val == 6] == 9)\n    answer = np.argmax(predict(six, *params))\n    print(f\"±{limit} 度 | 検証正答率: {np.mean(pred == y_val):.2%} \"\n          f\"| 6 を 9 と読む割合: {six_to_nine:.2%} | 寝た 6 の予測: {answer}\")\n\n\n\n±15 度 | 検証正答率: 97.49% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 2\n±30 度 | 検証正答率: 97.67% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 7\n±45 度 | 検証正答率: 97.10% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 2\n±90 度 | 検証正答率: 96.65% | 6 を 9 と読む割合: 0.00% | 寝た 6 の予測: 3\n±180 度 | 検証正答率: 95.62% | 6 を 9 と読む割合: 0.83% | 寝た 6 の予測: 5\n\n\n\npredict(x, *params)：params に入っている4つの値を、順に引数として渡す書き方\n\n\n\n\n\n\n\n\n結果\n\n\n\n±30 度より広く回すほど、回していない画像の正答率は下がる\n180 度まで回すと、6 を回した形と 9 の区別がなくなり、回していない 6 まで 9 と読み始める\n\n\n\n\n\n\n足す画像は、実際に書かれそうな字に近い範囲で変える"
   },
   {
     "objectID": "digit-app.html#peek-own-data",
     "href": "digit-app.html#peek-own-data",
     "title": "手書き数字アプリ",
     "section": "自分の字を訓練データに足す",
-    "text": "自分の字を訓練データに足す\n\n\n自分の字の画像を my_digits フォルダに集める\n\nファイル名の1文字目を、書いた数字にする（6_01.png など）\nアプリの「学習用に保存」で保存した画像も使える\n\n\n\nfrom pathlib import Path\n\nx_mine, y_mine = [], []\nfor path in sorted(Path(\"my_digits\").glob(\"*.png\")):    # フォルダの中の png を順に読む\n    x_mine.append(load_digit(path))\n    y_mine.append(int(path.name[0]))                    # ファイル名の1文字目が正解\nx_mine, y_mine = np.array(x_mine), np.array(y_mine)\n\n# 半分を訓練に使い、残りは正答率を測るために取っておく\nidx = np.random.default_rng(0).permutation(len(x_mine))\nhalf = len(x_mine) // 2\ntr, te = idx[:half], idx[half:]\n\nx_more = np.concatenate([x_train, np.repeat(x_mine[tr], 100, axis=0)])\ny_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])\nparams = train(x_more, y_more)\n\nfor name, p in [(\"もとのNN\", (W1, b1, W2, b2)), (\"自分の字を足したNN\", params)]:\n    pred = np.argmax(predict(x_mine[te], *p), axis=1)\n    print(f\"{name} | 自分の字の正答率: {np.mean(pred == y_mine[te]):.2%}\")\n\n\n\npermutation(n)：0 から n−1 までの番号を、ランダムに並べ替えた array\nnp.repeat(x, 100, axis=0)：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n正答率は、学習に使わなかった字で測る"
+    "text": "自分の字を訓練データに足す\n\n\n自分の字の画像を my_digits フォルダに集める\n\nファイル名の1文字目を、書いた数字にする（6_01.png など）\nアプリの「学習用に保存」で保存した画像も使える\n\n\n\nfrom pathlib import Path\n\nx_mine, y_mine = [], []\nfor path in sorted(Path(\"my_digits\").glob(\"*.png\")):    # フォルダの中の png を順に読む\n    x_mine.append(load_digit(path))\n    y_mine.append(int(path.name[0]))                    # ファイル名の1文字目が正解\nx_mine, y_mine = np.array(x_mine), np.array(y_mine)\n\n# 半分を訓練に使い、残りは正答率を測るために取っておく\nidx = np.random.default_rng(0).permutation(len(x_mine))\nhalf = len(x_mine) // 2\ntr, te = idx[:half], idx[half:]\n\nx_more = np.concatenate([x_train, np.repeat(x_mine[tr], 100, axis=0)])\ny_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])\nparams = train(x_more, y_more)\n\nfor name, p in [(\"もとのNN\", (W1, b1, W2, b2)), (\"自分の字を足したNN\", params)]:\n    pred = np.argmax(predict(x_mine[te], *p), axis=0)\n    print(f\"{name} | 自分の字の正答率: {np.mean(pred == y_mine[te]):.2%}\")\n\n\n\npermutation(n)：0 から n−1 までの番号を、ランダムに並べ替えた array\nnp.repeat(x, 100, axis=0)：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n正答率は、学習に使わなかった字で測る"
   },
   {
     "objectID": "digit-app.html#peek-app",
@@ -3714,7 +3714,7 @@
     "href": "digit-arena.html#peek-arena-code",
     "title": "実際に書いた文字を推論",
     "section": "調べるためのコード",
-    "text": "調べるためのコード\n\n\nmodel.json（または自分の my_model.json）と mnist.npz を data フォルダに置く\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=1, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（N行10列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(X @ W1 + b1)\n    return softmax(H @ W2 + b2)\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\n\nfrom PIL import Image\n\n# 「学習用に保存」の画像は白い背景に黒い字なので、反転して背景を 0 にする\nmine = 255 - np.array(Image.open(\"data/mine.png\").convert(\"L\"))\nP = predict(mine, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=1)[0])\nprint(\"確率:\", P[0].round(2))\n\nplt.imshow(mine, cmap=\"gray_r\")    # NNに入った 28×28 の画像\nplt.show()"
+    "text": "調べるためのコード\n\n\nmodel.json（または自分の my_model.json）と mnist.npz を data フォルダに置く\n\n\nimport json\nimport numpy as np\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\nW1, b1 = np.array(model[\"W1\"]), np.array(model[\"b1\"])\nW2, b2 = np.array(model[\"W2\"]), np.array(model[\"b2\"])\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef softmax(Z):\n    E = np.exp(Z)\n    return E / np.sum(E, axis=0, keepdims=True)\n\ndef predict(x, W1, b1, W2, b2):\n    \"\"\"0〜255 の値の画像（N枚）から、数字ごとの確率 P（10行N列）を計算する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    H = relu(W1 @ X.T + b1)\n    return softmax(W2 @ H + b2)\n\n\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndata = np.load(\"data/mnist.npz\")\nx_test, y_test = data[\"x_test\"], data[\"y_test\"]\nx_val, y_val = data[\"x_train\"][50000:], data[\"y_train\"][50000:]    # 検証データ\n\n\nfrom PIL import Image\n\n# 「学習用に保存」の画像は白い背景に黒い字なので、反転して背景を 0 にする\nmine = 255 - np.array(Image.open(\"data/mine.png\").convert(\"L\"))\nP = predict(mine, W1, b1, W2, b2)\nprint(\"予測:\", np.argmax(P, axis=0)[0])\nprint(\"確率:\", P[:, 0].round(2))\n\nplt.imshow(mine, cmap=\"gray_r\")    # NNに入った 28×28 の画像\nplt.show()"
   },
   {
     "objectID": "digit-arena.html#section",
@@ -3735,7 +3735,7 @@
     "href": "digit-arena.html#peek-occlusion",
     "title": "実際に書いた文字を推論",
     "section": "消した場所と確率の関係",
-    "text": "消した場所と確率の関係\n\n\n7×7 画素を消した画像を読ませ、「8」の確率を記録する\n消す場所を1画素ずつ動かして繰り返し、確率の地図を作る\n\n\nx = x_test[61]    # 8 の画像\nprob_map = np.zeros((28, 28))\nfor r in range(28):\n    for c in range(28):\n        # (r, c) のまわり 7×7 画素を消す\n        hidden = x.copy()\n        hidden[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0\n        P = predict(hidden, W1, b1, W2, b2)\n        prob_map[r, c] = P[0, 8]\n\nplt.figure(figsize=(8.5, 3.6))\nplt.subplot(1, 2, 1)\nplt.imshow(x, cmap=\"gray_r\")\nplt.title(\"入力した画像\")\nplt.subplot(1, 2, 2)\nplt.imshow(prob_map, vmin=0, vmax=1)\nplt.title(\"まわりを消したときの「8」の確率\")\nplt.colorbar()\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n暗い場所を消すと「8」の確率が下がるので、NNは暗い場所の筆跡を手がかりにしている"
+    "text": "消した場所と確率の関係\n\n\n7×7 画素を消した画像を読ませ、「8」の確率を記録する\n消す場所を1画素ずつ動かして繰り返し、確率の地図を作る\n\n\nx = x_test[61]    # 8 の画像\nprob_map = np.zeros((28, 28))\nfor r in range(28):\n    for c in range(28):\n        # (r, c) のまわり 7×7 画素を消す\n        hidden = x.copy()\n        hidden[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0\n        P = predict(hidden, W1, b1, W2, b2)\n        prob_map[r, c] = P[8, 0]\n\nplt.figure(figsize=(8.5, 3.6))\nplt.subplot(1, 2, 1)\nplt.imshow(x, cmap=\"gray_r\")\nplt.title(\"入力した画像\")\nplt.subplot(1, 2, 2)\nplt.imshow(prob_map, vmin=0, vmax=1)\nplt.title(\"まわりを消したときの「8」の確率\")\nplt.colorbar()\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n暗い場所を消すと「8」の確率が下がるので、NNは暗い場所の筆跡を手がかりにしている"
   },
   {
     "objectID": "digit-arena.html#数字ごとの手がかり",
@@ -3763,7 +3763,7 @@
     "href": "digit-arena.html#peek-reject",
     "title": "実際に書いた文字を推論",
     "section": "確率が低いときは答えない",
-    "text": "確率が低いときは答えない\n\n\n最大の確率が閾値（threshold）に届かない画像には答えず、人に確認を任せる\n閾値を比べるので、検証データを使う\n\n\nP = predict(x_val, W1, b1, W2, b2)\ncorrect = np.argmax(P, axis=1) == y_val\ntop = np.max(P, axis=1)            # 画像ごとの、最大の確率\nfor t in [0.5, 0.7, 0.9, 0.99]:\n    answered = top &gt;= t\n    print(f\"閾値 {t} | 答えた割合: {np.mean(answered):.1%} \"\n          f\"| 答えた画像の正答率: {np.mean(correct[answered]):.2%}\")\n\n\n\n閾値 0.5 | 答えた割合: 99.3% | 答えた画像の正答率: 97.59%\n閾値 0.7 | 答えた割合: 97.0% | 答えた画像の正答率: 98.52%\n閾値 0.9 | 答えた割合: 92.5% | 答えた画像の正答率: 99.38%\n閾値 0.99 | 答えた割合: 78.4% | 答えた画像の正答率: 99.87%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n閾値を上げるほど、答えた画像の正答率は上がり、答える割合は下がる\n\nどこで止めるかは、間違いの損失と人手のコストで決まる\n\n上の全部黒の画像のように高い確率で間違える画像は、閾値では防げない"
+    "text": "確率が低いときは答えない\n\n\n最大の確率が閾値（threshold）に届かない画像には答えず、人に確認を任せる\n閾値を比べるので、検証データを使う\n\n\nP = predict(x_val, W1, b1, W2, b2)\ncorrect = np.argmax(P, axis=0) == y_val\ntop = np.max(P, axis=0)            # 画像ごとの、最大の確率\nfor t in [0.5, 0.7, 0.9, 0.99]:\n    answered = top &gt;= t\n    print(f\"閾値 {t} | 答えた割合: {np.mean(answered):.1%} \"\n          f\"| 答えた画像の正答率: {np.mean(correct[answered]):.2%}\")\n\n\n\n閾値 0.5 | 答えた割合: 99.3% | 答えた画像の正答率: 97.57%\n閾値 0.7 | 答えた割合: 96.9% | 答えた画像の正答率: 98.58%\n閾値 0.9 | 答えた割合: 92.1% | 答えた画像の正答率: 99.38%\n閾値 0.99 | 答えた割合: 77.1% | 答えた画像の正答率: 99.88%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n閾値を上げるほど、答えた画像の正答率は上がり、答える割合は下がる\n\nどこで止めるかは、間違いの損失と人手のコストで決まる\n\n高い確率を出して間違えた画像は、閾値では防げない"
   },
   {
     "objectID": "digit-arena.html#peek-ambiguous",
@@ -3791,7 +3791,7 @@
     "href": "digit-arena.html#peek-round",
     "title": "実際に書いた文字を推論",
     "section": "パラメータの桁を減らす",
-    "text": "パラメータの桁を減らす\n\n\nパラメータは 101,770 個あり、model.json には小数点以下4桁で保存してある\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_val, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"小数点以下 {d} 桁 | 検証正答率: {acc:.2%}\")\n\n\n\n小数点以下 4 桁 | 検証正答率: 97.24%\n小数点以下 3 桁 | 検証正答率: 97.25%\n小数点以下 2 桁 | 検証正答率: 97.28%\n小数点以下 1 桁 | 検証正答率: 96.50%\n小数点以下 0 桁 | 検証正答率: 9.91%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下2桁までは、正答率は変わらない\n\n1桁にすると少し下がる\n\n整数にすると読めなくなる"
+    "text": "パラメータの桁を減らす\n\n\nパラメータは 101,770 個あり、model.json には小数点以下4桁で保存してある\n\n\n\n\n\n\n\n\n質問\n\n\n小数点以下を何桁まで減らしても、数字を読めるか？\n\n\n\n\n\nfor d in [4, 3, 2, 1, 0]:\n    P = predict(x_val, W1.round(d), b1.round(d), W2.round(d), b2.round(d))\n    acc = np.mean(np.argmax(P, axis=0) == y_val)\n    print(f\"小数点以下 {d} 桁 | 検証正答率: {acc:.2%}\")\n\n\n\n小数点以下 4 桁 | 検証正答率: 97.13%\n小数点以下 3 桁 | 検証正答率: 97.12%\n小数点以下 2 桁 | 検証正答率: 97.13%\n小数点以下 1 桁 | 検証正答率: 96.84%\n小数点以下 0 桁 | 検証正答率: 9.91%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下2桁までは、正答率はほとんど変わらない\n\n1桁にすると少し下がる\n\n整数にすると読めなくなる"
   },
   {
     "objectID": "digit-arena.html#桁を減らした重み",
@@ -3805,7 +3805,7 @@
     "href": "digit-arena.html#peek-js-forward",
     "title": "実際に書いた文字を推論",
     "section": "JavaScript の Forward",
-    "text": "JavaScript の Forward\n\n\nアプリの中で、ブラウザが計算している Forward\n\n\n\nPython（NumPy）\nH = relu(X @ W1 + b1)\n\nP = softmax(H @ W2 + b2)\n\nJavaScript\nfor (let j = 0; j &lt; b1.length; j++) {\n  let z = b1[j];\n  for (let i = 0; i &lt; x.length; i++)\n    z += x[i] * W1[i][j];\n  H.push(Math.max(0, z));\n}\nfor (let k = 0; k &lt; b2.length; k++) {\n  let z = b2[k];\n  for (let j = 0; j &lt; H.length; j++)\n    z += H[j] * W2[j][k];\n  Z2.push(z);\n}\nconst top = Math.max(...Z2);\nconst E = Z2.map(z =&gt; Math.exp(z - top));\nconst sum = E.reduce((a, e) =&gt; a + e, 0);\nreturn E.map(e =&gt; e / sum);\n\n\n行列の積は、for を2重に回して「重み × 値」を足す計算\ntop を引くのは、exp の値が大きくなりすぎるのを防ぐため（確率は変わらない）\n言語が変わっても、パラメータと計算が同じなら予測も同じ"
+    "text": "JavaScript の Forward\n\n\nアプリの中で、ブラウザが計算している Forward\n\n\n\nPython（NumPy）\nH = relu(W1 @ X.T + b1)\n\nP = softmax(W2 @ H + b2)\n\nJavaScript\nfor (let j = 0; j &lt; b1.length; j++) {\n  let z = b1[j];\n  for (let i = 0; i &lt; x.length; i++)\n    z += W1[j][i] * x[i];\n  H.push(Math.max(0, z));\n}\nfor (let k = 0; k &lt; b2.length; k++) {\n  let z = b2[k];\n  for (let j = 0; j &lt; H.length; j++)\n    z += W2[k][j] * H[j];\n  Z2.push(z);\n}\nconst top = Math.max(...Z2);\nconst E = Z2.map(z =&gt; Math.exp(z - top));\nconst sum = E.reduce((a, e) =&gt; a + e, 0);\nreturn E.map(e =&gt; e / sum);\n\n\n行列の積は、for を2重に回して「重み × 値」を足す計算\ntop を引くのは、exp の値が大きくなりすぎるのを防ぐため（確率は変わらない）\n言語が変わっても、パラメータと計算が同じなら予測も同じ"
   },
   {
     "objectID": "digit-arena.html#まとめ",
@@ -3910,14 +3910,14 @@
     "href": "mnist-project.html#peek-mnist-val",
     "title": "手書き文字分類",
     "section": "検証データを分ける",
-    "text": "検証データを分ける\n\n\n重みの初期値、隠れ層の幅、エポック数などの比較には、検証データを使う\n\nテストデータは、最後の採点まで使わない\n\n訓練データの最後の1万枚を、検証データにする\n\n\nX_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]          # 検証データ\nX_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]    # 学習に使う5万枚\n\nprint(X_train.shape, X_val.shape)\n\n\n\n(50000, 784) (10000, 784)"
+    "text": "検証データを分ける\n\n\n重みの初期値、隠れ層の幅、エポック数などの比較には、検証データを使う\n\nテストデータは、最後の採点まで使わない\n\n訓練データの最後の1万枚を、検証データにする\n\n\nX_val, Y_val, y_val = X_train[50000:], Y_train[:, 50000:], y_train[50000:]          # 検証データ\nX_train, Y_train, y_train = X_train[:50000], Y_train[:, :50000], y_train[:50000]    # 学習に使う5万枚（Y は1列に1データ）\n\nprint(X_train.shape, X_val.shape)\n\n\n\n(50000, 784) (10000, 784)"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-test",
     "href": "mnist-project.html#peek-mnist-test",
     "title": "手書き文字分類",
     "section": "テストデータを読ませる",
-    "text": "テストデータを読ませる\n\n\n設定を決めて学習したNNに、テストデータを1回だけ読ませる\n\n\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"テスト正答率: {np.mean(pred == y_test):.2%}\")\n\n\n\nテスト正答率: 97.27%\n\n\n\n\n\n\n\n\n\n\n\n\nテストデータの先頭16枚と、NNが出した予測（赤は正解と違う予測）"
+    "text": "テストデータを読ませる\n\n\n設定を決めて学習したNNに、テストデータを1回だけ読ませる\n\n\nZ1, H, P = forward(X_test, W1, b1, W2, b2)\npred = np.argmax(P, axis=0)\nprint(f\"テスト正答率: {np.mean(pred == y_test):.2%}\")\n\n\n\nテスト正答率: 97.16%\n\n\n\n\n\n\n\n\n\n\n\n\nテストデータの先頭16枚と、NNが出した予測（赤は正解と違う予測）"
   },
   {
     "objectID": "classification-evaluation.html#peek-validation-data",
@@ -4575,7 +4575,7 @@
     "href": "nn-logistic.html#演習フルバッチと1件ずつの更新を比べる",
     "title": "ロジスティック回帰はニューロン1個のNN",
     "section": "演習：フルバッチと1件ずつの更新を比べる",
-    "text": "演習：フルバッチと1件ずつの更新を比べる\n\nデータC・Dで、同じ初期パラメータからフルバッチとバッチサイズ 1 の2通りに1エポックずつ学習する過程を、紙に書いて求めよ。関数電卓を用いてよい。途中の値は小数第4位まで（第5位を四捨五入）でよい。\n\n初期パラメータ：\\(\\mathbb{w} = \\begin{pmatrix} 0 \\\\ 0 \\end{pmatrix}\\)、\\(b = 0\\)\n学習率：\\(\\alpha = 0.5\\)\nバッチサイズ 1 の更新は、データC、データDの順\n\n\n\n\n\n\n\\(x_1\\)\n\\(x_2\\)\n正解 \\(y\\)\n\n\n\n\nデータC\n\\(1\\)\n\\(2\\)\n\\(1\\)\n\n\nデータD\n\\(2\\)\n\\(1\\)\n\\(0\\)\n\n\n\n\n\nフルバッチとバッチサイズ 1 それぞれの、1エポックの更新回数\nフルバッチの更新（各データの \\(z\\)、\\(p\\)、delta と、d_w、d_b、更新後の \\(\\mathbb{w}\\)、\\(b\\) を記載）\nバッチサイズ 1 の更新（各回の \\(z\\)、\\(p\\)、delta、d_w、d_b、更新後の \\(\\mathbb{w}\\)、\\(b\\) を記載）\n更新前と各更新の後の、データC・Dの Loss \\(\\ell\\) とその平均\n4 の値をもとに、フルバッチとバッチサイズ 1 で Loss の変わり方がどう違うかを説明"
+    "text": "演習：フルバッチと1件ずつの更新を比べる\n\nデータC・Dで、同じ初期パラメータからフルバッチとバッチサイズ 1 の2通りに1エポックずつ学習し、途中の値を紙に書いて求めよ。関数電卓を用いてよい。途中の値は小数第4位まで（第5位を四捨五入）でよい。\n\n初期パラメータ：\\(\\mathbb{w} = \\begin{pmatrix} 0 \\\\ 0 \\end{pmatrix}\\)、\\(b = 0\\)\n学習率：\\(\\alpha = 0.5\\)\nバッチサイズ 1 の更新は、データC、データDの順\n\n\n\n\n\n\n\\(x_1\\)\n\\(x_2\\)\n正解 \\(y\\)\n\n\n\n\nデータC\n\\(1\\)\n\\(2\\)\n\\(1\\)\n\n\nデータD\n\\(2\\)\n\\(1\\)\n\\(0\\)\n\n\n\n\n\nフルバッチとバッチサイズ 1 それぞれの、1エポックの更新回数\nフルバッチの更新（各データの \\(z\\)、\\(p\\)、delta と、d_w、d_b、更新後の \\(\\mathbb{w}\\)、\\(b\\) を記載）\nバッチサイズ 1 の更新（各回の \\(z\\)、\\(p\\)、delta、d_w、d_b、更新後の \\(\\mathbb{w}\\)、\\(b\\) を記載）\n更新前と各更新の後の、データC・Dの Loss \\(\\ell\\) とその平均\n4 の値をもとに、フルバッチとバッチサイズ 1 で Loss の変わり方がどう違うかを説明"
   },
   {
     "objectID": "notation.html#peek-index-position",
