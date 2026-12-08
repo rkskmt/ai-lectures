@@ -226,7 +226,7 @@ One -> N: "× 0.1" { style.font-size: 26 }
 N -> L: "p" { style.font-size: 26 }
 ```
 
-- 接続：通る値に重みを掛けて、先のノードへ渡す
+- 接続：通る値にパラメータを掛けて、先のノードへ渡す
 - 出力層のノード：届いた値を足して $z$ を作り、活性化関数で $p$ に変換
 
 $$\begin{aligned}
@@ -240,7 +240,7 @@ p &= \sigma(0.3) = 0.5744\\
 :::
 
 
-## Backward：誤差 `delta` を求め各接続に対する重みの勾配を計算 {#peek-backward}
+## Backward：誤差 `delta` を求め各接続に対するパラメータの勾配を計算 {#peek-backward}
 
 ```{.d2 sketch="true" width="88%"}
 direction: left
@@ -272,11 +272,11 @@ $\delta$、$\dfrac{\partial \ell}{\partial \mathbb{w}}$、$\dfrac{\partial \ell}
 :::
 
 ::: {.callout-important title="重要ポイント"}
-重みの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
+パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 :::
 
 
-## Update：勾配でパラメータ（重み）を更新 {#peek-update}
+## Update：勾配でパラメータを更新 {#peek-update}
 
 $$w_j \leftarrow w_j - \alpha\frac{\partial \ell}{\partial w_j},
 \qquad b \leftarrow b - \alpha\frac{\partial \ell}{\partial b}$$
@@ -295,7 +295,7 @@ $p$ が正解の $y = 1$ に近づき、Loss が下がった
 :::
 
 - この後、以下をループ
-   - 更新後の重みで、同じデータをもう一度 Forward → Backward → Update
+   - 更新後のパラメータで、同じデータをもう一度 Forward → Backward → Update
 
 $$p:\ 0.5744 \longrightarrow 0.6854,
 \qquad \ell:\ 0.5544 \longrightarrow 0.3777$$
@@ -773,9 +773,9 @@ plt.show()
 
 - ロジスティック回帰は、ニューロン1個のニューラルネットワーク
    - ニューロン：重み付き和 → 活性化関数
-- Forward：入力の値が接続を通り、重みを掛けられて出力へ進み、Loss まで計算する
-- Backward：出力側の `delta` から、接続ごとに重みの勾配を求める
-   - 重みの勾配 ＝ 接続の先の `delta` × 接続の元のノードの値
+- Forward：入力の値が接続を通り、パラメータを掛けられて出力へ進み、Loss まで計算する
+- Backward：出力側の `delta` から、接続ごとにパラメータの勾配を求める
+   - パラメータの勾配 ＝ 接続の先の `delta` × 接続の元のノードの値
 - 学習：`forward` → `backward` → `update` の繰り返し
 - バッチ：1回の更新に使うデータのまとまり
    - フルバッチの勾配：全データの勾配の平均（`X.T @ delta / len(X)`）
