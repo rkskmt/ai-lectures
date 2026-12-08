@@ -47,39 +47,42 @@ frozen = json.load(open("frozen/nn-logistic.json", encoding="utf-8"))
 direction: right
 X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 28 }
 X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 28 }
+One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 28 }
 N: "z = w₁x₁ + w₂x₂ + b\np = σ(z)" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
 P: "p" { shape: text; style.font-size: 32 }
 X1 -> N: "w₁" { style.font-size: 28 }
 X2 -> N: "w₂" { style.font-size: 28 }
+One -> N: "b" { style.font-size: 28 }
 N -> P
 ```
 
 - 左の丸：入力データ。例えば、x1は重さ、x2は輝度
+- 1 の丸：常に 1 を出す（[$b$ を 1 の係数と読み替え](logistic-regression.qmd#peek-bias-as-input){.peek}）
 - 矢印：値の受け渡し
-   - 矢印の係数 ：パラメータ $w_1, w_2$ （通る値に掛ける数）
+   - 矢印の係数 ：パラメータ $w_1, w_2, b$ （通る値に掛ける数）
 - 大きな丸：入力と $b$ を足して $z$ を作り、$\sigma$ で $p$ に変換
 
 
 ## ニューロン（[Neuron]{.en}） {#peek-neuron}
 
-```{.d2 sketch="true" layout="elk" width="92%"}
+```{.d2 sketch="true" width="76%"}
 direction: right
 X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
+One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
 N: "ニューロン" {
   style.fill: "#fffaf0"
   style.stroke: "#e74c3c"
   style.stroke-width: 4
   style.font-size: 28
-  B: "バイアス\nb" { style.fill: "#eaeded"; style.font-size: 26 }
   Z: "重み付き和\nz" { style.fill: "#fff4e1"; style.font-size: 26 }
   S: "活性化関数\nσ" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 26 }
-  B -> Z
   Z -> S
 }
 P: "p" { shape: text; style.font-size: 30 }
-X1 -> N.Z: { source-arrowhead.label: "w₁"; style.font-size: 26 }
-X2 -> N.Z: { source-arrowhead.label: "w₂"; style.font-size: 26 }
+X1 -> N.Z: "w₁" { style.font-size: 26 }
+X2 -> N.Z: "w₂" { style.font-size: 26 }
+One -> N.Z: "b" { style.font-size: 26 }
 N.S -> P
 ```
 
@@ -135,12 +138,14 @@ I: "入力層" {
   X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
   X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 }
+One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
 O: "出力層" {
   style.font-size: 28
   N: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
 }
 I.X1 -> O.N: "w₁" { style.font-size: 26 }
 I.X2 -> O.N: "w₂" { style.font-size: 26 }
+One -> O.N: "b" { style.font-size: 26 }
 ```
 
 ::: {.caption-note}
@@ -153,9 +158,11 @@ I.X2 -> O.N: "w₂" { style.font-size: 26 }
 direction: right
 X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
+One1: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
 A1: "" { shape: circle; style.fill: "#eeeeee" }
 A2: "" { shape: circle; style.fill: "#eeeeee" }
 A3: "" { shape: circle; style.fill: "#eeeeee" }
+One2: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
 N: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
 X1 -> A1
 X1 -> A2
@@ -163,9 +170,13 @@ X1 -> A3
 X2 -> A1
 X2 -> A2
 X2 -> A3
+One1 -> A1
+One1 -> A2
+One1 -> A3
 A1 -> N
 A2 -> N
 A3 -> N
+One2 -> N
 ```
 
 ::: {.caption-note}
@@ -176,7 +187,7 @@ A3 -> N
 ::::
 
 - **ニューラルネットワーク**：ニューロンを接続でつないだ計算モデル
-- **ノード（[node]{.en}）**：NNの図の丸（入力層の丸と、ニューロン）
+- **ノード（[node]{.en}）**：NNの図の丸（入力層の丸、1 の丸、ニューロン）
 - **層（[layer]{.en}）**：同じ段に並ぶノードのまとまり
    - 入力層（[input layer]{.en}）：入力の値を置く
    - 出力層（[output layer]{.en}）：最終的な出力を計算するノードが並ぶ
@@ -206,15 +217,17 @@ Lossを計算する関数、勾配を計算する関数
 direction: right
 X1: "x₁ = 1.0" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 X2: "x₂ = 0.5" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-N: "b = 0.1\nz = 0.3\np = 0.5744" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
+One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
+N: "z = 0.3\np = 0.5744" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
 L: "Loss\nℓ = 0.5544" { style.fill: "#f5eef8"; style.font-size: 26 }
 X1 -> N: "× 0.3" { style.font-size: 26 }
 X2 -> N: "× (−0.2)" { style.font-size: 26 }
+One -> N: "× 0.1" { style.font-size: 26 }
 N -> L: "p" { style.font-size: 26 }
 ```
 
 - 接続：通る値に重みを掛けて、先のノードへ渡す
-- 出力層のノード：届いた値とバイアスを足して $z$ を作り、活性化関数で $p$ に変換
+- 出力層のノード：届いた値を足して $z$ を作り、活性化関数で $p$ に変換
 
 $$\begin{aligned}
 z &= 1.0\times0.3 + 0.5\times(-0.2) + 0.1 = 0.3\\
@@ -232,12 +245,14 @@ p &= \sigma(0.3) = 0.5744\\
 ```{.d2 sketch="true" width="88%"}
 direction: left
 L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
-N: "delta\n= −0.4256\nd_b = delta" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
+N: "delta\n= −0.4256" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
 X1: "x₁ = 1.0" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
 X2: "x₂ = 0.5" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
+One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
 L -> N: "p − y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
 N -- X1: "d_w₁ = −0.4256" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
 N -- X2: "d_w₂ = −0.2128" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
+N -- One: "d_b = −0.4256" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
 ```
 
 - `delta`：誤差（Loss $\ell$ を $z$ で微分した値、[$p - y$ になる理由](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
