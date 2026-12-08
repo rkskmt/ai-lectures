@@ -893,8 +893,11 @@ B: "2層NNの Backward" {
 ## Update：勾配でパラメータを更新 {#peek-update-check}
 
 - [ニューロン1個のNN](nn-logistic.qmd#peek-update){.peek}と同じく、パラメータを勾配の逆向きに動かす
-   - すべての勾配を更新前のパラメータで求め終えてから、更新する
    - 学習率は $\alpha = 0.1$ とする
+- 更新は、すべての勾配を求め終えてから行う
+   - 勾配は、Forward をしたときのパラメータでの Loss の傾き
+   - 隠れ層の勾配は、[$W^{[2]}$ の値（0.5、−0.3）を使って求めた](#peek-delta-hidden){.peek}
+   - 先に $W^{[2]}$ を更新すると、隠れ層の勾配は、Forward をしたときのパラメータでの傾きではなくなる
 
 $$\small\begin{aligned}
 W^{[1]} &\leftarrow \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}
@@ -972,7 +975,6 @@ print(f"P after update:  {P_after[0, 0]:.4f}")
 ::: {.callout-note title="結果"}
 - [Update で計算した $P$](#peek-update-check){.peek}と一致する
 - 学習の1回分は、[ニューロン1個のNN](nn-logistic.qmd#peek-nn-learning-cycle){.peek}と同じ `forward` → `backward` → `update`
-   - `backward` ですべての勾配を求め終えてから、`update` で更新する
 :::
 
 
