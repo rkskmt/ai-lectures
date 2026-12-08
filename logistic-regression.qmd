@@ -406,27 +406,6 @@ plt.show()
 :::
 
 
-## log は全データを一括で扱いやすい {#peek-q-product}
-
-- 全データで、正解クラスの確率を同時に高めたい
-   - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(N)}$ を大きくする
-   - この積：全データの正解ラベルを、まとめて出す確率
-- log は積が和になり、1データずつの損失に分けられる
-
-$$\begin{aligned}
--\log(q^{(1)} q^{(2)} \cdots q^{(N)}) &= -\log q^{(1)} - \log q^{(2)} - \cdots - \log q^{(N)}\\
-&= \ell^{(1)} + \ell^{(2)} + \cdots + \ell^{(N)}
-\end{aligned}$$
-
-- なのでデータ数で割って平均をとるといい感じになる
-
-$$L = \frac{1}{N}\sum_{i} \left(-\log q^{(i)}\right)$$
-
-::: {.takeaway}
-$L$ を Loss 関数とする
-:::
-
-
 ## クロスエントロピー：正解ラベル $y$ も Loss 関数に入れ込みたい {#peek-binary-cross-entropy}
 
 - $q$ は、正解によって場合分けで決めている
@@ -621,8 +600,7 @@ $z=w_1x_1+w_2x_2+b$ なので、$w_j$ には $x_j$、$b$ には 1 が掛かっ�
 
 ## 実際に1データずつ逐次学習してみる {#peek-one-at-a-time}
 
-- [log で和にした](#peek-q-product){.peek}ので、$L$ の勾配は1データ分の勾配の平均
-   - [1データ分の勾配で、1データずつ更新する](linear-regression.qmd#peek-one-by-one-update){.peek}
+- [回帰直線のとき](linear-regression.qmd#peek-one-by-one-update){.peek}と同じく、1データ分の勾配で、1データずつ更新する
 
 ```{python}
 #| echo: true
@@ -733,42 +711,21 @@ plt.show()
 :::
 
 
-## 全データの Loss は行列で計算可能 {#peek-monitor-functions}
+## 学習しながら正答率を表示する {#peek-monitor-loop}
 
-- 各データはそれぞれ独立しているため、[`X @ w + b` の形](numpy-recipes.qmd#peek-np-matmul){.peek}で全データ分をまとめて計算できる
-  - $\mathbb{z}$：特徴量行列 $X$ と係数 $\mathbb{w}$ の積（[白抜き文字は数の並び](notation.qmd#peek-scalar-vector-matrix){.peek}）
-  $$\mathbb{z} = \begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(N)} \end{pmatrix}
-  =\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(N)}_1 & x^{(N)}_2 \end{pmatrix}
-  \begin{pmatrix} w_1 \\ w_2 \end{pmatrix} + b$$
-  - 1行ごとが $w_1x_1+w_2x_2+b$
-  - $b$ は全行に同じ値を足すだけでよい
-- Loss：[log で積を和にした](#peek-q-product){.peek}ので、全データの $L$ は1データ分の損失 $\ell$ の平均
+[1データずつ学習するループ](#peek-one-at-a-time){.peek}と同様に更新し、更新のたびに全データで正答率を測る
+
+- 正答率：$p \geq 0.5$ を Salmon と判定し、正解と一致したデータの割合
 
 ```{python}
 #| echo: true
-def predict(X, w, b):
-    """全データの z を計算し、ロジスティック関数で確率 p にする"""
-    return sigmoid(X @ w + b)
-
-def binary_cross_entropy(y, p):
-    """1データ分の損失 ℓ を、データの数だけまとめて計算する"""
-    eps = 1e-10
-    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする
-    p = np.clip(p, eps, 1 - eps)
-    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
-```
-
-
-## 学習しながら Loss と正答率を表示する {#peek-monitor-loop}
-
-[1データずつ学習するループ](#peek-one-at-a-time){.peek}と同様に更新し、更新のたびに全データで測る
-
-- 正答率：$p \geq 0.5$ を Salmon と判定して数える
-
-```{python}
-#| echo: true
-def accuracy(y, p):
-    return np.mean((p >= 0.5) == y)
+def accuracy(X, y, w, b):
+    """全データを1件ずつ判定し、正解と一致した割合を返す"""
+    correct = 0
+    for i in range(len(X)):
+        p_i = sigmoid(X[i] @ w + b)
+        correct += int((p_i >= 0.5) == y[i])
+    return correct / len(X)
 
 w = np.array([0.0, 0.0])
 b = 0.0
@@ -783,37 +740,31 @@ for i in range(10):
     w = w - lr * d_w
     b = b - lr * d_b
 
-    p_all = predict(X_norm, w, b)
-    L = np.mean(binary_cross_entropy(y, p_all))   # 全データの Loss：ℓ の平均
-    print(f"sample {i+1} | loss: {L:.4f} | accuracy: {accuracy(y, p_all):.1%}")
+    print(f"sample {i+1} | accuracy: {accuracy(X_norm, y, w, b):.1%}")
 ```
 
 ::: {.callout-note title="結果"}
-Loss は1データごとに下がっていく
+正答率は、更新のたびに上がるとは限らない
 :::
 
 ::: {.callout-note title="更新に使う値と、表示する値は別"}
 - **更新**：いま見ている1データの `delta`（誤差）と、勾配 `d_w`、`d_b` を使う
-- **表示**：更新後に、全データの Loss $L$ と正答率を計算する
-   - 表示した Loss の数値を更新式へ代入するわけではない
+- **表示**：更新後に、全データの正答率を計算する
+   - 表示した正答率を更新式へ代入するわけではない
 :::
 
 
-## **Tweak** 学習率とデータの数を変える {.badge-practice}
+## **Tweak** 更新に使うデータの数を変える {.badge-practice}
 
 - [全データで測りながら学習するコード](#peek-monitor-loop){.peek} を**書き換えて実行**
 
 ::: {.tweak}
 | やりたいこと | コード |
 |--|--|
-| 学習率を小さくする | `lr = 0.05` |
 | 80件全部で更新する | `for i in range(80):` |
 :::
 
 ::: {.callout-tip title="チェックポイント"}
-- `lr = 0.05`：正答率は元の `lr = 0.5` と並ぶのに、**Loss は大きく異なる**
-   - パラメータが少ししか動かず、正しく分類できてはいるが**自信がない**（$p$ が 0.5 の近くにある）
-   - 正答率に出ない差が Loss に出る
 - 80件全部で更新すると、正答率はどこまで上がる？
    - 途中で**下がる瞬間**が何度もある（間違えたデータ点に境界が引っ張られるため）
 :::

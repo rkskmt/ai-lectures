@@ -36,7 +36,7 @@ plt.show()
 - [2層NN](nn-multilayer.qmd#peek-two-layer-structure){.peek}を [`forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek}、[`backward`](nn-multilayer.qmd#peek-matrix-backward){.peek}、[`update`](nn-multilayer.qmd#peek-two-layer-update){.peek} で実装し、2クラスの点を分類した
 
 ::: {.callout-note title="今回の主題"}
-同じ3つの関数で、手書きの数字 0〜9 を読み取るNNを作る
+同じ `forward` → `backward` → `update` の繰り返しで、手書きの数字 0〜9 を読み取るNNを作る
 :::
 
 
@@ -112,9 +112,22 @@ plt.show()
 - 値は 0〜255 の整数で、筆跡のある場所ほど大きい
 
 
+## 何件かのデータを行列に積んで、まとめて計算する {#peek-stack-data}
+
+- ここまでは1件ずつ Forward・Backward・Update をした
+- 何件かのデータの勾配を平均して、1回で更新することもできる（[ミニバッチ](#peek-mini-batch){.peek}）
+- そのために、データを行列の行に積む：$X$ の1行が1データ
+
+$$Z^{[1]} = W^{[1]}X^{\mathsf T} + \mathbb{b}^{[1]}$$
+
+- $X^{\mathsf T}$ の1列が1データなので、$Z^{[1]}$ の1列も1データ分
+   - 列ごとに、[1件のときの Forward](nn-multilayer.qmd#peek-multilayer-forward){.peek}と同じ計算をしている
+- $\mathbb{b}^{[1]}$ は各列に足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
+
+
 ## 画像を1行に並べ直し、値を 0〜1 にする {#peek-mnist-input}
 
-- `forward` の入力 `X` は、[1行が1データ](nn-multilayer.qmd#peek-multilayer-forward){.peek}の行列
+- `forward` の入力 `X` は、[1行が1データ](#peek-stack-data){.peek}の行列
    - 28×28 の画像を、784個の数の1行に並べ直す（[`reshape`](numpy-recipes.qmd#peek-np-reshape-flat){.peek}）
 - 値が大きいままだと重み付き和も大きくなるので、255 で割って 0〜1 にする
 
@@ -355,7 +368,51 @@ print(cross_entropy(Y, P).round(3))
 :::
 
 
-## `forward` は1行だけ書き換える {#peek-mnist-forward}
+## Loss は、各データの Loss を平均したもの {#peek-q-product}
+
+- まとめたデータで、[正解クラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek}を同時に高めたい
+   - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}$ を大きくする
+   - この積：まとめたデータの正解ラベルを、まとめて出す確率
+- log は積が和になり、1データずつの Loss に分けられる
+
+$$\begin{aligned}
+-\log(q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}) &= -\log q^{(1)} - \log q^{(2)} - \cdots - \log q^{(\mathcal{N})}\\
+&= \ell^{(1)} + \ell^{(2)} + \cdots + \ell^{(\mathcal{N})}
+\end{aligned}$$
+
+- データの数で割って平均にする
+
+$$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
+
+::: {.caption-note}
+- 右肩の $(i)$：$i$ 番目のデータで計算した値
+- $\mathcal{N}$：まとめたデータの数
+:::
+
+
+## 勾配も、各データの勾配を平均したもの {#peek-batch-average}
+
+- $\mathcal{L}$ は $\ell^{(i)}$ を平均したものなので、勾配も各データの勾配を平均したものになる
+- 各データの勾配は、[1件のときと同じ規則](nn-multilayer.qmd#peek-backprop){.peek}（`delta` × 接続の元の値）で求まる
+   - 行列の積が、この積を全データで足し合わせる
+
+::: {.table-style widths="40%,60%"}
+| 計算 | コード |
+|---|---|
+| $\dfrac{\partial \mathcal{L}}{\partial W^{[2]}} = \dfrac{1}{\mathcal{N}}\delta^{[2]}H^{\mathsf T}$ | `delta2 @ H.T / len(X)` |
+| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[2]}}$：$\delta^{[2]}$ の行ごとの平均 | `np.sum(delta2, axis=1, keepdims=True) / len(X)` |
+| $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [Z^{[1]} > 0]$ | `(W2.T @ delta2) * (Z1 > 0)` |
+| $\dfrac{\partial \mathcal{L}}{\partial W^{[1]}} = \dfrac{1}{\mathcal{N}}\delta^{[1]}X$ | `delta1 @ X / len(X)` |
+| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[1]}}$：$\delta^{[1]}$ の行ごとの平均 | `np.sum(delta1, axis=1, keepdims=True) / len(X)` |
+:::
+
+::: {.caption-note}
+- $\delta^{[1]}$、$\delta^{[2]}$ は、1列が1データ分
+- [`axis=1`](numpy-recipes.qmd#peek-np-axis){.peek}：行ごとに、全部の列を足す
+:::
+
+
+## まとめたデータ用の `forward` と `backward` {#peek-mnist-forward}
 
 ```{python}
 #| echo: true
@@ -363,8 +420,8 @@ def relu(Z):
     return np.maximum(0, Z)
 
 def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y                            # 出力層の delta
-    d_W2 = delta2 @ H.T / len(X)
+    delta2 = P - Y                            # 出力層の delta（1列が1データ）
+    d_W2 = delta2 @ H.T / len(X)              # まとめたデータの平均
     d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
 
     delta1 = (W2.T @ delta2) * (Z1 > 0)       # 隠れ層の delta（Z1 > 0 の位置だけ残す）
@@ -383,7 +440,7 @@ def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
 ```{python}
 #| echo: true
 def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T が式の X）
+    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）
     H = relu(Z1)         # 隠れ層の出力
     Z2 = W2 @ H + b2     # 出力層の重み付き和
     P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）
@@ -521,9 +578,11 @@ _show("init_lines")
 
 ## ミニバッチ（[Mini-Batch]{.en}） {#peek-mini-batch}
 
-- フルバッチは、1回の更新に全データの Forward と Backward が必要
-   - データが多いほど、1回の更新に時間がかかる
-- **ミニバッチ**：全データから一部だけを取り出した[バッチ](nn-logistic.qmd#peek-batch){.peek}
+- **バッチ（[batch]{.en}）**：1回の更新に使うデータのまとまり
+   - **バッチサイズ（[batch size]{.en}）**：バッチに入っているデータの数
+- **フルバッチ（[full batch]{.en}）**：全データをまとめたバッチ
+   - 1エポックに1回しか更新できない
+- **ミニバッチ**：全データから一部だけを取り出したバッチ
    - ミニバッチの勾配の平均で、1回更新する
 
 ```{python}

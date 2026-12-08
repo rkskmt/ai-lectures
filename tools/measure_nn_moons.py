@@ -1,7 +1,8 @@
 # Measures what the neural-network decks claim about data/moons.csv beyond the
 # output their own cells print (that output is saved by tools/freeze_cells.py).
 #
-#   nn-logistic.qmd   one neuron: one-data-at-a-time updates vs full batch
+#   nn-logistic.qmd   one neuron, one data point per update: the accuracy recorded
+#                     during one epoch, and the accuracy after 1, 5 and 10 epochs
 #   nn-multilayer.qmd the two-layer network, trained as the deck does: one data
 #                     point per update, in data order, lr 0.1, 50 epochs. The
 #                     hidden figures (16 hidden nodes without an activation
@@ -23,52 +24,41 @@ ROOT = Path(__file__).resolve().parents[1]
 data = np.loadtxt(ROOT / "data" / "moons.csv", delimiter=",", skiprows=1)
 X = data[:, :2]
 y = data[:, 2]
-Y = y.reshape(-1, 1)
 
 
 def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 
 
-def binary_cross_entropy(y, p):
-    eps = 1e-10
-    p = np.clip(p, eps, 1 - eps)
-    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
-
-
-def accuracy(y, p):
-    return np.mean((p >= 0.5) == y)
-
-
 # ------------------------------------------------- one neuron (nn-logistic) ----
 
-def measure_one_neuron():
-    # As in the deck, the Loss over all data is recorded by the Forward before each update,
-    # so losses[k] is the Loss after k updates; the Loss after the last update is computed apart.
-    w, b, lr = np.array([0.0, 0.0]), 0.0, 0.5
-    losses = []
+def one_neuron_accuracy(w, b):
+    correct = 0
     for i in range(len(X)):
-        losses.append(np.mean(binary_cross_entropy(y, sigmoid(X @ w + b))))
-        delta = sigmoid(X[i] @ w + b) - y[i]
+        correct += int((sigmoid(w @ X[i] + b) >= 0.5) == y[i])
+    return correct / len(X)
+
+
+def measure_one_neuron():
+    # As in the deck, the accuracy over all data is recorded before each update.
+    w, b, lr = np.array([0.0, 0.0]), 0.0, 0.5
+    accs = []
+    for i in range(len(X)):
+        accs.append(one_neuron_accuracy(w, b))
+        delta = sigmoid(w @ X[i] + b) - y[i]
         w, b = w - lr * delta * X[i], b - lr * delta
-    p = sigmoid(X @ w + b)
-    rises = int(np.sum(np.diff(losses) > 0))
-    print(f"[one neuron] one data at a time, lr 0.5, 1 epoch: Loss after the 200 updates "
-          f"{np.mean(binary_cross_entropy(y, p)):.4f}, accuracy {accuracy(y, p):.1%}; "
-          f"recorded Loss rose in {rises} of {len(losses) - 1} steps")
+    drops = int(np.sum(np.diff(accs) < 0))
+    print(f"[one neuron] one data at a time, lr 0.5, 1 epoch: accuracy before the first update "
+          f"{accs[0]:.1%}, after the 200 updates {one_neuron_accuracy(w, b):.1%}; recorded accuracy "
+          f"fell in {drops} of {len(accs) - 1} steps")
 
     w, b = np.array([0.0, 0.0]), 0.0
-    losses = []
-    for epoch in range(1000):
-        p = sigmoid(X @ w + b)
-        losses.append(np.mean(binary_cross_entropy(y, p)))
-        delta = p - y
-        w, b = w - lr * X.T @ delta / len(X), b - lr * np.sum(delta) / len(X)
-    p = sigmoid(X @ w + b)
-    print(f"[one neuron] full batch, lr 0.5, 1000 epochs: Loss after the 1000 updates "
-          f"{np.mean(binary_cross_entropy(y, p)):.4f}, accuracy {accuracy(y, p):.1%}, "
-          f"recorded Loss fell at every step: {bool(np.all(np.diff(losses) < 0))}, "
-          f"w {w.round(3)}, b {b:.3f}")
+    for epoch in range(10):
+        for i in range(len(X)):
+            delta = sigmoid(w @ X[i] + b) - y[i]
+            w, b = w - lr * delta * X[i], b - lr * delta
+        if epoch + 1 in (1, 5, 10):
+            print(f"[one neuron] epoch {epoch + 1}: accuracy {one_neuron_accuracy(w, b):.1%}")
 
 
 # ------------------------------------------------- two layers (nn-multilayer) ----

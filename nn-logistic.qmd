@@ -1,6 +1,6 @@
 ---
 title: "ロジスティック回帰はニューロン1個のNN"
-subtitle: "逆伝播とバッチ学習"
+subtitle: "逆伝播と学習"
 ---
 
 ## ここまで
@@ -20,7 +20,6 @@ X -> Z -> S -> L
 ::: {.callout-note title="今回の主題"}
 - この計算は、**ニューラルネットワーク（[neural network]{.en}、NN）**で表すことも可能
 - 処理を Forward → Backward → Update として整理
-- 全データの勾配の平均で更新する学習（フルバッチ）を実装する
 :::
 
 
@@ -448,7 +447,7 @@ plt.show()
 ## 1件ずつ全データを更新するコード {#peek-one-by-one}
 
 - [データ1件の学習](#peek-one-step-code){.peek}を、全データで1件ずつ繰り返す
-  - ついでに更新のたびに、全データの Loss を記録してグラフにした
+  - ついでに更新のたびに、全データの正答率を記録してグラフにした
 
 ```{python}
 #| echo: true
@@ -457,22 +456,29 @@ plt.show()
 import matplotlib.pyplot as plt
 import japanize_matplotlib
 
+def accuracy(X, y, w, b):
+    """全データを1件ずつ判定し、正解と一致した割合を返す"""
+    correct = 0
+    for i in range(len(X)):
+        p, loss = forward(X[i], y[i], w, b)
+        correct += int((p >= 0.5) == y[i])
+    return correct / len(X)
+
 w = np.array([0.0, 0.0])
 b = 0.0
 lr = 0.5
-losses = []    # 全データの Loss L を入れていく
+accuracies = []    # 全データの正答率を入れていく
 
 for i in range(len(X)):
-    p_all, loss_all = forward(X.T, y, w, b)  # 全データ（X.T が式の X）を渡すと、200件の p と ℓ
-    losses.append(np.mean(loss_all))         # 全データの Loss L：ℓ の平均
+    accuracies.append(accuracy(X, y, w, b))
     p, loss = forward(X[i], y[i], w, b)      # i 番目の1件だけで Forward
     d_w, d_b = backward(X[i], y[i], p)
     w, b = update(w, b, d_w, d_b, lr)
 
 plt.figure(figsize=(6.5, 3.2))
-plt.plot(losses)
+plt.plot(accuracies)
 plt.xlabel("Number of updates")
-plt.ylabel("Loss")
+plt.ylabel("Accuracy")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -483,252 +489,42 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- Loss は全体としては下がるが、更新のたびに上下する
+- 正答率は全体としては上がるが、更新のたびに上下する
    - 更新に使ったデータの Loss $\ell$ は下がる
    - ほかのデータの Loss は、上がることもある
 :::
 
 
-## {background-color="white" .center .break-slide}
+## エポック（[Epoch]{.en}） {#peek-epoch}
 
-::: {.break-title}
-データ全体を一括で学習
-:::
-
-
-## 各データに対する Loss の平均をとった $\mathcal{L}$ を規定 {#peek-batch-loss}
-
-$$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}} \ell^{(i)}$$
-
-::: {.caption-note}
-- $\ell^{(i)}$：$i$ 番目のデータで計算した Loss
-- $\mathcal{N}$：データの数
-:::
-
-::: {.takeaway}
-この $\mathcal{L}$ を下げたい
-:::
-
-
-## 全データに対する勾配 {#peek-batch-average}
-
-$$\frac{\partial \mathcal{L}}{\partial w_j}
-= \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}}\frac{\partial \ell^{(i)}}{\partial w_j}
-= \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}}\delta^{(i)} x^{(i)}_j,
-\qquad
-\frac{\partial \mathcal{L}}{\partial b}
-= \frac{1}{\mathcal{N}}\sum_{i=1}^{\mathcal{N}}\delta^{(i)}$$
-
-::: {.caption-note}
-- 右肩の $(i)$：$i$ 番目のデータの値
-- $\delta^{(i)} = p^{(i)} - y^{(i)}$：$i$ 番目のデータの `delta`
-- $\mathcal{L}$：全データの Loss の平均
-- $\mathcal{N}$：データの数
-:::
-
-::: {.takeaway}
-$\mathcal{L}$ を計算すれば勾配ベクトルが1つ求まる
-:::
-
-
-## 全データの Forward：Lossまでを計算 {#peek-batch-forward}
-
-- 全件の $z$ は、[行列計算で一撃で求まる](logistic-regression.qmd#peek-monitor-functions){.peek}
-  - とはいえ行ごとに計算するので別に一件一件計算していくのと同じ
-     - コンパクトに記述できるだけ
-     - ただし、互いに独立 なので並列計算は可能＝GPUなら爆速
-
-$$\small\begin{aligned}
-\begin{pmatrix} z^{(1)} & \cdots & z^{(\mathcal{N})} \end{pmatrix}
-&= \begin{pmatrix} w_1 & w_2 \end{pmatrix}
-\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(\mathcal{N})}_1 \\ x^{(1)}_2 & \cdots & x^{(\mathcal{N})}_2 \end{pmatrix} + b\\
-&= \begin{pmatrix} w_1x^{(1)}_1 + w_2x^{(1)}_2 + b & \cdots & w_1x^{(\mathcal{N})}_1 + w_2x^{(\mathcal{N})}_2 + b \end{pmatrix}
-\end{aligned}$$
-
-::: {.caption-note}
-- $\mathbb{z}^{\mathsf T} = \mathbb{w}^{\mathsf T}X + b$：全データの $z$ を横に並べたもの（コードの `z`）
-- $+\,b$：各要素に $b$ を足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
-:::
-
-```{python}
-#| echo: true
-def forward_all(X, y, w, b): # forwardとほぼ同じ
-    z = w @ X.T + b                            # 全データの z（200個）。X.T が式の X
-    p = sigmoid(z)                             # 全データの p（200個）
-    L = np.mean(binary_cross_entropy(y, p))    # ここだけ全データの ℓ の平均なので異なる
-    return p, L
-
-w = np.array([0.0, 0.0])
-b = 0.0
-p, L = forward_all(X, y, w, b)
-print(p.shape)
-print(f"L = {L:.4f}")
-```
-
-
-## Backward も同様に一括計算可能 {#peek-batch-backward}
-
-- 全データの `delta` も、[`forward_all`](#peek-batch-forward){.peek} の `p` から一度に求まる
-- [勾配の式](#peek-batch-average){.peek}にある $\sum_i \delta^{(i)} x^{(i)}_j$ は、$X$ と $\mathbb{p} - \mathbb{y}$ の積1回で求まる
-
-$$X(\mathbb{p} - \mathbb{y})
-=\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(\mathcal{N})}_1 \\ x^{(1)}_2 & \cdots & x^{(\mathcal{N})}_2 \end{pmatrix}
-\begin{pmatrix} \delta^{(1)} \\ \vdots \\ \delta^{(\mathcal{N})} \end{pmatrix}
-=\begin{pmatrix} \sum_i \delta^{(i)} x^{(i)}_1 \\ \sum_i \delta^{(i)} x^{(i)}_2 \end{pmatrix}$$
-
-::: {.caption-note}
-- $\mathbb{p} - \mathbb{y}$：各データの `delta` を縦に並べたもの
-- 積の1行目は $w_1$ 用、2行目は $w_2$ 用の $\sum$
-:::
-
-```{python}
-#| echo: true
-def backward_all(X, y, p):
-    delta = p - y                   # 全データの delta（N個）
-    d_w = X.T @ delta / len(X)      # delta × 入力を全データで足し、データの数で割る（X.T が式の X）
-    d_b = np.sum(delta) / len(X)    # delta を全データで足し、データの数で割る
-    return d_w, d_b
-
-w = np.array([0.0, 0.0])
-b = 0.0
-p, L = forward_all(X, y, w, b)      # 全データの p（N個）と Loss L
-d_w, d_b = backward_all(X, y, p)
-print(d_w, d_b)
-
-# 1件ずつの勾配を足して、データの数で割る
-sum_w = np.array([0.0, 0.0])
-sum_b = 0.0
-for i in range(len(X)):
-    p_i, loss_i = forward(X[i], y[i], w, b)
-    d_w_i, d_b_i = backward(X[i], y[i], p_i)    # i 番目の1件分の勾配
-    sum_w = sum_w + d_w_i
-    sum_b = sum_b + d_b_i
-print(sum_w / len(X), sum_b / len(X))
-```
-
-
-## 全データで学習 {#peek-full-batch-train}
+- **エポック**：全データを1回ずつ使い終えるまでの学習
+   - [1件ずつ全データを更新したループ](#peek-one-by-one){.peek}は1エポック分で、200回更新する
+   - [線形回帰で15匹を30周したループ](linear-regression.qmd#peek-gdfit-code){.peek}は、30エポック分の学習
+- 1エポック分のループを、外側のループで繰り返す
 
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-full-batch
-def accuracy(y, p):
-    return np.mean((p >= 0.5) == y)    # p >= 0.5 を y = 1 と判定し、正解と一致した割合
-
+#| label: frz-epochs
 w = np.array([0.0, 0.0])
 b = 0.0
 lr = 0.5
-losses_all = []
 
-for lap in range(1000):                  # 全データを使い切ると1周
-    p, L = forward_all(X, y, w, b)       # 全データの Forward（Loss L まで）
-    d_w, d_b = backward_all(X, y, p)     # 全データの Backward（勾配の平均）
-    w, b = update(w, b, d_w, d_b, lr)    # 1周に1回 Update
+for epoch in range(10):
+    for i in range(len(X)):
+        p, loss = forward(X[i], y[i], w, b)
+        d_w, d_b = backward(X[i], y[i], p)
+        w, b = update(w, b, d_w, d_b, lr)
 
-    losses_all.append(L)
-    if lap + 1 in [1, 10, 100, 500, 1000]:
-        print(f"lap {lap + 1} | loss: {L:.4f} | accuracy: {accuracy(y, p):.1%}")
+    if epoch + 1 in [1, 5, 10]:
+        print(f"epoch {epoch + 1} | accuracy: {accuracy(X, y, w, b):.1%}")
 ```
 
 ```{python}
 #| echo: false
 # frozen display: output of the cell above
-print(frozen["frz-full-batch"], end="")
+print(frozen["frz-epochs"], end="")
 ```
-
-::: {.callout-note title="結果"}
-500周を過ぎると、Loss はほとんど下がらない
-:::
-
-
-## 【用語】バッチ（[Batch]{.en}） {#peek-batch}
-
-- **バッチ**：1回の更新に使うデータのまとまり
-- **バッチサイズ（[batch size]{.en}）**：バッチに入っているデータの数
-- **フルバッチ（[full batch]{.en}）**：全データが入っているバッチ
-
-| 名称 | 更新のしかた | サイズ |
-|---|---|:-:|
-| オンライン学習 | [1件ずつ](#peek-one-by-one){.peek} | 1 |
-| ミニバッチ | 何件かをまとめて | GPUメモリサイズなどで決定 |
-| フルバッチ | [全データをまとめて](#peek-full-batch-train){.peek} | 全データ数 |
-
-
-## エポック（[Epoch]{.en}）、世代 {#peek-epoch}
-
-- **エポック、世代**：全データで学習が1度行われたこと
-
-
-| 更新のしかた | 1エポックの更新回数 |
-|---|:-:|
-| 1件ずつ（バッチサイズ：1） | データ数回 |
-| フルバッチ（バッチサイズ：データ数） | 1回 |
-
-- [1件ずつ更新したループ](#peek-one-by-one){.peek}は、1エポック分の学習
-- [全データで学習したループ](#peek-full-batch-train){.peek}は、1000エポック分の学習
-- [線形回帰で15匹を30周したループ](linear-regression.qmd#peek-gdfit-code){.peek}は、30エポック分の学習
-
-
-## Loss の比較
-
-- [1件ずつ更新したループ](#peek-one-by-one){.peek}を10エポック分回し、[全データで学習したループ](#peek-full-batch-train){.peek}の最初の10エポックと比べる
-- 横軸はエポック（使ったデータの量）にそろえる
-- 1件ずつは、学習率 0.5 と、その 1/200 の2通りで回す
-
-```{python}
-#| echo: true
-#| eval: false
-#| label: frz-loss-compare
-def train_one_by_one(lr, epochs):
-    """1件ずつ更新し、更新のたびに全データの Loss を記録する"""
-    w_one = np.array([0.0, 0.0])    # 全データで学習した w、b は次のスライドで使うので、別の名前にする
-    b_one = 0.0
-    losses_one = []
-    for epoch in range(epochs):
-        for i in range(len(X)):
-            p_all, loss_all = forward(X.T, y, w_one, b_one)
-            losses_one.append(np.mean(loss_all))
-            p, loss = forward(X[i], y[i], w_one, b_one)
-            d_w, d_b = backward(X[i], y[i], p)
-            w_one, b_one = update(w_one, b_one, d_w, d_b, lr)
-    return losses_one
-
-losses_big = train_one_by_one(0.5, 10)               # 全データと同じ学習率
-losses_small = train_one_by_one(0.5 / len(X), 10)    # 学習率を 1/200 に
-epochs_one = np.arange(len(losses_big)) / len(X)     # 200回の更新で1エポック
-
-plt.figure(figsize=(6.5, 3.2))
-plt.plot(epochs_one, losses_big, lw=1, label="one by one (learning rate 0.5)")
-plt.plot(epochs_one, losses_small, lw=2, label="one by one (learning rate 0.5/200)")
-plt.plot(losses_all[:11], "o", label="all data (learning rate 0.5)")  # 1回の更新で1エポック
-plt.xlabel("Epoch")
-plt.ylabel("Loss")
-plt.legend(fontsize=8)
-plt.grid(True, alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-::: {.fig-medium}
-![](frozen/nn-logistic-frz-loss-compare-1.png){fig-align="center"}
-:::
-
-::: {.callout-note title="結果"}
-- 学習率 0.5/200 の1件ずつは、全データとほぼ重なる
-   - 全データで1回更新するのは、1件ずつ小さく200回更新するのとほぼ同じ
-- 学習率 0.5 の1件ずつは、1エポック目のうちに大きく下がり、その後は上下を繰り返す
-   - 1エポックで進む量が、全データの200倍
-   - 1件だけで計算した勾配で更新するので、ほかのデータの Loss が上がることもある
-:::
-
-::: {.takeaway}
-バッチにしなければならないわけではない
-:::
-
-::: {.callout-note}
-GPU が使えるときは、GPU メモリに載る分だけ（ミニ・フル）バッチにまとめると、まとめた分を同時に計算できるので速い
-:::
 
 
 ## 学習した決定境界は直線 {#peek-line-boundary}
@@ -739,17 +535,18 @@ GPU が使えるときは、GPU メモリに載る分だけ（ミニ・フル）
 #| label: frz-boundary
 #| code-fold: true
 #| code-summary: "決定境界を描くコード（クリックして展開）"
-# 平面全体の格子点で p を計算し、p >= 0.5 かどうかで塗り分ける
-xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))
-grid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])    # 1行＝1個の格子点
-region = (sigmoid(grid @ w + b) >= 0.5).astype(int).reshape(xx.shape)
-p, L = forward_all(X, y, w, b)    # 学習後の全データの p
+# 平面の格子点ごとに p を計算し、p >= 0.5 かどうかで塗り分ける
+xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 200), np.linspace(-1.1, 1.7, 200))
+region = np.zeros(xx.shape)
+for r in range(xx.shape[0]):
+    for c in range(xx.shape[1]):
+        region[r, c] = sigmoid(w @ np.array([xx[r, c], yy[r, c]]) + b) >= 0.5
 
 plt.figure(figsize=(5.8, 3.9))
 plt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
 plt.scatter(X[y == 0, 0], X[y == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
 plt.scatter(X[y == 1, 0], X[y == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
-plt.title(f"accuracy {accuracy(y, p):.1%}")
+plt.title(f"accuracy {accuracy(X, y, w, b):.1%}")
 plt.legend()
 plt.tight_layout()
 plt.show()
@@ -760,7 +557,7 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- Loss が下がらなくなるまで学習しても、分けきれないデータが残る
+- 何エポック学習しても、分けきれないデータが残る
 - 決定境界は $z = w_1x_1 + w_2x_2 + b = 0$ の直線
 :::
 
@@ -777,92 +574,5 @@ plt.show()
 - Backward：出力側の `delta` から、接続ごとにパラメータの勾配を求める
    - パラメータの勾配 ＝ 接続の先の `delta` × 接続の元のノードの値
 - 学習：`forward` → `backward` → `update` の繰り返し
-- バッチ：1回の更新に使うデータのまとまり
-   - フルバッチの勾配：全データの勾配の平均（`X.T @ delta / len(X)`）
-- エポック：全データを一通り使う1周
+- エポック：全データを1回ずつ使い終えるまでの学習
 - ニューロン1個で作れる決定境界は直線だけ
-
-
-## 練習問題：バッチの勾配でパラメータを更新する
-
-データA・Bをバッチにして、パラメータを1回更新せよ。関数電卓を用いてよい。
-
-- 初期パラメータ：$\mathbb{w} = \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix}$、$b = 0.1$
-- 学習率：$\alpha = 0.5$
-
-::: {.table-compact}
-| | $x_1$ | $x_2$ | 正解 $y$ |
-|---|:-:|:-:|:-:|
-| データA | $1.0$ | $0.5$ | $1$ |
-| データB | $-1.0$ | $2.0$ | $0$ |
-:::
-
-1. データA・Bそれぞれの $z$、$p$、`delta` を計算（データAは[Forward](#peek-forward){.peek}と[Backward](#peek-backward){.peek}の値と照合）
-2. データA・Bの勾配を平均して `d_w`、`d_b` を計算
-3. 更新後の $\mathbb{w}$、$b$ を計算
-4. [`forward_all`](#peek-batch-forward){.peek} と [`backward_all`](#peek-batch-backward){.peek} を使ったコードで、手計算と一致することを確認（`d_w`、`d_b`、更新後の `w`、`b` を表示）
-
-
-## 解答例：バッチの勾配でパラメータを更新する
-
-| | $z$ | $p$ | `delta` $= p - y$ |
-|---|:-:|:-:|:-:|
-| データA | $0.3 - 0.1 + 0.1 = 0.3$ | $0.5744$ | $-0.4256$ |
-| データB | $-0.3 - 0.4 + 0.1 = -0.6$ | $0.3543$ | $0.3543$ |
-
-- `d_w`：`delta` × 入力の平均
-
-$$\frac{1}{2}\left(-0.4256\times\begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix} + 0.3543\times\begin{pmatrix} -1.0 \\ 2.0 \end{pmatrix}\right) = \begin{pmatrix} -0.3900 \\ 0.2480 \end{pmatrix}$$
-
-- `d_b`：`delta` の平均
-
-$$\frac{1}{2}\bigl(-0.4256 + 0.3543\bigr) = -0.0356$$
-
-- 更新後の $\mathbb{w}$、$b$
-
-$$\begin{aligned}
-\mathbb{w} &\leftarrow \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix} - 0.5\times\begin{pmatrix} -0.3900 \\ 0.2480 \end{pmatrix} = \begin{pmatrix} 0.4950 \\ -0.3240 \end{pmatrix}\\
-b &\leftarrow 0.1 - 0.5\times(-0.0356) = 0.1178
-\end{aligned}$$
-
-```{python}
-#| echo: true
-#| code-fold: true
-#| code-summary: "解答例を見る"
-X_ab = np.array([[1.0, 0.5],      # データA
-                 [-1.0, 2.0]])    # データB
-y_ab = np.array([1, 0])
-w = np.array([0.3, -0.2])
-b = 0.1
-lr = 0.5
-
-p, L = forward_all(X_ab, y_ab, w, b)
-d_w, d_b = backward_all(X_ab, y_ab, p)
-w, b = update(w, b, d_w, d_b, lr)
-
-print(f"p = {p.round(4)}")
-print(f"d_w = {d_w.round(4)}, d_b = {d_b:.4f}")
-print(f"after update: w = {w.round(4)}, b = {b:.4f}")
-```
-
-
-## 演習：フルバッチと1件ずつの更新を比べる {.badge-practice}
-
-データC・Dで、同じ初期パラメータからフルバッチとバッチサイズ 1 の2通りに1エポックずつ学習し、途中の値を紙に書いて求めよ。関数電卓を用いてよい。途中の値は小数第4位まで（第5位を四捨五入）でよい。
-
-- 初期パラメータ：$\mathbb{w} = \begin{pmatrix} 0 \\ 0 \end{pmatrix}$、$b = 0$
-- 学習率：$\alpha = 0.5$
-- バッチサイズ 1 の更新は、データC、データDの順
-
-::: {.table-compact}
-| | $x_1$ | $x_2$ | 正解 $y$ |
-|---|:-:|:-:|:-:|
-| データC | $1$ | $2$ | $1$ |
-| データD | $2$ | $1$ | $0$ |
-:::
-
-1. フルバッチとバッチサイズ 1 それぞれの、1エポックの更新回数
-2. フルバッチの更新（各データの $z$、$p$、`delta` と、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
-3. バッチサイズ 1 の更新（各回の $z$、$p$、`delta`、`d_w`、`d_b`、更新後の $\mathbb{w}$、$b$ を記載）
-4. 更新前と各更新の後の、データC・Dの [Loss $\ell$](logistic-regression.qmd#peek-binary-cross-entropy){.peek} とその平均
-5. 4 の値をもとに、フルバッチとバッチサイズ 1 で Loss の変わり方がどう違うかを説明
