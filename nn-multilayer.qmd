@@ -649,37 +649,6 @@ print(f"P:\n{P.round(4)}")
 :::
 
 
-## データが何件でも、同じ `forward` で計算できる {#peek-two-layer-shapes}
-
-- [moons.csv](data/moons.csv) を `data` フォルダに置いて[読み込み](nn-logistic.qmd#peek-moons-data){.peek}、200件をまとめて Forward する
-
-```{python}
-#| echo: true
-data = np.loadtxt("data/moons.csv", delimiter=",", skiprows=1)
-X = data[:, :2]
-
-Z1, H, P = forward(X, W1, b1, W2, b2)
-print(X.shape, Z1.shape, H.shape, P.shape)
-```
-
-| 配列 | 形 | 行 | 列 |
-|---|---|---|---|
-| `X` | $(\mathcal{N},\ 2)$ | データ | 特徴量 |
-| `W1` | $(m,\ 2)$ | 隠れ層のノード | 特徴量 |
-| `Z1`、`H` | $(m,\ \mathcal{N})$ | 隠れ層のノード | データ |
-| `W2` | $(1,\ m)$ | 出力層のノード | 隠れ層のノード |
-| `P` | $(1,\ \mathcal{N})$ | 出力層のノード | データ |
-
-::: {.caption-note}
-- $\mathcal{N}$：データの数、$m$：隠れ層のノードの数
-- `b1` は形 $(m,\ 1)$、`b2` は形 $(1,\ 1)$（ノードごとに1個）
-:::
-
-::: {.takeaway}
-隠れ層のノードの数を変えても、`forward` は書き換えなくてよい
-:::
-
-
 ## 決定境界は、折り目を横切るところで折れる {#peek-fold-bend}
 
 - [Forward を計算したNN](#peek-two-layer-forward-hand){.peek}の決定境界（$P = 0.5$、つまり $Z^{[2]} = 0$ の線）を描く
