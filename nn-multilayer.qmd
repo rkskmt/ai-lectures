@@ -502,7 +502,7 @@ plt.show()
    - σ の微分は [$p(1-p)$](logistic-regression.qmd#peek-chain-rule){.peek} で、最大でも 0.25
    - Backward で掛ける微分が 1 なので、誤差が小さくならずに手前へ届く（[勾配消失](nn-deep.qmd#peek-vanishing-gradient){.peek}）
 - 傾きをちょうど 1 にする理由
-   - 2 倍にしても、次の層の重みを半分にすれば同じ形になる
+   - 2 倍にしても、次の層のパラメータを半分にすれば同じ形になる
    - 2 倍だと、Backward で層を通るたびに誤差が 2 倍に膨らむ
 
 
@@ -746,14 +746,14 @@ $$\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = \delta^{[2]} = -0.4875$$
 
 ::: {.caption-note}
 - $H^{\mathsf T}$：$H$ の行と列を入れ替えた行列（縦に並んだ値を横に並べる）
-- $H$ の下の要素（$h_2$）は 0 なので、$h_2$ から出る接続の重みは勾配が 0
+- $H$ の下の要素（$h_2$）は 0 なので、$h_2$ から出る接続のパラメータは勾配が 0
 :::
 
 
-## Loss を $h_1$、$h_2$ で微分する：$\delta^{[2]}$ に接続の重みを掛ける {#peek-delta-hidden}
+## Loss を $h_1$、$h_2$ で微分する：$\delta^{[2]}$ に接続のパラメータを掛ける {#peek-delta-hidden}
 
 - [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、Loss を隠れ層の出力 $h_1$、$h_2$ で微分する
-   - $Z^{[2]} = 0.5h_1 - 0.3h_2 - 0.1$ を $h_1$、$h_2$ で微分すると、接続の重み 0.5、−0.3 になる
+   - $Z^{[2]} = 0.5h_1 - 0.3h_2 - 0.1$ を $h_1$、$h_2$ で微分すると、接続のパラメータ 0.5、−0.3 になる
 
 $$\frac{\partial \ell}{\partial h_1} = \frac{\partial \ell}{\partial Z^{[2]}}\frac{\partial Z^{[2]}}{\partial h_1}
 = \delta^{[2]} \times 0.5 = -0.2438$$
@@ -766,7 +766,7 @@ $$\frac{\partial \ell}{\partial h_2} = \frac{\partial \ell}{\partial Z^{[2]}}\fr
 :::
 
 
-## $\delta^{[2]}$ に、Forward と同じ重みを掛ける {#peek-delta-original-weights}
+## $\delta^{[2]}$ に、Forward と同じパラメータを掛ける {#peek-delta-original-weights}
 
 ::: {.fig width="85%"}
 ```{python}
@@ -791,11 +791,11 @@ plt.show()
 :::
 
 ::: {.caption-note}
-- 緑の矢印：$\delta^{[2]}$ に接続の重みを掛けて、$h_1$、$h_2$ での微分を求める
-- 灰色の線：ほかの接続と重み（この段では使わない）
+- 緑の矢印：$\delta^{[2]}$ に接続のパラメータを掛けて、$h_1$、$h_2$ での微分を求める
+- 灰色の線：ほかの接続とパラメータ（この段では使わない）
 :::
 
-- 掛ける 0.5、−0.3 は、[Forward](#peek-two-layer-forward-hand){.peek}で $h_1$、$h_2$ に掛けた重み $W^{[2]}$ と同じ
+- 掛ける 0.5、−0.3 は、[Forward](#peek-two-layer-forward-hand){.peek}で $h_1$、$h_2$ に掛けたパラメータ $W^{[2]}$ と同じ
 
 
 ## ReLU の微分は 0 か 1 {#peek-relu-derivative}
@@ -1191,7 +1191,7 @@ plt.show()
    - 行列の行はノード
 - バックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
    - 出力層の `delta2` は、ニューロン1個のNNと同じ $P - y$
-   - 隠れ層の `delta1`：`delta2` に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける
+   - 隠れ層の `delta1`：`delta2` に出力層のパラメータを掛け、ReLU の微分（0 か 1）を掛ける
    - パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 - 隠れ層のノードを増やすと直線が増え、決定境界を細かく折れるようになる
 - 幅：同じ層に並ぶノードの数
@@ -1330,7 +1330,7 @@ $$\frac{\partial \ell}{\partial W^{[1]}}
 $$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
 
 - 上の行のノード（$h_1$）は ReLU で 0 になったので、上の行の勾配はすべて 0
-- $W^{[2]}$ の重み $-0.3$ が負なので、$\delta^{[1]}$ は $\delta^{[2]}$ と符号が逆になる
+- $W^{[2]}$ の $-0.3$ が負なので、$\delta^{[1]}$ は $\delta^{[2]}$ と符号が逆になる
 
 
 ## 解答例：データB
