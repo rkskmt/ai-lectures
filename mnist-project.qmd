@@ -310,18 +310,18 @@ print(np.sum(E, axis=0, keepdims=True).shape)    # 1行2列の形のまま残す
 :::
 
 
-## 正解ラベルを one-hot にする {#peek-one-hot}
+## ラベルを one-hot にする {#peek-one-hot}
 
-- [`backward` の `delta2 = P - Y`](nn-multilayer.qmd#peek-matrix-backward){.peek} には、`P` と同じ形の正解 `Y` が必要
-- **one-hot 表現（[one-hot encoding]{.en}）**：正解のクラスの位置だけを 1、ほかを 0 にした表し方
-   - `P` と同じく1列が1データで、正解のクラスの行だけが 1
+- [`backward` の `delta2 = P - Y`](nn-multilayer.qmd#peek-matrix-backward){.peek} には、`P` と同じ形のラベル `Y` が必要
+- **one-hot 表現（[one-hot encoding]{.en}）**：ラベルのクラスの位置だけを 1、ほかを 0 にした表し方
+   - `P` と同じく1列が1データで、ラベルのクラスの行だけが 1
 
 ```{python}
 #| echo: true
 def one_hot(y):
     Y = np.zeros((10, len(y)))
     for i in range(len(y)):
-        Y[y[i], i] = 1         # i 番目のデータの列で、正解のクラスの行だけ 1 にする
+        Y[y[i], i] = 1         # i 番目のデータの列で、ラベルのクラスの行だけ 1 にする
     return Y
 
 print(one_hot(np.array([5, 0, 4])))
@@ -345,7 +345,7 @@ _show("onehot_lines")
 
 $$\ell = -\sum_k Y_k \log P_k$$
 
-- $Y_k$ が 1 なのは正解のクラスだけなので、残るのは [$-\log$（正解のクラスに出した確率）](logistic-regression.qmd#peek-neglog){.peek}
+- $Y_k$ が 1 なのはラベルのクラスだけなので、残るのは [$-\log$（ラベルのクラスに出した確率）](logistic-regression.qmd#peek-neglog){.peek}
 - [二値交差エントロピー](logistic-regression.qmd#peek-cross-entropy){.peek}は、この式の2クラスの場合
 
 ```{python}
@@ -359,7 +359,7 @@ def cross_entropy(Y, P):
 
 Y = np.array([[1.0, 0.0],
               [0.0, 0.0],
-              [0.0, 1.0]])    # 正解はクラス 0 とクラス 2
+              [0.0, 1.0]])    # ラベルはクラス 0 とクラス 2
 print(cross_entropy(Y, P).round(3))
 ```
 
@@ -370,9 +370,9 @@ print(cross_entropy(Y, P).round(3))
 
 ## Loss は、各データの Loss を平均したもの {#peek-q-product}
 
-- まとめたデータで、[正解クラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek}を同時に高めたい
+- まとめたデータで、[ラベルのクラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek}を同時に高めたい
    - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}$ を大きくする
-   - この積：まとめたデータの正解ラベルを、まとめて出す確率
+   - この積：まとめたデータのラベルを、まとめて出す確率
 - log は積が和になり、1データずつの Loss に分けられる
 
 $$\begin{aligned}
@@ -471,7 +471,7 @@ X = np.array([[0.5, -1.0, 2.0],
               [1.5, 0.5, -0.5]])    # 2データ（1行＝1データ）
 Y = np.array([[0.0, 1.0],
               [1.0, 0.0],
-              [0.0, 0.0]])          # 正解はクラス 1 とクラス 0（1列＝1データ）
+              [0.0, 0.0]])          # ラベルはクラス 1 とクラス 0（1列＝1データ）
 rng = np.random.default_rng(0)
 W1 = rng.normal(0, 1.0, (4, 3))
 b1 = np.zeros((4, 1))
@@ -509,7 +509,7 @@ P = np.array([[0.1, 0.5],
 pred = np.argmax(P, axis=0)    # 列ごとに、値が最大の行の番号
 print(pred)
 
-y = np.array([1, 2])           # 正解
+y = np.array([1, 2])           # ラベル
 print(np.mean(pred == y))      # 正答率
 ```
 
@@ -735,21 +735,21 @@ plt.show()
 ```
 
 ::: {.caption-note}
-テストデータの先頭16枚と、NNが出した予測（赤は正解と違う予測）
+テストデータの先頭16枚と、NNが出した予測（赤はラベルと違う予測）
 :::
 
 
 ## 混同行列を作る {#peek-mnist-confusion}
 
 - [2クラスの混同行列](classification-basics-1d.qmd#peek-confusion-matrix){.peek}（[confusion matrix]{.en}）を、10クラスに広げる
-   - 行が正解の数字、列が予測した数字
+   - 行がラベルの数字、列が予測した数字
 
 ```{python}
 #| echo: true
 #| eval: false
 conf = np.zeros((10, 10), dtype=int)
 for i in range(len(y_test)):
-    conf[y_test[i], pred[i]] += 1    # 正解の行、予測の列に 1 を足す
+    conf[y_test[i], pred[i]] += 1    # ラベルの行、予測の列に 1 を足す
 print(conf)
 ```
 
@@ -809,7 +809,7 @@ plt.show()
 ```
 
 ::: {.caption-note}
-テストデータの先頭から順に、予測が正解と違った8枚
+テストデータの先頭から順に、予測がラベルと違った8枚
 :::
 
 ::: {.takeaway}
@@ -915,7 +915,7 @@ plt.show()
 | `forward` | 重み付き和 → ReLU → 重み付き和 → ソフトマックス | [2層NNの `forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek} |
 | `backward` | 出力側から順に連鎖律で勾配を求める | [2層NNの `backward`](nn-multilayer.qmd#peek-matrix-backward){.peek} |
 | `update` | 勾配の逆向きにパラメータを動かす | [勾配降下法](optimization-gradient-descent.qmd#peek-gd-code){.peek} |
-| Loss | 正解のクラスの確率に $-\log$ | [多クラスの交差エントロピー](#peek-multi-cross-entropy){.peek} |
+| Loss | ラベルのクラスに出した確率に $-\log$ | [多クラスの交差エントロピー](#peek-multi-cross-entropy){.peek} |
 | ミニバッチ | 一部のデータの勾配の平均で更新 | [ミニバッチ](#peek-mini-batch){.peek} |
 | 検証データ | 学習に使わないデータで、設定を比べる | [検証データを分ける](#peek-mnist-val){.peek} |
 | テストデータ | 設定を決めたあとに1回だけ、正答率を測る | [テストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek} |
@@ -945,7 +945,7 @@ Z1, H, P = forward(X_test, W1, b1, W2, b2)
 pred = np.argmax(P, axis=0)
 
 for d in range(10):
-    mask = y_test == d                              # 正解が d の画像だけを選ぶ
+    mask = y_test == d                              # ラベルが d の画像だけを選ぶ
     print(f"{d}: {np.mean(pred[mask] == d):.1%}")
 ```
 
@@ -984,5 +984,5 @@ $$\frac{\partial \ell}{\partial Z_m}
 = P_m - Y_m$$
 
 ::: {.takeaway}
-出力層の `delta` は、[$\sigma$ と二値交差エントロピーの組](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「確率 − 正解」
+出力層の `delta` は、[$\sigma$ と二値交差エントロピーの組](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「確率 − ラベル」
 :::

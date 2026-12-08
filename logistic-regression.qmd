@@ -325,11 +325,11 @@ $f(x)=1$ のデータ点は $p$ が 0.731 であるから、Salmon である確�
   - やりたい Loss 関数の挙動
     - $p$ が高いなら Loss が低い
     - $p$ が低いなら Loss が高い
-- おまけに正解ラベル以外（Sea bass）も $p$ としてしまうと訳が分からなくなる
-- そこで**「$q$：正解クラスに出した確率」**を導入する
+- おまけにラベル以外のクラス（Sea bass）も $p$ としてしまうと訳が分からなくなる
+- そこで**「$q$：ラベルのクラスに出した確率」**を導入する
   - 2クラスの場合、片方の確率が $p$ なら逆は $1-p$
-    - 正解が Salmon なら $q = p$
-    - 正解が Sea bass（Salmon 以外）なら $q = 1-p$
+    - ラベルが Salmon なら $q = p$
+    - ラベルが Sea bass（Salmon 以外）なら $q = 1-p$
 
 ::: {.takeaway}
 $q$ が 1 に近いほど小さく、0 に近いほど大きい損失を作りたい
@@ -373,8 +373,8 @@ $\ell = -\log q$ を Loss 関数とする（ただし1データ分）
 
 - 当初欲しかった損失は、$f(x)$ が正しい側で 0 から離れるほど小さくなる関数
 - $p = \sigma(f(x))$ を代入して、損失を $f(x)$ の関数として描く
-   - 正解が Salmon：$\ell = -\log \sigma(f(x))$
-   - 正解が Sea bass：$\ell = -\log\bigl(1-\sigma(f(x))\bigr)$
+   - ラベルが Salmon：$\ell = -\log \sigma(f(x))$
+   - ラベルが Sea bass：$\ell = -\log\bigl(1-\sigma(f(x))\bigr)$
 
 ```{python}
 #| echo: false
@@ -406,14 +406,14 @@ plt.show()
 :::
 
 
-## クロスエントロピー：正解ラベル $y$ も Loss 関数に入れ込みたい {#peek-binary-cross-entropy}
+## クロスエントロピー：ラベル $y$ も Loss 関数に入れ込みたい {#peek-binary-cross-entropy}
 
-- $q$ は、正解によって場合分けで決めている
-   - **正解が Salmon なら** $q = p$
-   - **正解が Sea bass なら** $q = 1-p$
+- $q$ は、ラベルによって場合分けで決めている
+   - **ラベルが Salmon なら** $q = p$
+   - **ラベルが Sea bass なら** $q = 1-p$
 - このままでは、**○○なら**ごとに、別々に選ぶ必要がある
   - つまり、クロネッカーのデルタのように条件判定により使う項をスイッチしたい
-- そこで、正解ラベル $y$（0/1）を利用
+- そこで、ラベル $y$（0/1）を利用
   $$\ell(y,p)=-\left[y\log p+(1-y)\log(1-p)\right]$$
   - $y=1$（Salmon）
     - 右の項が消えて $\ell=-\log p$（$p=0.4$ なら $\ell\approx0.92$）
@@ -537,11 +537,11 @@ $$\therefore \qquad \frac{dp}{dz}=p(1-p)$$
 $\dfrac{dp}{dz}$ はできたので、次は交差エントロピーの微分 $\dfrac{\partial\ell}{\partial p}$ を求める
 :::
 
-- **正解が $y=1$ のとき**：$\ell=-\log p$
+- **ラベルが $y=1$ のとき**：$\ell=-\log p$
 
 $$\frac{\partial\ell}{\partial p}=-\frac{1}{p}$$
 
-- **正解が $y=0$ のとき**：$\ell=-\log(1-p)$
+- **ラベルが $y=0$ のとき**：$\ell=-\log(1-p)$
 
 $$\frac{\partial\ell}{\partial p}=\frac{1}{1-p}$$
 
@@ -573,7 +573,7 @@ $$\frac{\partial \ell}{\partial z}
 =p=p-0=p-y \qquad (y=0)$$
 
 ::: {.takeaway}
-どのラベルでも、$\ell$ を $z$ で微分した値は、単に $p$ と正解ラベル $y$ の差を計算するだけ
+どのラベルでも、$\ell$ を $z$ で微分した値は、単に $p$ とラベル $y$ の差を計算するだけ
 $$\dfrac{\partial \ell}{\partial z}=p-y$$
 :::
 
@@ -589,7 +589,7 @@ d_b = delta
 
 | コード | 数式 | 意味 |
 |---|---|---|
-| `delta` | $p-y=\dfrac{\partial \ell}{\partial z}$ | 誤差：予測 − 正解（1データ分の損失を $z$ で微分した値） |
+| `delta` | $p-y=\dfrac{\partial \ell}{\partial z}$ | 誤差：予測 − ラベル（1データ分の損失を $z$ で微分した値） |
 | `d_w[j]` | $(p-y)x_j=\dfrac{\partial \ell}{\partial w_j}$ | 係数 $w_j$ の勾配 |
 | `d_b` | $p-y=\dfrac{\partial \ell}{\partial b}$ | バイアス $b$ の勾配 |
 
@@ -706,7 +706,7 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- **予測が正解からずれている分だけ、$f(x) = 0$ の直線がその点を正しく分類する向きへ動く**
+- **予測がラベルからずれている分だけ、$f(x) = 0$ の直線がその点を正しく分類する向きへ動く**
 - 人が決めた閾値（縦線）と違い、学習で決まる直線は**斜め**にもなる
 :::
 
@@ -715,12 +715,12 @@ plt.show()
 
 [1データずつ学習するループ](#peek-one-at-a-time){.peek}と同様に更新し、更新のたびに全データで正答率を測る
 
-- 正答率：$p \geq 0.5$ を Salmon と判定し、正解と一致したデータの割合
+- 正答率：$p \geq 0.5$ を Salmon と判定し、ラベルと一致したデータの割合
 
 ```{python}
 #| echo: true
 def accuracy(X, y, w, b):
-    """全データを1件ずつ判定し、正解と一致した割合を返す"""
+    """全データを1件ずつ判定し、ラベルと一致した割合を返す"""
     correct = 0
     for i in range(len(X)):
         p_i = sigmoid(X[i] @ w + b)
@@ -779,7 +779,7 @@ Z: "線形結合＋バイアス\nz = w₁x₁ + w₂x₂ + b" { style.fill: "#ff
 S: "ロジスティック関数\np = σ(z)" { shape: hexagon; style.fill: "#fdebd0" }
 P: "確率 p" { style.fill: "#d5f5e3" }
 L: "二値交差エントロピー\nℓ" { style.fill: "#f5eef8" }
-Y: "正解ラベル y" { style.fill: "#eaeded" }
+Y: "ラベル y" { style.fill: "#eaeded" }
 X -> Z -> S -> P -> L
 Y -> L
 ```
@@ -1028,7 +1028,7 @@ print("(d) f(0,0) =", f_d(0, 0), "| f(1+3, 2+1) =", f_d(1 + 3, 2 + 1),
    - 分類：正しい側で 0 から遠ざける
 - 分類の損失：二値交差エントロピー
    - 確率に変換：$p = \sigma(f(x))$
-   - 採点：正解クラスの確率 $q$ に $-\log q$
+   - 採点：ラベルのクラスに出した確率 $q$ に $-\log q$
 - 学習：交差エントロピーを**勾配降下法**で最小化
    - 勾配は $(p - y) x$（ロジスティック関数と交差エントロピーを組み合わせた結果）
 - 学習の中身は「予測 → 差を測る → 境界を少し動かす」の繰り返し
@@ -1047,10 +1047,10 @@ print("(d) f(0,0) =", f_d(0, 0), "| f(1+3, 2+1) =", f_d(1 + 3, 2 + 1),
 - 初期パラメータ：$w_1 = 1$、$w_2 = -1$、$b = 0$
 - $z = w_1x_1 + w_2x_2 + b$、$p = \sigma(z)$
 - 判定：$p \geq 0.5$ なら $1$、そうでなければ $0$
-- $q$：正解クラスに出した確率、$\ell = -\log q$
+- $q$：ラベルのクラスに出した確率、$\ell = -\log q$
 
 ::: {.table-style widths="14%,9%,9%,12%,11%,11%,12%,11%,11%" col-rules="all" row-rules="1px" head-align="center" rule-color="#aaa"}
-| | $x_1$ | $x_2$ | 正解 $y$ | $z$ | $p$ | 判定 | $q$ | $\ell$ |
+| | $x_1$ | $x_2$ | ラベル $y$ | $z$ | $p$ | 判定 | $q$ | $\ell$ |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | データA | $1$ | $0$ | $1$ | | | | | |
 | データB | $1$ | $-1$ | $0$ | | | | | |
@@ -1072,7 +1072,7 @@ $\log$ は自然対数（関数電卓では `ln`）
 - データDの計算には、データCで更新したパラメータを使う
 
 ::: {.table-style widths="11%,6%,6%,8%,6%,6%,9%,9%,9%,10%,10%,10%" col-rules="all" row-rules="1px" head-align="center" rule-color="#aaa"}
-| | $x_1$ | $x_2$ | 正解 $y$ | $z$ | $p$ | $\dfrac{\partial \ell}{\partial w_1}$ | $\dfrac{\partial \ell}{\partial w_2}$ | $\dfrac{\partial \ell}{\partial b}$ | 更新後の $w_1$ | 更新後の $w_2$ | 更新後の $b$ |
+| | $x_1$ | $x_2$ | ラベル $y$ | $z$ | $p$ | $\dfrac{\partial \ell}{\partial w_1}$ | $\dfrac{\partial \ell}{\partial w_2}$ | $\dfrac{\partial \ell}{\partial b}$ | 更新後の $w_1$ | 更新後の $w_2$ | 更新後の $b$ |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | データC | $2$ | $1$ | $1$ | | | | | | | | |
 | データD | $-1$ | $1$ | $0$ | | | | | | | | |
@@ -1128,14 +1128,14 @@ $e$ は、指数関数の**値と傾きが同じになるように選ばれた�
 ## （参考）多クラスの交差エントロピー（[Cross Entropy]{.en}） {#peek-cross-entropy}
 
 - 3クラス以上の分類（手書き数字の 0〜9 など）で使う
-- クラス $c$ ごとに、正解ラベル $y_c$ と予測確率 $p_c$ を用意する
-   - 正解クラスだけ $y_c=1$、それ以外は $y_c=0$
+- クラス $c$ ごとに、ラベル $y_c$ と予測確率 $p_c$ を用意する
+   - ラベルのクラスだけ $y_c=1$、それ以外は $y_c=0$
 
 $$\ell(\mathbb{y},\mathbb{p})=-\sum_c y_c\log p_c$$
 
-- $y_c=0$ の項は消えるので、正解クラスの項 $-\log q$ だけが残る
+- $y_c=0$ の項は消えるので、ラベルのクラスの項 $-\log q$ だけが残る
 - 2クラスで $\mathbb{y}=\begin{pmatrix} y \\ 1-y \end{pmatrix}$、$\mathbb{p}=\begin{pmatrix} p \\ 1-p \end{pmatrix}$ とおくと、[二値交差エントロピー](#peek-binary-cross-entropy){.peek}になる
 
 ::: {.takeaway}
-**交差エントロピー**：正解クラスに出した確率 $q$ を $-\log q$ で採点する損失関数（[loss function]{.en}）
+**交差エントロピー**：ラベルのクラスに出した確率 $q$ を $-\log q$ で採点する損失関数（[loss function]{.en}）
 :::
