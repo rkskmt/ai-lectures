@@ -1264,7 +1264,7 @@ W^{[2]} = (0.5\ \ \ {-0.3}), \qquad b^{[2]} = -0.1$$
 3. [`forward`](#peek-multilayer-forward){.peek} を使ったコードで、計算した値と一致することを確認（`Z1`、`H`、`P` を表示）
 
 
-## 解答例：2層NNの Forward を計算する
+## 解答例：2層NNの Forward を計算する {#peek-forward-practice-result}
 
 $$\small \mathbb{z}^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}\begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix} + \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}
 = \begin{pmatrix} -0.4 \\ 1.0 \end{pmatrix}$$
@@ -1305,7 +1305,7 @@ print(f"P:\n{P.round(4)}")
 
 1. $x = -1,\ 0,\ 1,\ 2,\ 3$ での $h_1$、$h_2$、$z$ を計算
 2. $z$ のグラフが折れる $x$ の値と、それぞれの折り目を作るノードを特定
-3. $-2 \leq x \leq 3$ の範囲で $z$ のグラフを描き、1 で計算した5点を重ねて表示
+3. $-2 \leq x \leq 3$ の範囲で $z$ のグラフを描き、1 で計算した5点に印を付ける（手描き可）
 
 
 ## 解答例：ReLU で折れ線を作る
@@ -1349,7 +1349,7 @@ plt.show()
 
 ## 練習問題：2層NNの勾配を計算する {#peek-backprop-exercise}
 
-隠れ層の幅が2の2層NN（隠れ層は ReLU、出力層は σ）で、次のデータA・Bの勾配を求めよ。関数電卓を用いてよい。
+隠れ層の幅が2の2層NN（隠れ層は ReLU、出力層は σ）で、データAの勾配を手計算し、データBではどの隠れ層ノードの勾配が 0 になるか予想せよ。関数電卓を用いてよい。
 
 $$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
 \mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}, \qquad
@@ -1362,10 +1362,10 @@ W^{[2]} = (0.5\ \ \ {-0.3}), \qquad b^{[2]} = -0.1$$
 | データB | $\begin{pmatrix} 0.5 \\ 1.0 \end{pmatrix}$ | $0$ |
 :::
 
-1. データAの $\mathbb{z}^{[1]}$、$\mathbb{h}$、$z^{[2]}$、$p$ を計算
-2. データAの $\delta^{[2]}$、$\delta^{[1]}$ と、$W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配を計算
-3. データBでも 1 と 2 を計算
-4. [`backward`](#peek-matrix-backward){.peek} を使ったコードで、計算した勾配と一致することを確認（データごとに4つの勾配を表示）
+1. Aの $\delta^{[2]}$、$\delta^{[1]}$ と、$W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配を手計算（[Forward の練習問題で求めた値](#peek-forward-practice-result){.peek}を使ってよい）
+2. Aの4つの勾配を [`backward`](#peek-matrix-backward){.peek} で表示し、手計算と照合
+3. Bの `Z1` を [`forward`](#peek-multilayer-forward){.peek} で表示し、各成分の符号から、隠れ層の各ノードで $\delta^{[1]}$ が 0 になるか予想
+4. Bの `d_b1`（$\delta^{[1]}$ と同じ値）を `backward` で求め、予想と照合
 
 
 ## 解答例：データA
@@ -1391,32 +1391,9 @@ $$\frac{\partial \ell}{\partial W^{[1]}}
 
 $$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
 
-- 上の行のノード（$h_1$）は ReLU で 0 になったので、上の行の勾配はすべて 0
-- $W^{[2]}$ の $-0.3$ が負なので、$\delta^{[1]}$ は $\delta^{[2]}$ と符号が逆になる
+- $z_1 < 0$ なので、$h_1$ に入る接続の勾配はすべて 0
+- $h_2$ に掛かる重みは $-0.3$ なので、$\delta^{[1]}_2$ は $\delta^{[2]}$ と符号が逆
 
-
-## 解答例：データB
-
-$$\begin{aligned}
-\mathbb{z}^{[1]} &= \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}, & \mathbb{h} &= \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}\\
-z^{[2]} &= -0.195, & p &= \sigma(-0.195) = 0.4514
-\end{aligned}$$
-
-$$\delta^{[2]} = p - y = 0.4514$$
-
-$$\frac{\partial \ell}{\partial W^{[2]}} = 0.4514\times(0.05\ \ \ 0.4)
-= (0.0226\ \ \ 0.1806)$$
-
-$$\frac{\partial \ell}{\partial b^{[2]}} = 0.4514$$
-
-$$\delta^{[1]} = \left(\begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix} \times 0.4514\right) \odot \begin{pmatrix} 1 \\ 1 \end{pmatrix}
-= \begin{pmatrix} 0.2257 \\ -0.1354 \end{pmatrix}$$
-
-$$\frac{\partial \ell}{\partial W^{[1]}}
-= \begin{pmatrix} 0.2257 \\ -0.1354 \end{pmatrix}(0.5\ \ \ 1.0)
-= \begin{pmatrix} 0.1129 & 0.2257 \\ -0.0677 & -0.1354 \end{pmatrix}$$
-
-$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} 0.2257 \\ -0.1354 \end{pmatrix}$$
 
 ```{python}
 #| echo: true
@@ -1428,15 +1405,33 @@ b1 = np.array([[0.1],
                [0.0]])
 W2 = np.array([[0.5, -0.3]])
 b2 = np.array([[-0.1]])
+X_A = np.array([[-1.0], [1.0]])
+Z1, H, P = forward(X_A, W1, b1, W2, b2)
+d_W1, d_b1, d_W2, d_b2 = backward(X_A, 0, Z1, H, P, W2)
+print(f"d_W1:\n{d_W1.round(4)}")
+print(f"d_b1:\n{d_b1.round(4)}")
+print(f"d_W2:\n{d_W2.round(4)}")
+print(f"d_b2:\n{d_b2.round(4)}")
+```
 
-for name, X_ab in [("A", np.array([[-1.0], [1.0]])), ("B", np.array([[0.5], [1.0]]))]:
-    Z1, H, P = forward(X_ab, W1, b1, W2, b2)
-    d_W1, d_b1, d_W2, d_b2 = backward(X_ab, 0, Z1, H, P, W2)
-    print(f"data {name}")
-    print(f"d_W1:\n{d_W1.round(4)}")
-    print(f"d_b1:\n{d_b1.round(4)}")
-    print(f"d_W2:\n{d_W2.round(4)}")
-    print(f"d_b2:\n{d_b2.round(4)}")
+
+## 解答例：データB
+
+$$\mathbb{z}^{[1]} = \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}$$
+
+- どちらの成分も正なので、両方のノードで ReLU の微分は 1
+- $\delta^{[2]} = p - y$ も出力層の重みも 0 でないので、$\delta^{[1]}$ は両方の成分が 0 でない
+
+```{python}
+#| echo: true
+#| code-fold: true
+#| code-summary: "解答例を見る"
+X_B = np.array([[0.5], [1.0]])
+Z1, H, P = forward(X_B, W1, b1, W2, b2)
+print(f"Z1:\n{Z1.round(4)}")
+
+d_W1, d_b1, d_W2, d_b2 = backward(X_B, 0, Z1, H, P, W2)
+print(f"d_b1:\n{d_b1.round(4)}")
 ```
 
 
