@@ -102,7 +102,7 @@
 const DATA = window.EXPLORER_DATA;
 const MAIN = document.getElementById("main");
 const HINTS = {
-  boundary: "マスを選ぶと、そのノードの折り目が表示されます",
+  boundary: "マスを選ぶと、そのノードの直線が表示されます",
   draw: "左の枠に数字を書いてください",
   weights: "マスを選ぶと、そのノードの重みが右に表示されます",
 };
@@ -183,7 +183,7 @@ function renderBoundary() {
         <div class="unitgrid" id="bd-units"></div>
         <div class="note">棒は出力層の重み（<span style="color:var(--red)">赤が正</span>、<span style="color:var(--blue)">青が負</span>）</div>
         <div class="toggles" style="margin-top:6px">
-          <label><input type="checkbox" id="bd-all"> すべての折り目</label>
+          <label><input type="checkbox" id="bd-all"> すべての直線</label>
           <label><input type="checkbox" id="bd-fill" checked> 塗り分け</label>
           <button id="bd-clear">選択解除</button>
         </div>
@@ -285,14 +285,15 @@ function renderBoundary() {
     g.clearRect(0, 0, c.width, c.height);
     const it = M.curve.it, lo = M.curve.loss;
     const lmax = Math.max(...lo);
-    const X = i => 4 + Math.log10(it[i]) / Math.log10(4000) * (c.width - 8);
+    const itMax = it[it.length - 1];    // the last update of the training run
+    const X = i => 4 + Math.log10(it[i]) / Math.log10(itMax) * (c.width - 8);
     const Y = v => c.height - 4 - v / lmax * (c.height - 8);
     g.strokeStyle = "#2980b9"; g.lineWidth = 1.5; g.beginPath();
     for (let i = 0; i < it.length; i++) i ? g.lineTo(X(i), Y(lo[i])) : g.moveTo(X(i), Y(lo[i]));
     g.stroke();
     const cur = snapParams().it;
     if (cur > 0) {
-      const xx = 4 + Math.log10(cur) / Math.log10(4000) * (c.width - 8);
+      const xx = 4 + Math.log10(cur) / Math.log10(itMax) * (c.width - 8);
       g.strokeStyle = "#e74c3c"; g.lineWidth = 1;
       g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, c.height); g.stroke();
     }

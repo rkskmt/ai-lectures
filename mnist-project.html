@@ -260,7 +260,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="19f0fa05a8e0938f77723c87396dc60814492214">
+  <meta name="qmd-web-source" content="c9a30a71afd539a5868d545a0d4b7eec7d08a5b0">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -282,7 +282,7 @@ rkskmt
 <section id="ここまで" class="slide level2">
 <h2>ここまで</h2>
 <div class="slide-body">
-<div id="e10df16f" class="cell" data-execution_count="1">
+<div id="e88dfddc" class="cell" data-execution_count="1">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -292,7 +292,7 @@ rkskmt
 </div>
 </div>
 <ul>
-<li><a href="./nn-multilayer.html#peek-two-layer-structure" class="peek">2層NN</a>を <a href="./nn-multilayer.html#peek-multilayer-forward" class="peek"><code>forward</code></a>、<a href="./nn-backprop.html#peek-matrix-backward" class="peek"><code>backward</code></a>、<a href="./nn-backprop.html#peek-two-layer-update" class="peek"><code>update</code></a> で実装し、2クラスの点を分類した</li>
+<li><a href="./nn-multilayer.html#peek-two-layer-structure" class="peek">2層NN</a>を <a href="./nn-multilayer.html#peek-multilayer-forward" class="peek"><code>forward</code></a>、<a href="./nn-multilayer.html#peek-matrix-backward" class="peek"><code>backward</code></a>、<a href="./nn-multilayer.html#peek-two-layer-update" class="peek"><code>update</code></a> で実装し、2クラスの点を分類した</li>
 </ul>
 <div title="今回の主題">
 <div class="callout callout-note callout-titled callout-style-default">
@@ -304,7 +304,7 @@ rkskmt
 <p><strong>今回の主題</strong></p>
 </div>
 <div class="callout-content">
-<p>同じ3つの関数で、手書きの数字 0〜9 を読み取るNNを作る</p>
+<p>同じ <code>forward</code> → <code>backward</code> → <code>update</code> の繰り返しで、手書きの数字 0〜9 を読み取るNNを作る</p>
 </div>
 </div>
 </div>
@@ -318,7 +318,7 @@ rkskmt
 <li>手書きの数字の画像7万枚と、書かれた数字（0〜9）のラベル</li>
 <li><a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> をダウンロードし、<code>data</code> フォルダに置く</li>
 </ul>
-<div id="bb6df775" class="cell" data-execution_count="2">
+<div id="90906a4c" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a aria-label="2"></a></span>
 <span id="cb1-3"><a aria-label="3"></a>data <span class="op">=</span> np.load(<span class="st">"data/mnist.npz"</span>)</span>
@@ -329,7 +329,7 @@ rkskmt
 <span id="cb1-8"><a aria-label="8"></a><span class="bu">print</span>(x_test.shape, y_test.shape)</span>
 <span id="cb1-9"><a aria-label="9"></a><span class="bu">print</span>(y_train[:<span class="dv">8</span>])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="549e7335" class="cell" data-execution_count="3">
+<div id="c4361bbf" class="cell" data-execution_count="3">
 <div class="cell-output cell-output-stdout">
 <pre><code>(60000, 28, 28) (60000,)
 (10000, 28, 28) (10000,)
@@ -348,7 +348,7 @@ rkskmt
 <section id="画像は-2828-個の数" class="slide level2">
 <h2>画像は 28×28 個の数</h2>
 <div class="slide-body">
-<div id="d11db169" class="cell" data-execution_count="4">
+<div id="687cd357" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb3-2"><a aria-label="2"></a><span class="im">import</span> japanize_matplotlib</span>
 <span id="cb3-3"><a aria-label="3"></a></span>
@@ -357,7 +357,7 @@ rkskmt
 <span id="cb3-6"><a aria-label="6"></a>plt.title(<span class="ss">f"y = </span><span class="sc">{</span>y_train[<span class="dv">0</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
 <span id="cb3-7"><a aria-label="7"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="8e10b2cd" class="cell fig-medium" data-execution_count="5">
+<div id="707b3618" class="cell fig-medium" data-execution_count="5">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -372,17 +372,35 @@ rkskmt
 </ul>
 </div>
 </section>
+<section id="peek-stack-data" class="slide level2">
+<h2>何件かのデータを行列に積んで、まとめて計算する</h2>
+<div class="slide-body">
+<ul>
+<li>ここまでは1件ずつ Forward・Backward・Update をした</li>
+<li>何件かのデータの勾配を平均して、1回で更新することもできる（<a href="#/peek-mini-batch" class="peek">ミニバッチ</a>）</li>
+<li>そのために、データを行列の行に積む：<span class="math inline">\(X\)</span> の1行が1データ</li>
+</ul>
+<p><span class="math display">\[Z^{[1]} = W^{[1]}X^{\mathsf T} + \mathbb{b}^{[1]}\]</span></p>
+<ul>
+<li><span class="math inline">\(X^{\mathsf T}\)</span> の1列が1データなので、<span class="math inline">\(Z^{[1]}\)</span> の1列も1データ分
+<ul>
+<li>列ごとに、<a href="./nn-multilayer.html#peek-multilayer-forward" class="peek">1件のときの Forward</a>と同じ計算をしている</li>
+</ul></li>
+<li><span class="math inline">\(\mathbb{b}^{[1]}\)</span> は各列に足す（<a href="./notation.html#peek-broadcasting" class="peek">ブロードキャスト</a>）</li>
+</ul>
+</div>
+</section>
 <section id="peek-mnist-input" class="slide level2">
 <h2>画像を1行に並べ直し、値を 0〜1 にする</h2>
 <div class="slide-body">
 <ul>
-<li><code>forward</code> の入力 <code>X</code> は、<a href="./nn-multilayer.html#peek-two-layer-shapes" class="peek">1行が1データ</a>の行列
+<li><code>forward</code> の入力 <code>X</code> は、<a href="#/peek-stack-data" class="peek">1行が1データ</a>の行列
 <ul>
 <li>28×28 の画像を、784個の数の1行に並べ直す（<a href="./numpy-recipes.html#peek-np-reshape-flat" class="peek"><code>reshape</code></a>）</li>
 </ul></li>
 <li>値が大きいままだと重み付き和も大きくなるので、255 で割って 0〜1 にする</li>
 </ul>
-<div id="59e64421" class="cell fig-small" data-execution_count="6">
+<div id="74e64b59" class="cell fig-small" data-execution_count="6">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -391,14 +409,14 @@ rkskmt
 </div>
 </div>
 </div>
-<div id="49b07256" class="cell" data-execution_count="7">
+<div id="9b4e8e1b" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a>X_train <span class="op">=</span> x_train.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
 <span id="cb4-2"><a aria-label="2"></a>X_test <span class="op">=</span> x_test.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
 <span id="cb4-3"><a aria-label="3"></a></span>
 <span id="cb4-4"><a aria-label="4"></a><span class="bu">print</span>(X_train.shape, X_test.shape)</span>
 <span id="cb4-5"><a aria-label="5"></a><span class="bu">print</span>(X_train.<span class="bu">min</span>(), X_train.<span class="bu">max</span>())</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="db2c15e3" class="cell" data-execution_count="8">
+<div id="4b821586" class="cell" data-execution_count="8">
 <div class="cell-output cell-output-stdout">
 <pre><code>(60000, 784) (10000, 784)
 0.0 1.0</code></pre>
@@ -460,7 +478,7 @@ rkskmt
 <section id="peek-softmax-exp" class="slide level2">
 <h2>正の値にするには、指数関数を使う</h2>
 <div class="slide-body">
-<div id="8ab05e53" class="cell fig-small" data-execution_count="9">
+<div id="1ec4dfc5" class="cell fig-small" data-execution_count="9">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -516,7 +534,7 @@ rkskmt
 </ul>
 <p><span class="math display">\[e^{Z} = (7.389,\ 2.718,\ 1.105), \qquad \text{合計} \approx 11.21\]</span></p>
 <p><span class="math display">\[P = \left(\frac{7.389}{11.21},\ \frac{2.718}{11.21},\ \frac{1.105}{11.21}\right) = (0.659,\ 0.242,\ 0.099)\]</span></p>
-<div id="b1ab8ab2" class="cell fig-small" data-execution_count="10">
+<div id="0e2883d6" class="cell fig-small" data-execution_count="10">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -548,7 +566,7 @@ rkskmt
 <section id="peek-softmax-code" class="slide level2">
 <h2>ソフトマックスを NumPy で書く</h2>
 <div class="slide-body">
-<div id="5d3b9895" class="cell" data-execution_count="11">
+<div id="3cc02d11" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a><span class="kw">def</span> softmax(Z):</span>
 <span id="cb6-2"><a aria-label="2"></a>    E <span class="op">=</span> np.exp(Z)                                  <span class="co"># すべての値を正にする</span></span>
 <span id="cb6-3"><a aria-label="3"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">0</span>, keepdims<span class="op">=</span><span class="va">True</span>)    <span class="co"># 列ごとの合計で割る</span></span>
@@ -581,20 +599,20 @@ rkskmt
 </div>
 </section>
 <section id="peek-one-hot" class="slide level2">
-<h2>正解ラベルを one-hot にする</h2>
+<h2>ラベルを one-hot にする</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./nn-backprop.html#peek-matrix-backward" class="peek"><code>backward</code> の <code>delta2 = P - Y</code></a> には、<code>P</code> と同じ形の正解 <code>Y</code> が必要</li>
-<li><strong>one-hot 表現（<span class="en">one-hot encoding</span>）</strong>：正解のクラスの位置だけを 1、ほかを 0 にした表し方
+<li><a href="./nn-multilayer.html#peek-matrix-backward" class="peek"><code>backward</code> の <code>delta2 = P - Y</code></a> には、<code>P</code> と同じ形のラベル <code>Y</code> が必要</li>
+<li><strong>one-hot 表現（<span class="en">one-hot encoding</span>）</strong>：ラベルのクラスの位置だけを 1、ほかを 0 にした表し方
 <ul>
-<li><code>P</code> と同じく1列が1データで、正解のクラスの行だけが 1</li>
+<li><code>P</code> と同じく1列が1データで、ラベルのクラスの行だけが 1</li>
 </ul></li>
 </ul>
-<div id="ea05cb34" class="cell" data-execution_count="12">
+<div id="f4fab12e" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a><span class="kw">def</span> one_hot(y):</span>
 <span id="cb8-2"><a aria-label="2"></a>    Y <span class="op">=</span> np.zeros((<span class="dv">10</span>, <span class="bu">len</span>(y)))</span>
 <span id="cb8-3"><a aria-label="3"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(y)):</span>
-<span id="cb8-4"><a aria-label="4"></a>        Y[y[i], i] <span class="op">=</span> <span class="dv">1</span>         <span class="co"># i 番目のデータの列で、正解のクラスの行だけ 1 にする</span></span>
+<span id="cb8-4"><a aria-label="4"></a>        Y[y[i], i] <span class="op">=</span> <span class="dv">1</span>         <span class="co"># i 番目のデータの列で、ラベルのクラスの行だけ 1 にする</span></span>
 <span id="cb8-5"><a aria-label="5"></a>    <span class="cf">return</span> Y</span>
 <span id="cb8-6"><a aria-label="6"></a></span>
 <span id="cb8-7"><a aria-label="7"></a><span class="bu">print</span>(one_hot(np.array([<span class="dv">5</span>, <span class="dv">0</span>, <span class="dv">4</span>])))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
@@ -611,12 +629,12 @@ rkskmt
  [0. 0. 0.]]</code></pre>
 </div>
 </div>
-<div id="4c648ce7" class="cell" data-execution_count="13">
+<div id="642597db" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a>Y_train <span class="op">=</span> one_hot(y_train)</span>
 <span id="cb10-2"><a aria-label="2"></a><span class="bu">print</span>(Y_train.shape)</span>
 <span id="cb10-3"><a aria-label="3"></a><span class="bu">print</span>(y_train[<span class="dv">0</span>], Y_train[:, <span class="dv">0</span>])</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="bf19a85f" class="cell" data-execution_count="14">
+<div id="bd73baa1" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-stdout">
 <pre><code>(10, 60000)
 5 [0. 0. 0. 0. 0. 1. 0. 0. 0. 0.]</code></pre>
@@ -629,10 +647,10 @@ rkskmt
 <div class="slide-body">
 <p><span class="math display">\[\ell = -\sum_k Y_k \log P_k\]</span></p>
 <ul>
-<li><span class="math inline">\(Y_k\)</span> が 1 なのは正解のクラスだけなので、残るのは <a href="./logistic-regression.html#peek-neglog" class="peek"><span class="math inline">\(-\log\)</span>（正解のクラスに出した確率）</a></li>
+<li><span class="math inline">\(Y_k\)</span> が 1 なのはラベルのクラスだけなので、残るのは <a href="./logistic-regression.html#peek-neglog" class="peek"><span class="math inline">\(-\log\)</span>（ラベルのクラスに出した確率）</a></li>
 <li><a href="./logistic-regression.html#peek-cross-entropy" class="peek">二値交差エントロピー</a>は、この式の2クラスの場合</li>
 </ul>
-<div id="d5210922" class="cell" data-execution_count="15">
+<div id="a6d040ea" class="cell" data-execution_count="15">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a><span class="kw">def</span> cross_entropy(Y, P):</span>
 <span id="cb12-2"><a aria-label="2"></a>    <span class="co">"""1データ分の Loss ℓ を、データの数だけまとめて計算する"""</span></span>
 <span id="cb12-3"><a aria-label="3"></a>    eps <span class="op">=</span> <span class="fl">1e-10</span></span>
@@ -642,7 +660,7 @@ rkskmt
 <span id="cb12-7"><a aria-label="7"></a></span>
 <span id="cb12-8"><a aria-label="8"></a>Y <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="fl">0.0</span>],</span>
 <span id="cb12-9"><a aria-label="9"></a>              [<span class="fl">0.0</span>, <span class="fl">0.0</span>],</span>
-<span id="cb12-10"><a aria-label="10"></a>              [<span class="fl">0.0</span>, <span class="fl">1.0</span>]])    <span class="co"># 正解はクラス 0 とクラス 2</span></span>
+<span id="cb12-10"><a aria-label="10"></a>              [<span class="fl">0.0</span>, <span class="fl">1.0</span>]])    <span class="co"># ラベルはクラス 0 とクラス 2</span></span>
 <span id="cb12-11"><a aria-label="11"></a><span class="bu">print</span>(cross_entropy(Y, P).<span class="bu">round</span>(<span class="dv">3</span>))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[0.417 1.099]</code></pre>
@@ -653,16 +671,93 @@ rkskmt
 </div>
 </div>
 </section>
-<section id="peek-mnist-forward" class="slide level2">
-<h2><code>forward</code> は1行だけ書き換える</h2>
+<section id="peek-q-product" class="slide level2">
+<h2>Loss は、各データの Loss を平均したもの</h2>
 <div class="slide-body">
-<div id="4f0d3d0b" class="cell" data-execution_count="16">
+<ul>
+<li>まとめたデータで、<a href="./logistic-regression.html#peek-q-condition" class="peek">ラベルのクラスに出した確率 <span class="math inline">\(q\)</span></a>を同時に高めたい
+<ul>
+<li>各データの <span class="math inline">\(q\)</span> を掛けた積 <span class="math inline">\(q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}\)</span> を大きくする</li>
+<li>この積：まとめたデータのラベルを、まとめて出す確率</li>
+</ul></li>
+<li>log は積が和になり、1データずつの Loss に分けられる</li>
+</ul>
+<p><span class="math display">\[\begin{aligned}
+-\log(q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}) &amp;= -\log q^{(1)} - \log q^{(2)} - \cdots - \log q^{(\mathcal{N})}\\
+&amp;= \ell^{(1)} + \ell^{(2)} + \cdots + \ell^{(\mathcal{N})}
+\end{aligned}\]</span></p>
+<ul>
+<li>データの数で割って平均にする</li>
+</ul>
+<p><span class="math display">\[\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)\]</span></p>
+<div class="caption-note">
+<ul>
+<li>右肩の <span class="math inline">\((i)\)</span>：<span class="math inline">\(i\)</span> 番目のデータで計算した値</li>
+<li><span class="math inline">\(\mathcal{N}\)</span>：まとめたデータの数</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="peek-batch-average" class="slide level2">
+<h2>勾配も、各データの勾配を平均したもの</h2>
+<div class="slide-body">
+<ul>
+<li><span class="math inline">\(\mathcal{L}\)</span> は <span class="math inline">\(\ell^{(i)}\)</span> を平均したものなので、勾配も各データの勾配を平均したものになる</li>
+<li>各データの勾配は、<a href="./nn-multilayer.html#peek-backprop" class="peek">1件のときと同じ規則</a>（<code>delta</code> × 接続の元の値）で求まる
+<ul>
+<li>行列の積が、この積を全データで足し合わせる</li>
+</ul></li>
+</ul>
+<div class="table-style">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th width="40%">計算</th>
+<th width="60%">コード</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\dfrac{\partial \mathcal{L}}{\partial W^{[2]}} = \dfrac{1}{\mathcal{N}}\delta^{[2]}H^{\mathsf T}\)</span></td>
+<td><code>delta2 @ H.T / len(X)</code></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[2]}}\)</span>：<span class="math inline">\(\delta^{[2]}\)</span> の行ごとの平均</td>
+<td><code>np.sum(delta2, axis=1, keepdims=True) / len(X)</code></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [Z^{[1]} &gt; 0]\)</span></td>
+<td><code>(W2.T @ delta2) * (Z1 &gt; 0)</code></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\dfrac{\partial \mathcal{L}}{\partial W^{[1]}} = \dfrac{1}{\mathcal{N}}\delta^{[1]}X\)</span></td>
+<td><code>delta1 @ X / len(X)</code></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[1]}}\)</span>：<span class="math inline">\(\delta^{[1]}\)</span> の行ごとの平均</td>
+<td><code>np.sum(delta1, axis=1, keepdims=True) / len(X)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="caption-note">
+<ul>
+<li><span class="math inline">\(\delta^{[1]}\)</span>、<span class="math inline">\(\delta^{[2]}\)</span> は、1列が1データ分</li>
+<li><a href="./numpy-recipes.html#peek-np-axis" class="peek"><code>axis=1</code></a>：行ごとに、全部の列を足す</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="peek-mnist-forward" class="slide level2">
+<h2>まとめたデータ用の <code>forward</code> と <code>backward</code></h2>
+<div class="slide-body">
+<div id="e2e908b1" class="cell" data-execution_count="16">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a><span class="kw">def</span> relu(Z):</span>
 <span id="cb14-2"><a aria-label="2"></a>    <span class="cf">return</span> np.maximum(<span class="dv">0</span>, Z)</span>
 <span id="cb14-3"><a aria-label="3"></a></span>
 <span id="cb14-4"><a aria-label="4"></a><span class="kw">def</span> backward(X, Y, Z1, H, P, W2):</span>
-<span id="cb14-5"><a aria-label="5"></a>    delta2 <span class="op">=</span> P <span class="op">-</span> Y                            <span class="co"># 出力層の delta</span></span>
-<span id="cb14-6"><a aria-label="6"></a>    d_W2 <span class="op">=</span> delta2 <span class="op">@</span> H.T <span class="op">/</span> <span class="bu">len</span>(X)</span>
+<span id="cb14-5"><a aria-label="5"></a>    delta2 <span class="op">=</span> P <span class="op">-</span> Y                            <span class="co"># 出力層の delta（1列が1データ）</span></span>
+<span id="cb14-6"><a aria-label="6"></a>    d_W2 <span class="op">=</span> delta2 <span class="op">@</span> H.T <span class="op">/</span> <span class="bu">len</span>(X)              <span class="co"># まとめたデータの平均</span></span>
 <span id="cb14-7"><a aria-label="7"></a>    d_b2 <span class="op">=</span> np.<span class="bu">sum</span>(delta2, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> <span class="bu">len</span>(X)</span>
 <span id="cb14-8"><a aria-label="8"></a></span>
 <span id="cb14-9"><a aria-label="9"></a>    delta1 <span class="op">=</span> (W2.T <span class="op">@</span> delta2) <span class="op">*</span> (Z1 <span class="op">&gt;</span> <span class="dv">0</span>)       <span class="co"># 隠れ層の delta（Z1 &gt; 0 の位置だけ残す）</span></span>
@@ -677,9 +772,9 @@ rkskmt
 <span id="cb14-18"><a aria-label="18"></a>    b2 <span class="op">=</span> b2 <span class="op">-</span> lr <span class="op">*</span> d_b2</span>
 <span id="cb14-19"><a aria-label="19"></a>    <span class="cf">return</span> W1, b1, W2, b2</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="f84d1f02" class="cell" data-execution_count="17">
+<div id="ad489bd1" class="cell" data-execution_count="17">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a aria-label="1"></a><span class="kw">def</span> forward(X, W1, b1, W2, b2):</span>
-<span id="cb15-2"><a aria-label="2"></a>    Z1 <span class="op">=</span> W1 <span class="op">@</span> X.T <span class="op">+</span> b1   <span class="co"># 隠れ層の重み付き和（X.T が式の X）</span></span>
+<span id="cb15-2"><a aria-label="2"></a>    Z1 <span class="op">=</span> W1 <span class="op">@</span> X.T <span class="op">+</span> b1   <span class="co"># 隠れ層の重み付き和（X.T は1列が1データ）</span></span>
 <span id="cb15-3"><a aria-label="3"></a>    H <span class="op">=</span> relu(Z1)         <span class="co"># 隠れ層の出力</span></span>
 <span id="cb15-4"><a aria-label="4"></a>    Z2 <span class="op">=</span> W2 <span class="op">@</span> H <span class="op">+</span> b2     <span class="co"># 出力層の重み付き和</span></span>
 <span id="cb15-5"><a aria-label="5"></a>    P <span class="op">=</span> softmax(Z2)      <span class="co"># 出力（sigmoid を softmax に書き換えた）</span></span>
@@ -706,15 +801,24 @@ rkskmt
 <h2><code>backward</code> は書き換えなくてよい</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./nn-backprop.html#peek-numerical-gradient" class="peek">数値微分</a>なら、式を導かなくても勾配を確かめられる</li>
+<li><strong>数値微分（<span class="en">numerical differentiation</span>）</strong>：パラメータを1個だけ少し動かし、Loss の変化の割合から勾配を求める方法
+<ul>
+<li>式を導かなくても、勾配を確かめられる</li>
+</ul></li>
+</ul>
+<p><span class="math display">\[\frac{\partial \mathcal{L}}{\partial \theta} \approx \frac{\mathcal{L}(\theta + \varepsilon) - \mathcal{L}(\theta)}{\varepsilon}\]</span></p>
+<div class="caption-note">
+<p><span class="math inline">\(\theta\)</span>：パラメータのうちのどれか1個、<span class="math inline">\(\varepsilon\)</span>：小さな正の数</p>
+</div>
+<ul>
 <li>入力3個、隠れ層4個、出力3個の小さなNNで比べる</li>
 </ul>
-<div id="6cd13e8d" class="cell" data-execution_count="18">
+<div id="749fe2b3" class="cell" data-execution_count="18">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a aria-label="1"></a>X <span class="op">=</span> np.array([[<span class="fl">0.5</span>, <span class="op">-</span><span class="fl">1.0</span>, <span class="fl">2.0</span>],</span>
 <span id="cb16-2"><a aria-label="2"></a>              [<span class="fl">1.5</span>, <span class="fl">0.5</span>, <span class="op">-</span><span class="fl">0.5</span>]])    <span class="co"># 2データ（1行＝1データ）</span></span>
 <span id="cb16-3"><a aria-label="3"></a>Y <span class="op">=</span> np.array([[<span class="fl">0.0</span>, <span class="fl">1.0</span>],</span>
 <span id="cb16-4"><a aria-label="4"></a>              [<span class="fl">1.0</span>, <span class="fl">0.0</span>],</span>
-<span id="cb16-5"><a aria-label="5"></a>              [<span class="fl">0.0</span>, <span class="fl">0.0</span>]])          <span class="co"># 正解はクラス 1 とクラス 0（1列＝1データ）</span></span>
+<span id="cb16-5"><a aria-label="5"></a>              [<span class="fl">0.0</span>, <span class="fl">0.0</span>]])          <span class="co"># ラベルはクラス 1 とクラス 0（1列＝1データ）</span></span>
 <span id="cb16-6"><a aria-label="6"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
 <span id="cb16-7"><a aria-label="7"></a>W1 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, (<span class="dv">4</span>, <span class="dv">3</span>))</span>
 <span id="cb16-8"><a aria-label="8"></a>b1 <span class="op">=</span> np.zeros((<span class="dv">4</span>, <span class="dv">1</span>))</span>
@@ -764,14 +868,14 @@ backward:  0.0955</code></pre>
 <section id="peek-argmax" class="slide level2">
 <h2>予測：確率が最大のクラスを選ぶ</h2>
 <div class="slide-body">
-<div id="3fc55c31" class="cell" data-execution_count="19">
+<div id="4e4ed5b1" class="cell" data-execution_count="19">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a aria-label="1"></a>P <span class="op">=</span> np.array([[<span class="fl">0.1</span>, <span class="fl">0.5</span>],</span>
 <span id="cb18-2"><a aria-label="2"></a>              [<span class="fl">0.7</span>, <span class="fl">0.3</span>],</span>
 <span id="cb18-3"><a aria-label="3"></a>              [<span class="fl">0.2</span>, <span class="fl">0.2</span>]])     <span class="co"># 1列＝1データ</span></span>
 <span id="cb18-4"><a aria-label="4"></a>pred <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>)    <span class="co"># 列ごとに、値が最大の行の番号</span></span>
 <span id="cb18-5"><a aria-label="5"></a><span class="bu">print</span>(pred)</span>
 <span id="cb18-6"><a aria-label="6"></a></span>
-<span id="cb18-7"><a aria-label="7"></a>y <span class="op">=</span> np.array([<span class="dv">1</span>, <span class="dv">2</span>])           <span class="co"># 正解</span></span>
+<span id="cb18-7"><a aria-label="7"></a>y <span class="op">=</span> np.array([<span class="dv">1</span>, <span class="dv">2</span>])           <span class="co"># ラベル</span></span>
 <span id="cb18-8"><a aria-label="8"></a><span class="bu">print</span>(np.mean(pred <span class="op">==</span> y))      <span class="co"># 正答率</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1 0]
@@ -793,13 +897,13 @@ backward:  0.0955</code></pre>
 </ul></li>
 <li>訓練データの最後の1万枚を、検証データにする</li>
 </ul>
-<div id="0ba10440" class="cell" data-execution_count="20">
+<div id="7b5f9e84" class="cell" data-execution_count="20">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a aria-label="1"></a>X_val, Y_val, y_val <span class="op">=</span> X_train[<span class="dv">50000</span>:], Y_train[:, <span class="dv">50000</span>:], y_train[<span class="dv">50000</span>:]          <span class="co"># 検証データ</span></span>
 <span id="cb20-2"><a aria-label="2"></a>X_train, Y_train, y_train <span class="op">=</span> X_train[:<span class="dv">50000</span>], Y_train[:, :<span class="dv">50000</span>], y_train[:<span class="dv">50000</span>]    <span class="co"># 学習に使う5万枚（Y は1列に1データ）</span></span>
 <span id="cb20-3"><a aria-label="3"></a></span>
 <span id="cb20-4"><a aria-label="4"></a><span class="bu">print</span>(X_train.shape, X_val.shape)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="cac1a7e9" class="cell" data-execution_count="21">
+<div id="ebf8d2e4" class="cell" data-execution_count="21">
 <div class="cell-output cell-output-stdout">
 <pre><code>(50000, 784) (10000, 784)</code></pre>
 </div>
@@ -810,9 +914,9 @@ backward:  0.0955</code></pre>
 <h2>重みの初期値：標準偏差 1 と 0.01 を比べる</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./nn-backprop.html#peek-numpy-nn-train" class="peek">2クラスの点のNN</a>と同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる</li>
+<li><a href="./nn-multilayer.html#peek-numpy-nn-train" class="peek">2クラスの点のNN</a>と同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる</li>
 </ul>
-<div id="808a5b1f" class="cell" data-execution_count="22">
+<div id="da282b2d" class="cell" data-execution_count="22">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a aria-label="1"></a><span class="cf">for</span> scale <span class="kw">in</span> [<span class="fl">1.0</span>, <span class="fl">0.01</span>]:</span>
 <span id="cb22-2"><a aria-label="2"></a>    rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
 <span id="cb22-3"><a aria-label="3"></a>    W1 <span class="op">=</span> rng.normal(<span class="dv">0</span>, scale, (<span class="dv">128</span>, <span class="dv">784</span>))    <span class="co"># 入力784個 → 隠れ層128個</span></span>
@@ -826,7 +930,7 @@ backward:  0.0955</code></pre>
 <span id="cb22-11"><a aria-label="11"></a>    <span class="bu">print</span>(<span class="ss">f"std </span><span class="sc">{</span>scale<span class="sc">}</span><span class="ss"> | max |Z2|: </span><span class="sc">{</span>np<span class="sc">.</span><span class="bu">max</span>(np.<span class="bu">abs</span>(Z2))<span class="sc">:.2f}</span><span class="ss"> "</span></span>
 <span id="cb22-12"><a aria-label="12"></a>          <span class="ss">f"| loss: </span><span class="sc">{</span>np<span class="sc">.</span>mean(cross_entropy(Yb, P))<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="66003581" class="cell" data-execution_count="23">
+<div id="6ef50944" class="cell" data-execution_count="23">
 <div class="cell-output cell-output-stdout">
 <pre><code>std 1.0 | max |Z2|: 255.23 | loss: 19.19
 std 0.01 | max |Z2|: 0.03 | loss: 2.30</code></pre>
@@ -858,14 +962,45 @@ std 0.01 | max |Z2|: 0.03 | loss: 2.30</code></pre>
 </div>
 </div>
 </section>
+<section id="peek-mini-batch" class="slide level2">
+<h2>ミニバッチ（<span class="en">Mini-Batch</span>）</h2>
+<div class="slide-body">
+<ul>
+<li><strong>バッチ（<span class="en">batch</span>）</strong>：1回の更新に使うデータのまとまり
+<ul>
+<li><strong>バッチサイズ（<span class="en">batch size</span>）</strong>：バッチに入っているデータの数</li>
+</ul></li>
+<li><strong>フルバッチ（<span class="en">full batch</span>）</strong>：全データをまとめたバッチ
+<ul>
+<li>1エポックに1回しか更新できない</li>
+</ul></li>
+<li><strong>ミニバッチ</strong>：全データから一部だけを取り出したバッチ
+<ul>
+<li>ミニバッチの勾配の平均で、1回更新する</li>
+</ul></li>
+</ul>
+<div id="e4357471" class="cell fig-small" data-execution_count="24">
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><a href="mnist-project_files/figure-revealjs/cell-25-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="mnist-project_files/figure-revealjs/cell-25-output-1.png" class="quarto-figure quarto-figure-center" width="805" height="216"></a></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="caption-note">
+<p>データ200件を1エポックで使う場合（四角1個が1回の更新に使うバッチ）</p>
+</div>
+</div>
+</section>
 <section id="peek-mnist-train" class="slide level2">
 <h2>ミニバッチで学習する</h2>
 <div class="slide-body">
 <ul>
 <li>学習に使う画像は5万枚あり、フルバッチでは1エポックに1回しか更新できない</li>
-<li><a href="./nn-backprop.html#peek-mini-batch-train" class="peek">ミニバッチ</a>を128枚にすると、1エポックに391回更新できる</li>
+<li><a href="#/peek-mini-batch" class="peek">ミニバッチ</a>を128枚にすると、1エポックに391回更新できる</li>
 </ul>
-<div id="1dd1d363" class="cell" data-execution_count="24">
+<div id="a8f98bfe" class="cell" data-execution_count="25">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a aria-label="1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
 <span id="cb24-2"><a aria-label="2"></a>W1 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">0.01</span>, (<span class="dv">128</span>, <span class="dv">784</span>))</span>
 <span id="cb24-3"><a aria-label="3"></a>b1 <span class="op">=</span> np.zeros((<span class="dv">128</span>, <span class="dv">1</span>))</span>
@@ -891,7 +1026,7 @@ std 0.01 | max |Z2|: 0.03 | loss: 2.30</code></pre>
 <span id="cb24-23"><a aria-label="23"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>) <span class="op">==</span> y_val)</span>
 <span id="cb24-24"><a aria-label="24"></a>    <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | train loss: </span><span class="sc">{</span>loss_sum <span class="op">/</span> <span class="bu">len</span>(X_train)<span class="sc">:.4f}</span><span class="ss"> | val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="2554e09c" class="cell" data-execution_count="25">
+<div id="1fd3eea9" class="cell" data-execution_count="26">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | train loss: 0.4344 | val accuracy: 94.85%
 epoch 2 | train loss: 0.1619 | val accuracy: 96.27%
@@ -901,14 +1036,14 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 </div>
 </div>
 <div class="takeaway">
-<p><a href="./nn-backprop.html#peek-mini-batch-train" class="peek">2クラスの点を分類したコード</a>と同じループで、手書きの数字を読めるようになった</p>
+<p><a href="./nn-multilayer.html#peek-numpy-nn-train" class="peek">2クラスの点を分類したとき</a>と同じ <code>forward</code> → <code>backward</code> → <code>update</code> の繰り返しで、手書きの数字を読めるようになった</p>
 </div>
 </div>
 </section>
 <section id="peek-save-model" class="slide level2">
 <h2>学習したパラメータを保存する</h2>
 <div class="slide-body">
-<div id="5c41abcb" class="cell" data-execution_count="26">
+<div id="a8610987" class="cell" data-execution_count="27">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a aria-label="1"></a><span class="im">import</span> json</span>
 <span id="cb26-2"><a aria-label="2"></a></span>
 <span id="cb26-3"><a aria-label="3"></a><span class="kw">def</span> save_model(path, name, W1, b1, W2, b2):</span>
@@ -1003,27 +1138,27 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <ul>
 <li>設定を決めて学習したNNに、テストデータを1回だけ読ませる</li>
 </ul>
-<div id="11baf77b" class="cell" data-execution_count="27">
+<div id="be1dc928" class="cell" data-execution_count="28">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a aria-label="1"></a>Z1, H, P <span class="op">=</span> forward(X_test, W1, b1, W2, b2)</span>
 <span id="cb27-2"><a aria-label="2"></a>pred <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>)</span>
 <span id="cb27-3"><a aria-label="3"></a><span class="bu">print</span>(<span class="ss">f"test accuracy: </span><span class="sc">{</span>np<span class="sc">.</span>mean(pred <span class="op">==</span> y_test)<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="2f33fba1" class="cell" data-execution_count="28">
+<div id="e6a5897e" class="cell" data-execution_count="29">
 <div class="cell-output cell-output-stdout">
 <pre><code>test accuracy: 97.16%</code></pre>
 </div>
 </div>
-<div id="c2a4b0a4" class="cell" data-execution_count="29">
+<div id="7983e6c6" class="cell" data-execution_count="30">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="mnist-project_files/figure-revealjs/cell-30-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="mnist-project_files/figure-revealjs/cell-30-output-1.png" class="quarto-figure quarto-figure-center" width="957" height="272"></a></p>
+<p><a href="mnist-project_files/figure-revealjs/cell-31-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8"><img data-src="mnist-project_files/figure-revealjs/cell-31-output-1.png" class="quarto-figure quarto-figure-center" width="957" height="272"></a></p>
 </figure>
 </div>
 </div>
 </div>
 <div class="caption-note">
-<p>テストデータの先頭16枚と、NNが出した予測（赤は正解と違う予測）</p>
+<p>テストデータの先頭16枚と、NNが出した予測（赤はラベルと違う予測）</p>
 </div>
 </div>
 </section>
@@ -1033,16 +1168,16 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <ul>
 <li><a href="./classification-basics-1d.html#peek-confusion-matrix" class="peek">2クラスの混同行列</a>（<span class="en">confusion matrix</span>）を、10クラスに広げる
 <ul>
-<li>行が正解の数字、列が予測した数字</li>
+<li>行がラベルの数字、列が予測した数字</li>
 </ul></li>
 </ul>
-<div id="ea278d43" class="cell" data-execution_count="30">
+<div id="02eb6b77" class="cell" data-execution_count="31">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a aria-label="1"></a>conf <span class="op">=</span> np.zeros((<span class="dv">10</span>, <span class="dv">10</span>), dtype<span class="op">=</span><span class="bu">int</span>)</span>
 <span id="cb29-2"><a aria-label="2"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(y_test)):</span>
-<span id="cb29-3"><a aria-label="3"></a>    conf[y_test[i], pred[i]] <span class="op">+=</span> <span class="dv">1</span>    <span class="co"># 正解の行、予測の列に 1 を足す</span></span>
+<span id="cb29-3"><a aria-label="3"></a>    conf[y_test[i], pred[i]] <span class="op">+=</span> <span class="dv">1</span>    <span class="co"># ラベルの行、予測の列に 1 を足す</span></span>
 <span id="cb29-4"><a aria-label="4"></a><span class="bu">print</span>(conf)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="91b3d394" class="cell" data-execution_count="31">
+<div id="704a0b34" class="cell" data-execution_count="32">
 <div class="cell-output cell-output-stdout">
 <pre><code>[[ 972    0    1    1    1    0    2    0    2    1]
  [   0 1129    1    1    0    0    2    0    2    0]
@@ -1064,11 +1199,11 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <section id="どの数字をどの数字と間違えるか" class="slide level2">
 <h2>どの数字を、どの数字と間違えるか</h2>
 <div class="slide-body">
-<div id="cda93bc1" class="cell fig-medium" data-execution_count="32">
+<div id="aa4d074d" class="cell fig-medium" data-execution_count="33">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="mnist-project_files/figure-revealjs/cell-33-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8"><img data-src="mnist-project_files/figure-revealjs/cell-33-output-1.png" class="quarto-figure quarto-figure-center" width="536" height="488"></a></p>
+<p><a href="mnist-project_files/figure-revealjs/cell-34-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="mnist-project_files/figure-revealjs/cell-34-output-1.png" class="quarto-figure quarto-figure-center" width="536" height="488"></a></p>
 </figure>
 </div>
 </div>
@@ -1099,17 +1234,17 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <section id="間違えた画像" class="slide level2">
 <h2>間違えた画像</h2>
 <div class="slide-body">
-<div id="061cf36d" class="cell" data-execution_count="33">
+<div id="ec99f19f" class="cell" data-execution_count="34">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="mnist-project_files/figure-revealjs/cell-34-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="mnist-project_files/figure-revealjs/cell-34-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="139"></a></p>
+<p><a href="mnist-project_files/figure-revealjs/cell-35-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10"><img data-src="mnist-project_files/figure-revealjs/cell-35-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="139"></a></p>
 </figure>
 </div>
 </div>
 </div>
 <div class="caption-note">
-<p>テストデータの先頭から順に、予測が正解と違った8枚</p>
+<p>テストデータの先頭から順に、予測がラベルと違った8枚</p>
 </div>
 <div class="takeaway">
 <p>正答率の数字に加えて、何をどう間違えたかを画像で確かめる</p>
@@ -1119,11 +1254,11 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <section id="peek-confident-mistakes" class="slide level2">
 <h2>高い確率を出して間違えた画像</h2>
 <div class="slide-body">
-<div id="505d1249" class="cell" data-execution_count="34">
+<div id="1739f651" class="cell" data-execution_count="35">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="mnist-project_files/figure-revealjs/cell-35-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10"><img data-src="mnist-project_files/figure-revealjs/cell-35-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="194"></a></p>
+<p><a href="mnist-project_files/figure-revealjs/cell-36-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11"><img data-src="mnist-project_files/figure-revealjs/cell-36-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="194"></a></p>
 </figure>
 </div>
 </div>
@@ -1160,17 +1295,17 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <li>28×28 に並べ直すと、画素ごとの重みを画像として表示できる</li>
 </ul></li>
 </ul>
-<div id="5b92cd04" class="cell" data-execution_count="35">
+<div id="8eaf63e7" class="cell" data-execution_count="36">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a aria-label="1"></a>w <span class="op">=</span> W1[<span class="dv">0</span>].reshape(<span class="dv">28</span>, <span class="dv">28</span>)       <span class="co"># 隠れ層の1個目のノードの重み</span></span>
 <span id="cb31-2"><a aria-label="2"></a>plt.imshow(w, cmap<span class="op">=</span><span class="st">"RdBu_r"</span>)    <span class="co"># 赤：正の重み、青：負の重み</span></span>
 <span id="cb31-3"><a aria-label="3"></a>plt.colorbar()</span>
 <span id="cb31-4"><a aria-label="4"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="7730c3e7" class="cell" data-execution_count="36">
+<div id="c4ee6a29" class="cell" data-execution_count="37">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="mnist-project_files/figure-revealjs/cell-37-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11"><img data-src="mnist-project_files/figure-revealjs/cell-37-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="241"></a></p>
+<p><a href="mnist-project_files/figure-revealjs/cell-38-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-12"><img data-src="mnist-project_files/figure-revealjs/cell-38-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="241"></a></p>
 </figure>
 </div>
 </div>
@@ -1276,7 +1411,7 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <tr class="even">
 <td><code>backward</code></td>
 <td>出力側から順に連鎖律で勾配を求める</td>
-<td><a href="./nn-backprop.html#peek-matrix-backward" class="peek">2層NNの <code>backward</code></a></td>
+<td><a href="./nn-multilayer.html#peek-matrix-backward" class="peek">2層NNの <code>backward</code></a></td>
 </tr>
 <tr class="odd">
 <td><code>update</code></td>
@@ -1285,13 +1420,13 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 </tr>
 <tr class="even">
 <td>Loss</td>
-<td>正解のクラスの確率に <span class="math inline">\(-\log\)</span></td>
+<td>ラベルのクラスに出した確率に <span class="math inline">\(-\log\)</span></td>
 <td><a href="#/peek-multi-cross-entropy" class="peek">多クラスの交差エントロピー</a></td>
 </tr>
 <tr class="odd">
 <td>ミニバッチ</td>
 <td>一部のデータの勾配の平均で更新</td>
-<td><a href="./nn-backprop.html#peek-mini-batch" class="peek">ミニバッチ</a></td>
+<td><a href="#/peek-mini-batch" class="peek">ミニバッチ</a></td>
 </tr>
 <tr class="even">
 <td>検証データ</td>
@@ -1324,18 +1459,18 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 <section id="解答例数字ごとの正答率を調べる" class="slide level2">
 <h2>解答例：数字ごとの正答率を調べる</h2>
 <div class="slide-body">
-<div id="87def030" class="cell" data-execution_count="37">
+<div id="f90616bb" class="cell" data-execution_count="38">
 <details class="code-fold">
 <summary>解答例を見る</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a aria-label="1"></a>Z1, H, P <span class="op">=</span> forward(X_test, W1, b1, W2, b2)</span>
 <span id="cb32-2"><a aria-label="2"></a>pred <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">0</span>)</span>
 <span id="cb32-3"><a aria-label="3"></a></span>
 <span id="cb32-4"><a aria-label="4"></a><span class="cf">for</span> d <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">10</span>):</span>
-<span id="cb32-5"><a aria-label="5"></a>    mask <span class="op">=</span> y_test <span class="op">==</span> d                              <span class="co"># 正解が d の画像だけを選ぶ</span></span>
+<span id="cb32-5"><a aria-label="5"></a>    mask <span class="op">=</span> y_test <span class="op">==</span> d                              <span class="co"># ラベルが d の画像だけを選ぶ</span></span>
 <span id="cb32-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>d<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>np<span class="sc">.</span>mean(pred[mask] <span class="op">==</span> d)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="61bd4ef7" class="cell" data-execution_count="38">
+<div id="7e8d913f" class="cell" data-execution_count="39">
 <div class="cell-output cell-output-stdout">
 <pre><code>0: 99.2%
 1: 99.5%
@@ -1394,7 +1529,7 @@ epoch 5 | train loss: 0.0730 | val accuracy: 97.13%</code></pre>
 = -Y_m + \frac{e^{Z_m}}{\sum_j e^{Z_j}}
 = P_m - Y_m\]</span></p>
 <div class="takeaway">
-<p>出力層の <code>delta</code> は、<a href="./logistic-regression.html#peek-logistic-p-minus-y" class="peek"><span class="math inline">\(\sigma\)</span> と二値交差エントロピーの組</a>と同じ「確率 − 正解」</p>
+<p>出力層の <code>delta</code> は、<a href="./logistic-regression.html#peek-logistic-p-minus-y" class="peek"><span class="math inline">\(\sigma\)</span> と二値交差エントロピーの組</a>と同じ「確率 − ラベル」</p>
 </div>
 
 
