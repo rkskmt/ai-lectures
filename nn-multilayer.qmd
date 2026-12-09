@@ -770,7 +770,7 @@ P -> H.H2: |md δ<sup>[2]</sup>, w₂, z₂| { style.stroke: "#1e8449"; style.fo
 :::
 
 
-## 出力層の `delta`：いつものp-y {#peek-output-delta}
+## 出力層における `delta`：いつものp-y {#peek-output-delta}
 
 - 出力層は、[1層NN](nn-logistic.qmd#peek-backward){.peek}なので、`delta`の計算も同じ（[導出](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
 
@@ -785,7 +785,7 @@ $$\delta^{[2]} = 0.5125 - 1 = -0.4875$$
    - 隠れ層に入る接続には、この `delta`（$\delta^{[2]}$）とは別に、[隠れ層の `delta`](#peek-relu-derivative){.peek} を計算する必要がある
 
 
-## 出力層に入る接続の勾配 {#peek-output-gradient}
+## 出力層における勾配 {#peek-output-gradient}
 
 パラメータの勾配は、[1層NN](nn-logistic.qmd#peek-backward){.peek}と同じく `delta` × 接続元の値
 
@@ -851,7 +851,7 @@ plt.show()
 ```
 
 
-## ReLU が 0 を出したノードの `delta` は 0 {#peek-hidden-delta-example}
+## 隠れ層におけるdelta {#peek-hidden-delta-example}
 
 - 3つの微分を掛けると（$h_2$ も同じ）
 
@@ -874,12 +874,10 @@ $$\delta^{[1]}_2 = -0.4875 \times (-0.3) \times 0 = 0$$
 - ギリシャ文字は、縦に並んだ値でも細字の小文字で書く
 :::
 
-::: {.takeaway}
-Forward で ReLU が 0 にしたノードより手前には、誤差が届かない
-:::
 
 
-## 隠れ層に入る勾配も$\delta^{[1]}$ × 接続元の値 {#peek-all-gradients}
+
+## 隠れ層における勾配：$\delta^{[1]}$ × 接続元の値 {#peek-all-gradients}
 
 - パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
@@ -1113,7 +1111,7 @@ print(frozen["frz-train"], end="")
 :::
 
 
-## 学習した決定境界 {#peek-trained-boundary}
+## 2層NNで学習した決定境界 {#peek-trained-boundary}
 
 ```{python}
 #| echo: true
@@ -1192,7 +1190,7 @@ plt.show()
 :::
 
 
-## 隠れ層ノード16個のNN
+## 隠れ層ノード16個（幅16）のNN
 
 <iframe src="explorer/index.html#view=boundary" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 
@@ -1205,7 +1203,7 @@ plt.show()
 :::
 
 
-## 隠れ層のノードの数を変えて学習する（TensorFlow Playground）
+## 隠れ層の幅を変えて学習する（TensorFlow Playground）
 
 <iframe src="https://playground.tensorflow.org/#activation=relu&dataset=circle&networkShape=4&learningRate=0.03&noise=5&x=true&y=true&problem=classification" width="100%" height="560" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 
@@ -1218,7 +1216,7 @@ plt.show()
 :::
 
 
-## **Tweak** 幅と初期値を変える {#peek-width-seed-tweak .badge-practice}
+## **Tweak** 幅と初期値を変更 {#peek-width-seed-tweak .badge-practice}
 
 - [1件ずつ更新して学習するコード](#peek-numpy-nn-train){.peek}を**書き換えて実行**（決定境界の図まで続けて実行）
 
@@ -1253,16 +1251,20 @@ plt.show()
 - 幅：同じ層に並ぶノードの数
 
 
-## 練習問題：別のデータを Forward する
+## 練習問題：2層NNの Forward を計算する
 
-[Forward の例](#peek-two-layer-forward-hand){.peek}と同じ $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ のNNに、入力 $\mathbb{x} = \begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}$ を与えたときの出力を求めよ。関数電卓を用いてよい。
+隠れ層の幅が2の2層NN（隠れ層は ReLU、出力層は σ）に、入力 $\mathbb{x} = \begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}$ を与えたときの出力を求めよ。関数電卓を用いてよい。
+
+$$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
+\mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}, \qquad
+W^{[2]} = (0.5\ \ \ {-0.3}), \qquad b^{[2]} = -0.1$$
 
 1. $\mathbb{z}^{[1]}$ と $\mathbb{h}$ を計算
 2. $z^{[2]}$ と $p$ を計算（$p$ は小数第4位まで）
 3. [`forward`](#peek-multilayer-forward){.peek} を使ったコードで、計算した値と一致することを確認（`Z1`、`H`、`P` を表示）
 
 
-## 解答例：別のデータを Forward する
+## 解答例：2層NNの Forward を計算する
 
 $$\small \mathbb{z}^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}\begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix} + \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}
 = \begin{pmatrix} -0.4 \\ 1.0 \end{pmatrix}$$
@@ -1345,9 +1347,13 @@ plt.show()
 :::
 
 
-## 練習問題：別のデータで Backward を計算する {#peek-backprop-exercise}
+## 練習問題：2層NNの勾配を計算する {#peek-backprop-exercise}
 
-[勾配を計算した例](#peek-all-gradients){.peek}と同じ $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ のNNで、次のデータの勾配を求めよ。関数電卓を用いてよい。
+隠れ層の幅が2の2層NN（隠れ層は ReLU、出力層は σ）で、次のデータA・Bの勾配を求めよ。関数電卓を用いてよい。
+
+$$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
+\mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}, \qquad
+W^{[2]} = (0.5\ \ \ {-0.3}), \qquad b^{[2]} = -0.1$$
 
 ::: {.table-compact}
 | | 入力 $\mathbb{x}$ | ラベル $y$ |
@@ -1432,3 +1438,42 @@ for name, X_ab in [("A", np.array([[-1.0], [1.0]])), ("B", np.array([[0.5], [1.0
     print(f"d_W2:\n{d_W2.round(4)}")
     print(f"d_b2:\n{d_b2.round(4)}")
 ```
+
+
+## 演習1：2層NNでデータを判定する {.badge-practice}
+
+隠れ層の幅が2の2層NNでデータA・Bを判定するため、下記の表の空欄をうめよ。
+
+- パラメータ：$W^{[1]} = \begin{pmatrix} 2 & -1 \\ -1 & 1 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$、$W^{[2]} = (1\ \ \ {-2})$、$b^{[2]} = 2$
+- $\mathbb{z}^{[1]} = \begin{pmatrix} z_1 \\ z_2 \end{pmatrix} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}$、$\mathbb{h} = \begin{pmatrix} h_1 \\ h_2 \end{pmatrix} = \mathrm{ReLU}(\mathbb{z}^{[1]})$、$z^{[2]} = W^{[2]}\mathbb{h} + b^{[2]}$、$p = \sigma(z^{[2]})$
+- 判定：$p \geq 0.5$ なら $1$、そうでなければ $0$
+
+::: {.table-style widths="14%,8%,8%,9%,9%,9%,9%,11%,11%,12%" col-rules="all" row-rules="1px" head-align="center" rule-color="#aaa"}
+| | $x_1$ | $x_2$ | $z_1$ | $z_2$ | $h_1$ | $h_2$ | $z^{[2]}$ | $p$ | 判定 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| データA | $1$ | $1$ | | | | | | | |
+| データB | $0$ | $1$ | | | | | | | |
+:::
+
+$\sigma(z)$ の値
+
+| $z$ | $-2$ | $-1$ | $0$ | $1$ | $2$ |
+|---|---|---|---|---|---|
+| $\sigma(z)$ | $0.12$ | $0.27$ | $0.5$ | $0.73$ | $0.88$ |
+
+
+## 演習2：2層NNを1回学習させる {.badge-practice}
+
+隠れ層の幅が2の2層NNを、データ $\mathbb{x} = \begin{pmatrix} 1 \\ 2 \end{pmatrix}$、ラベル $y = 1$ の1件で1回更新する過程を、紙に書いて求めよ。
+
+- パラメータ：$W^{[1]} = \begin{pmatrix} 1 & 1 \\ 2 & -2 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$、$W^{[2]} = (1\ \ \ 2)$、$b^{[2]} = -3$
+- 隠れ層は ReLU、出力層は σ
+- 学習率：$\alpha = 0.5$
+- 更新式：$W^{[1]} \leftarrow W^{[1]} - \alpha\dfrac{\partial \ell}{\partial W^{[1]}}$（$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ も同じ式）
+- $\sigma(0) = 0.5$
+
+1. $\mathbb{z}^{[1]}$、$\mathbb{h}$、$z^{[2]}$、$p$ の計算
+2. $\delta^{[2]}$ と $\delta^{[1]}$ の計算
+3. $W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配の計算
+4. 更新後の $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$
+5. 更新後のパラメータで計算した $z^{[2]}$ と、$p$ がラベル $y$ に近づいたかの判定（理由も記載）
