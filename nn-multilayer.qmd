@@ -598,37 +598,49 @@ H -> O: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28; st
 
 ## 1データを Forward する：隠れ層 {#peek-two-layer-forward-hand}
 
-- $W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}$ とする
-   - $W^{[1]}$ の各行は、隠れ層のノードごとの [$\mathbb{w}^{\mathsf T}$](notation.qmd#peek-read-logistic){.peek}（並列にしたロジスティック回帰の重み）
-- 入力は、$x_1$、$x_2$ を縦に並べた $X = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$ とする
+隠れ層は、ノードごとに重み付き和を計算して ReLU に通す
 
-$$\begin{aligned}
-Z^{[1]} &= W^{[1]}X + \mathbb{b}^{[1]}\\
-&= \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}\begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix} + \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}
-= \begin{pmatrix} 0.3 \\ -0.1 \end{pmatrix}
-\end{aligned}$$
+$$Z^{[1]} = W^{[1]}X + \mathbb{b}^{[1]}, \qquad H = \mathrm{ReLU}(Z^{[1]})$$
 
-- $Z^{[1]}$ の行ごとに、[ノード1個の重み付き和](nn-logistic.qmd#peek-forward){.peek}を計算している
-   - 上の行：$0.3\times1.0 + (-0.2)\times0.5 + 0.1 = 0.3$
-   - 下の行：$(-0.4)\times1.0 + 0.6\times0.5 + 0 = -0.1$
-
-$$H = \mathrm{ReLU}(Z^{[1]}) = \begin{pmatrix} 0.3 \\ 0 \end{pmatrix}$$
+$$W^{[1]} = \begin{pmatrix} w_{11} & w_{12} \\ w_{21} & w_{22} \end{pmatrix}, \qquad
+\mathbb{b}^{[1]} = \begin{pmatrix} b_1 \\ b_2 \end{pmatrix}, \qquad
+X = \begin{pmatrix} x_1 \\ x_2 \end{pmatrix}$$
 
 ::: {.caption-note}
-- $Z^{[1]}$：隠れ層の重み付き和
-- $H$：隠れ層の出力
+- $W^{[1]}$ の各行は、隠れ層にかけるパラメータ [$\mathbb{w}^{\mathsf T}$](notation.qmd#peek-read-logistic){.peek}
+- $Z^{[1]}$：隠れ層の重み付き和、$H$：隠れ層の出力
 :::
+
+- $Z^{[1]}$ の行ごとに、[ノード1個の重み付き和](nn-logistic.qmd#peek-forward){.peek}を計算している
+   - 上の行：$z_1 = w_{11}x_1 + w_{12}x_2 + b_1$
+   - 下の行：$z_2 = w_{21}x_1 + w_{22}x_2 + b_2$
+
+例として、次の値で計算する
+
+$$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
+\mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}, \qquad
+X = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$$
+
+$$Z^{[1]} = \begin{pmatrix} 0.3\times1.0 + (-0.2)\times0.5 + 0.1 \\ (-0.4)\times1.0 + 0.6\times0.5 + 0 \end{pmatrix}
+= \begin{pmatrix} 0.3 \\ -0.1 \end{pmatrix}$$
+
+$$H = \mathrm{ReLU}(Z^{[1]}) = \begin{pmatrix} 0.3 \\ 0 \end{pmatrix}$$
 
 
 ## 1データを Forward する：出力層
 
-- $W^{[2]} = (0.5\ \ \ {-0.3})$、$\mathbb{b}^{[2]} = (-0.1)$ とする
+出力層は、隠れ層の出力 $H$ を入力とする[ニューロン1個のNN](nn-logistic.qmd#peek-neuron){.peek}
 
-$$Z^{[2]} = W^{[2]}H + \mathbb{b}^{[2]}
-= (0.5\ \ \ {-0.3})\begin{pmatrix} 0.3 \\ 0 \end{pmatrix} - 0.1
-= 0.05$$
+$$Z^{[2]} = W^{[2]}H + \mathbb{b}^{[2]}, \qquad P = \sigma(Z^{[2]}), \qquad W^{[2]} = (w_1\ \ \ w_2)$$
 
-$$P = \sigma(Z^{[2]}) = \sigma(0.05) = 0.5125$$
+::: {.caption-note}
+- $Z^{[2]}$：出力層の重み付き和、$P$：出力（$y = 1$ である確率）
+:::
+
+例として $W^{[2]} = (0.5\ \ \ {-0.3})$、$\mathbb{b}^{[2]} = (-0.1)$ とし、[隠れ層までのForward](#peek-two-layer-forward-hand){.peek}の $H$ を入れる
+
+$$Z^{[2]} = (0.5\ \ \ {-0.3})\begin{pmatrix} 0.3 \\ 0 \end{pmatrix} - 0.1 = 0.05, \qquad
+P = \sigma(0.05) = 0.5125$$
 
 ::: {.fig width="85%"}
 ```{python}
@@ -650,8 +662,7 @@ plt.show()
 :::
 
 ::: {.caption-note}
-- $Z^{[2]}$：出力層の重み付き和
-- $P$：出力（$y = 1$ である確率）
+丸に書いた数：上の例で求めた重み付き和と出力
 :::
 
 
@@ -704,10 +715,13 @@ print(f"P:\n{P.round(4)}")
 
 ## 出力層の `delta`：ニューロン1個のNNと同じ {#peek-output-delta}
 
-- ラベルは $y = 1$ とする（データは [Forward の例](#peek-two-layer-forward-hand){.peek}と同じ）
 - 出力層は、入力が $H$ に変わった[ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek}なので、`delta` も同じ式になる（[導出](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
 
-$$\delta^{[2]} = \frac{\partial \ell}{\partial Z^{[2]}} = P - y = 0.5125 - 1 = -0.4875$$
+$$\delta^{[2]} = \frac{\partial \ell}{\partial Z^{[2]}} = P - y$$
+
+- 例：ラベルを $y = 1$ とする（データは [Forward の例](#peek-two-layer-forward-hand){.peek}と同じ）
+
+$$\delta^{[2]} = 0.5125 - 1 = -0.4875$$
 
 - この `delta`（$\delta^{[2]}$）を使うのは、出力層に入る接続（$W^{[2]}$、$\mathbb{b}^{[2]}$）だけ
    - パラメータの勾配 ＝ **接続の先のノード**の `delta` × 接続の元のノードの値
@@ -716,15 +730,25 @@ $$\delta^{[2]} = \frac{\partial \ell}{\partial Z^{[2]}} = P - y = 0.5125 - 1 = -
 
 ## 出力層に入る接続の勾配 {#peek-output-gradient}
 
-$$\frac{\partial \ell}{\partial W^{[2]}} = \delta^{[2]}H^{\mathsf T}
-= -0.4875\times(0.3\ \ \ 0)
-= (-0.1463\ \ \ 0)$$
+パラメータの勾配は、[ニューロン1個のNN](nn-logistic.qmd#peek-backward){.peek}と同じく `delta` × 接続元の値
 
-$$\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = \delta^{[2]} = -0.4875$$
+$$\frac{\partial \ell}{\partial w_1} = \delta^{[2]}h_1, \qquad
+\frac{\partial \ell}{\partial w_2} = \delta^{[2]}h_2, \qquad
+\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = \delta^{[2]}$$
+
+- $w_1$、$w_2$ の勾配を横に並べると $\dfrac{\partial \ell}{\partial W^{[2]}} = \delta^{[2]}H^{\mathsf T}$
 
 ::: {.caption-note}
-- $H^{\mathsf T}$：$H$ の行と列を入れ替えた行列（縦に並んだ値を横に並べる）
-- $H$ の下の要素（$h_2$）は 0 なので、$h_2$ から出る接続のパラメータは勾配が 0
+$H^{\mathsf T}$：$H$ の行と列を入れ替えた行列（縦に並んだ値を横に並べる）
+:::
+
+- 例の値を入れる
+
+$$\frac{\partial \ell}{\partial W^{[2]}} = -0.4875\times(0.3\ \ \ 0) = (-0.1463\ \ \ 0), \qquad
+\frac{\partial \ell}{\partial \mathbb{b}^{[2]}} = -0.4875$$
+
+::: {.caption-note}
+$h_2 = 0$ なので、$h_2$ から出る接続のパラメータは勾配が 0
 :::
 
 
@@ -802,11 +826,16 @@ Forward で ReLU が 0 にしたノードより手前には、誤差が届かな
 
 - パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
-$$\small\frac{\partial \ell}{\partial W^{[1]}} = \delta^{[1]}X^{\mathsf T}
-= \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}(1.0\ \ \ 0.5)
-= \begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix}$$
+$$\frac{\partial \ell}{\partial w_{jk}} = \delta^{[1]}_j x_k, \qquad
+\frac{\partial \ell}{\partial b_j} = \delta^{[1]}_j$$
 
-$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \delta^{[1]} = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$$
+- $w_{jk}$ の勾配を $W^{[1]}$ と同じ位置に並べると $\dfrac{\partial \ell}{\partial W^{[1]}} = \delta^{[1]}X^{\mathsf T}$、$\dfrac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \delta^{[1]}$
+- 例の値を入れる
+
+$$\small\frac{\partial \ell}{\partial W^{[1]}}
+= \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}(1.0\ \ \ 0.5)
+= \begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix}, \qquad
+\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$$
 
 ```{python}
 #| echo: false
@@ -886,7 +915,16 @@ B: "2層NNの Backward" {
 ## Update：勾配でパラメータを更新 {#peek-update-check}
 
 - [ニューロン1個のNN](nn-logistic.qmd#peek-update){.peek}と同じく、パラメータを勾配の逆向きに動かす
-   - 学習率は $\alpha = 0.1$ とする
+
+$$W^{[1]} \leftarrow W^{[1]} - \alpha\frac{\partial \ell}{\partial W^{[1]}}, \qquad
+\mathbb{b}^{[1]} \leftarrow \mathbb{b}^{[1]} - \alpha\frac{\partial \ell}{\partial \mathbb{b}^{[1]}}$$
+
+::: {.caption-note}
+- $\alpha$：学習率
+- $W^{[2]}$、$\mathbb{b}^{[2]}$ も同じ式で更新する
+:::
+
+- 例：学習率を $\alpha = 0.1$ とする
 
 $$\small\begin{aligned}
 W^{[1]} &\leftarrow \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}
