@@ -1341,20 +1341,24 @@ plt.show()
 
 ## 練習問題：2層NNの勾配を計算する {#peek-backprop-exercise}
 
-データAについて、各パラメータに対する Loss の勾配を手計算し、データBについて、隠れ層の各ノードの $\delta$ が 0 かどうかを予想せよ。関数電卓を用いてよい。
+次の表の各行は、1件の入力とその正解ラベルを表す。
 
-隠れ層の活性化関数は ReLU、出力層の活性化関数は σ、Loss は[二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}とする。パラメータはA・Bで共通とする。
+::: {.table-compact}
+| データ | 入力 $\mathbb{x}$ | 正解ラベル $y$ |
+|---|:-:|:-:|
+| A | $\begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}$ | $0$ |
+| B | $\begin{pmatrix} 0.5 \\ 1.0 \end{pmatrix}$ | $0$ |
+:::
+
+Aでは各パラメータに対する Loss の勾配を手計算し、Bでは隠れ層の各ノードの $\delta$ が 0 かどうかを予想せよ。関数電卓を用いてよい。
+
+**A・Bに共通の計算条件**
+
+隠れ層の活性化関数は ReLU、出力層の活性化関数は σ、Loss は[二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}とする。
 
 $$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
 \mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}, \qquad
 W^{[2]} = (0.5\ \ \ {-0.3}), \qquad b^{[2]} = -0.1$$
-
-::: {.table-compact}
-| | 入力 $\mathbb{x}$ | ラベル $y$ |
-|---|:-:|:-:|
-| データA | $\begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}$ | $0$ |
-| データB | $\begin{pmatrix} 0.5 \\ 1.0 \end{pmatrix}$ | $0$ |
-:::
 
 1. Aの $\delta^{[2]}$、$\delta^{[1]}$ と、$W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配を手計算（[Forward の練習問題で求めた値](#peek-forward-practice-result){.peek}を使ってよい）
 2. Aの入力で [`forward`](#peek-multilayer-forward){.peek} を実行し、その戻り値とAのラベルを使って [`backward`](#peek-matrix-backward){.peek} で勾配を計算
@@ -1432,17 +1436,24 @@ print(f"d_b1:\n{d_b1.round(4)}")
 
 ## 演習1：2層NNでデータを判定する {.badge-practice}
 
-データA、Bのそれぞれについて、隠れ層の重み付き和 $z_1, z_2$ から予測ラベルまでを順に求め、表の空欄を埋めよ。
+2層NNに $(x_1,x_2)=(1,1)$ と $(0,1)$ を1件ずつ入力する。それぞれの予測ラベルを求め、途中の値とともに下記の表に記入せよ。
 
-- パラメータ：$W^{[1]} = \begin{pmatrix} 2 & -1 \\ -1 & 1 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$、$W^{[2]} = (1\ \ \ {-2})$、$b^{[2]} = 2$
-- $\mathbb{z}^{[1]} = \begin{pmatrix} z_1 \\ z_2 \end{pmatrix} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}$、$\mathbb{h} = \begin{pmatrix} h_1 \\ h_2 \end{pmatrix} = \mathrm{ReLU}(\mathbb{z}^{[1]})$、$z^{[2]} = W^{[2]}\mathbb{h} + b^{[2]}$、$p = \sigma(z^{[2]})$
-- 予測ラベル：$p \geq 0.5$ なら $1$、$p < 0.5$ なら $0$
+**計算条件**
 
-::: {.table-style widths="14%,8%,8%,9%,9%,9%,9%,11%,11%,12%" col-rules="all" row-rules="1px" head-align="center" rule-color="#aaa"}
-| | $x_1$ | $x_2$ | $z_1$ | $z_2$ | $h_1$ | $h_2$ | $z^{[2]}$ | $p$ | 予測ラベル |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| データA | $1$ | $1$ | | | | | | | |
-| データB | $0$ | $1$ | | | | | | | |
+| 層 | 重み | バイアス | 計算式 |
+|---|---|---|---|
+| 隠れ層 | $W^{[1]}=\begin{pmatrix}2&-1\\-1&1\end{pmatrix}$ | $\mathbb{b}^{[1]}=\begin{pmatrix}0\\1\end{pmatrix}$ | $\mathbb{z}^{[1]}=W^{[1]}\mathbb{x}+\mathbb{b}^{[1]}$、$\mathbb{h}=\mathrm{ReLU}(\mathbb{z}^{[1]})$ |
+| 出力層 | $W^{[2]}=(1\ \ {-2})$ | $b^{[2]}=2$ | $z^{[2]}=W^{[2]}\mathbb{h}+b^{[2]}$、$p=\sigma(z^{[2]})$ |
+
+予測ラベルは $p\geq 0.5$ なら $1$、$p<0.5$ なら $0$ とする。
+
+**解答欄**
+
+::: {.table-style widths="9%,9%,10%,10%,10%,10%,12%,12%,18%" col-rules="all" row-rules="1px" head-align="center" rule-color="#aaa"}
+| $x_1$ | $x_2$ | $z_1$ | $z_2$ | $h_1$ | $h_2$ | $z^{[2]}$ | $p$ | 予測ラベル |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| $1$ | $1$ | | | | | | | |
+| $0$ | $1$ | | | | | | | |
 :::
 
 $p$ の欄には、次の表から $z^{[2]}$ に対応する値を記入する。
@@ -1454,18 +1465,20 @@ $p$ の欄には、次の表から $z^{[2]}$ に対応する値を記入する�
 
 ## 演習2：2層NNを1回学習させる {.badge-practice}
 
-入力 $\mathbb{x} = \begin{pmatrix} 1 \\ 2 \end{pmatrix}$、正解ラベル $y = 1$ のデータ1件でパラメータを1回更新し、途中式と結果を紙に記せ。
+入力 $(x_1,x_2)=(1,2)$ の正解ラベルは $1$ である。この1件で重みとバイアスを1回更新し、同じ入力をもう一度与えたとき、ラベル $1$ の予測確率 $p$ が上がったかどうか、下記の1-4をおこない確かめよ。
 
-- 更新前のパラメータ：$W^{[1]} = \begin{pmatrix} 1 & 1 \\ 2 & -2 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$、$W^{[2]} = (1\ \ \ 2)$、$b^{[2]} = -3$
-- 活性化関数：隠れ層は ReLU、出力層は σ
-- Loss：[二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}
-- 学習率：$\alpha = 0.5$
-- 更新式：$W^{[1]} \leftarrow W^{[1]} - \alpha\dfrac{\partial \ell}{\partial W^{[1]}}$（$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ も同じ式）
-- $\sigma(0) = 0.5$
+**紙に書く途中式と結果**
 
-1. $\mathbb{z}^{[1]}$、$\mathbb{h}$、$z^{[2]}$、$p$ の計算
-2. $\delta^{[2]}$ と $\delta^{[1]}$ の計算
-3. $W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配の計算
-4. 手順3の勾配を使って更新した $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ の値
-5. 同じ入力で隠れ層から計算し直し、更新後の $z^{[2]}$ を記入
-   - 更新前後の $z^{[2]}$ を比べ、[シグモイド関数のグラフ](logistic-regression.qmd#peek-to-probability){.peek}から、$p$ が正解ラベル $y=1$ に近づいたかを理由とともに説明
+1. **更新前の予測**　隠れ層の $\mathbb{z}^{[1]}$ と $\mathbb{h}$、出力層の $z^{[2]}$ と $p$ を順に求めよ（$\sigma(0)=0.5$）。
+2. **勾配**　出力層の $\delta^{[2]}$ と隠れ層の $\delta^{[1]}$ を求め、それぞれの層の重みとバイアスに対する Loss の勾配を計算せよ。
+3. **更新後の重みとバイアス**　各パラメータの更新前の値から「学習率 × そのパラメータの勾配」を引き、更新後の $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ を示せ。
+4. **予測の変化**　更新後の値を使い、同じ入力で隠れ層から $z^{[2]}$ まで計算し直せ。更新前後の $z^{[2]}$ を比べ、$p$ が上がったかを[シグモイド関数のグラフ](logistic-regression.qmd#peek-to-probability){.peek}を根拠に説明せよ。
+
+**条件**
+
+| 層 | 更新前の重み | 更新前のバイアス | 活性化関数 |
+|---|---|---|---|
+| 隠れ層 | $W^{[1]}=\begin{pmatrix}1&1\\2&-2\end{pmatrix}$ | $\mathbb{b}^{[1]}=\begin{pmatrix}0\\1\end{pmatrix}$ | ReLU |
+| 出力層 | $W^{[2]}=(1\ \ 2)$ | $b^{[2]}=-3$ | シグモイド関数 $\sigma$ |
+
+Loss は[二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}、学習率は $\alpha=0.5$ とする。
