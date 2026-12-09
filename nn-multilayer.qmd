@@ -1253,7 +1253,7 @@ plt.show()
 
 ## 練習問題：2層NNの Forward を計算する
 
-隠れ層の幅が2の2層NN（隠れ層は ReLU、出力層は σ）に、入力 $\mathbb{x} = \begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}$ を与えたときの出力を求めよ。関数電卓を用いてよい。
+隠れ層の幅が2の2層NN（隠れ層は ReLU、出力層は σ）に、入力 $\mathbb{x} = \begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix}$ を与え、出力 $p$ を手計算で求めよ。関数電卓を用いてよい。
 
 $$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
 \mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}, \qquad
@@ -1261,7 +1261,7 @@ W^{[2]} = (0.5\ \ \ {-0.3}), \qquad b^{[2]} = -0.1$$
 
 1. $\mathbb{z}^{[1]}$ と $\mathbb{h}$ を計算
 2. $z^{[2]}$ と $p$ を計算（$p$ は小数第4位まで）
-3. [`forward`](#peek-multilayer-forward){.peek} を使ったコードで、計算した値と一致することを確認（`Z1`、`H`、`P` を表示）
+3. この入力とパラメータで [`forward`](#peek-multilayer-forward){.peek} を実行し、戻り値 `Z1`、`H`、`P` を表示し、それぞれ手計算の $\mathbb{z}^{[1]}$、$\mathbb{h}$、$p$ と照合
 
 
 ## 解答例：2層NNの Forward を計算する {#peek-forward-practice-result}
@@ -1295,7 +1295,7 @@ print(f"P:\n{P.round(4)}")
 ```
 
 ::: {.callout-note title="結果"}
-このデータでは、$h_1$ の側が ReLU で 0 になる
+1番目のノードでは重み付き和が負なので、ReLU の出力 $h_1$ は 0
 :::
 
 
@@ -1304,8 +1304,8 @@ print(f"P:\n{P.round(4)}")
 入力が $x$ だけのNNを考える。隠れ層のノードの出力を $h_1 = \mathrm{ReLU}(x)$、$h_2 = \mathrm{ReLU}(x - 1)$、出力層の重み付き和を $z = h_1 - 2h_2$ とする。このNNの $z$ を計算し、グラフに描け。
 
 1. $x = -1,\ 0,\ 1,\ 2,\ 3$ での $h_1$、$h_2$、$z$ を計算
-2. $z$ のグラフが折れる $x$ の値と、それぞれの折り目を作るノードを特定
-3. $-2 \leq x \leq 3$ の範囲で $z$ のグラフを描き、1 で計算した5点に印を付ける（手描き可）
+2. $z$ のグラフの傾きが変わる $x$ の値と、その位置で傾きが変わるノードの出力（$h_1$ または $h_2$）を特定
+3. $-2 \leq x \leq 3$ の範囲で、横軸を $x$、縦軸を $z$ としてグラフを描き、手順1の5点に印を付ける（手描き可）
 
 
 ## 解答例：ReLU で折れ線を作る
@@ -1349,7 +1349,9 @@ plt.show()
 
 ## 練習問題：2層NNの勾配を計算する {#peek-backprop-exercise}
 
-隠れ層の幅が2の2層NN（隠れ層は ReLU、出力層は σ）で、データAの勾配を手計算し、データBではどの隠れ層ノードの勾配が 0 になるか予想せよ。関数電卓を用いてよい。
+データAについて、各パラメータに対する Loss の勾配を手計算し、データBについて、隠れ層の各ノードの $\delta$ が 0 かどうかを予想せよ。関数電卓を用いてよい。
+
+隠れ層の活性化関数は ReLU、出力層の活性化関数は σ、Loss は[二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}とする。パラメータはA・Bで共通とする。
 
 $$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
 \mathbb{b}^{[1]} = \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}, \qquad
@@ -1363,9 +1365,10 @@ W^{[2]} = (0.5\ \ \ {-0.3}), \qquad b^{[2]} = -0.1$$
 :::
 
 1. Aの $\delta^{[2]}$、$\delta^{[1]}$ と、$W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配を手計算（[Forward の練習問題で求めた値](#peek-forward-practice-result){.peek}を使ってよい）
-2. Aの4つの勾配を [`backward`](#peek-matrix-backward){.peek} で表示し、手計算と照合
-3. Bの `Z1` を [`forward`](#peek-multilayer-forward){.peek} で表示し、各成分の符号から、隠れ層の各ノードで $\delta^{[1]}$ が 0 になるか予想
-4. Bの `d_b1`（$\delta^{[1]}$ と同じ値）を `backward` で求め、予想と照合
+2. Aの入力で [`forward`](#peek-multilayer-forward){.peek} を実行し、その戻り値とAのラベルを使って [`backward`](#peek-matrix-backward){.peek} で勾配を計算
+   - `d_W1`、`d_b1`、`d_W2`、`d_b2` を表示し、手計算と照合
+3. Bの入力で `forward` を実行して `Z1` を表示し、各行の符号から、$\delta^{[1]}_1$ と $\delta^{[1]}_2$ がそれぞれ 0 かどうかを予想
+4. Bについて `backward` が返す `d_b1`（$\delta^{[1]}$）を表示し、各行の値を予想と照合
 
 
 ## 解答例：データA
@@ -1437,20 +1440,20 @@ print(f"d_b1:\n{d_b1.round(4)}")
 
 ## 演習1：2層NNでデータを判定する {.badge-practice}
 
-隠れ層の幅が2の2層NNでデータA・Bを判定するため、下記の表の空欄をうめよ。
+データA、Bのそれぞれについて、隠れ層の重み付き和 $z_1, z_2$ から予測ラベルまでを順に求め、表の空欄を埋めよ。
 
 - パラメータ：$W^{[1]} = \begin{pmatrix} 2 & -1 \\ -1 & 1 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$、$W^{[2]} = (1\ \ \ {-2})$、$b^{[2]} = 2$
 - $\mathbb{z}^{[1]} = \begin{pmatrix} z_1 \\ z_2 \end{pmatrix} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}$、$\mathbb{h} = \begin{pmatrix} h_1 \\ h_2 \end{pmatrix} = \mathrm{ReLU}(\mathbb{z}^{[1]})$、$z^{[2]} = W^{[2]}\mathbb{h} + b^{[2]}$、$p = \sigma(z^{[2]})$
-- 判定：$p \geq 0.5$ なら $1$、そうでなければ $0$
+- 予測ラベル：$p \geq 0.5$ なら $1$、$p < 0.5$ なら $0$
 
 ::: {.table-style widths="14%,8%,8%,9%,9%,9%,9%,11%,11%,12%" col-rules="all" row-rules="1px" head-align="center" rule-color="#aaa"}
-| | $x_1$ | $x_2$ | $z_1$ | $z_2$ | $h_1$ | $h_2$ | $z^{[2]}$ | $p$ | 判定 |
+| | $x_1$ | $x_2$ | $z_1$ | $z_2$ | $h_1$ | $h_2$ | $z^{[2]}$ | $p$ | 予測ラベル |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | データA | $1$ | $1$ | | | | | | | |
 | データB | $0$ | $1$ | | | | | | | |
 :::
 
-$\sigma(z)$ の値
+$p$ の欄には、次の表から $z^{[2]}$ に対応する値を記入する。
 
 | $z$ | $-2$ | $-1$ | $0$ | $1$ | $2$ |
 |---|---|---|---|---|---|
@@ -1459,10 +1462,11 @@ $\sigma(z)$ の値
 
 ## 演習2：2層NNを1回学習させる {.badge-practice}
 
-隠れ層の幅が2の2層NNを、データ $\mathbb{x} = \begin{pmatrix} 1 \\ 2 \end{pmatrix}$、ラベル $y = 1$ の1件で1回更新する過程を、紙に書いて求めよ。
+入力 $\mathbb{x} = \begin{pmatrix} 1 \\ 2 \end{pmatrix}$、正解ラベル $y = 1$ のデータ1件でパラメータを1回更新し、途中式と結果を紙に記せ。
 
-- パラメータ：$W^{[1]} = \begin{pmatrix} 1 & 1 \\ 2 & -2 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$、$W^{[2]} = (1\ \ \ 2)$、$b^{[2]} = -3$
-- 隠れ層は ReLU、出力層は σ
+- 更新前のパラメータ：$W^{[1]} = \begin{pmatrix} 1 & 1 \\ 2 & -2 \end{pmatrix}$、$\mathbb{b}^{[1]} = \begin{pmatrix} 0 \\ 1 \end{pmatrix}$、$W^{[2]} = (1\ \ \ 2)$、$b^{[2]} = -3$
+- 活性化関数：隠れ層は ReLU、出力層は σ
+- Loss：[二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}
 - 学習率：$\alpha = 0.5$
 - 更新式：$W^{[1]} \leftarrow W^{[1]} - \alpha\dfrac{\partial \ell}{\partial W^{[1]}}$（$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ も同じ式）
 - $\sigma(0) = 0.5$
@@ -1470,5 +1474,6 @@ $\sigma(z)$ の値
 1. $\mathbb{z}^{[1]}$、$\mathbb{h}$、$z^{[2]}$、$p$ の計算
 2. $\delta^{[2]}$ と $\delta^{[1]}$ の計算
 3. $W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配の計算
-4. 更新後の $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$
-5. 更新後のパラメータで計算した $z^{[2]}$ と、$p$ がラベル $y$ に近づいたかの判定（理由も記載）
+4. 手順3の勾配を使って更新した $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ の値
+5. 同じ入力で隠れ層から計算し直し、更新後の $z^{[2]}$ を記入
+   - 更新前後の $z^{[2]}$ を比べ、[シグモイド関数のグラフ](logistic-regression.qmd#peek-to-probability){.peek}から、$p$ が正解ラベル $y=1$ に近づいたかを理由とともに説明
