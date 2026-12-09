@@ -398,10 +398,11 @@ plt.show()
 :::
 
 
-## 隠れ層では σ の代わりに ReLU（[Rectified Linear Unit]{.en}） {#peek-relu-definition}
+## 隠れ層では σ の代わりに ReLU {#peek-relu-definition}
 
-- 隠れ層のノードには、σ の代わりに ReLU がよく使われる
-  - 「レルゥ / レリュー」（reh-loo / rel-you）
+- 隠れ層のノードには、σ の代わりに ReLU（[Rectified Linear Unit]{.en}）がよく使われる
+  - 読み方：「レルゥ / レリュー」（reh-loo / rel-you）
+- $z = 0$ の1点だけは微分できない問題があるが0とすることで回避可能（[ReLU の微分](#peek-relu-derivative){.peek}）
 
 $$\mathrm{ReLU}(z) = \max(0,\ z)$$
 
@@ -431,12 +432,6 @@ def relu(Z):
 print(relu(np.array([-2.0, 0.0, 3.0])))
 ```
 
-::: {.caption-note .left}
-- [`np.maximum(0, Z)`](numpy-recipes.qmd#peek-np-maximum){.peek}：要素ごとに、0 と比べて大きいほうを残す
-- グラフが $z = 0$ で折れ曲がるので、ReLU は[線形](logistic-regression.qmd#peek-linearity){.peek}ではない
-- $z = 0$ の1点だけは微分できず、実装ではそこの傾きを 0 とする（[ReLU の微分](#peek-relu-derivative){.peek}）
-- [σ ではなく ReLU を使う理由](#peek-why-relu){.peek}
-:::
 
 ::: {.takeaway}
 ReLU も[活性化関数の条件](#peek-activation-conditions){.peek}を満たす：グラフは直線でなく、$z > 0$ では傾きが 1
@@ -531,14 +526,50 @@ plt.show()
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-ニューラルネットワークを作る
+2層のニューラルネットを作る
 :::
 
 ::: {.break-subtitle}
-2層（隠れ層1つ＋出力層）
+1つの隠れ層＋出力層
 :::
 
-## 2層ニューラルネットワーク（隠れ層1つ＋出力層） {#peek-two-layer-structure}
+## 2層のニューラルネットワーク（隠れ層＋出力層） {#peek-two-layer-structure}
+
+```{.d2 sketch="true" width="92%"}
+direction: right
+I: "入力層" {
+  style.font-size: 28
+  X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
+  X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
+}
+One1: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
+H: "隠れ層（第1層）\n重み付き和 → ReLU" {
+  style.font-size: 26
+  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+}
+One2: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
+O: "出力層（第2層）\n重み付き和 → σ" {
+  style.font-size: 26
+  P: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
+}
+I.X1 -> H.H1: "w₁₁" { style.font-size: 26; style.font-color: "#0d32b2"; style.stroke-width: 3 }
+I.X2 -> H.H1: "w₁₂" { style.font-size: 26; style.font-color: "#0d32b2"; style.stroke-width: 3 }
+One1 -> H.H1: "b₁" { style.font-size: 26; style.font-color: "#0d32b2"; style.stroke-width: 3 }
+I.X1 -> H.H2: "w₂₁" { style.font-size: 26; style.font-color: "#d35400"; style.stroke: "#d35400"; style.stroke-width: 3 }
+I.X2 -> H.H2: "w₂₂" { style.font-size: 26; style.font-color: "#d35400"; style.stroke: "#d35400"; style.stroke-width: 3 }
+One1 -> H.H2: "b₂" { style.font-size: 26; style.font-color: "#d35400"; style.stroke: "#d35400"; style.stroke-width: 3 }
+H.H1 -> O.P: "w₁" { style.font-size: 26 }
+H.H2 -> O.P: "w₂" { style.font-size: 26 }
+One2 -> O.P: "b" { style.font-size: 26 }
+```
+
+- 層は、パラメータを持つ隠れ層と出力層を数えて2層
+   - 入力層は値を置くだけで計算しないので、層の数に入れない
+- 出力層は[1層NN](nn-logistic.qmd#peek-neuron){.peek}と同じ計算で、入力が $x_1, x_2$ から $h_1, h_2$ に変わる
+
+
+## 入力から隠れ層出力までのForward  {#peek-two-layer-forward-hand}
 
 ```{.d2 sketch="true" width="92%"}
 direction: right
@@ -571,10 +602,6 @@ I -> H: |md W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup>| { style.font-size: 28; st
 H -> O: |md W<sup>[2]</sup>, b<sup>[2]</sup>| { style.font-size: 28; style.stroke: "#888888"; style.stroke-dash: 4 }
 ```
 
-- 層は、パラメータを持つ隠れ層と出力層を数えて2層
-   - 入力層は値を置くだけで計算しないので、層の数に入れない
-- 出力層は[1層NN](nn-logistic.qmd#peek-neuron){.peek}と同じ計算で、入力が $x_1, x_2$ から $h_1, h_2$ に変わる
-
 | 記号 | 意味 |
 |---|---|
 | $W^{[1]},\ \mathbb{b}^{[1]}$ | 第1層（隠れ層）の重みとバイアス |
@@ -583,9 +610,6 @@ H -> O: |md W<sup>[2]</sup>, b<sup>[2]</sup>| { style.font-size: 28; style.strok
 ::: {.caption-note}
 右肩の角かっこ $[1]$、$[2]$：層の番号（丸かっこの $(i)$ は[データの番号](notation.qmd#peek-index-position){.peek}）
 :::
-
-
-## 入力から隠れ層出力までのForward  {#peek-two-layer-forward-hand}
 
 隠れ層の各ノードは、入力とパラメータを線形結合したうえ ReLU を適用した値を出力
 
