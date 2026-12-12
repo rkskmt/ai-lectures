@@ -514,3 +514,50 @@ plt.show()
    - どの隠れ層もノードは2個
 - 隠れ層が1つのNNでは、グラフが折れる場所ごとにノードが1個要る
 :::
+
+
+## 演習1：隠れ層が3つのNNを実装せよ {.badge-practice}
+
+隠れ層が3つの4層NN（隠れ層は ReLU、出力層は σ）について `forward` と `backward` を書き、次のパラメータとデータで実行せよ。
+
+```{python}
+#| echo: true
+#| eval: false
+W1 = np.array([[1.0, -1.0],
+               [0.5, 1.0]])
+b1 = np.array([[0.0],
+               [-0.5]])
+W2 = np.array([[1.0, 0.5],
+               [-1.0, 1.0]])
+b2 = np.array([[0.0],
+               [0.5]])
+W3 = np.array([[0.5, 1.0],
+               [1.0, -0.5]])
+b3 = np.array([[0.0],
+               [0.0]])
+W4 = np.array([[1.0, -1.0]])
+b4 = np.array([[0.0]])
+
+X = np.array([[1.0],
+              [2.0]])
+y = 0    # ラベル
+```
+
+1. [3層NNの `forward`](#peek-deep-forward){.peek} を、隠れ層が3つの形に変更
+2. [3層NNの `backward`](#peek-deep-backward-code){.peek} を、隠れ層が3つの形に変更
+3. `forward` を実行し、`Z1`、`Z2`、`Z3`、`P` を表示
+4. `backward` を実行し、`d_W1` から `d_b4` までの勾配をすべて表示
+5. 値が 0 になった勾配を挙げ、0 になる理由を `Z1`、`Z2`、`Z3` の符号から説明
+
+
+## 演習2：ReLU と σ で `delta` の大きさを比べよ {.badge-practice}
+
+隠れ層が ReLU の3層NNと、隠れ層を σ に変えた3層NNを用意し、学習前の `delta` がどれだけ大きいかを層ごとに求めて比べよ。
+
+0. [学習のコード](#peek-deep-train){.peek}から、`X`、`y` と学習前のパラメータを作る行（`for` より前）を用意
+1. [`backward`](#peek-deep-backward-code){.peek} を写し、`delta3`、`delta2`、`delta1` を返す関数 `deltas_relu` に変更
+2. 隠れ層の活性化関数を σ に変えた `forward_sigmoid` と `deltas_sigmoid` を作成
+   - σ の微分は、隠れ層の出力 $h$ を使って $h(1-h)$
+3. 200件のデータそれぞれで `delta3`、`delta2`、`delta1` を計算し、層ごとに大きさを表示（ReLU と σ で3個ずつ）
+   - 大きさ：絶対値の平均 [`np.mean(np.abs(delta1))`](numpy-recipes.qmd#peek-np-elementwise){.peek} を、200件で平均した値
+4. 出力層から第1層へ進むにつれて値がどう変わるかを ReLU と σ で比べ、違いが生じる理由を[勾配消失](#peek-vanishing-gradient){.peek}のスライドをもとに説明
