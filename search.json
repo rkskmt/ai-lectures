@@ -4273,8 +4273,8 @@
     "objectID": "nn-multilayer.html#peek-combine-answers",
     "href": "nn-multilayer.html#peek-combine-answers",
     "title": "並列NNによる複雑な境界",
-    "section": "ロジスティック回帰を並列にしてみる",
-    "text": "ロジスティック回帰を並列にしてみる\n\n\n\n\n\n\\(w_{12}\\)：\\(p_1\\) に \\(x_2\\) から入る重み\n\n\n\nロジスティック回帰のNNを2つ並列に並べたとする\n\n\\(p_1\\)：直線 \\(x_1 = 0\\) の右側なら 1 に近い出力\n\\(p_2\\)：直線 \\(x_2 = 0\\) の上側なら 1 に近い出力\n\nこれらの出力 \\(p_1\\)、\\(p_2\\) を入力とするノードpを考える\n\nノード \\(p\\) でもシグモイドでpを1つ出す\n\\(\\sigma(w_1p_1 + w_2p_2 + b)\\)\n\n\n\n\n\n\n\n\n\n\n\n\n\n両者のANDをとった状態になる"
+    "section": "ロジスティック回帰を並列にして出力をまたロジスティック回帰すると？",
+    "text": "ロジスティック回帰を並列にして出力をまたロジスティック回帰すると？\n\n\n\n\n\n\\(w_{12}\\)：\\(p_1\\) に \\(x_2\\) から入る重み\n\n\n\nロジスティック回帰のNNを2つ並列に並べたとする\n\n\\(p_1\\)：直線 \\(x_1 = 0\\) の右側なら 1 に近い出力\n\\(p_2\\)：直線 \\(x_2 = 0\\) の上側なら 1 に近い出力\n\nこれらの出力 \\(p_1\\)、\\(p_2\\) を入力とするノードpを考える\n\nノード \\(p\\) でもシグモイドでpを1つ出す\n\\(\\sigma(w_1p_1 + w_2p_2 + b)\\)\n\n\n\n\n\n\n\n\n\n\n\n\n\n両者のANDをとった状態になる"
   },
   {
     "objectID": "nn-multilayer.html#直線2本による決定境界",
@@ -4371,15 +4371,15 @@
     "objectID": "nn-multilayer.html#peek-two-layer-update",
     "href": "nn-multilayer.html#peek-two-layer-update",
     "title": "並列NNによる複雑な境界",
-    "section": "関数で1回更新する",
-    "text": "関数で1回更新する\n\n\ndef update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):\n    W1 = W1 - lr * d_W1\n    b1 = b1 - lr * d_b1\n    W2 = W2 - lr * d_W2\n    b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\nlr = 0.1\nW1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\nZ1, H, P_after = forward(X, W1, b1, W2, b2)\nprint(f\"P before update: {P[0, 0]:.4f}\")\nprint(f\"P after update:  {P_after[0, 0]:.4f}\")\n\nP before update: 0.5125\nP after update:  0.5328\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nUpdate で計算した \\(p\\)と一致する\n学習の1回分は、1層NNと同じ forward → backward → update"
+    "section": "更新：勾配を現パラメータに適用",
+    "text": "更新：勾配を現パラメータに適用\n\n\ndef update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):\n    W1 = W1 - lr * d_W1\n    b1 = b1 - lr * d_b1\n    W2 = W2 - lr * d_W2\n    b2 = b2 - lr * d_b2\n    return W1, b1, W2, b2\n\nlr = 0.1\nW1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\nZ1, H, P_after = forward(X, W1, b1, W2, b2)\nprint(f\"P before update: {P[0, 0]:.4f}\")\nprint(f\"P after update:  {P_after[0, 0]:.4f}\")\n\nP before update: 0.5125\nP after update:  0.5328\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nUpdate で計算した \\(p\\)と一致する\n学習の1回分は、1層NNと同じ forward → backward → update"
   },
   {
     "objectID": "nn-multilayer.html#peek-numpy-nn-train",
     "href": "nn-multilayer.html#peek-numpy-nn-train",
     "title": "並列NNによる複雑な境界",
-    "section": "1件ずつ更新して学習する",
-    "text": "1件ずつ更新して学習する\n\n\nmoons.csv を data フォルダに置いて読み込み、1層NNと同じく1件ずつ更新する\n隠れ層のノードは16個とし、重みの初期値は乱数で決める\n\n\ndef accuracy(X, y, W1, b1, W2, b2):\n    correct = 0\n    for i in range(len(X)):\n        Z1, H, P = forward(X[i].reshape(-1, 1), W1, b1, W2, b2)\n        correct += int((P[0, 0] &gt;= 0.5) == y[i])\n    return correct / len(X)\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]\ny = data[:, 2]\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 1.0, (16, 2))      # 入力2個 → 隠れ層のノード16個\nb1 = np.zeros((16, 1))\nW2 = rng.normal(0, 1.0, (1, 16))      # 隠れ層のノード16個 → 出力1個\nb2 = np.zeros((1, 1))\nlr = 0.1\n\nfor epoch in range(50):\n    for i in range(len(X)):\n        x = X[i].reshape(-1, 1)        # i 番目のデータを縦に並べる\n        Z1, H, P = forward(x, W1, b1, W2, b2)\n        d_W1, d_b1, d_W2, d_b2 = backward(x, y[i], Z1, H, P, W2)\n        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    if epoch + 1 in [1, 10, 50]:\n        print(f\"epoch {epoch + 1} | accuracy: {accuracy(X, y, W1, b1, W2, b2):.1%}\")\n\n\n\nepoch 1 | accuracy: 88.0%\nepoch 10 | accuracy: 99.0%\nepoch 50 | accuracy: 100.0%\n\n\n\n\nX[i].reshape(-1, 1)：i 番目のデータ \\((x_1, x_2)\\) を2行1列に並べ直す\nrng.normal(0, 1.0, (16, 2))：平均 0、標準偏差 1 の乱数を16行2列に並べた行列\n1エポックに200回更新する"
+    "section": "1データずつ学習するコード",
+    "text": "1データずつ学習するコード\n\n\nmoons.csv を data フォルダに置いて読み込み、1層NNと同じく1件ずつ更新する\n隠れ層のノードは16個とし、重みの初期値は乱数で決める\n\n\ndef accuracy(X, y, W1, b1, W2, b2):\n    correct = 0\n    for i in range(len(X)):\n        Z1, H, P = forward(X[i].reshape(-1, 1), W1, b1, W2, b2)\n        correct += int((P[0, 0] &gt;= 0.5) == y[i])\n    return correct / len(X)\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]\ny = data[:, 2]\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 1.0, (16, 2))      # 入力2個 → 隠れ層のノード16個\nb1 = np.zeros((16, 1))\nW2 = rng.normal(0, 1.0, (1, 16))      # 隠れ層のノード16個 → 出力1個\nb2 = np.zeros((1, 1))\nlr = 0.1\n\nfor epoch in range(50):\n    for i in range(len(X)):\n        x = X[i].reshape(-1, 1)        # i 番目のデータを縦に並べる\n        Z1, H, P = forward(x, W1, b1, W2, b2)\n        d_W1, d_b1, d_W2, d_b2 = backward(x, y[i], Z1, H, P, W2)\n        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)\n\n    if epoch + 1 in [1, 10, 50]:\n        print(f\"epoch {epoch + 1} | accuracy: {accuracy(X, y, W1, b1, W2, b2):.1%}\")\n\n\n\nepoch 1 | accuracy: 88.0%\nepoch 10 | accuracy: 99.0%\nepoch 50 | accuracy: 100.0%\n\n\n\n\nX[i].reshape(-1, 1)：i 番目のデータ \\((x_1, x_2)\\) を2行1列に並べ直す\nrng.normal(0, 1.0, (16, 2))：平均 0、標準偏差 1 の乱数を16行2列に並べた行列\n1エポックに200回更新する"
   },
   {
     "objectID": "nn-multilayer.html#peek-trained-boundary",
@@ -4420,22 +4420,22 @@
     "objectID": "nn-deep.html#peek-depth",
     "href": "nn-deep.html#peek-depth",
     "title": "層を深くする",
-    "section": "深さ（Depth）",
-    "text": "深さ（Depth）\n\n\n\n深さ：層の数\n\n隠れ層の出力を受け取る隠れ層では、各ノードが平面を直線ではなく折れ線で分ける"
+    "section": "NNにおける深さ（Depth）",
+    "text": "NNにおける深さ（Depth）\n\n\n\n深さ：層の数\n\n幅を増やすとノードの直線が増える\n深さを増やすと第2層から先のノードが折れ線で平面を分ける\n\n\n\n\n\n\n\n\n\nパラメータの数\n\n\n入力2個、幅8の隠れ層2つ、出力1個のNNでは \\(\\underbrace{8\\times2}_{W^{[1]}} + \\underbrace{8}_{\\mathbb{b}^{[1]}} + \\underbrace{8\\times8}_{W^{[2]}} + \\underbrace{8}_{\\mathbb{b}^{[2]}} + \\underbrace{1\\times8}_{W^{[3]}} + \\underbrace{1}_{b^{[3]}} = 105\\) 個"
   },
   {
     "objectID": "nn-deep.html#peek-deep-backward",
     "href": "nn-deep.html#peek-deep-backward",
     "title": "層を深くする",
-    "section": "層が増えても、同じ計算の繰り返し",
-    "text": "層が増えても、同じ計算の繰り返し\n\n\n\nどの層でも、Backward で行う計算は同じ\n\nパラメータの勾配：層に入ってきた値と、層の delta の積\n手前の層の delta：delta に重みを掛け、手前の層の活性化関数の微分を掛ける\n\n\n\\[\\delta^{[k]} = ((W^{[k+1]})^{\\mathsf T}\\delta^{[k+1]}) \\odot f'(\\mathbb{z}^{[k]})\\]\n\n\\(k\\)：層の番号、\\(f'\\)：第 \\(k\\) 層の活性化関数の微分\n\n\n出力層のノードが複数あるときは、行列の積 \\((W^{[2]})^{\\mathsf T}\\delta^{[2]}\\) が、各ノードから届く値を足し合わせる"
+    "section": "Backward：層が増えても、同じ計算の繰り返し",
+    "text": "Backward：層が増えても、同じ計算の繰り返し\n\n\n\n\n\nBackward の計算\n2層NN\n3層NN\n\n\n\n\n出力層の delta\n\\(\\delta^{[2]} = p - y\\)\n\\(\\delta^{[3]} = p - y\\)\n\n\n手前の層へ渡す delta\n\\(\\delta^{[1]} = ((W^{[2]})^{\\mathsf T}\\delta^{[2]}) \\odot [\\mathbb{z}^{[1]} &gt; 0]\\)\n同じ式で \\(\\delta^{[2]}\\)、\\(\\delta^{[1]}\\) の順に計算\n\n\nパラメータの勾配\ndelta × 接続元の値\n同じ規則\n\n\n\n\ndelta を手前の層へ渡す式は、どの層でも同じ\n\n\\[\\delta^{[k]} = ((W^{[k+1]})^{\\mathsf T}\\delta^{[k+1]}) \\odot f'(\\mathbb{z}^{[k]})\\]\n\n\n\\(k\\)：層の番号\n\\(f'\\)：第 \\(k\\) 層で使う活性化関数の微分（ReLU では \\([\\mathbb{z}^{[k]} &gt; 0]\\)）\n次の層にノードが複数あるときは、行列の積 \\((W^{[k+1]})^{\\mathsf T}\\delta^{[k+1]}\\) が、各ノードから届く値を足し合わせる\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n層を1つ足すごとに、delta を手前の層へ渡す計算が1回増える"
   },
   {
     "objectID": "nn-deep.html#peek-vanishing-gradient",
     "href": "nn-deep.html#peek-vanishing-gradient",
     "title": "層を深くする",
-    "section": "（参考）隠れ層に ReLU を使う理由",
-    "text": "（参考）隠れ層に ReLU を使う理由\n\n\ndelta は、層を1つ手前へ進むたびに、活性化関数の微分を掛けられる\n\nロジスティック関数の微分 \\(p(1-p)\\) は最大でも 0.25\nReLU の微分は、\\(Z &gt; 0\\) の側で 1\n\n勾配消失（vanishing gradient）：層が多いと、入力側の層の勾配が小さくなりすぎて学習が進まなくなること\n\n\n\n\n\n\n\n\n\n\n\n右の図は活性化関数の微分だけを掛けた値で、実際の delta には各層の重みも掛かる"
+    "section": "勾配消失（Vanishing Gradient）",
+    "text": "勾配消失（Vanishing Gradient）\n\n\ndelta は、層を1つ手前へ進むたびに、活性化関数の微分を掛けられる\n\nロジスティック関数の微分 \\(p(1-p)\\) は最大でも 0.25\nReLU の微分は、\\(z &gt; 0\\) の側で 1\n\n勾配消失（vanishing gradient）：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること\n\n\n\n\n\n\n\n\n\n\n\n右の図は活性化関数の微分だけを掛けた値で、実際の delta には各層の重みも掛かる\n\n\n隠れ層が ReLU なら、層を重ねても、\\(z &gt; 0\\) の側では delta が活性化関数の微分で小さくならない"
   },
   {
     "objectID": "mnist-project.html#peek-mini-batch",
@@ -4557,17 +4557,115 @@
     "text": "解答例：2層NNの Forward を計算する\n\n\\[\\small \\mathbb{z}^{[1]} = \\begin{pmatrix} 0.3 & -0.2 \\\\ -0.4 & 0.6 \\end{pmatrix}\\begin{pmatrix} -1.0 \\\\ 1.0 \\end{pmatrix} + \\begin{pmatrix} 0.1 \\\\ 0 \\end{pmatrix}\n= \\begin{pmatrix} -0.4 \\\\ 1.0 \\end{pmatrix}\\]\n\\[\\mathbb{h} = \\mathrm{ReLU}(\\mathbb{z}^{[1]}) = \\begin{pmatrix} 0 \\\\ 1.0 \\end{pmatrix}\\]\n\\[z^{[2]} = (0.5\\ \\ \\ {-0.3})\\begin{pmatrix} 0 \\\\ 1.0 \\end{pmatrix} - 0.1 = -0.4\\]\n\\[p = \\sigma(-0.4) = 0.4013\\]\n\n\n解答例を見る\nW1 = np.array([[0.3, -0.2],\n               [-0.4, 0.6]])\nb1 = np.array([[0.1],\n               [0.0]])\nW2 = np.array([[0.5, -0.3]])\nb2 = np.array([[-0.1]])\n\nX_new = np.array([[-1.0],\n                  [1.0]])\nZ1, H, P = forward(X_new, W1, b1, W2, b2)\nprint(f\"Z1:\\n{Z1}\")\nprint(f\"H:\\n{H}\")\nprint(f\"P:\\n{P.round(4)}\")\n\n\nZ1:\n[[-0.4]\n [ 1. ]]\nH:\n[[0.]\n [1.]]\nP:\n[[0.4013]]\n\n\n\n\n\n\n\n\n\n結果\n\n\n1番目のノードでは重み付き和が負なので、ReLU の出力 \\(h_1\\) は 0"
   },
   {
-    "objectID": "nn-multilayer.html#演習12層nnでデータを判定する",
-    "href": "nn-multilayer.html#演習12層nnでデータを判定する",
+    "objectID": "nn-multilayer.html#演習12層nnで判定せよ",
+    "href": "nn-multilayer.html#演習12層nnで判定せよ",
     "title": "並列NNによる複雑な境界",
-    "section": "演習1：2層NNでデータを判定する",
-    "text": "演習1：2層NNでデータを判定する\n\n2層NNに \\((x_1,x_2)=(1,1)\\) と \\((0,1)\\) を1件ずつ入力する。それぞれの予測ラベルを求め、途中の値とともに解答欄に記入せよ。\n\\[\\begin{aligned}\nW^{[1]}&=\\begin{pmatrix}2&-1\\\\-1&1\\end{pmatrix}, & \\mathbb{b}^{[1]}&=\\begin{pmatrix}0\\\\1\\end{pmatrix}\\\\\nW^{[2]}&=(1\\ \\ {-2}), & b^{[2]}&=2\n\\end{aligned}\\]\n\n隠れ層の重み付き和 \\(\\mathbb{z}^{[1]}=\\begin{pmatrix}z_1\\\\z_2\\end{pmatrix}=W^{[1]}\\mathbb{x}+\\mathbb{b}^{[1]}\\) と出力 \\(\\mathbb{h}=\\begin{pmatrix}h_1\\\\h_2\\end{pmatrix}=\\mathrm{ReLU}(\\mathbb{z}^{[1]})\\) を計算\n出力層の重み付き和 \\(z^{[2]}=W^{[2]}\\mathbb{h}+b^{[2]}\\) を計算\nラベルが1である確率 \\(p=\\sigma(z^{[2]})\\) を下の値から読み、予測ラベルを決定\n\n\\(p\\geq 0.5\\) なら \\(1\\)、\\(p&lt;0.5\\) なら \\(0\\)\n\n\n\n\\(\\sigma(-2)\\approx 0.12\\)、\\(\\sigma(-1)\\approx 0.27\\)、\\(\\sigma(0)=0.50\\)、\\(\\sigma(1)\\approx 0.73\\)、\\(\\sigma(2)\\approx 0.88\\)\n\n解答欄\n\n\n\n\n\\(x_1\\)\n\\(x_2\\)\n\\(z_1\\)\n\\(z_2\\)\n\\(h_1\\)\n\\(h_2\\)\n\\(z^{[2]}\\)\n\\(p\\)\n予測ラベル\n\n\n\n\n\\(1\\)\n\\(1\\)\n\n\n\n\n\n\n\n\n\n\\(0\\)\n\\(1\\)"
+    "section": "演習1：2層NNで判定せよ",
+    "text": "演習1：2層NNで判定せよ\n\n2層NNに \\((x_1,x_2)=(1,1)\\) と \\((0,1)\\) を1件ずつ入力する。それぞれの予測ラベルを求め、途中の値とともに解答欄に記入せよ。\n\\[\\begin{aligned}\nW^{[1]}&=\\begin{pmatrix}2&-1\\\\-1&1\\end{pmatrix}, & \\mathbb{b}^{[1]}&=\\begin{pmatrix}0\\\\1\\end{pmatrix}\\\\\nW^{[2]}&=(1\\ \\ {-2}), & b^{[2]}&=2\n\\end{aligned}\\]\n\n隠れ層の重み付き和 \\(\\mathbb{z}^{[1]}=\\begin{pmatrix}z_1\\\\z_2\\end{pmatrix}=W^{[1]}\\mathbb{x}+\\mathbb{b}^{[1]}\\) と出力 \\(\\mathbb{h}=\\begin{pmatrix}h_1\\\\h_2\\end{pmatrix}=\\mathrm{ReLU}(\\mathbb{z}^{[1]})\\) を計算\n出力層の重み付き和 \\(z^{[2]}=W^{[2]}\\mathbb{h}+b^{[2]}\\) を計算\nラベルが1である確率 \\(p=\\sigma(z^{[2]})\\) を下の値から読み、予測ラベルを決定\n\n\\(p\\geq 0.5\\) なら \\(1\\)、\\(p&lt;0.5\\) なら \\(0\\)\n\n\n\n\\(\\sigma(-2)\\approx 0.12\\)、\\(\\sigma(-1)\\approx 0.27\\)、\\(\\sigma(0)=0.50\\)、\\(\\sigma(1)\\approx 0.73\\)、\\(\\sigma(2)\\approx 0.88\\)\n\n解答欄\n\n\n\n\n\\(x_1\\)\n\\(x_2\\)\n\\(z_1\\)\n\\(z_2\\)\n\\(h_1\\)\n\\(h_2\\)\n\\(z^{[2]}\\)\n\\(p\\)\n予測ラベル\n\n\n\n\n\\(1\\)\n\\(1\\)\n\n\n\n\n\n\n\n\n\n\\(0\\)\n\\(1\\)"
   },
   {
-    "objectID": "nn-multilayer.html#演習22層nnを1回学習させる",
-    "href": "nn-multilayer.html#演習22層nnを1回学習させる",
+    "objectID": "nn-multilayer.html#演習22層nnを1データぶん学習させろ",
+    "href": "nn-multilayer.html#演習22層nnを1データぶん学習させろ",
     "title": "並列NNによる複雑な境界",
-    "section": "演習2：2層NNを1回学習させる",
-    "text": "演習2：2層NNを1回学習させる\n\n入力 \\((x_1,x_2)=(1,2)\\) の正解ラベルは \\(1\\) である。この1件で重みとバイアスを1回更新し、同じ入力をもう一度与えたとき、ラベル \\(1\\) の予測確率 \\(p\\) が上がったかどうか、下記の1-4をおこない確かめよ。\n紙に書く途中式と結果\n\n更新前の予測　隠れ層の \\(\\mathbb{z}^{[1]}\\) と \\(\\mathbb{h}\\)、出力層の \\(z^{[2]}\\) と \\(p\\) を順に求めよ（\\(\\sigma(0)=0.5\\)）。\n勾配　出力層の \\(\\delta^{[2]}\\) と隠れ層の \\(\\delta^{[1]}\\) を求め、それぞれの層の重みとバイアスに対する Loss の勾配を計算せよ。\n更新後の重みとバイアス　各パラメータの更新前の値から「学習率 × そのパラメータの勾配」を引き、更新後の \\(W^{[1]}\\)、\\(\\mathbb{b}^{[1]}\\)、\\(W^{[2]}\\)、\\(b^{[2]}\\) を示せ。\n予測の変化　更新後の値を使い、同じ入力で隠れ層から \\(z^{[2]}\\) まで計算し直せ。更新前後の \\(z^{[2]}\\) を比べ、\\(p\\) が上がったかをシグモイド関数のグラフを根拠に説明せよ。\n\n条件\n\n\n\n\n\n\n\n\n\n層\n更新前の重み\n更新前のバイアス\n活性化関数\n\n\n\n\n隠れ層\n\\(W^{[1]}=\\begin{pmatrix}1&1\\\\2&-2\\end{pmatrix}\\)\n\\(\\mathbb{b}^{[1]}=\\begin{pmatrix}0\\\\1\\end{pmatrix}\\)\nReLU\n\n\n出力層\n\\(W^{[2]}=(1\\ \\ 2)\\)\n\\(b^{[2]}=-3\\)\nシグモイド関数 \\(\\sigma\\)\n\n\n\nLoss は二値交差エントロピー、学習率は \\(\\alpha=0.5\\) とする。"
+    "section": "演習2：2層NNを1データぶん学習させろ",
+    "text": "演習2：2層NNを1データぶん学習させろ\n\n入力 \\((x_1,x_2)=(1,2)\\) の正解ラベルは \\(1\\) である。この1件で重みとバイアスを1回更新し、同じ入力をもう一度与えたとき、ラベル \\(1\\) の予測確率 \\(p\\) が上がったかどうか、下記の1-4をおこない確かめよ。\n紙に書く途中式と結果\n\n更新前の予測　隠れ層の \\(\\mathbb{z}^{[1]}\\) と \\(\\mathbb{h}\\)、出力層の \\(z^{[2]}\\) と \\(p\\) を順に求めよ（\\(\\sigma(0)=0.5\\)）。\n勾配　出力層の \\(\\delta^{[2]}\\) と隠れ層の \\(\\delta^{[1]}\\) を求め、それぞれの層の重みとバイアスに対する Loss の勾配を計算せよ。\n更新後の重みとバイアス　各パラメータの更新前の値から「学習率 × そのパラメータの勾配」を引き、更新後の \\(W^{[1]}\\)、\\(\\mathbb{b}^{[1]}\\)、\\(W^{[2]}\\)、\\(b^{[2]}\\) を示せ。\n予測の変化　更新後の値を使い、同じ入力で隠れ層から \\(z^{[2]}\\) まで計算し直せ。更新前後の \\(z^{[2]}\\) を比べ、\\(p\\) が上がったかをシグモイド関数のグラフを根拠に説明せよ。\n\n条件\n\n\n\n\n\n\n\n\n\n層\n更新前の重み\n更新前のバイアス\n活性化関数\n\n\n\n\n隠れ層\n\\(W^{[1]}=\\begin{pmatrix}1&1\\\\2&-2\\end{pmatrix}\\)\n\\(\\mathbb{b}^{[1]}=\\begin{pmatrix}0\\\\1\\end{pmatrix}\\)\nReLU\n\n\n出力層\n\\(W^{[2]}=(1\\ \\ 2)\\)\n\\(b^{[2]}=-3\\)\nシグモイド関数 \\(\\sigma\\)\n\n\n\nLoss は二値交差エントロピー、学習率は \\(\\alpha=0.5\\) とする。"
+  },
+  {
+    "objectID": "nn-deep.html#ここまで",
+    "href": "nn-deep.html#ここまで",
+    "title": "層を深くする",
+    "section": "ここまで",
+    "text": "ここまで\n\n\n\n\n\n\n\n灰色の線：ノードごとの直線（\\(z = 0\\)）\n\n\n隠れ層のノードは、\\(z = 0\\) の直線で平面を分ける\nノードが多い隠れ層は、より多くの線分を組み合わせた決定境界を表せる\n\n\n\n\n\n\n\n\n今回の主題\n\n\n隠れ層を重ねたNNの、2層NNと同じところと違うところ"
+  },
+  {
+    "objectID": "nn-deep.html#peek-three-layer-structure",
+    "href": "nn-deep.html#peek-three-layer-structure",
+    "title": "層を深くする",
+    "section": "隠れ層の出力を、次の隠れ層に入力する",
+    "text": "隠れ層の出力を、次の隠れ層に入力する\n\n\n\nオレンジ：2層NNに加えた隠れ層\n\n\n第2層に入力するのは、第1層が出力した \\(\\mathbb{h}^{[1]}\\)\n出力層に入力するのは、第2層が出力した \\(\\mathbb{h}^{[2]}\\)\n層の数は、隠れ層2つと出力層で3層\n\n\n角かっこ \\([1]\\)、\\([2]\\)：層の番号"
+  },
+  {
+    "objectID": "nn-deep.html#section",
+    "href": "nn-deep.html#section",
+    "title": "層を深くする",
+    "section": "",
+    "text": "2層NNと同じところ"
+  },
+  {
+    "objectID": "nn-deep.html#peek-deep-forward",
+    "href": "nn-deep.html#peek-deep-forward",
+    "title": "層を深くする",
+    "section": "Forward：どの層も、重み付き和 → 活性化関数",
+    "text": "Forward：どの層も、重み付き和 → 活性化関数\n\n\\[\\begin{aligned}\n\\mathbb{z}^{[1]} &= W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]}, & \\mathbb{h}^{[1]} &= \\mathrm{ReLU}(\\mathbb{z}^{[1]})\\\\\n\\mathbb{z}^{[2]} &= W^{[2]}\\mathbb{h}^{[1]} + \\mathbb{b}^{[2]}, & \\mathbb{h}^{[2]} &= \\mathrm{ReLU}(\\mathbb{z}^{[2]})\\\\\nz^{[3]} &= W^{[3]}\\mathbb{h}^{[2]} + b^{[3]}, & p &= \\sigma(z^{[3]})\n\\end{aligned}\\]\n\nimport numpy as np\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef forward(X, W1, b1, W2, b2, W3, b3):\n    Z1 = W1 @ X + b1     # 第1層の重み付き和\n    H1 = relu(Z1)        # 第1層の出力\n    Z2 = W2 @ H1 + b2    # 第2層の重み付き和（加わった行）\n    H2 = relu(Z2)        # 第2層の出力（加わった行）\n    Z3 = W3 @ H2 + b3    # 出力層の重み付き和\n    P = sigmoid(Z3)      # 出力\n    return Z1, H1, Z2, H2, P\n\n\n\n2層NNの forwardに加わるのは、第2層を計算する2行\n加わった2行は、第1層を計算する2行と同じ式で、入力が X から H1 に変わる"
+  },
+  {
+    "objectID": "nn-deep.html#peek-deep-backward-code",
+    "href": "nn-deep.html#peek-deep-backward-code",
+    "title": "層を深くする",
+    "section": "3層NNの backward と update",
+    "text": "3層NNの backward と update\n\n\ndef backward(X, y, Z1, H1, Z2, H2, P, W2, W3):\n    delta3 = P - y                            # 出力層の delta\n    d_W3 = delta3 @ H2.T\n    d_b3 = delta3\n\n    delta2 = (W3.T @ delta3) * (Z2 &gt; 0)       # 第2層の delta\n    d_W2 = delta2 @ H1.T\n    d_b2 = delta2\n\n    delta1 = (W2.T @ delta2) * (Z1 &gt; 0)       # 第1層の delta\n    d_W1 = delta1 @ X.T\n    d_b1 = delta1\n    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3\n\ndef update(W1, b1, W2, b2, W3, b3, d_W1, d_b1, d_W2, d_b2, d_W3, d_b3, lr):\n    W1 = W1 - lr * d_W1\n    b1 = b1 - lr * d_b1\n    W2 = W2 - lr * d_W2\n    b2 = b2 - lr * d_b2\n    W3 = W3 - lr * d_W3\n    b3 = b3 - lr * d_b3\n    return W1, b1, W2, b2, W3, b3\n\n\n\n2層NNの backwardに加わるのは、隠れ層の3行（delta、重みの勾配、バイアスの勾配）\n隠れ層の3行は、第1層でも第2層でも同じ式で、番号だけが変わる\nupdate に加わるのは、W3 と b3 を更新する2行"
+  },
+  {
+    "objectID": "nn-deep.html#peek-deep-train",
+    "href": "nn-deep.html#peek-deep-train",
+    "title": "層を深くする",
+    "section": "1データずつ学習するコード",
+    "text": "1データずつ学習するコード\n\n\nmoons.csv を data フォルダに置き、2層NNと同じループで学習する\n隠れ層のノードはどちらも8個とする\n\n\ndef accuracy(X, y, W1, b1, W2, b2, W3, b3):\n    correct = 0\n    for i in range(len(X)):\n        Z1, H1, Z2, H2, P = forward(X[i].reshape(-1, 1), W1, b1, W2, b2, W3, b3)\n        correct += int((P[0, 0] &gt;= 0.5) == y[i])\n    return correct / len(X)\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = data[:, :2]\ny = data[:, 2]\n\nrng = np.random.default_rng(0)\nW1 = rng.normal(0, 1.0, (8, 2))      # 入力2個 → 第1層のノード8個\nb1 = np.zeros((8, 1))\nW2 = rng.normal(0, 1.0, (8, 8))      # 第1層のノード8個 → 第2層のノード8個\nb2 = np.zeros((8, 1))\nW3 = rng.normal(0, 1.0, (1, 8))      # 第2層のノード8個 → 出力1個\nb3 = np.zeros((1, 1))\nlr = 0.1\n\nfor epoch in range(50):\n    for i in range(len(X)):\n        x = X[i].reshape(-1, 1)        # i 番目のデータを縦に並べる\n        Z1, H1, Z2, H2, P = forward(x, W1, b1, W2, b2, W3, b3)\n        d_W1, d_b1, d_W2, d_b2, d_W3, d_b3 = backward(x, y[i], Z1, H1, Z2, H2, P, W2, W3)\n        W1, b1, W2, b2, W3, b3 = update(W1, b1, W2, b2, W3, b3, d_W1, d_b1, d_W2, d_b2, d_W3, d_b3, lr)\n\n    if epoch + 1 in [1, 10, 50]:\n        print(f\"epoch {epoch + 1} | accuracy: {accuracy(X, y, W1, b1, W2, b2, W3, b3):.1%}\")\n\n\n\nepoch 1 | accuracy: 91.0%\nepoch 10 | accuracy: 99.5%\nepoch 50 | accuracy: 100.0%\n\n\n\n学習の1回分は、層が増えても forward → backward → update"
+  },
+  {
+    "objectID": "nn-deep.html#peek-deep-boundary",
+    "href": "nn-deep.html#peek-deep-boundary",
+    "title": "層を深くする",
+    "section": "3層NNで学習した決定境界",
+    "text": "3層NNで学習した決定境界\n\n\n\n決定境界を描くコード（クリックして展開）\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\n# 平面の格子点ごとに P を計算し、P &gt;= 0.5 かどうかで塗り分ける\nxx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 200), np.linspace(-1.1, 1.7, 200))\nregion = np.zeros(xx.shape)\nfor r in range(xx.shape[0]):\n    for c in range(xx.shape[1]):\n        Z1, H1, Z2, H2, P = forward(np.array([[xx[r, c]], [yy[r, c]]]), W1, b1, W2, b2, W3, b3)\n        region[r, c] = P[0, 0] &gt;= 0.5\n\nplt.figure(figsize=(5.8, 3.9))\nplt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=[\"#5dade2\", \"#f5b7b1\"])\nplt.scatter(X[y == 0, 0], X[y == 0, 1], c=\"#2980b9\", marker=\"s\", s=22, label=\"y = 0\")\nplt.scatter(X[y == 1, 0], X[y == 1, 1], c=\"#e74c3c\", marker=\"o\", s=22, label=\"y = 1\")\nplt.title(f\"accuracy {accuracy(X, y, W1, b1, W2, b2, W3, b3):.1%}\")\nplt.legend()\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n2層NNと同じ手順で、3層NNも学習できる"
+  },
+  {
+    "objectID": "nn-deep.html#section-1",
+    "href": "nn-deep.html#section-1",
+    "title": "層を深くする",
+    "section": "",
+    "text": "2層NNと違うところ"
+  },
+  {
+    "objectID": "nn-deep.html#peek-polyline",
+    "href": "nn-deep.html#peek-polyline",
+    "title": "層を深くする",
+    "section": "第2層のノードは、折れ線で平面を分ける",
+    "text": "第2層のノードは、折れ線で平面を分ける\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：重み付き和が 0 になる場所\n破線：第1層のノード \\(h_1 = \\mathrm{ReLU}(x_1)\\)、\\(h_2 = \\mathrm{ReLU}(x_2)\\) が平面を分ける直線\n\n\n\n第2層のノードは、\\(h_1\\) と \\(h_2\\) に重みを掛けて足す\n\n\\(h_1\\) と \\(h_2\\) は、それぞれの直線を境に式が変わる\n重み付き和が 0 になる場所は、破線を越えるたびに向きが変わる\n\n\n\n第2層のノードは、折れ線で平面を分け、片側でだけ値を出す"
+  },
+  {
+    "objectID": "nn-deep.html#peek-deep-node-lines",
+    "href": "nn-deep.html#peek-deep-node-lines",
+    "title": "層を深くする",
+    "section": "学習したNNでも、第1層は直線、第2層は折れ線",
+    "text": "学習したNNでも、第1層は直線、第2層は折れ線\n\n\n\n\n\n\n\n\n灰色の線：ノードごとに、重み付き和が 0 になる場所\nパラメータは、学習のコードで学習した値"
+  },
+  {
+    "objectID": "nn-deep.html#隠れ層の数を変えて学習するtensorflow-playground",
+    "href": "nn-deep.html#隠れ層の数を変えて学習するtensorflow-playground",
+    "title": "層を深くする",
+    "section": "隠れ層の数を変えて学習する（TensorFlow Playground）",
+    "text": "隠れ層の数を変えて学習する（TensorFlow Playground）\n\n\n\nTensorFlow Playground を別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n▶ を押すと学習が始まる\nカーソルを乗せたノードの出力が、右の大きな図に表示される\n\n第1層のノード：境目は直線\n第2層のノード：境目は折れ線\n\nHIDDEN LAYERS の ＋ と − で、隠れ層の数を変えられる"
+  },
+  {
+    "objectID": "nn-deep.html#まとめ",
+    "href": "nn-deep.html#まとめ",
+    "title": "層を深くする",
+    "section": "まとめ",
+    "text": "まとめ\n\n\n\n\n\n\n\n\n\n比べるもの\n2層NN\n3層NN\n\n\n\n\n層の計算\n重み付き和 → 活性化関数\n同じ\n\n\nパラメータの勾配\ndelta × 接続元の値\n同じ\n\n\n手前の層へ渡す delta\ndelta に重みを掛け、活性化関数の微分を掛ける\n同じ式を、層ごとに繰り返す\n\n\n学習の1回分\nforward → backward → update\n同じ\n\n\n隠れ層のノードが平面を分ける線\n直線\n第2層では折れ線\n\n\ndelta に掛かる活性化関数の微分\n1回\n入力側の層ほど多い\n\n\n\n\n深さ：層の数\n勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること\n\nReLU の微分は \\(z &gt; 0\\) の側で 1 なので、ロジスティック関数より起きにくい"
+  },
+  {
+    "objectID": "nn-deep.html#練習問題隠れ層を重ねて山を増やす",
+    "href": "nn-deep.html#練習問題隠れ層を重ねて山を増やす",
+    "title": "層を深くする",
+    "section": "練習問題：隠れ層を重ねて山を増やす",
+    "text": "練習問題：隠れ層を重ねて山を増やす\n\n入力が \\(x\\) だけのNNを考える。隠れ層のノードが \\(h_1 = \\mathrm{ReLU}(x)\\)、\\(h_2 = \\mathrm{ReLU}(x - 1)\\) を出力し、次の層へ \\(2h_1 - 4h_2\\) を渡すとする。次の隠れ層は、この値を \\(x\\) の代わりに受け取り、同じ計算をする。隠れ層を1つ、2つ、3つ重ねたときに最後の隠れ層が渡す値を、それぞれグラフに描け。\n\n\\(x\\) から \\(2h_1 - 4h_2\\) を計算する関数 layer を定義\n\\(-0.5 \\leq x \\leq 2.5\\) の範囲で、layer を1回、2回、3回適用した値を計算\nグラフを縦に並べて表示\nグラフから山の数を読み取り、重ねた隠れ層の数と並べて表に記入"
+  },
+  {
+    "objectID": "nn-deep.html#解答例隠れ層を重ねて山を増やす",
+    "href": "nn-deep.html#解答例隠れ層を重ねて山を増やす",
+    "title": "層を深くする",
+    "section": "解答例：隠れ層を重ねて山を増やす",
+    "text": "解答例：隠れ層を重ねて山を増やす\n\n\n\n解答例を見る\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndef layer(v):\n    h1 = relu(v)\n    h2 = relu(v - 1)\n    return 2 * h1 - 4 * h2\n\nx = np.linspace(-0.5, 2.5, 601)\nvalue = x\nfig, axes = plt.subplots(3, 1, figsize=(6.5, 5.4), sharex=True)\nfor n in range(3):\n    value = layer(value)        # 隠れ層を1つ重ねる\n    axes[n].plot(x, value, color=\"#e74c3c\")\n    axes[n].set_title(f\"hidden layers: {n + 1}\", fontsize=11)\n    axes[n].grid(True, alpha=0.3)\naxes[2].set_xlabel(\"x\")\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n重ねた隠れ層の数\n山の数\n\n\n\n\n1\n1\n\n\n2\n2\n\n\n3\n4\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n隠れ層を1つ重ねるたびに、山の数は2倍になる\n\nどの隠れ層もノードは2個\n\n隠れ層が1つのNNでは、グラフが折れる場所ごとにノードが1個要る"
   }
 ]
