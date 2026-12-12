@@ -4,7 +4,7 @@
 新しい主張はまず `tools/` で測ってここに記録し、それから本文に書く。
 （2026-07-11 起票。旧 doc/course-arc.md の §実測ログ を独立させたファイル）
 
-### Moons data and the NumPy networks (nn-logistic, nn-multilayer)
+### Moons data and the NumPy networks (nn-logistic, nn-multilayer, nn-deep)
 
 Data: `data/moons.csv`, written once by `tools/make_moons_data.py` (`make_moons(n_samples=200, noise=0.1, random_state=42)` rounded to 3 decimals; 100 points per class; x1 from -1.226 to 2.143, x2 from -0.632 to 1.233). The decks read this file, so the numbers below belong to the rounded data.
 
@@ -12,6 +12,7 @@ Printed output of the decks' own cells, saved by `tools/freeze_cells.py <deck>.q
 
 - **nn-logistic, one neuron, one data point per update** (w = 0, b = 0, lr 0.5, data in file order; accuracy over all data after the epoch): epoch 1 → 86.0%, 5 → 87.5%, 10 → **87.5%** (the boundary figure)
 - **nn-multilayer, 2-16-1, one data point per update** (`default_rng(0)`, `W1 = rng.normal(0, 1.0, (16, 2))` with one hidden node per row, data in file order, lr 0.1; accuracy over all data after the epoch): epoch 1 → 88.0%, 10 → 99.0%, 50 → **100.0%** (10,000 updates)
+- **nn-deep, 2-8-8-1, one data point per update** (`default_rng(0)`, weights N(0, 1) drawn in the order `W1`, `W2`, `W3`, zero biases, data in file order, lr 0.1; accuracy over all data after the epoch): epoch 1 → 91.0%, 10 → 99.5%, 50 → **100.0%**
 
 Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
@@ -28,6 +29,20 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
     The figure `frz-width-boundaries` shows width 2 with seed 6, width 4 with seed 3 and width 16 with seed 0: the seeds were picked so that each panel shows the boundary bending where it crosses the node lines (width 2 with seed 0 ends at a single straight line). Width 4 separates all points only with some seeds, so no slide says that a given width is enough.
   - Tweak slide: width 4 with `default_rng(0)` → 87.5%; with `default_rng(3)` → 100.0%.
+
+- **Three-layer training of nn-deep** (two hidden layers of the same width, ReLU in both; otherwise as nn-multilayer: one data point per update in file order, lr 0.1, 50 epochs, weights N(0, 1); accuracy after 50 epochs):
+  - `backward` of the three-layer network against a numerical derivative of every parameter (2-4-4-1, seed 0, first data point, step 1e-6): the largest difference is 1.24e-07.
+  - Width of both hidden layers and seed:
+
+    | width | seed 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | 4 | 100.0% | 100.0% | 100.0% | 100.0% | 90.5% | 90.5% | 100.0% | 99.5% | 89.5% | 100.0% |
+    | 8 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 99.5% | 100.0% | 100.0% |
+    | 16 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+
+    The deck trains width 8 with `default_rng(0)`, the seed nn-multilayer's code uses; the width was fixed before the run so that the figure `frz-node-lines` has eight lines per layer. The deck says only that the three-layer network is trained by the same procedure. It does not compare the accuracy of a deep and a wide network: on this data both reach 100%, and width 4 fails with some seeds in both.
+  - Figure `frz-node-lines` draws, for the network the student cells trained, where the weighted sum of each node is 0: straight lines in layer 1, polylines in layer 2. This holds for any weights (the weighted sum of a layer-2 node is a different linear expression in each region the layer-1 lines cut), so the slide title does not depend on the run.
+  - Practice problem of nn-deep: the layer v → 2 ReLU(v) − 4 ReLU(v − 1) applied 1, 2, 3, 4 times to x in [−0.5, 2.5] gives 1, 2, 4, 8 peaks of height 2 (counted once on 300,001 points with a throwaway script; no training, no randomness). The 解答例 cell draws the first three at render, and its table states 1, 2, 4.
 
 `tools/explorer_export.py` trains the same 2-16-1 network on `data/moons.csv` for the explorer (snapshots after 0, 1, 10, 50, 100, 500, 1000, 2000 and 4000 updates: Loss 1.0893, 0.6158, 0.3384, 0.2190, 0.1733, 0.0315, 0.0136, 0.0058, 0.0023), so the explorer shows the numbers of the deck.
 
