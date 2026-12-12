@@ -103,7 +103,7 @@ Apply to every deck:
    - Symptoms of the failure: the same supplement on every slide; a line that exists only to force a pattern (`np.array(list(a) + list(b))`); a title that reads like a code comment.
 - **The fewer words on a slide, the better.** A projected slide is looked at, not read: let the figure carry the point and keep only the text the figure cannot say. Example: the （参考） slide on nearest-neighbour image enlargement in `knn-curse.qmd` is one line of text, then the original and the enlarged image side by side, with no code and no explanation of the mechanism.
 - **The fish are only the introductory case study.** Salmon / Sea bass introduce classification in the first decks because the setting is easy to picture; after that they have no special status. This is a general machine-learning course, not a course for the fishing industry: state methods and algorithms in general terms (data, label, point), and for each later topic use whatever data shows the concept best (synthetic points, a real dataset, images, text, …). Do not carry the fish into later decks for continuity, and do not phrase titles, explanations or metaphors around fish out of habit.
-- **Do not ration slides.** One concept may use the full 動機（問いかけ）→ 実験/図 → 組み立て → 観察 sequence; "one slide = one idea" works toward **more** slides, not fewer (typical deck: 18–25).
+- **Do not ration slides.** One concept may use the full 動機 → 実験/図 → 組み立て → 観察 sequence; "one slide = one idea" works toward **more** slides, not fewer (typical deck: 18–25).
 - **Figures, code, and interactivity are investments that lower explanation cost** — when in doubt, add them. In particular: (1) every function that appears as a formula also gets its **curve** (sigmoid, ReLU, softmax, −log, …); (2) every network gets a **D2 structure diagram** (no code-only or math-only component definitions); (3) interactive versions (explorer, plotly) beat static images.
 - **Write procedures as readable code, not library calls.** Library functions (`train_test_split`, `cross_val_score`, …) go in a (参考) slide.
 - **A figure must show what happens at a glance.** No step-by-step flow diagrams.
@@ -170,7 +170,7 @@ https://rkskmt.github.io/ai-lectures/
 ## Reference Docs
 
 - **[doc/troubleshooting.md](doc/troubleshooting.md)** — CSS/style changes: which custom.css to edit, Pandoc vs reveal layers, cache issues
-- **[doc/engaging-lecture-design.md](doc/engaging-lecture-design.md)** — lecture design playbook (cold open, 問いかけ→めくり, one-dataset-per-section). **Read before writing or restructuring any lecture.**
+- **[doc/engaging-lecture-design.md](doc/engaging-lecture-design.md)** — lecture design playbook (cold open, one-dataset-per-section). **Read before writing or restructuring any lecture.**
 - **[doc/slide-tone-rules.md](doc/slide-tone-rules.md)** — wording/tone rules (functional titles, no game/drama vocabulary, precision over vividness). **Read before writing or reviewing any slide text.**
 - **[doc/slide-clarity-rules.md](doc/slide-clarity-rules.md)** — rules for removing ambiguity from symbols, values, equations, code, and cross-slide references, with worked examples from the logistic-regression deck. **Read before writing or reviewing technical explanations.**
 - **[doc/measured-log.md](doc/measured-log.md)** — the verified numbers behind every assertive slide claim (see Deck-writing policies). Log new measurements here before citing them.
