@@ -156,17 +156,6 @@ document.addEventListener('keydown', function(e) {
 }, true);  // capture phase
 ```
 
-## Deploy
-
-```bash
-quarto publish gh-pages --id gh-pages --no-render --no-prompt
-```
-
-https://rkskmt.github.io/ai-lectures/
-
-- Render only the changed decks; never re-render the whole site to deploy.
-- Publish a deck as soon as a change to it is pushed, without waiting to be asked. The qmd web editor's preview is the published deck: until it is published again, whoever edits that deck there sees the old output of every changed cell.
-
 ## Reference Docs
 
 - **[doc/troubleshooting.md](doc/troubleshooting.md)** — CSS/style changes: which custom.css to edit, Pandoc vs reveal layers, cache issues
