@@ -4414,7 +4414,7 @@
     "href": "nn-deep.html#peek-depth",
     "title": "層を深くする",
     "section": "NNにおける深さ（Depth）",
-    "text": "NNにおける深さ（Depth）\n\n\n\n深さ：層の数\n\n幅を増やすとノードの直線が増える\n深さを増やすと第2層から先のノードが折れ線で平面を分ける\n\n\n\n\n\n\n\n\n\nパラメータの数\n\n\n入力2個、幅8の隠れ層2つ、出力1個のNNでは \\(\\underbrace{8\\times2}_{W^{[1]}} + \\underbrace{8}_{\\mathbb{b}^{[1]}} + \\underbrace{8\\times8}_{W^{[2]}} + \\underbrace{8}_{\\mathbb{b}^{[2]}} + \\underbrace{1\\times8}_{W^{[3]}} + \\underbrace{1}_{b^{[3]}} = 105\\) 個"
+    "text": "NNにおける深さ（Depth）\n\n\n\n深さ：層の数\n\n幅を増やすとノードの直線が増える\n深さを増やすと出力層が組み合わせる線が折れ線になる\n\n\n\n\n\n\n\n\n\nパラメータの数\n\n\n入力2個、幅8の隠れ層2つ、出力1個のNNでは \\(\\underbrace{8\\times2}_{W^{[1]}} + \\underbrace{8}_{\\mathbb{b}^{[1]}} + \\underbrace{8\\times8}_{W^{[2]}} + \\underbrace{8}_{\\mathbb{b}^{[2]}} + \\underbrace{1\\times8}_{W^{[3]}} + \\underbrace{1}_{b^{[3]}} = 105\\) 個"
   },
   {
     "objectID": "nn-deep.html#peek-deep-backward",
@@ -4610,14 +4610,14 @@
     "href": "nn-deep.html#section-1",
     "title": "層を深くする",
     "section": "",
-    "text": "2層NNと違うところ"
+    "text": "幅を広げること・深さを増やすことの違い"
   },
   {
     "objectID": "nn-deep.html#peek-polyline",
     "href": "nn-deep.html#peek-polyline",
     "title": "層を深くする",
-    "section": "第2層のノードは、折れ線で平面を分ける",
-    "text": "第2層のノードは、折れ線で平面を分ける\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：重み付き和が 0 になる場所\n破線：第1層のノード \\(h_1 = \\mathrm{ReLU}(x_1)\\)、\\(h_2 = \\mathrm{ReLU}(x_2)\\) が平面を分ける直線\n\n\n\n第2層のノードは、\\(h_1\\) と \\(h_2\\) に重みを掛けて足す\n\n\\(h_1\\) と \\(h_2\\) は、それぞれの直線を境に式が変わる\n重み付き和が 0 になる場所は、破線を越えるたびに向きが変わる\n\n\n\n第2層のノードは、折れ線で平面を分け、片側でだけ値を出す"
+    "section": "第2層のノードは、2層NNの決定境界と同じ折れ線を次の層へ渡す",
+    "text": "第2層のノードは、2層NNの決定境界と同じ折れ線を次の層へ渡す\n\n\n第2層のノードが計算する重み付き和は、2層NNの出力層と同じ\n\n0 になる場所は、2層NNの決定境界と同じく折れ線\n\n重み付き和に適用する活性化関数\n\n2層NNの出力層：σ（答えを出す）\n3層NNにおける第2層：ReLU（次の層へ渡す）\n\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：重み付き和が 0 になる場所\n破線：第1層のノード \\(h_1 = \\mathrm{ReLU}(x_1)\\)、\\(h_2 = \\mathrm{ReLU}(x_2)\\) が平面を分ける直線\n\n\n\n3層NNの出力層が組み合わせるのは、直線ではなく折れ線"
   },
   {
     "objectID": "nn-deep.html#peek-deep-node-lines",
@@ -4638,7 +4638,7 @@
     "href": "nn-deep.html#まとめ",
     "title": "層を深くする",
     "section": "まとめ",
-    "text": "まとめ\n\n\n\n\n\n\n\n\n\n比べるもの\n2層NN\n3層NN\n\n\n\n\n層の計算\n重み付き和 → 活性化関数\n同じ\n\n\nパラメータの勾配\ndelta × 接続元の値\n同じ\n\n\n手前の層へ渡す delta\ndelta に重みを掛け、活性化関数の微分を掛ける\n同じ式を、層ごとに繰り返す\n\n\n学習の1回分\nforward → backward → update\n同じ\n\n\n隠れ層のノードが平面を分ける線\n直線\n第2層では折れ線\n\n\ndelta に掛かる活性化関数の微分\n1回\n入力側の層ほど多い\n\n\n\n\n深さ：層の数\n\n決定境界の線分は、層の数に対して指数的に増える\n\n勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること\n\nReLU の微分は \\(z &gt; 0\\) の側で 1 なので、ロジスティック関数より起きにくい"
+    "text": "まとめ\n\n\n\n\n\n\n\n\n\n比べるもの\n2層NN\n3層NN\n\n\n\n\n層の計算\n重み付き和 → 活性化関数\n同じ\n\n\nパラメータの勾配\ndelta × 接続元の値\n同じ\n\n\n手前の層へ渡す delta\ndelta に重みを掛け、活性化関数の微分を掛ける\n同じ式を、層ごとに繰り返す\n\n\n学習の1回分\nforward → backward → update\n同じ\n\n\n出力層が組み合わせる線\n直線\n折れ線\n\n\ndelta に掛かる活性化関数の微分\n1回\n入力側の層ほど多い\n\n\n\n\n深さ：層の数\n\n決定境界の線分は、層の数に対して指数的に増える\n\n勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること\n\nReLU の微分は \\(z &gt; 0\\) の側で 1 なので、ロジスティック関数より起きにくい"
   },
   {
     "objectID": "nn-deep.html#練習問題隠れ層を重ねて山を増やす",
