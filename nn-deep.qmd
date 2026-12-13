@@ -370,6 +370,47 @@ plt.show()
 :::
 
 
+## 層を重ねるたびに、決定境界の線分が倍に増える {#peek-deep-segments}
+
+```{python}
+#| echo: false
+#| fig-align: center
+# Weights picked by hand (no training). Every hidden layer has three nodes:
+# two fold the value u they receive (ReLU(u), ReLU(u - 1)) and one passes x2 on.
+# The output's weighted sum is x2 - u/2 - 0.25, so the boundary follows u.
+_W_first = np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+_W_next = np.array([[2.0, -4.0, 0.0], [2.0, -4.0, 0.0], [0.0, 0.0, 1.0]])
+_b_hidden = np.array([[0.0], [-1.0], [0.0]])
+_W_out = np.array([[-1.0, 2.0, 1.0]])
+_b_out = -0.25
+_g1, _g2 = np.meshgrid(np.linspace(0, 2, 801), np.linspace(0, 1.5, 601))
+_grid = np.vstack([_g1.reshape(-1), _g2.reshape(-1)])    # one grid point per column
+fig, axes = plt.subplots(1, 4, figsize=(14, 3.3), sharey=True)
+for _n, ax in enumerate(axes, start=1):
+    _H = np.maximum(0, _W_first @ _grid + _b_hidden)
+    for _ in range(_n - 1):
+        _H = np.maximum(0, _W_next @ _H + _b_hidden)
+    _Z = (_W_out @ _H + _b_out).reshape(_g1.shape)
+    ax.contourf(_g1, _g2, (_Z >= 0).astype(int), levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
+    ax.contour(_g1, _g2, _Z, levels=[0], colors="black", linewidths=1.5)
+    ax.set_title(f"hidden layers: {_n} ({3 * _n} nodes)", fontsize=11)
+    ax.set_xlabel("$x_1$")
+axes[0].set_ylabel("$x_2$")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+- 黒い線：決定境界
+- 重みは手で選んだ値（学習していない）
+- どの隠れ層もノードは3個（2個で折り、1個は $x_2$ をそのまま次の層へ渡す）
+:::
+
+::: {.takeaway}
+層を1つ重ねるたびに、ノードは3個ずつ増え、決定境界の線分は倍に増える
+:::
+
+
 ## 勾配消失（[Vanishing Gradient]{.en}） {#peek-vanishing-gradient}
 
 - [`delta` は、層を1つ手前へ進むたびに、活性化関数の微分を掛けられる](#peek-deep-backward){.peek}
@@ -462,6 +503,7 @@ X -> B1 -> B2 -> BD -> O -> P
 | `delta` に掛かる活性化関数の微分 | 1回 | 入力側の層ほど多い |
 
 - 深さ：層の数
+   - 決定境界の線分は、層の数に対して指数的に増える
 - 勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること
    - ReLU の微分は $z > 0$ の側で 1 なので、ロジスティック関数より起きにくい
 
