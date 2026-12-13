@@ -1,0 +1,5 @@
+# Printed output and tables
+
+- **Do not use notebook-only display style** such as a bare `df`, `df.head()`, `df.shape`, `series`, or expression as the final line when the goal is to show output. Use `print(...)` for textual/tabular output (e.g. `print(df.head())`, `print(df.shape)`). Use plotting calls like `plt.show()` when the goal is a figure.
+- **Printed tables are ASCII-only.** Any output whose columns are lined up with spaces (`print(df)`, `df.to_string()`, hand-formatted f-string rows) uses half-width ASCII for column names, row labels and cell values, and no marker symbols such as `★`. Cause: the slide's code font draws a half-width character at 0.55em but a full-width one at 1em, and pandas pads by character count, so one full-width character shifts every column after it. The shift appears both on the slide and in the student's terminal. `¥` is half-width and fine.
+- For large tables or arrays, show only a small, intentional preview such as `print(df.head())`; do not dump all rows unless the full output is pedagogically necessary (a 20-row dump buries the point).

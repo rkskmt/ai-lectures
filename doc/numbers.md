@@ -1,0 +1,4 @@
+# Numbers and results in slide text
+
+- **Numbers must have provenance**: assertive numbers and observation callouts may only come from **[doc/measured-log.md](measured-log.md)** — measure with `tools/` first, log it, then write the slide.
+- **Do not copy the output into the prose, and never state running times.** The printed output and the figure already show the numbers; prose that repeats them (loss values, accuracies, sampled names) only creates text that must be re-checked against the output whenever it changes. In prose, write only what the output cannot say: the property it shows (「val は窓2で底を打つ」), or a prediction made before running it (`ln 75 = 4.3175`). Running times (「約20分」「このPCで」「数秒」) depend on the machine and go stale: never write them; say it is slow, or how many updates, if it matters.

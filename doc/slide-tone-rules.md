@@ -138,4 +138,4 @@
 - [engaging-lecture-design.md](engaging-lecture-design.md) — 講義設計の装置（コールドオープン 等）
 - [slide-clarity-rules.md](slide-clarity-rules.md) — 記号・数値・数式・コードの接続を曖昧にしない編集ルール
 - [measured-log.md](measured-log.md) — スライド断定数値の実測ログ
-- [deck-writing.md](deck-writing.md)・[deck-code.md](deck-code.md)・[deck-markup.md](deck-markup.md) — 文レベルの日本語・スライド記法・執筆方針の規約はそちら
+- [README.md](README.md) — 文レベルの日本語・スライド記法・執筆方針の規約はそちら
