@@ -490,7 +490,7 @@ P = sigmoid(z)
    - ギリシャ文字には白抜きがない（Unicode にない）ので、ベクトルや行列でも細字の小文字で書く：層ごとの delta の行列 $\delta^{[1]}$、PCA の $\varepsilon$。全データの delta を並べたベクトルは、$\mathbb{p}-\mathbb{y}$ と中身で書く
    - 学習率は数式で $\alpha$、コードで `lr`
 - 理由：層の番号を右下の添字で書くと（$W_1$）、$w_1$（$x_1$ に掛かる重み）と同じ位置に別の意味の数字が付き、読み違えやすい。右下は成分の番号だけに使い、データの番号と層の番号は右上に分ける
-- D2 の図のラベルでは、`\mathbb{w}` は vendored d2 フィルターが Unicode の文字に置き換える（CLAUDE.md の MathJax の項）。右上の角かっこは Unicode の上付き文字にないので、Markdown ラベルで `W<sup>[1]</sup>` と書く
+- D2 の図のラベルでは、`\mathbb{w}` は vendored d2 フィルターが Unicode の文字に置き換える（doc/deck-markup.md の Math の項）。右上の角かっこは Unicode の上付き文字にないので、Markdown ラベルで `W<sup>[1]</sup>` と書く
 
 ### 実例：直線の係数とバイアスの衝突
 
