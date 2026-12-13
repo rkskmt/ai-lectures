@@ -372,44 +372,61 @@ plt.show()
 :::
 
 
-## 層を重ねるたびに、決定境界の線分が倍に増える {#peek-deep-segments}
+## 隠れ層は平面を折りたたみ、出力層はそれを直線で切る {#peek-deep-segments}
+
+- 隠れ層は、平面を $x_1$ の方向と $x_2$ の方向に半分ずつ折りたたむ
+   - 層を1つ重ねるたびに、さらに半分ずつ折りたたむ
+- 出力層は、折りたたまれた平面の角を直線で切り落とす
+   - 広げたとき、切り落とした角は菱形の穴になって並ぶ（紙を折りたたみ、角をハサミで切ったときと同じ）
 
 ```{python}
 #| echo: false
 #| fig-align: center
-# Weights picked by hand (no training). Every hidden layer has three nodes:
-# two fold the value u they receive (ReLU(u), ReLU(u - 1)) and one passes x2 on.
-# The output's weighted sum is x2 - u/2 - 0.25, so the boundary follows u.
-_W_first = np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
-_W_next = np.array([[2.0, -4.0, 0.0], [2.0, -4.0, 0.0], [0.0, 0.0, 1.0]])
-_b_hidden = np.array([[0.0], [-1.0], [0.0]])
-_W_out = np.array([[-1.0, 2.0, 1.0]])
-_b_out = -0.25
-_g1, _g2 = np.meshgrid(np.linspace(0, 2, 801), np.linspace(0, 1.5, 601))
+from scipy import ndimage
+
+# Weights picked by hand (no training). Every hidden layer has four nodes. Two fold the
+# value u that stands for x1: h1 = ReLU(u), h2 = ReLU(u - 1), and the next layer gets
+# 2h1 - 4h2 as its u. The other two do the same with v for x2. The output's weighted
+# sum is u + v - 3: a straight line in the folded plane that cuts off its corner u = v = 2.
+_W_first = np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.0, 1.0]])
+_W_next = np.array([[2.0, -4.0, 0.0, 0.0], [2.0, -4.0, 0.0, 0.0],
+                    [0.0, 0.0, 2.0, -4.0], [0.0, 0.0, 2.0, -4.0]])
+_b_hidden = np.array([[0.0], [-1.0], [0.0], [-1.0]])
+_W_out = np.array([[2.0, -4.0, 2.0, -4.0]])
+_b_out = -3.0
+_g1, _g2 = np.meshgrid(np.linspace(0, 2, 801), np.linspace(0, 2, 801))
 _grid = np.vstack([_g1.reshape(-1), _g2.reshape(-1)])    # one grid point per column
-fig, axes = plt.subplots(1, 4, figsize=(14, 3.3), sharey=True)
+fig, axes = plt.subplots(1, 4, figsize=(14, 4.0))
 for _n, ax in enumerate(axes, start=1):
-    _H = np.maximum(0, _W_first @ _grid + _b_hidden)
+    _Z_hidden = _W_first @ _grid + _b_hidden
+    _creases = [_Z_hidden[[1, 3]]]    # the ReLU(u - 1) nodes fold the plane where their weighted sum is 0
     for _ in range(_n - 1):
-        _H = np.maximum(0, _W_next @ _H + _b_hidden)
-    _Z = (_W_out @ _H + _b_out).reshape(_g1.shape)
-    ax.contourf(_g1, _g2, (_Z >= 0).astype(int), levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
-    ax.contour(_g1, _g2, _Z, levels=[0], colors="black", linewidths=1.5)
-    ax.set_title(f"hidden layers: {_n} ({3 * _n} nodes)", fontsize=11)
-    ax.set_xlabel("$x_1$")
-axes[0].set_ylabel("$x_2$")
+        _Z_hidden = _W_next @ np.maximum(0, _Z_hidden) + _b_hidden
+        _creases.append(_Z_hidden[[1, 3]])
+    _Z = (_W_out @ np.maximum(0, _Z_hidden) + _b_out).reshape(_g1.shape)
+    ax.contourf(_g1, _g2, (_Z >= 0).astype(int), levels=1, alpha=0.35, colors=["#5dade2", "#f5b7b1"])
+    for _Z_crease in np.vstack(_creases):
+        ax.contour(_g1, _g2, _Z_crease.reshape(_g1.shape), levels=[0], colors="gray",
+                   linewidths=0.7, linestyles="--")
+    ax.contour(_g1, _g2, _Z, levels=[0], colors="black", linewidths=1.3)
+    _, _n_regions = ndimage.label(_Z >= 0)
+    ax.set_title(f"hidden layers: {_n} ({4 * _n} nodes)\nred regions: {_n_regions}", fontsize=11)
+    ax.set_aspect("equal")
+    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_xlabel("$x_1$"); ax.set_ylabel("$x_2$")
 plt.tight_layout()
 plt.show()
 ```
 
 ::: {.caption-note}
 - 黒い線：決定境界
+- 灰色の破線：折り目（平面を折るノードの重み付き和が 0 になる場所）
 - 重みは手で選んだ値（学習していない）
-- どの隠れ層もノードは3個（2個で折り、1個は $x_2$ をそのまま次の層へ渡す）
+- どの隠れ層もノードは4個（2個で $x_1$ の方向に、2個で $x_2$ の方向に折る）
 :::
 
 ::: {.takeaway}
-層を1つ重ねるたびに、ノードは3個ずつ増え、決定境界の線分は倍に増える
+層を1つ重ねるたびに、ノードは4個ずつ増え、決定境界で囲まれた領域は4倍に増える
 :::
 
 
