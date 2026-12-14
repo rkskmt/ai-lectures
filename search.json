@@ -1732,8 +1732,8 @@
     "objectID": "numpy-recipes.html#peek-plt-plot",
     "href": "numpy-recipes.html#peek-plt-plot",
     "title": "NumPy 用例集",
-    "section": "関数の形を折れ線グラフで見たい（plot）",
-    "text": "関数の形を折れ線グラフで見たい（plot）\n\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx = np.linspace(-3, 3, 100)\nplt.plot(x, x ** 2, label=\"x ** 2\")\nplt.plot(x, np.abs(x), \"--\", label=\"abs(x)\")    # 2本目。\"--\" は破線\nplt.xlabel(\"x\")\nplt.ylabel(\"y\")\nplt.legend()\nplt.grid(True)\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nノート\n\n\nlabel= で付けた名前が、plt.legend() で凡例として表示される"
+    "section": "関数の形を線グラフで見たい（plot）",
+    "text": "関数の形を線グラフで見たい（plot）\n\n\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx = np.linspace(-3, 3, 100)\nplt.plot(x, x ** 2, label=\"x ** 2\")\nplt.plot(x, np.abs(x), \"--\", label=\"abs(x)\")    # 2本目。\"--\" は破線\nplt.xlabel(\"x\")\nplt.ylabel(\"y\")\nplt.legend()\nplt.grid(True)\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nノート\n\n\nlabel= で付けた名前が、plt.legend() で凡例として表示される"
   },
   {
     "objectID": "numpy-recipes.html#peek-plt-scatter",
@@ -1845,7 +1845,7 @@
     "href": "robust-regression.html#絶対値の微分は符号だけになる",
     "title": "外れ値に強い回帰",
     "section": "絶対値の微分は、符号だけになる",
-    "text": "絶対値の微分は、符号だけになる\n\n\n勾配降下法には、損失の微分が要る\n\n\\(u^2\\) の微分：\\(2u\\)\n\\(|u|\\) の微分：\\(u\\) の符号\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n符号を返す関数 sign\n\n\n\n\\(\\mathrm{sign}(u)\\)：\\(u &gt; 0\\) なら \\(+1\\)、\\(u &lt; 0\\) なら \\(-1\\)、\\(u = 0\\) なら \\(0\\)\n\nコードでは np.sign\n\n\\(|u|\\) は \\(u = 0\\) で折れていて微分できない\n\nnp.sign(0) は 0 を返すので、勾配降下法はそのまま続けられる"
+    "text": "絶対値の微分は、符号だけになる\n\n\n勾配降下法には、損失の微分が要る\n\n\\(u^2\\) の微分：\\(2u\\)\n\\(|u|\\) の微分：\\(u\\) の符号\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n符号を返す関数 sign\n\n\n\n\\(\\mathrm{sign}(u)\\)：\\(u &gt; 0\\) なら \\(+1\\)、\\(u &lt; 0\\) なら \\(-1\\)、\\(u = 0\\) なら \\(0\\)\n\nコードでは np.sign\n\n\\(|u|\\) は \\(u = 0\\) で尖っていて微分できない\n\nnp.sign(0) は 0 を返すので、勾配降下法はそのまま続けられる"
   },
   {
     "objectID": "robust-regression.html#peek-mae-grad",
@@ -2020,7 +2020,7 @@
     "href": "knn-curse.html#peek-knn-roc",
     "title": "k-NN と次元の呪い",
     "section": "k-NN の ROC 曲線と AUC",
-    "text": "k-NN の ROC 曲線と AUC\n\n\nスコアの閾値を 0.5 から動かすことは、決定境界を動かすこと\nテストデータの 100 点のスコアから、k = 1、3、31 の ROC 曲線を描く\nroc_points と auc_of は、決定木の ROC 曲線と同じ関数\n\n\ndef roc_points(scores, y):\n    \"\"\"スコアに閾値を当てて、閾値ごとの TP Rate と FP Rate を返す\"\"\"\n    thresholds = list(np.unique(scores)) + [np.max(scores) + 1]   # スコアに現れる値と、全部を 0 と判定する値\n    tpr, fpr = [], []\n    for threshold in thresholds:\n        TP = np.sum((scores &gt;= threshold) & (y == 1))\n        FN = np.sum((scores &lt; threshold) & (y == 1))\n        FP = np.sum((scores &gt;= threshold) & (y == 0))\n        TN = np.sum((scores &lt; threshold) & (y == 0))\n        tpr.append(TP / (TP + FN))\n        fpr.append(FP / (FP + TN))\n    return tpr, fpr\n\ndef auc_of(tpr, fpr):\n    \"\"\"隣り合う 2 点の間の台形の面積を足す\"\"\"\n    auc = 0\n    for i in range(len(fpr) - 1):\n        auc += (fpr[i] - fpr[i + 1]) * (tpr[i] + tpr[i + 1]) / 2\n    return auc\n\nplt.figure(figsize=(5.5, 5.5))\naucs = []\nfor k in [1, 3, 31]:\n    scores = []\n    for x in X_test:                                     # テストデータの 100 点のスコア\n        scores.append(score_knn(X_train, y_train, x, k))\n    tpr, fpr = roc_points(np.array(scores), y_test)\n    aucs.append(auc_of(tpr, fpr))\n    print(f\"k = {k:2d}: AUC {aucs[-1]:.3f}\")\n    plt.plot(fpr, tpr, marker=\"o\", markersize=3, label=f\"k = {k}\")\nplt.plot([0, 1], [0, 1], color=\"gray\", linestyle=\"--\", label=\"random guess\")\nplt.xlabel(\"FP Rate\")\nplt.ylabel(\"TP Rate (Recall)\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.show()\n\nk =  1: AUC 0.797\nk =  3: AUC 0.879\nk = 31: AUC 0.844\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nk = 1 はスコアが 0 か 1 だけなので、曲線は 1 か所で折れるだけ\nk を増やすとスコアの段階が増え、曲線が細かくなる"
+    "text": "k-NN の ROC 曲線と AUC\n\n\nスコアの閾値を 0.5 から動かすことは、決定境界を動かすこと\nテストデータの 100 点のスコアから、k = 1、3、31 の ROC 曲線を描く\nroc_points と auc_of は、決定木の ROC 曲線と同じ関数\n\n\ndef roc_points(scores, y):\n    \"\"\"スコアに閾値を当てて、閾値ごとの TP Rate と FP Rate を返す\"\"\"\n    thresholds = list(np.unique(scores)) + [np.max(scores) + 1]   # スコアに現れる値と、全部を 0 と判定する値\n    tpr, fpr = [], []\n    for threshold in thresholds:\n        TP = np.sum((scores &gt;= threshold) & (y == 1))\n        FN = np.sum((scores &lt; threshold) & (y == 1))\n        FP = np.sum((scores &gt;= threshold) & (y == 0))\n        TN = np.sum((scores &lt; threshold) & (y == 0))\n        tpr.append(TP / (TP + FN))\n        fpr.append(FP / (FP + TN))\n    return tpr, fpr\n\ndef auc_of(tpr, fpr):\n    \"\"\"隣り合う 2 点の間の台形の面積を足す\"\"\"\n    auc = 0\n    for i in range(len(fpr) - 1):\n        auc += (fpr[i] - fpr[i + 1]) * (tpr[i] + tpr[i + 1]) / 2\n    return auc\n\nplt.figure(figsize=(5.5, 5.5))\naucs = []\nfor k in [1, 3, 31]:\n    scores = []\n    for x in X_test:                                     # テストデータの 100 点のスコア\n        scores.append(score_knn(X_train, y_train, x, k))\n    tpr, fpr = roc_points(np.array(scores), y_test)\n    aucs.append(auc_of(tpr, fpr))\n    print(f\"k = {k:2d}: AUC {aucs[-1]:.3f}\")\n    plt.plot(fpr, tpr, marker=\"o\", markersize=3, label=f\"k = {k}\")\nplt.plot([0, 1], [0, 1], color=\"gray\", linestyle=\"--\", label=\"random guess\")\nplt.xlabel(\"FP Rate\")\nplt.ylabel(\"TP Rate (Recall)\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.show()\n\nk =  1: AUC 0.797\nk =  3: AUC 0.879\nk = 31: AUC 0.844\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nk = 1 はスコアが 0 か 1 だけなので、曲線は線分2本だけ\nk を増やすとスコアの段階が増え、曲線が細かくなる"
   },
   {
     "objectID": "knn-curse.html#もう一次元特徴量があったとしよう",
@@ -2272,7 +2272,7 @@
     "href": "classification-2d-boundaries.html#peek-tree-roc",
     "title": "2次元の特徴量で分類",
     "section": "決定木の ROC 曲線と AUC",
-    "text": "決定木の ROC 曲線と AUC\n\n\nスコアの閾値を 0.5 から動かすことは、決定境界を動かすこと\n\nROC 曲線は、閾値を全通り動かしたときの TP Rate と FP Rate\n\nROC 曲線のコードと同じ計算を、重さの代わりに決定木のスコア（領域ごとの Salmon の割合）で行う\n\nスコアに当てる閾値は、スコアに現れる値と、全部を Sea bass と判定する値（最大値 + 1）\n\n面積は、AUCと同じく、隣り合う 2 点の間の台形を足して求める\n\n\ndef roc_points(scores, y):\n    \"\"\"スコアに閾値を当てて、閾値ごとの TP Rate と FP Rate を返す\"\"\"\n    thresholds = list(np.unique(scores)) + [np.max(scores) + 1]   # スコアに現れる値と、全部を 0 と判定する値\n    tpr, fpr = [], []\n    for threshold in thresholds:\n        TP = np.sum((scores &gt;= threshold) & (y == 1))\n        FN = np.sum((scores &lt; threshold) & (y == 1))\n        FP = np.sum((scores &gt;= threshold) & (y == 0))\n        TN = np.sum((scores &lt; threshold) & (y == 0))\n        tpr.append(TP / (TP + FN))\n        fpr.append(FP / (FP + TN))\n    return tpr, fpr\n\ndef auc_of(tpr, fpr):\n    \"\"\"隣り合う 2 点の間の台形の面積を足す\"\"\"\n    auc = 0\n    for i in range(len(fpr) - 1):\n        auc += (fpr[i] - fpr[i + 1]) * (tpr[i] + tpr[i + 1]) / 2\n    return auc\n\ntpr, fpr = roc_points(scores_tree, y)\nauc_tree = auc_of(tpr, fpr)\nprint(f\"AUC of the alternating-split tree (depth 2): {auc_tree:.3f}\")\n\nplt.figure(figsize=(5, 5))\nplt.plot(fpr, tpr, color=\"#e74c3c\", marker=\"o\", label=\"alternating-split tree\")\nplt.plot([0, 1], [0, 1], color=\"gray\", linestyle=\"--\", label=\"random guess\")\nplt.xlabel(\"FP Rate\")\nplt.ylabel(\"TP Rate (Recall)\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.show()\n\nAUC of the alternating-split tree (depth 2): 0.963\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n領域が 4 つなので、スコアは 4 通り以下になり、曲線は数か所で折れるだけの粗い形になる"
+    "text": "決定木の ROC 曲線と AUC\n\n\nスコアの閾値を 0.5 から動かすことは、決定境界を動かすこと\n\nROC 曲線は、閾値を全通り動かしたときの TP Rate と FP Rate\n\nROC 曲線のコードと同じ計算を、重さの代わりに決定木のスコア（領域ごとの Salmon の割合）で行う\n\nスコアに当てる閾値は、スコアに現れる値と、全部を Sea bass と判定する値（最大値 + 1）\n\n面積は、AUCと同じく、隣り合う 2 点の間の台形を足して求める\n\n\ndef roc_points(scores, y):\n    \"\"\"スコアに閾値を当てて、閾値ごとの TP Rate と FP Rate を返す\"\"\"\n    thresholds = list(np.unique(scores)) + [np.max(scores) + 1]   # スコアに現れる値と、全部を 0 と判定する値\n    tpr, fpr = [], []\n    for threshold in thresholds:\n        TP = np.sum((scores &gt;= threshold) & (y == 1))\n        FN = np.sum((scores &lt; threshold) & (y == 1))\n        FP = np.sum((scores &gt;= threshold) & (y == 0))\n        TN = np.sum((scores &lt; threshold) & (y == 0))\n        tpr.append(TP / (TP + FN))\n        fpr.append(FP / (FP + TN))\n    return tpr, fpr\n\ndef auc_of(tpr, fpr):\n    \"\"\"隣り合う 2 点の間の台形の面積を足す\"\"\"\n    auc = 0\n    for i in range(len(fpr) - 1):\n        auc += (fpr[i] - fpr[i + 1]) * (tpr[i] + tpr[i + 1]) / 2\n    return auc\n\ntpr, fpr = roc_points(scores_tree, y)\nauc_tree = auc_of(tpr, fpr)\nprint(f\"AUC of the alternating-split tree (depth 2): {auc_tree:.3f}\")\n\nplt.figure(figsize=(5, 5))\nplt.plot(fpr, tpr, color=\"#e74c3c\", marker=\"o\", label=\"alternating-split tree\")\nplt.plot([0, 1], [0, 1], color=\"gray\", linestyle=\"--\", label=\"random guess\")\nplt.xlabel(\"FP Rate\")\nplt.ylabel(\"TP Rate (Recall)\")\nplt.legend()\nplt.grid(True, alpha=0.3)\nplt.show()\n\nAUC of the alternating-split tree (depth 2): 0.963\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n領域が 4 つなので、スコアは 4 通り以下になり、曲線は数本の線分でできた粗い形になる"
   },
   {
     "objectID": "classification-basics-1d.html#peek-decision-boundary",
@@ -2293,7 +2293,7 @@
     "href": "classification-basics-1d.html#peek-roc",
     "title": "機械学習 Classification",
     "section": "ROC曲線：分類器の性能を可視化",
-    "text": "ROC曲線：分類器の性能を可視化\n\n\nPrecision と Recall はトレードオフ\n\n1つの閾値での値だけでは、分類器の性能を表せない\n\nROC（Receiver Operating Characteristic）曲線：閾値を全通り試した結果を描いた図\n\n\nROC曲線の描き方：全閾値で以下を計算して折れ線グラフにする\n\n\n縦軸（Recall）：TP Rate\\(= \\dfrac{TP}{TP + FN}\\)\n横軸（Precisionの代わり）：FP Rate\\(= \\dfrac{FP}{FP + TN}\\)"
+    "text": "ROC曲線：分類器の性能を可視化\n\n\nPrecision と Recall はトレードオフ\n\n1つの閾値での値だけでは、分類器の性能を表せない\n\nROC（Receiver Operating Characteristic）曲線：閾値を全通り試した結果を描いた図\n\n\nROC曲線の描き方：全閾値で以下を計算し、点を線でつなぐ\n\n\n縦軸（Recall）：TP Rate\\(= \\dfrac{TP}{TP + FN}\\)\n横軸（Precisionの代わり）：FP Rate\\(= \\dfrac{FP}{FP + TN}\\)"
   },
   {
     "objectID": "classification-basics-1d.html#roc曲線の見方",
@@ -2321,7 +2321,7 @@
     "href": "classification-evaluation.html#peek-generalization-gap",
     "title": "過学習と汎化",
     "section": "汎化誤差と汎化ギャップ",
-    "text": "汎化誤差と汎化ギャップ\n\n\n誤差（error）：間違いの多さ\n\n成績が高いほど、誤差は小さい\n\n\n\n\n\n名前\n意味\n深さを変える実験では\n\n\n\n\n訓練誤差（training error）\n訓練データでの誤差\n訓練データの折れ線\n\n\n汎化誤差（generalization error）\n学習に使っていないデータでの誤差\nテストデータの折れ線\n\n\n汎化ギャップ（generalization gap）\n訓練誤差と汎化誤差の差\n2本の折れ線の差\n\n\n\n\n過学習：訓練誤差は小さいのに、汎化誤差は大きい（汎化ギャップが大きい）状態"
+    "text": "汎化誤差と汎化ギャップ\n\n\n誤差（error）：間違いの多さ\n\n成績が高いほど、誤差は小さい\n\n\n\n\n\n名前\n意味\n深さを変える実験では\n\n\n\n\n訓練誤差（training error）\n訓練データでの誤差\n訓練データの線\n\n\n汎化誤差（generalization error）\n学習に使っていないデータでの誤差\nテストデータの線\n\n\n汎化ギャップ（generalization gap）\n訓練誤差と汎化誤差の差\n線の間隔\n\n\n\n\n過学習：訓練誤差は小さいのに、汎化誤差は大きい（汎化ギャップが大きい）状態"
   },
   {
     "objectID": "classification-evaluation.html#peek-refit-all",
@@ -2342,7 +2342,7 @@
     "href": "linear-regression.html#peek-mse",
     "title": "線形回帰と正則化",
     "section": "損失関数：二乗誤差（MSE）",
-    "text": "損失関数：二乗誤差（MSE）\n\n\nMSE（Mean Squared Error / 平均二乗誤差）：各魚の「予測と実際のズレ」を二乗して平均した値\n\n\\[L(a, b) = \\frac{1}{N} \\sum_{i} \\left( \\underbrace{a x^{(i)} + b}_{\\text{予測}} - \\underbrace{t^{(i)}}_{\\text{実際}} \\right)^2\\]\n\n右肩の \\((i)\\)：\\(i\\) 番目のデータ\n\n\n誤差を 2 乗して集めた SSE を、点の数で割った平均\n全魚のズレを1本のベクトルと見ると、MSE はそのノルム（norm・ベクトルの長さ）の2乗を \\(N\\) で割ったもの\n\n\n\n\n\n\n\n\n損失関数は MSE だけではない\n\n\n\nズレの絶対値の平均でも「小さいほど良い直線」は測れる\n\nMAE（Mean Absolute Error / 平均絶対誤差）\n\nズレの4乗の平均でもよい\n\n「ズレが減るほど小さくなる」関数なら損失関数の候補になれる\n\n今回 MSE を選ぶ理由は微分のしやすさ\n\n絶対値は 0 のところで折れていて微分できない\n二乗なら微分がきれい\n\nMAE を損失にした回帰は外れ値に強い回帰で扱う"
+    "text": "損失関数：二乗誤差（MSE）\n\n\nMSE（Mean Squared Error / 平均二乗誤差）：各魚の「予測と実際のズレ」を二乗して平均した値\n\n\\[L(a, b) = \\frac{1}{N} \\sum_{i} \\left( \\underbrace{a x^{(i)} + b}_{\\text{予測}} - \\underbrace{t^{(i)}}_{\\text{実際}} \\right)^2\\]\n\n右肩の \\((i)\\)：\\(i\\) 番目のデータ\n\n\n誤差を 2 乗して集めた SSE を、点の数で割った平均\n全魚のズレを1本のベクトルと見ると、MSE はそのノルム（norm・ベクトルの長さ）の2乗を \\(N\\) で割ったもの\n\n\n\n\n\n\n\n\n損失関数は MSE だけではない\n\n\n\nズレの絶対値の平均でも「小さいほど良い直線」は測れる\n\nMAE（Mean Absolute Error / 平均絶対誤差）\n\nズレの4乗の平均でもよい\n\n「ズレが減るほど小さくなる」関数なら損失関数の候補になれる\n\n今回 MSE を選ぶ理由は微分のしやすさ\n\n絶対値は 0 のところで尖っていて微分できない\n二乗なら微分がきれい\n\nMAE を損失にした回帰は外れ値に強い回帰で扱う"
   },
   {
     "objectID": "linear-regression.html#peek-mse-grad",
@@ -2391,7 +2391,7 @@
     "href": "clustering-kmeans.html#ハイパーパラメータ-k-の決め方エルボー法elbow-method",
     "title": "教師なし学習とクラスタリング",
     "section": "ハイパーパラメータ k の決め方：エルボー法（Elbow Method）",
-    "text": "ハイパーパラメータ k の決め方：エルボー法（Elbow Method）\n\n\n標準化した80個の点（z_brightness, z_weights）では、\\(k = 2\\) と決めて進めた\n\\(k\\) もデータから決めたい\nエルボー法：k を 1 から順に増やしながら SSE を測り、折れ曲がる所を探す\n\n各 k では、ランダムリスタートで SSE 最小の答えを採る\n\n\n\nks = range(1, 9)\nsse_list = []\nfor k in ks:\n    labels_k, cx_k, cy_k = kmeans_best(z_brightness, z_weights, k)\n    sse_list.append(sse(z_brightness, z_weights, labels_k, cx_k, cy_k))\nprint(np.array(sse_list).round(1))\n\n\n\n[160.   67.8  49.2  37.2  25.9  22.2  18.8  16.9]\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nエルボー（肘）の見方\n\n\n\nグラフが急激に折れ曲がる点（肘のような形）が最適な k の目安\n\nそれ以上増やしても改善幅が小さい\n\nこのデータでは k=2 で折れている"
+    "text": "ハイパーパラメータ k の決め方：エルボー法（Elbow Method）\n\n\n標準化した80個の点（z_brightness, z_weights）では、\\(k = 2\\) と決めて進めた\n\\(k\\) もデータから決めたい\nエルボー法：k を 1 から順に増やしながら SSE を測り、曲がる所を探す\n\n各 k では、ランダムリスタートで SSE 最小の答えを採る\n\n\n\nks = range(1, 9)\nsse_list = []\nfor k in ks:\n    labels_k, cx_k, cy_k = kmeans_best(z_brightness, z_weights, k)\n    sse_list.append(sse(z_brightness, z_weights, labels_k, cx_k, cy_k))\nprint(np.array(sse_list).round(1))\n\n\n\n[160.   67.8  49.2  37.2  25.9  22.2  18.8  16.9]\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nエルボー（肘）の見方\n\n\n\nグラフが急に曲がる点（肘のような形）が最適な k の目安\n\nそれ以上増やしても改善幅が小さい\n\nこのデータでは k=2 で曲がっている"
   },
   {
     "objectID": "classification-evaluation.html#ハイパーパラメータはどう決めるべきなのか",
@@ -2559,7 +2559,7 @@
     "href": "classification-2d-boundaries.html#少ない候補で最適解が見つかる",
     "title": "2次元の特徴量で分類",
     "section": "少ない候補で最適解が見つかる",
-    "text": "少ない候補で最適解が見つかる\n\n\n\n（参考）総当たりと描画のコード\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\n# 候補ごとの加重平均ジニ不純度を折れ線にする\nginis = [weighted_gini_at(t) for t in candidates]\nbest_i = int(np.argmin(ginis))\nplt.figure(figsize=(7, 4))\nplt.plot(candidates, ginis, \"o-\", color=\"#2980b9\", markersize=4)\nplt.scatter([candidates[best_i]], [ginis[best_i]], color=\"#e74c3c\", s=120,\n            zorder=3, label=f\"best: {candidates[best_i]:.2f}\")\nplt.xlabel(\"Threshold (lightness)\")\nplt.ylabel(\"Weighted Gini impurity\")\nplt.legend()\nplt.grid(True, alpha=0.4)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n最適な閾値は、人が決めた 5.5 より少し左\nこの縦線での誤分類は 8匹（正答率 90.0%）\n\n5.5 の縦線より誤分類が少ない"
+    "text": "少ない候補で最適解が見つかる\n\n\n\n（参考）総当たりと描画のコード\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\n# 候補ごとの加重平均ジニ不純度を線でつないで描く\nginis = [weighted_gini_at(t) for t in candidates]\nbest_i = int(np.argmin(ginis))\nplt.figure(figsize=(7, 4))\nplt.plot(candidates, ginis, \"o-\", color=\"#2980b9\", markersize=4)\nplt.scatter([candidates[best_i]], [ginis[best_i]], color=\"#e74c3c\", s=120,\n            zorder=3, label=f\"best: {candidates[best_i]:.2f}\")\nplt.xlabel(\"Threshold (lightness)\")\nplt.ylabel(\"Weighted Gini impurity\")\nplt.legend()\nplt.grid(True, alpha=0.4)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n最適な閾値は、人が決めた 5.5 より少し左\nこの縦線での誤分類は 8匹（正答率 90.0%）\n\n5.5 の縦線より誤分類が少ない"
   },
   {
     "objectID": "classification-2d-boundaries.html#特徴量行列から値を取り出す",
@@ -4407,7 +4407,7 @@
     "href": "nn-deep.html#peek-depth",
     "title": "層を深くする",
     "section": "NNにおける深さ（Depth）",
-    "text": "NNにおける深さ（Depth）\n\n\n\n深さ：層の数\n\n幅を増やすとノードの直線が増える\n深さを増やすと出力層が組み合わせる線が折れ線になる\n\n\n\n\n\n\n\n\n\nパラメータの数\n\n\n入力2個、幅8の隠れ層2つ、出力1個のNNでは \\(\\underbrace{8\\times2}_{W^{[1]}} + \\underbrace{8}_{\\mathbb{b}^{[1]}} + \\underbrace{8\\times8}_{W^{[2]}} + \\underbrace{8}_{\\mathbb{b}^{[2]}} + \\underbrace{1\\times8}_{W^{[3]}} + \\underbrace{1}_{b^{[3]}} = 105\\) 個"
+    "text": "NNにおける深さ（Depth）\n\n\n\n深さ：層の数\n\n幅を増やすとノードの直線が増える\n深さを増やすと出力層が組み合わせる線が曲がる\n\n\n\n\n\n\n\n\n\nパラメータの数\n\n\n入力2個、幅8の隠れ層2つ、出力1個のNNでは \\(\\underbrace{8\\times2}_{W^{[1]}} + \\underbrace{8}_{\\mathbb{b}^{[1]}} + \\underbrace{8\\times8}_{W^{[2]}} + \\underbrace{8}_{\\mathbb{b}^{[2]}} + \\underbrace{1\\times8}_{W^{[3]}} + \\underbrace{1}_{b^{[3]}} = 105\\) 個"
   },
   {
     "objectID": "nn-deep.html#peek-deep-backward",
@@ -4602,29 +4602,29 @@
     "objectID": "nn-deep.html#peek-polyline",
     "href": "nn-deep.html#peek-polyline",
     "title": "層を深くする",
-    "section": "第2層のノードは、2層NNの決定境界と同じ折れ線を次の層へ渡す",
-    "text": "第2層のノードは、2層NNの決定境界と同じ折れ線を次の層へ渡す\n\n\n第2層のノードが計算する重み付き和は、2層NNの出力層と同じ\n\n0 になる場所は、2層NNの決定境界と同じく折れ線\n\n重み付き和に適用する活性化関数\n\n2層NNの出力層：σ（答えを出す）\n3層NNにおける第2層：ReLU（次の層へ渡す）\n\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：重み付き和が 0 になる場所\n破線：第1層のノード \\(h_1 = \\mathrm{ReLU}(x_1)\\)、\\(h_2 = \\mathrm{ReLU}(x_2)\\) が平面を分ける直線\n\n\n\n3層NNの出力層が組み合わせるのは、直線ではなく折れ線"
+    "section": "第2層のノードでは、境目が2層NNの決定境界と同じ形になる",
+    "text": "第2層のノードでは、境目が2層NNの決定境界と同じ形になる\n\n\n第2層のノードが計算する重み付き和は、2層NNの出力層と同じ\n\n境目も、2層NNの決定境界と同じ形になる\n\n重み付き和に適用する活性化関数\n\n2層NNの出力層：σ（答えを出す）\n3層NNにおける第2層：ReLU（次の層へ渡す）\n\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：ノードの境目（\\(z = 0\\)）\n破線：第1層のノード \\(h_1 = \\mathrm{ReLU}(x_1)\\)、\\(h_2 = \\mathrm{ReLU}(x_2)\\) が平面を分ける直線\n\n\n\n3層NNの出力層が組み合わせるのは、直線ではなく曲がった線"
   },
   {
     "objectID": "nn-deep.html#peek-deep-node-lines",
     "href": "nn-deep.html#peek-deep-node-lines",
     "title": "層を深くする",
-    "section": "学習した3層NNでも、出力層が組み合わせるのは折れ線",
-    "text": "学習した3層NNでも、出力層が組み合わせるのは折れ線\n\n\n\n\n\n\n\n\n灰色の線：ノードごとに、重み付き和が 0 になる場所\nパラメータは、学習のコードで学習した値"
+    "section": "学習した3層NNでも、出力層が組み合わせるのは曲がった線",
+    "text": "学習した3層NNでも、出力層が組み合わせるのは曲がった線\n\n\n\n\n\n\n\n\n灰色の線：ノードごとの境目（\\(z = 0\\)）\nパラメータは、学習のコードで学習した値"
   },
   {
     "objectID": "nn-deep.html#隠れ層の数を変えて学習するtensorflow-playground",
     "href": "nn-deep.html#隠れ層の数を変えて学習するtensorflow-playground",
     "title": "層を深くする",
     "section": "隠れ層の数を変えて学習する（TensorFlow Playground）",
-    "text": "隠れ層の数を変えて学習する（TensorFlow Playground）\n\n\n\nTensorFlow Playground を別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n▶ を押すと学習が始まる\nカーソルを乗せたノードの出力が、右の大きな図に表示される\n\n第1層のノード：境目は直線\n第2層のノード：境目は折れ線\n\nHIDDEN LAYERS の ＋ と − で、隠れ層の数を変えられる"
+    "text": "隠れ層の数を変えて学習する（TensorFlow Playground）\n\n\n\nTensorFlow Playground を別タブで開く\n\n\n\n\n\n\n\nチェックポイント\n\n\n\n▶ を押すと学習が始まる\nカーソルを乗せたノードの出力が、右の大きな図に表示される\n\n第1層のノード：境目は直線\n第2層のノード：境目は曲がった線\n\nHIDDEN LAYERS の ＋ と − で、隠れ層の数を変えられる"
   },
   {
     "objectID": "nn-deep.html#まとめ",
     "href": "nn-deep.html#まとめ",
     "title": "層を深くする",
     "section": "まとめ",
-    "text": "まとめ\n\n\n\n\n\n\n\n\n\n比べるもの\n2層NN\n3層NN\n\n\n\n\n層の計算\n重み付き和 → 活性化関数\n同じ\n\n\nパラメータの勾配\ndelta × 接続元の値\n同じ\n\n\n手前の層へ渡す delta\ndelta に重みを掛け、活性化関数の微分を掛ける\n同じ式を、層ごとに繰り返す\n\n\n学習の1回分\nforward → backward → update\n同じ\n\n\n出力層が組み合わせる線\n直線\n折れ線\n\n\ndelta に掛かる活性化関数の微分\n1回\n入力側の層ほど多い\n\n\n\n\n深さ：層の数\n\n決定境界の線分は、層の数に対して指数的に増える\n\n勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること\n\nReLU の微分は \\(z &gt; 0\\) の側で 1 なので、ロジスティック関数より起きにくい"
+    "text": "まとめ\n\n\n\n\n\n\n\n\n\n比べるもの\n2層NN\n3層NN\n\n\n\n\n層の計算\n重み付き和 → 活性化関数\n同じ\n\n\nパラメータの勾配\ndelta × 接続元の値\n同じ\n\n\n手前の層へ渡す delta\ndelta に重みを掛け、活性化関数の微分を掛ける\n同じ式を、層ごとに繰り返す\n\n\n学習の1回分\nforward → backward → update\n同じ\n\n\n出力層が組み合わせる線\n直線\n曲がった線\n\n\ndelta に掛かる活性化関数の微分\n1回\n入力側の層ほど多い\n\n\n\n\n深さ：層の数\n\n決定境界の線分は、層の数に対して指数的に増える\n\n勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること\n\nReLU の微分は \\(z &gt; 0\\) の側で 1 なので、ロジスティック関数より起きにくい"
   },
   {
     "objectID": "nn-deep.html#練習問題隠れ層を重ねて山を増やす",
@@ -4638,7 +4638,7 @@
     "href": "nn-deep.html#解答例隠れ層を重ねて山を増やす",
     "title": "層を深くする",
     "section": "解答例：隠れ層を重ねて山を増やす",
-    "text": "解答例：隠れ層を重ねて山を増やす\n\n\n\n解答例を見る\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndef layer(v):\n    h1 = relu(v)\n    h2 = relu(v - 1)\n    return 2 * h1 - 4 * h2\n\nx = np.linspace(-0.5, 2.5, 601)\nvalue = x\nfig, axes = plt.subplots(3, 1, figsize=(6.5, 5.4), sharex=True)\nfor n in range(3):\n    value = layer(value)        # 隠れ層を1つ重ねる\n    axes[n].plot(x, value, color=\"#e74c3c\")\n    axes[n].set_title(f\"hidden layers: {n + 1}\", fontsize=11)\n    axes[n].grid(True, alpha=0.3)\naxes[2].set_xlabel(\"x\")\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n重ねた隠れ層の数\n山の数\n\n\n\n\n1\n1\n\n\n2\n2\n\n\n3\n4\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n隠れ層を1つ重ねるたびに、山の数は2倍になる\n\nどの隠れ層もノードは2個\n\n隠れ層が1つのNNでは、グラフが折れる場所ごとにノードが1個要る"
+    "text": "解答例：隠れ層を重ねて山を増やす\n\n\n\n解答例を見る\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\ndef layer(v):\n    h1 = relu(v)\n    h2 = relu(v - 1)\n    return 2 * h1 - 4 * h2\n\nx = np.linspace(-0.5, 2.5, 601)\nvalue = x\nfig, axes = plt.subplots(3, 1, figsize=(6.5, 5.4), sharex=True)\nfor n in range(3):\n    value = layer(value)        # 隠れ層を1つ重ねる\n    axes[n].plot(x, value, color=\"#e74c3c\")\n    axes[n].set_title(f\"hidden layers: {n + 1}\", fontsize=11)\n    axes[n].grid(True, alpha=0.3)\naxes[2].set_xlabel(\"x\")\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\n\n\n\n重ねた隠れ層の数\n山の数\n\n\n\n\n1\n1\n\n\n2\n2\n\n\n3\n4\n\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n隠れ層を重ねるたびに、山の数は2倍になる\n\nどの隠れ層もノードは2個"
   },
   {
     "objectID": "nn-deep.html#演習1隠れ層が3つのnnを実装せよ",
@@ -4665,15 +4665,8 @@
     "objectID": "nn-deep.html#peek-deep-segments",
     "href": "nn-deep.html#peek-deep-segments",
     "title": "層を深くする",
-    "section": "層を重ねるたびに、決定境界の線分が倍に増える",
-    "text": "層を重ねるたびに、決定境界の線分が倍に増える\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：決定境界\n重みは手で選んだ値（学習していない）\nどの隠れ層もノードは3個（2個で折り、1個は \\(x_2\\) をそのまま次の層へ渡す）\n\n\n\n層を1つ重ねるたびに、ノードは3個ずつ増え、決定境界の線分は倍に増える"
-  },
-  {
-    "objectID": "nn-multilayer.html#もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
-    "href": "nn-multilayer.html#もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
-    "title": "並列NNによる複雑な境界",
-    "section": "もし隠れ層の σ がなければ決定境界が直線に戻ってしまう",
-    "text": "もし隠れ層の σ がなければ決定境界が直線に戻ってしまう\n\n\n隠れ層のノードが σ を適用せず、重み付き和をそのまま出力するとした場合\n\n隠れ層：\\(h_1 = w_{11}x_1 + w_{12}x_2 + b_1\\)、\\(h_2 = w_{21}x_1 + w_{22}x_2 + b_2\\)\n出力層の重み付き和：\\(z = w_1h_1 + w_2h_2 + b\\)\n\n\n\\[\\begin{aligned}\nz &= w_1(w_{11}x_1 + w_{12}x_2 + b_1) + w_2(w_{21}x_1 + w_{22}x_2 + b_2) + b\\\\\n&= \\underbrace{(w_1w_{11} + w_2w_{21})}_{A}\\,x_1 + \\underbrace{(w_1w_{12} + w_2w_{22})}_{B}\\,x_2 + \\underbrace{(w_1b_1 + w_2b_2 + b)}_{C}\n\\end{aligned}\\]\n\n\\(z = Ax_1 + Bx_2 + C\\) の形なので、決定境界 \\(z = 0\\) はただの直線\n\n\n\n\n\n\n\n\n\n隠れ層にノードを16個並べ、σ を適用せずに学習した結果"
+    "section": "隠れ層は平面を折りたたみ、出力層はそれを直線で切る",
+    "text": "隠れ層は平面を折りたたみ、出力層はそれを直線で切る\n\n\n折り目：ノードの境目（ReLU のグラフが曲がる場所）\n\n\n\n\n増やすもの\n紙でいうと\nノード1個が入れる折り目\n\n\n\n\n幅\n同じ紙に折り目を1本ずつ足す（蛇腹折り）\n1本\n\n\n深さ\n折りたたんだ紙を、さらに折る\n重なった紙の枚数分\n\n\n\n\n出力層は、最後の隠れ層が渡す折りたたまれた平面の角を、直線で切り落とす\n\n切り口：決定境界\n入力の平面に広げたとき、切り落とした角は決定境界で囲まれた菱形になって並ぶ（紙を折りたたみ、角をハサミで切ると穴が並ぶのと同じ）\n\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：決定境界\n灰色の破線：折り目\n重みは手で選んだ値（学習していない）\nどの隠れ層もノードは4個（2個で \\(x_1\\) の方向に、2個で \\(x_2\\) の方向に半分に折る）\n隠れ層1つで同じ折り目を入れるには、破線1本ごとにノードが1個要る（右端の図は破線30本）\n\n\n\n層を重ねるたびに、ノードは4個ずつ増え、決定境界で囲まれた領域は4倍に増える"
   },
   {
     "objectID": "nn-multilayer.html#練習問題2層nnの-z-をグラフに描く",
@@ -4688,5 +4681,19 @@
     "title": "並列NNによる複雑な境界",
     "section": "解答例：2層NNの \\(z\\) をグラフに描く",
     "text": "解答例：2層NNの \\(z\\) をグラフに描く\n\n\n\n\n\n\n\n\n\n\n\\(x\\)\n\\(h_1 = \\mathrm{ReLU}(x)\\)\n\\(h_2 = \\mathrm{ReLU}(x-1)\\)\n\\(z = h_1 - 2h_2\\)\n\n\n\n\n\\(-1\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(1\\)\n\\(1\\)\n\\(0\\)\n\\(1\\)\n\n\n\\(2\\)\n\\(2\\)\n\\(1\\)\n\\(0\\)\n\n\n\\(3\\)\n\\(3\\)\n\\(2\\)\n\\(-1\\)\n\n\n\n\n\n解答例を見る\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx = np.linspace(-2, 3, 300)\nz = relu(x) - 2 * relu(x - 1)\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(x, z, color=\"#e74c3c\")\nplt.plot([-1, 0, 1, 2, 3], [0, 0, 1, 0, -1], \"ko\")    # 計算した5点\nplt.axvline(x=0, color=\"gray\", linestyle=\":\")\nplt.axvline(x=1, color=\"gray\", linestyle=\":\")\nplt.xlabel(\"x\")\nplt.ylabel(\"z\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\nグラフの傾きは \\(x=0\\) と \\(x=1\\) で変わる。\\(x=0\\) からは \\(h_1\\) が、\\(x=1\\) からは \\(h_2\\) が増え始める。"
+  },
+  {
+    "objectID": "nn-multilayer.html#注意-もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
+    "href": "nn-multilayer.html#注意-もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
+    "title": "並列NNによる複雑な境界",
+    "section": "【注意】 もし隠れ層の σ がなければ決定境界が直線に戻ってしまう",
+    "text": "【注意】 もし隠れ層の σ がなければ決定境界が直線に戻ってしまう\n\n\n隠れ層のノードが σ を適用せず、重み付き和をそのまま出力するとした場合\n\n隠れ層：\\(h_1 = w_{11}x_1 + w_{12}x_2 + b_1\\)、\\(h_2 = w_{21}x_1 + w_{22}x_2 + b_2\\)\n出力層の重み付き和：\\(z = w_1h_1 + w_2h_2 + b\\)\n\n\n\\[\\begin{aligned}\nz &= w_1(w_{11}x_1 + w_{12}x_2 + b_1) + w_2(w_{21}x_1 + w_{22}x_2 + b_2) + b\\\\\n&= \\underbrace{(w_1w_{11} + w_2w_{21})}_{A}\\,x_1 + \\underbrace{(w_1w_{12} + w_2w_{22})}_{B}\\,x_2 + \\underbrace{(w_1b_1 + w_2b_2 + b)}_{C}\n\\end{aligned}\\]\n\n\\(z = Ax_1 + Bx_2 + C\\) の形なので、決定境界 \\(z = 0\\) はただの直線\n\n\n\n\n\n\n\n\n\n隠れ層にノードを16個並べ、σ を適用せずに学習した結果"
+  },
+  {
+    "objectID": "nn-multilayer.html#peek-ffn-mlp",
+    "href": "nn-multilayer.html#peek-ffn-mlp",
+    "title": "並列NNによる複雑な境界",
+    "section": "FFN と MLP",
+    "text": "FFN と MLP\n\n\nFFN（Feed-Forward Network）：どの接続も出力側へ向かうNN\nMLP（Multi-Layer Perceptron、多層パーセプトロン）：隠れ層がある FFN\n\n\n\n\n\n\n隠れ層\nFFN\nMLP\nDNN\n\n\n\n\n1層NN\nなし\n○\n×\n×\n\n\n2層NN\n1つ\n○\n○\n×\n\n\n3層NN\n2つ\n○\n○\n○\n\n\n\n\n\nDNN（Deep Neural Network）：隠れ層を2つ以上重ねたNN\n\n\n隠れ層が1つの2層NNも MLP"
   }
 ]
