@@ -3017,13 +3017,6 @@
     "text": "入力から隠れ層出力までのForward\n\n\n\n\n\n記号\n意味\n\n\n\n\n\\(W^{[1]},\\ \\mathbb{b}^{[1]}\\)\n第1層（隠れ層）の重みとバイアス\n\n\n\\(W^{[2]},\\ b^{[2]}\\)\n第2層（出力層）の重みとバイアス\n\n\n\n\n右肩の角かっこ \\([1]\\)、\\([2]\\)：層の番号（丸かっこの \\((i)\\) はデータの番号）\n\n隠れ層の各ノードは、入力とパラメータを線形結合したうえ ReLU を適用した値を出力\n\\[\\mathbb{h} = \\mathrm{ReLU}(\\mathbb{z}^{[1]}), \\qquad \\mathbb{z}^{[1]} = W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]}\\]\n\\[W^{[1]} = \\begin{pmatrix} w_{11} & w_{12} \\\\ w_{21} & w_{22} \\end{pmatrix}, \\qquad\n\\mathbb{b}^{[1]} = \\begin{pmatrix} b_1 \\\\ b_2 \\end{pmatrix}, \\qquad\n\\mathbb{x} = \\begin{pmatrix} x_1 \\\\ x_2 \\end{pmatrix}\\]\n\n\n\\(\\mathbb{h}\\)：隠れ層のノード（\\(h_1\\)、\\(h_2\\)）の出力を並べたベクトル\n\\(W^{[1]}\\) の各行：隠れ層にかけるパラメータ \\(\\mathbb{w}^{\\mathsf T}\\)\n\\(\\mathbb{z}^{[1]}\\)：隠れ層の直線を並べたベクトル\n\\(\\mathbb{x}\\)：入力データ\n\n\n\n\\(\\mathbb{z}^{[1]}\\) の行ごとに、ノード1個の重み付き和を計算している\n\n上の行：\\(z_1 = w_{11}x_1 + w_{12}x_2 + b_1\\)\n下の行：\\(z_2 = w_{21}x_1 + w_{22}x_2 + b_2\\)\n\n\n【例】\n\\[W^{[1]} = \\begin{pmatrix} 0.3 & -0.2 \\\\ -0.4 & 0.6 \\end{pmatrix}, \\qquad\n\\mathbb{b}^{[1]} = \\begin{pmatrix} 0.1 \\\\ 0 \\end{pmatrix}, \\qquad\n\\mathbb{x} = \\begin{pmatrix} 1.0 \\\\ 0.5 \\end{pmatrix}\\]\n\\[\\mathbb{z}^{[1]} = \\begin{pmatrix} 0.3\\times1.0 + (-0.2)\\times0.5 + 0.1 \\\\ (-0.4)\\times1.0 + 0.6\\times0.5 + 0 \\end{pmatrix}\n= \\begin{pmatrix} 0.3 \\\\ -0.1 \\end{pmatrix}\\]\n\\[\\mathbb{h} = \\mathrm{ReLU}(\\mathbb{z}^{[1]}) = \\begin{pmatrix} 0.3 \\\\ 0 \\end{pmatrix}\\]"
   },
   {
-    "objectID": "nn-multilayer.html#解答例relu-で折れ線を作る",
-    "href": "nn-multilayer.html#解答例relu-で折れ線を作る",
-    "title": "並列NNによる複雑な境界",
-    "section": "解答例：ReLU で折れ線を作る",
-    "text": "解答例：ReLU で折れ線を作る\n\n\n\n\n\n\n\n\n\n\n\\(x\\)\n\\(h_1 = \\mathrm{ReLU}(x)\\)\n\\(h_2 = \\mathrm{ReLU}(x-1)\\)\n\\(z = h_1 - 2h_2\\)\n\n\n\n\n\\(-1\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(1\\)\n\\(1\\)\n\\(0\\)\n\\(1\\)\n\n\n\\(2\\)\n\\(2\\)\n\\(1\\)\n\\(0\\)\n\n\n\\(3\\)\n\\(3\\)\n\\(2\\)\n\\(-1\\)\n\n\n\n\n\n解答例を見る\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx = np.linspace(-2, 3, 300)\nz = relu(x) - 2 * relu(x - 1)\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(x, z, color=\"#e74c3c\")\nplt.plot([-1, 0, 1, 2, 3], [0, 0, 1, 0, -1], \"ko\")    # 計算した5点\nplt.axvline(x=0, color=\"gray\", linestyle=\":\")\nplt.axvline(x=1, color=\"gray\", linestyle=\":\")\nplt.xlabel(\"x\")\nplt.ylabel(\"z\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\nグラフの傾きは \\(x=0\\) と \\(x=1\\) で変わる。\\(x=0\\) からは \\(h_1\\) が、\\(x=1\\) からは \\(h_2\\) が増え始める。"
-  },
-  {
     "objectID": "mnist-project.html#ここまで",
     "href": "mnist-project.html#ここまで",
     "title": "手書き文字分類",
@@ -4501,13 +4494,6 @@
     "text": "隠れ層におけるdelta\n\n\n3つの微分を掛けると（\\(h_2\\) も同じ）\n\n\\[\\delta^{[1]}_1 = \\delta^{[2]} \\times w_1 \\times \\mathrm{ReLU}'(z_1),\n\\qquad\n\\delta^{[1]}_2 = \\delta^{[2]} \\times w_2 \\times \\mathrm{ReLU}'(z_2)\\]\n\n例の値を入れる\n\n\\(w_1 = 0.5\\)、\\(w_2 = -0.3\\) は、Forwardで \\(h_1\\)、\\(h_2\\) に掛けたパラメータ\n\\(z_1 = 0.3 &gt; 0\\)、\\(z_2 = -0.1 &lt; 0\\) なので、ReLU の微分は 1 と 0\n\n\n\\[\\delta^{[1]}_1 = -0.4875 \\times 0.5 \\times 1 = -0.2438\\]\n\\[\\delta^{[1]}_2 = -0.4875 \\times (-0.3) \\times 0 = 0\\]\n\n\n縦に並べると：\\(\\delta^{[1]} = ((W^{[2]})^{\\mathsf T}\\delta^{[2]}) \\odot [\\mathbb{z}^{[1]} &gt; 0] = \\begin{pmatrix} -0.2438 \\\\ 0 \\end{pmatrix}\\)\n\\(\\odot\\)：同じ位置の要素どうしの掛け算\n\\([\\mathbb{z}^{[1]} &gt; 0]\\)：\\(\\mathbb{z}^{[1]}\\) の要素が正の位置は 1、それ以外は 0\nギリシャ文字は、縦に並んだ値でも細字の小文字で書く"
   },
   {
-    "objectID": "nn-multilayer.html#注意-もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
-    "href": "nn-multilayer.html#注意-もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
-    "title": "並列NNによる複雑な境界",
-    "section": "【注意】 もし隠れ層の σ がなければ決定境界が直線に戻ってしまう",
-    "text": "【注意】 もし隠れ層の σ がなければ決定境界が直線に戻ってしまう\n\n\n隠れ層のノードが σ を適用せず、重み付き和をそのまま出力するとした場合\n\n隠れ層：\\(h_1 = w_{11}x_1 + w_{12}x_2 + b_1\\)、\\(h_2 = w_{21}x_1 + w_{22}x_2 + b_2\\)\n出力層の重み付き和：\\(z = w_1h_1 + w_2h_2 + b\\)\n\n\n\\[\\begin{aligned}\nz &= w_1(w_{11}x_1 + w_{12}x_2 + b_1) + w_2(w_{21}x_1 + w_{22}x_2 + b_2) + b\\\\\n&= \\underbrace{(w_1w_{11} + w_2w_{21})}_{A}\\,x_1 + \\underbrace{(w_1w_{12} + w_2w_{22})}_{B}\\,x_2 + \\underbrace{(w_1b_1 + w_2b_2 + b)}_{C}\n\\end{aligned}\\]\n\n\\(z = Ax_1 + Bx_2 + C\\) の形なので、決定境界 \\(z = 0\\) はただの直線\n\n\n\n\n\n\n\n\n\n隠れ層にノードを16個並べ、σ を適用せずに学習した結果"
-  },
-  {
     "objectID": "nn-multilayer.html#隠れ層出力から出力までのforward",
     "href": "nn-multilayer.html#隠れ層出力から出力までのforward",
     "title": "並列NNによる複雑な境界",
@@ -4676,17 +4662,31 @@
     "text": "演習2：2層NNを1データだけ学習させろ\n\n入力 \\((x_1,x_2)=(1,2)\\) の正解ラベルは \\(1\\) である。この1件で重みとバイアスを1回更新し、同じ入力をもう一度与えたとき、ラベル \\(1\\) の予測確率 \\(p\\) が上がったかどうか、下記の1-4をおこない確かめよ。\n紙に書く途中式と結果\n\n更新前の予測　隠れ層の \\(\\mathbb{z}^{[1]}\\) と \\(\\mathbb{h}\\)、出力層の \\(z^{[2]}\\) と \\(p\\) を順に求めよ（\\(\\sigma(0)=0.5\\)）。\n勾配　出力層の \\(\\delta^{[2]}\\) と隠れ層の \\(\\delta^{[1]}\\) を求め、それぞれの層の重みとバイアスに対する Loss の勾配を計算せよ。\n更新後の重みとバイアス　各パラメータの更新前の値から「学習率 × そのパラメータの勾配」を引き、更新後の \\(W^{[1]}\\)、\\(\\mathbb{b}^{[1]}\\)、\\(W^{[2]}\\)、\\(b^{[2]}\\) を示せ。\n予測の変化　更新後の値を使い、同じ入力で隠れ層から \\(z^{[2]}\\) まで計算し直せ。更新前後の \\(z^{[2]}\\) を比べ、\\(p\\) が上がったかをシグモイド関数のグラフを根拠に説明せよ。\n\n条件\n\n\n\n\n\n\n\n\n\n層\n更新前の重み\n更新前のバイアス\n活性化関数\n\n\n\n\n隠れ層\n\\(W^{[1]}=\\begin{pmatrix}1&1\\\\2&-2\\end{pmatrix}\\)\n\\(\\mathbb{b}^{[1]}=\\begin{pmatrix}0\\\\1\\end{pmatrix}\\)\nReLU\n\n\n出力層\n\\(W^{[2]}=(1\\ \\ 2)\\)\n\\(b^{[2]}=-3\\)\nシグモイド関数 \\(\\sigma\\)\n\n\n\nLoss は二値交差エントロピー、学習率は \\(\\alpha=0.5\\) とする。"
   },
   {
-    "objectID": "nn-multilayer.html#練習問題relu-で決定境界を折り曲げろ",
-    "href": "nn-multilayer.html#練習問題relu-で決定境界を折り曲げろ",
-    "title": "並列NNによる複雑な境界",
-    "section": "練習問題：ReLU で決定境界を折り曲げろ",
-    "text": "練習問題：ReLU で決定境界を折り曲げろ\n\n入力が \\(x\\) だけのNNを考える。隠れ層のノードの出力を \\(h_1 = \\mathrm{ReLU}(x)\\)、\\(h_2 = \\mathrm{ReLU}(x - 1)\\)、出力層の重み付き和を \\(z = h_1 - 2h_2\\) とする。このNNの \\(z\\) を紙に計算し、グラフに描け。\n\n\\(x = -1,\\ 0,\\ 1,\\ 2,\\ 3\\) での \\(h_1\\)、\\(h_2\\)、\\(z\\) を計算\n\\(-2 \\leq x \\leq 3\\) の範囲で \\(z\\) のグラフを描き、手順1の5点に印を付ける\nグラフの傾きが変わる \\(x\\) の値と、その変化を生むノードを特定"
-  },
-  {
     "objectID": "nn-deep.html#peek-deep-segments",
     "href": "nn-deep.html#peek-deep-segments",
     "title": "層を深くする",
     "section": "層を重ねるたびに、決定境界の線分が倍に増える",
     "text": "層を重ねるたびに、決定境界の線分が倍に増える\n\n\n\n\n\n\n\n\n\n\n\n\n黒い線：決定境界\n重みは手で選んだ値（学習していない）\nどの隠れ層もノードは3個（2個で折り、1個は \\(x_2\\) をそのまま次の層へ渡す）\n\n\n\n層を1つ重ねるたびに、ノードは3個ずつ増え、決定境界の線分は倍に増える"
+  },
+  {
+    "objectID": "nn-multilayer.html#もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
+    "href": "nn-multilayer.html#もし隠れ層の-σ-がなければ決定境界が直線に戻ってしまう",
+    "title": "並列NNによる複雑な境界",
+    "section": "もし隠れ層の σ がなければ決定境界が直線に戻ってしまう",
+    "text": "もし隠れ層の σ がなければ決定境界が直線に戻ってしまう\n\n\n隠れ層のノードが σ を適用せず、重み付き和をそのまま出力するとした場合\n\n隠れ層：\\(h_1 = w_{11}x_1 + w_{12}x_2 + b_1\\)、\\(h_2 = w_{21}x_1 + w_{22}x_2 + b_2\\)\n出力層の重み付き和：\\(z = w_1h_1 + w_2h_2 + b\\)\n\n\n\\[\\begin{aligned}\nz &= w_1(w_{11}x_1 + w_{12}x_2 + b_1) + w_2(w_{21}x_1 + w_{22}x_2 + b_2) + b\\\\\n&= \\underbrace{(w_1w_{11} + w_2w_{21})}_{A}\\,x_1 + \\underbrace{(w_1w_{12} + w_2w_{22})}_{B}\\,x_2 + \\underbrace{(w_1b_1 + w_2b_2 + b)}_{C}\n\\end{aligned}\\]\n\n\\(z = Ax_1 + Bx_2 + C\\) の形なので、決定境界 \\(z = 0\\) はただの直線\n\n\n\n\n\n\n\n\n\n隠れ層にノードを16個並べ、σ を適用せずに学習した結果"
+  },
+  {
+    "objectID": "nn-multilayer.html#練習問題2層nnの-z-をグラフに描く",
+    "href": "nn-multilayer.html#練習問題2層nnの-z-をグラフに描く",
+    "title": "並列NNによる複雑な境界",
+    "section": "練習問題：2層NNの \\(z\\) をグラフに描く",
+    "text": "練習問題：2層NNの \\(z\\) をグラフに描く\n\n入力が \\(x\\) だけのNNを考える。隠れ層のノードの出力を \\(h_1 = \\mathrm{ReLU}(x)\\)、\\(h_2 = \\mathrm{ReLU}(x - 1)\\)、出力層の重み付き和を \\(z = h_1 - 2h_2\\) とする。このNNの \\(z\\) を紙に計算し、グラフに描け。\n\n\\(x = -1,\\ 0,\\ 1,\\ 2,\\ 3\\) での \\(h_1\\)、\\(h_2\\)、\\(z\\) を計算\n\\(-2 \\leq x \\leq 3\\) の範囲で \\(z\\) のグラフを描き、手順1の5点に印を付ける\nグラフの傾きが変わる \\(x\\) の値と、その変化を生むノードを特定"
+  },
+  {
+    "objectID": "nn-multilayer.html#解答例2層nnの-z-をグラフに描く",
+    "href": "nn-multilayer.html#解答例2層nnの-z-をグラフに描く",
+    "title": "並列NNによる複雑な境界",
+    "section": "解答例：2層NNの \\(z\\) をグラフに描く",
+    "text": "解答例：2層NNの \\(z\\) をグラフに描く\n\n\n\n\n\n\n\n\n\n\n\\(x\\)\n\\(h_1 = \\mathrm{ReLU}(x)\\)\n\\(h_2 = \\mathrm{ReLU}(x-1)\\)\n\\(z = h_1 - 2h_2\\)\n\n\n\n\n\\(-1\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\\(0\\)\n\n\n\\(1\\)\n\\(1\\)\n\\(0\\)\n\\(1\\)\n\n\n\\(2\\)\n\\(2\\)\n\\(1\\)\n\\(0\\)\n\n\n\\(3\\)\n\\(3\\)\n\\(2\\)\n\\(-1\\)\n\n\n\n\n\n解答例を見る\nimport matplotlib.pyplot as plt\nimport japanize_matplotlib\n\nx = np.linspace(-2, 3, 300)\nz = relu(x) - 2 * relu(x - 1)\n\nplt.figure(figsize=(6.5, 3.2))\nplt.plot(x, z, color=\"#e74c3c\")\nplt.plot([-1, 0, 1, 2, 3], [0, 0, 1, 0, -1], \"ko\")    # 計算した5点\nplt.axvline(x=0, color=\"gray\", linestyle=\":\")\nplt.axvline(x=1, color=\"gray\", linestyle=\":\")\nplt.xlabel(\"x\")\nplt.ylabel(\"z\")\nplt.grid(True, alpha=0.3)\nplt.tight_layout()\nplt.show()\n\n\n\n\n\n\n\n\n\nグラフの傾きは \\(x=0\\) と \\(x=1\\) で変わる。\\(x=0\\) からは \\(h_1\\) が、\\(x=1\\) からは \\(h_2\\) が増え始める。"
   }
 ]
