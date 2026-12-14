@@ -812,7 +812,7 @@ $h_2 = 0$ なので、$h_2$ から出る接続のパラメータは勾配が 0
 ## 隠れ層の `delta` は、$\delta^{[2]} \times w \times$ ReLU の微分 {#peek-relu-derivative}
 
 - $\delta^{[1]}$ も、[出力層の `delta`](#peek-output-delta){.peek}と同じく、Loss を重み付き和で微分したもの
-- [連鎖律](#peek-chain-rule){.peek}で、出力層から順に微分の積に分ける
+- [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、出力層から順に微分の積に分ける
 
 $$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z_1}
 = \frac{\partial \ell}{\partial z^{[2]}}\,\frac{\partial z^{[2]}}{\partial h_1}\,\frac{\partial h_1}{\partial z_1}$$
@@ -963,27 +963,7 @@ B: "2層NNの Backward" {
 :::
 
 ::: {.takeaway}
-**バックプロパゲーション（[backpropagation]{.en}、誤差逆伝播法）**：出力側から順に[連鎖律](#peek-chain-rule){.peek}を使い、すべてのパラメータの勾配を求める方法
-:::
-
-
-## 連鎖律（[Chain Rule]{.en}） {#peek-chain-rule}
-
-隠れ層の $z_1$ から Loss $\ell$ までの Forward は、1段ごとの計算の連なり
-
-$$z_1 \;\xrightarrow{\;\mathrm{ReLU}\;}\; h_1 \;\xrightarrow{\;\text{重み付き和}\;}\; z^{[2]} \;\xrightarrow{\;\sigma\;}\; p \;\xrightarrow{\;\text{交差エントロピー}\;}\; \ell$$
-
-$$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z_1}
-= \underbrace{\frac{\partial \ell}{\partial p}\,\frac{dp}{dz^{[2]}}}_{\delta^{[2]}\,=\,p-y}\;
-  \underbrace{\frac{\partial z^{[2]}}{\partial h_1}}_{w_1}\;
-  \underbrace{\frac{\partial h_1}{\partial z_1}}_{\mathrm{ReLU}'(z_1)}$$
-
-- $\dfrac{\partial \ell}{\partial p}\,\dfrac{dp}{dz^{[2]}}$ は、[ロジスティック回帰で求めた $p-y$](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}
-- バックプロパゲーションは、この積を出力側から順に計算する
-   - 途中までの積が、各層の `delta`
-
-::: {.takeaway}
-**連鎖律（[chain rule]{.en}）**：つながった計算の微分は、1段ごとの微分の積（途中で枝分かれするときは、[枝ごとの積の和](nn-deep.qmd#peek-deep-backward){.peek}）
+**バックプロパゲーション（[backpropagation]{.en}、誤差逆伝播法）**：出力側から順に[連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}を使い、すべてのパラメータの勾配を求める方法
 :::
 
 
@@ -1281,7 +1261,6 @@ DNN（[Deep Neural Network]{.en}）：隠れ層を2つ以上重ねたNN
 - 2層NNの Forward：$\mathbb{z}^{[1]} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}$ → $\mathbb{h} = \mathrm{ReLU}(\mathbb{z}^{[1]})$ → $z^{[2]} = W^{[2]}\mathbb{h} + b^{[2]}$ → $p = \sigma(z^{[2]})$
    - 右肩の $[1]$、$[2]$ は層の番号
    - 行列の行はノード
-- 連鎖律：つながった計算の微分は、1段ごとの微分の積
 - バックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
    - 出力層の `delta2` は、1層NNと同じ $p - y$
    - 隠れ層の `delta1`：`delta2` に出力層のパラメータを掛け、ReLU の微分（0 か 1）を掛ける

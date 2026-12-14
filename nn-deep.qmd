@@ -166,6 +166,55 @@ $$\delta^{[k]} = ((W^{[k+1]})^{\mathsf T}\delta^{[k+1]}) \odot f'(\mathbb{z}^{[k
 :::
 
 
+## 連鎖律（[Chain Rule]{.en}） {#peek-chain-rule}
+
+```{.d2 sketch="true" width="80%"}
+direction: right
+A: "第1層" {
+  style.font-size: 26
+  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+}
+B: "第2層" {
+  style.font-size: 26
+  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+}
+O: "出力層" {
+  style.font-size: 26
+  P: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
+}
+L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
+A.H1 -> B.H1: |md w<sub>11</sub><sup>[2]</sup>| { style.stroke: "#0d32b2"; style.font-color: "#0d32b2"; style.font-size: 26; style.stroke-width: 3 }
+A.H1 -> B.H2: |md w<sub>21</sub><sup>[2]</sup>| { style.stroke: "#d35400"; style.font-color: "#d35400"; style.font-size: 26; style.stroke-width: 3 }
+B.H1 -> O.P: |md w<sub>1</sub><sup>[3]</sup>| { style.stroke: "#0d32b2"; style.font-color: "#0d32b2"; style.font-size: 26; style.stroke-width: 3 }
+B.H2 -> O.P: |md w<sub>2</sub><sup>[3]</sup>| { style.stroke: "#d35400"; style.font-color: "#d35400"; style.font-size: 26; style.stroke-width: 3 }
+O.P -> L
+```
+
+$$\begin{aligned}
+\delta^{[1]}_1 = \frac{\partial \ell}{\partial z^{[1]}_1}
+&= \underbrace{\overbrace{(p-y)\,w^{[3]}_1\,\mathrm{ReLU}'(z^{[2]}_1)}^{\delta^{[2]}_1}\,w^{[2]}_{11}\,\mathrm{ReLU}'(z^{[1]}_1)}_{\text{青の道筋}}\\
+&\quad+ \underbrace{\overbrace{(p-y)\,w^{[3]}_2\,\mathrm{ReLU}'(z^{[2]}_2)}^{\delta^{[2]}_2}\,w^{[2]}_{21}\,\mathrm{ReLU}'(z^{[1]}_1)}_{\text{オレンジの道筋}}
+\end{aligned}$$
+
+::: {.caption-note}
+- $z^{[k]}_j$：第 $k$ 層 $h_j$ に入る重み付き和
+- $w^{[2]}_{j1}$：第1層 $h_1$ から第2層 $h_j$ への重み（$W^{[2]}$ の $j$ 行1列）
+- $w^{[3]}_j$：第2層 $h_j$ から出力層への重み
+:::
+
+- 各項は、道筋1本で通る段ごとの微分を、出力側から掛けたもの
+   - 出力層：$p-y$
+   - 接続：重み $w$
+   - 隠れ層：ReLU の微分
+- 第1層 $h_1$ から道筋が分かれるので、$\delta^{[1]}_1$ は道筋ごとの積の和
+   - [行列の積 $(W^{[2]})^{\mathsf T}\delta^{[2]}$](#peek-deep-backward){.peek}が、この足し算
+
+::: {.takeaway}
+**連鎖律（[chain rule]{.en}）**：つながった計算の微分は、1段ごとの微分の積（道筋が分かれるときは、道筋ごとの積の和）
+:::
+
+
 ## 3層NNの `backward` と `update` {#peek-deep-backward-code}
 
 ```{python}
@@ -528,6 +577,7 @@ X -> B1 -> B2 -> BD -> O -> P
 | 出力層が組み合わせる線 | 直線 | 曲がった線 |
 | `delta` に掛かる活性化関数の微分 | 1回 | 入力側の層ほど多い |
 
+- 連鎖律：つながった計算の微分は、1段ごとの微分の積（道筋が分かれるときは、道筋ごとの積の和）
 - 深さ：層の数
    - 決定境界の線分は、層の数に対して指数的に増える
 - 勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること
