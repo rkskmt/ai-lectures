@@ -10,7 +10,10 @@
 #                     the training slide and the Tweak slide (width 4, another seed)
 #   nn-deep.qmd       the three-layer network (two hidden layers of the same width),
 #                     trained the same way: its backward against a numerical
-#                     derivative, the training slide, and width x seed
+#                     derivative, the training slide, and width x seed. Its last
+#                     section stacks the data in rows: the stacked backward against
+#                     the mean of the one-data-point gradients, and mini-batch
+#                     training for batch size x learning rate
 #
 # The functions repeat the decks' code line for line: one data point is a column
 # X = (x1, x2), and a weight matrix has one row per node. Log the printed numbers
@@ -203,7 +206,83 @@ def measure_three_layers():
         print(f"  width {width:2d}  " + "  ".join(f"seed {seed}: {train3(width, seed)[0]:.1%}" for seed in range(10)))
 
 
+# ------------------------- three layers, data stacked in rows (nn-deep) ----
+
+def forward3_rows(X, W1, b1, W2, b2, W3, b3):
+    # X holds one data point per row; every Z, H and P holds one per column
+    Z1 = W1 @ X.T + b1
+    H1 = np.maximum(0, Z1)
+    Z2 = W2 @ H1 + b2
+    H2 = np.maximum(0, Z2)
+    P = sigmoid(W3 @ H2 + b3)
+    return Z1, H1, Z2, H2, P
+
+
+def backward3_rows(X, y, Z1, H1, Z2, H2, P, W2, W3):
+    # The gradient of the mean Loss over the rows of X
+    delta3 = P - y
+    d_W3 = delta3 @ H2.T / len(X)
+    d_b3 = np.sum(delta3, axis=1, keepdims=True) / len(X)
+    delta2 = (W3.T @ delta3) * (Z2 > 0)
+    d_W2 = delta2 @ H1.T / len(X)
+    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
+    delta1 = (W2.T @ delta2) * (Z1 > 0)
+    d_W1 = delta1 @ X / len(X)
+    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
+    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3
+
+
+def train3_minibatch(batch_size, lr, epochs, report=()):
+    # As in the deck: default_rng(0) draws W1, W2, W3 (width 8), then the same
+    # generator shuffles the data numbers at the start of every epoch.
+    rng = np.random.default_rng(0)
+    W1, b1 = rng.normal(0, 1.0, (8, 2)), np.zeros((8, 1))
+    W2, b2 = rng.normal(0, 1.0, (8, 8)), np.zeros((8, 1))
+    W3, b3 = rng.normal(0, 1.0, (1, 8)), np.zeros((1, 1))
+    params = [W1, b1, W2, b2, W3, b3]
+    idx = np.arange(len(X))
+    reported = {}
+    for epoch in range(epochs):
+        rng.shuffle(idx)
+        for start in range(0, len(X), batch_size):
+            batch = idx[start:start + batch_size]
+            Xb, yb = X[batch], y[batch]
+            Z1, H1, Z2, H2, P = forward3_rows(Xb, *params)
+            grads = backward3_rows(Xb, yb, Z1, H1, Z2, H2, P, params[2], params[4])
+            params = [param - lr * grad for param, grad in zip(params, grads)]
+        if epoch + 1 in report:
+            P = forward3_rows(X, *params)[4]
+            reported[epoch + 1] = np.mean((P[0] >= 0.5) == y)
+    return reported
+
+
+def measure_three_layers_stacked():
+    # The stacked backward against the mean of the one-data-point backward
+    params = init3(8, 0)
+    Z1, H1, Z2, H2, P = forward3_rows(X, *params)
+    stacked = backward3_rows(X, y, Z1, H1, Z2, H2, P, params[2], params[4])
+    mean = [np.zeros_like(param) for param in params]
+    for i in range(len(X)):
+        x = X[i].reshape(-1, 1)
+        Z1, H1, Z2, H2, P = forward3(x, *params)
+        for total, grad in zip(mean, backward3(x, y[i], Z1, H1, Z2, H2, P, params[2], params[4])):
+            total += grad / len(X)
+    worst = max(np.max(np.abs(a - b)) for a, b in zip(stacked, mean))
+    print(f"[deep stacked] 2-8-8-1, seed 0, all 200 points: largest |stacked - mean of one-point "
+          f"gradients| = {worst:.2e}")
+
+    epochs = (1, 10, 50, 200)
+    print("[deep stacked] 2-8-8-1, default_rng(0), shuffled every epoch; accuracy over all data "
+          "after epochs " + ", ".join(map(str, epochs)) + ":")
+    for batch_size in (1, 20, 200):
+        for lr in (0.1, 0.5, 1.0, 2.0):
+            reported = train3_minibatch(batch_size, lr, max(epochs), report=epochs)
+            print(f"  batch {batch_size:3d}  lr {lr:3.1f}  "
+                  + "  ".join(f"{e}: {a:6.1%}" for e, a in reported.items()))
+
+
 if __name__ == "__main__":
     measure_one_neuron()
     measure_two_layers()
     measure_three_layers()
+    measure_three_layers_stacked()

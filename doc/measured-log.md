@@ -12,6 +12,7 @@ Printed output of the decks' own cells, saved by `tools/freeze_cells.py <deck>.q
 - **nn-logistic, one neuron, one data point per update** (w = 0, b = 0, lr 0.5, data in file order; accuracy over all data after the epoch): epoch 1 → 86.0%, 5 → 87.5%, 10 → **87.5%** (the boundary figure)
 - **nn-multilayer, 2-16-1, one data point per update** (`default_rng(0)`, `W1 = rng.normal(0, 1.0, (16, 2))` with one hidden node per row, data in file order, lr 0.1; accuracy over all data after the epoch): epoch 1 → 88.0%, 10 → 99.0%, 50 → **100.0%** (10,000 updates)
 - **nn-deep, 2-8-8-1, one data point per update** (`default_rng(0)`, weights N(0, 1) drawn in the order `W1`, `W2`, `W3`, zero biases, data in file order, lr 0.1; accuracy over all data after the epoch): epoch 1 → 91.0%, 10 → 99.5%, 50 → **100.0%**
+- **nn-deep, 2-8-8-1, mini-batches of 20** (slide `peek-deep-minibatch-train`: the same initial values, then the same `default_rng(0)` shuffles the data numbers at the start of every epoch; lr 0.1, 10 updates per epoch; accuracy over all data after the epoch): epoch 1 → 86.5%, 10 → 88.0%, 50 → **98.5%**
 
 Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
@@ -43,6 +44,17 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
   - Figure `frz-node-lines` draws, for the network the student cells trained, where the weighted sum of each node is 0: straight lines in layer 1, polylines in layer 2. This holds for any weights (the weighted sum of a layer-2 node is a different linear expression in each region the layer-1 lines cut), so the slide title does not depend on the run.
   - Practice problem of nn-deep: the layer v → 2 ReLU(v) − 4 ReLU(v − 1) applied 1, 2, 3, 4 times to x in [−0.5, 2.5] gives 1, 2, 4, 8 peaks of height 2 (counted once on 300,001 points with a throwaway script; no training, no randomness). The 解答例 cell draws the first three at render, and its table states 1, 2, 4.
   - Slide `peek-deep-segments` of nn-deep (hand-picked weights, no training, no randomness): every hidden layer has three nodes, two of which fold the value u they receive (ReLU(u), ReLU(u − 1), passed on as 2 ReLU(u) − 4 ReLU(u − 1)) while one passes x2 on; the output's weighted sum is x2 − u/2 − 0.25. On x1 in [0, 2] the decision boundary has 2, 4, 8, 16, 32 straight segments with 1, 2, 3, 4, 5 hidden layers (3, 6, 9, 12, 15 nodes), always between x2 = 0.25 and 1.25 (counted once with a throwaway script from the slopes of the boundary on 16,385 points of x1, after checking that the weighted sum is x2 minus a function of x1). The slide draws 1 to 4 hidden layers at render.
+- **Data stacked in rows, last section of nn-deep** (the functions of slide `peek-batch-code`, repeated in `measure_three_layers_stacked`):
+  - The stacked `backward` on all 200 points against the mean of the 200 one-data-point gradients (2-8-8-1, seed 0, before training): the largest difference is 3.33e-16, so the stacked code computes the mean of the per-data gradients.
+  - Batch size and learning rate (2-8-8-1, `default_rng(0)` for the weights and then for the shuffle once per epoch; accuracy over all data after epochs 1 / 10 / 50 / 200):
+
+    | batch size | lr 0.1 | lr 0.5 | lr 1.0 | lr 2.0 |
+    |---|---|---|---|---|
+    | 1 | 84.0 / 99.0 / 100.0 / 100.0% | 50.0 / 50.0 / 50.0 / 50.0% | 50.0 / 65.5 / 50.0 / 50.0% | 50.0 / 50.0 / 50.0 / 50.0% |
+    | 20 | 86.5 / 88.0 / 98.5 / 100.0% | 79.5 / 97.0 / 100.0 / 100.0% | 73.5 / 100.0 / 100.0 / 100.0% | 69.5 / 89.0 / 90.0 / 50.0% |
+    | 200 | 64.5 / 87.0 / 85.5 / 88.5% | 70.5 / 84.5 / 94.0 / 100.0% | 50.0 / 76.0 / 95.0 / 100.0% | 50.0 / 76.5 / 87.0 / 82.0% |
+
+    The slide keeps lr 0.1 and 50 epochs, the settings of the one-data-point slide, so that only the batch changes. It states no comparison of batch sizes or learning rates.
 
 `tools/explorer_export.py` trains the same 2-16-1 network on `data/moons.csv` for the explorer (snapshots after 0, 1, 10, 50, 100, 500, 1000, 2000 and 4000 updates: Loss 1.0893, 0.6158, 0.3384, 0.2190, 0.1733, 0.0315, 0.0136, 0.0058, 0.0023), so the explorer shows the numbers of the deck.
 

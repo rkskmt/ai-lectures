@@ -566,6 +566,201 @@ X -> B1 -> B2 -> BD -> O -> P
 :::
 
 
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+データをまとめて計算する
+:::
+
+
+## 何件かのデータを行列に積んで、まとめて計算する {#peek-stack-data}
+
+- ここまでは1件ずつ Forward・Backward・Update をした
+- 何件かのデータの勾配を平均して、1回で更新することもできる（[ミニバッチ](#peek-mini-batch){.peek}）
+- そのために、データを行列の行に積む：$X$ の1行が1データ
+
+$$Z^{[1]} = W^{[1]}X^{\mathsf T} + \mathbb{b}^{[1]}$$
+
+- $X^{\mathsf T}$ の1列が1データなので、$Z^{[1]}$ の1列も1データ分
+   - 列ごとに、[1件のときの Forward](#peek-deep-forward){.peek}と同じ計算をしている
+- $\mathbb{b}^{[1]}$ は各列に足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
+
+
+## Loss は、各データの Loss を平均したもの {#peek-q-product}
+
+- まとめたデータで、[ラベルのクラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek}を同時に高めたい
+   - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}$ を大きくする
+   - この積：まとめたデータのラベルを、まとめて出す確率
+- log は積が和になり、1データずつの Loss に分けられる
+
+$$\begin{aligned}
+-\log(q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}) &= -\log q^{(1)} - \log q^{(2)} - \cdots - \log q^{(\mathcal{N})}\\
+&= \ell^{(1)} + \ell^{(2)} + \cdots + \ell^{(\mathcal{N})}
+\end{aligned}$$
+
+- データの数で割って平均にする
+
+$$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
+
+::: {.caption-note}
+- 右肩の $(i)$：$i$ 番目のデータで計算した値
+- $\mathcal{N}$：まとめたデータの数
+:::
+
+
+## 勾配も、各データの勾配を平均したもの {#peek-batch-average}
+
+- $\mathcal{L}$ は $\ell^{(i)}$ を平均したものなので、勾配も各データの勾配を平均したものになる
+- 各データの勾配は、[1件のときと同じ規則](#peek-deep-backward){.peek}（`delta` × 接続の元の値）で求まる
+   - 行列の積が、この積を全データで足し合わせる
+
+::: {.table-style widths="45%,55%"}
+| 計算 | コード（第2層） |
+|---|---|
+| $\dfrac{\partial \mathcal{L}}{\partial W^{[k]}} = \dfrac{1}{\mathcal{N}}\delta^{[k]}(H^{[k-1]})^{\mathsf T}$ | `delta2 @ H1.T / len(X)` |
+| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[k]}}$：$\delta^{[k]}$ の行ごとの平均 | `np.sum(delta2, axis=1, keepdims=True) / len(X)` |
+| $\delta^{[k]} = ((W^{[k+1]})^{\mathsf T}\delta^{[k+1]}) \odot [Z^{[k]} > 0]$ | `(W3.T @ delta3) * (Z2 > 0)` |
+:::
+
+::: {.caption-note}
+- $\delta^{[k]}$、$H^{[k]}$、$Z^{[k]}$：1列が1データ分
+- 第1層では、$H^{[0]}$ の代わりに $X^{\mathsf T}$（コードは `delta1 @ X / len(X)`）
+- [`axis=1`](numpy-recipes.qmd#peek-np-axis){.peek}：行ごとに、全部の列を足す
+:::
+
+```{python}
+#| echo: true
+D = np.array([[0.2, -0.4, 0.1],
+              [0.0, 0.3, 0.5]])    # ノード2個の delta を3データ分（1列＝1データ）
+print(np.sum(D, axis=1))                   # 行ごとの合計
+print(np.sum(D, axis=1, keepdims=True))    # 2行1列の形のまま残す
+```
+
+::: {.caption-note .left}
+`keepdims=True`：足したあとも行列の形を残す（$\mathbb{b}^{[k]}$ と同じ縦1列の形になる）
+:::
+
+
+## まとめたデータ用の `forward` と `backward` {#peek-batch-code}
+
+```{python}
+#| echo: true
+def forward(X, W1, b1, W2, b2, W3, b3):
+    Z1 = W1 @ X.T + b1   # 第1層の重み付き和（X.T は1列が1データ）
+    H1 = relu(Z1)
+    Z2 = W2 @ H1 + b2
+    H2 = relu(Z2)
+    Z3 = W3 @ H2 + b3
+    P = sigmoid(Z3)      # 1列が1データの確率
+    return Z1, H1, Z2, H2, P
+
+def backward(X, y, Z1, H1, Z2, H2, P, W2, W3):
+    delta3 = P - y                            # 出力層の delta（1列が1データ）
+    d_W3 = delta3 @ H2.T / len(X)             # まとめたデータの平均
+    d_b3 = np.sum(delta3, axis=1, keepdims=True) / len(X)
+
+    delta2 = (W3.T @ delta3) * (Z2 > 0)       # 第2層の delta
+    d_W2 = delta2 @ H1.T / len(X)
+    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
+
+    delta1 = (W2.T @ delta2) * (Z1 > 0)       # 第1層の delta
+    d_W1 = delta1 @ X / len(X)                # X が式の Xᵀ
+    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
+    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3
+```
+
+::: {.caption-note .left}
+- [1件ずつの `forward`](#peek-deep-forward){.peek}から変わるのは、1行目の `X` が `X.T` になるところ
+- [1件ずつの `backward`](#peek-deep-backward-code){.peek}から変わるのは、勾配を `len(X)` で割って平均にするところ
+   - バイアスの勾配は、`np.sum` で全データ分を足してから割る
+- [`update`](#peek-deep-backward-code){.peek} は書き換えなくてよい
+:::
+
+
+## ミニバッチ（[Mini-Batch]{.en}） {#peek-mini-batch}
+
+- **バッチ（[batch]{.en}）**：1回の更新に使うデータのまとまり
+   - **バッチサイズ（[batch size]{.en}）**：バッチに入っているデータの数
+- **フルバッチ（[full batch]{.en}）**：全データをまとめたバッチ
+   - 1エポックに1回しか更新できない
+- **ミニバッチ**：全データから一部だけを取り出したバッチ
+   - ミニバッチの勾配の平均で、1回更新する
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-small
+# 200 data points cut into batches: one box = one update
+fig, ax = plt.subplots(figsize=(8.5, 2.3))
+for row, (size, label) in enumerate([(1, "one by one (batch size 1)"),
+                                     (20, "mini-batch (batch size 20)"),
+                                     (200, "full batch (batch size 200)")]):
+    yy0 = 2 - row
+    for start in range(0, 200, size):
+        ax.add_patch(plt.Rectangle((start, yy0 - 0.32), size, 0.64, facecolor="#aed6f1",
+                                   edgecolor="#1b4f72", linewidth=0.8 if size > 1 else 0.25))
+    ax.text(-4, yy0, label, ha="right", va="center", fontsize=10)
+    ax.text(204, yy0, f"updates per epoch: {200 // size}", ha="left", va="center", fontsize=10)
+ax.set_xlim(-75, 262); ax.set_ylim(-0.55, 2.55)
+ax.axis("off")
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+データ200件を1エポックで使う場合（四角1個が1回の更新に使うバッチ）
+:::
+
+
+## ミニバッチで学習する {#peek-deep-minibatch-train}
+
+- [1件ずつ学習したとき](#peek-deep-train){.peek}と同じ初期値から、20件ずつのミニバッチで学習する
+- 1エポックの更新は10回
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-minibatch
+rng = np.random.default_rng(0)
+W1 = rng.normal(0, 1.0, (8, 2))
+b1 = np.zeros((8, 1))
+W2 = rng.normal(0, 1.0, (8, 8))
+b2 = np.zeros((8, 1))
+W3 = rng.normal(0, 1.0, (1, 8))
+b3 = np.zeros((1, 1))
+lr = 0.1
+batch_size = 20
+idx = np.arange(len(X))                          # データの番号 0〜199
+
+for epoch in range(50):
+    rng.shuffle(idx)                             # 番号をランダムに並べ替える
+    for start in range(0, len(X), batch_size):
+        batch = idx[start:start + batch_size]    # 20件分の番号
+        Xb, yb = X[batch], y[batch]
+        Z1, H1, Z2, H2, P = forward(Xb, W1, b1, W2, b2, W3, b3)
+        d_W1, d_b1, d_W2, d_b2, d_W3, d_b3 = backward(Xb, yb, Z1, H1, Z2, H2, P, W2, W3)
+        W1, b1, W2, b2, W3, b3 = update(W1, b1, W2, b2, W3, b3, d_W1, d_b1, d_W2, d_b2, d_W3, d_b3, lr)
+
+    if epoch + 1 in [1, 10, 50]:
+        Z1, H1, Z2, H2, P = forward(X, W1, b1, W2, b2, W3, b3)    # 全データをまとめて予測
+        print(f"epoch {epoch + 1} | accuracy: {np.mean((P[0] >= 0.5) == y):.1%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-minibatch"], end="")
+```
+
+::: {.caption-note .left}
+`P[0]`：全データの確率が並んだ1行
+:::
+
+::: {.takeaway}
+学習の1回分は、データをまとめても [`forward` → `backward` → `update`](nn-logistic.qmd#peek-nn-learning-cycle){.peek}
+:::
+
+
 ## まとめ
 
 | 比べるもの | 2層NN | 3層NN |
@@ -582,6 +777,9 @@ X -> B1 -> B2 -> BD -> O -> P
    - 決定境界の線分は、層の数に対して指数的に増える
 - 勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること
    - ReLU の微分は $z > 0$ の側で 1 なので、ロジスティック関数より起きにくい
+- データをまとめて計算するときは、$X$ の1行が1データ
+   - Loss も勾配も、データごとの値を平均したもの
+- ミニバッチ：全データから一部だけを取り出したバッチ
 
 
 ## 練習問題：隠れ層を重ねて山を増やす

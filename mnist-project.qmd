@@ -34,6 +34,7 @@ plt.show()
 ```
 
 - [2層NN](nn-multilayer.qmd#peek-two-layer-structure){.peek}を [`forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek}、[`backward`](nn-multilayer.qmd#peek-matrix-backward){.peek}、[`update`](nn-multilayer.qmd#peek-two-layer-update){.peek} で実装し、2クラスの点を分類した
+- [データを行列に積んでまとめて計算し](nn-deep.qmd#peek-stack-data){.peek}、[ミニバッチ](nn-deep.qmd#peek-mini-batch){.peek}で学習した
 
 ::: {.callout-note title="今回の主題"}
 同じ `forward` → `backward` → `update` の繰り返しで、手書きの数字 0〜9 を読み取るNNを作る
@@ -112,22 +113,9 @@ plt.show()
 - 値は 0〜255 の整数で、筆跡のある場所ほど大きい
 
 
-## 何件かのデータを行列に積んで、まとめて計算する {#peek-stack-data}
-
-- ここまでは1件ずつ Forward・Backward・Update をした
-- 何件かのデータの勾配を平均して、1回で更新することもできる（[ミニバッチ](#peek-mini-batch){.peek}）
-- そのために、データを行列の行に積む：$X$ の1行が1データ
-
-$$Z^{[1]} = W^{[1]}X^{\mathsf T} + \mathbb{b}^{[1]}$$
-
-- $X^{\mathsf T}$ の1列が1データなので、$Z^{[1]}$ の1列も1データ分
-   - 列ごとに、[1件のときの Forward](nn-multilayer.qmd#peek-multilayer-forward){.peek}と同じ計算をしている
-- $\mathbb{b}^{[1]}$ は各列に足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
-
-
 ## 画像を1行に並べ直し、値を 0〜1 にする {#peek-mnist-input}
 
-- `forward` の入力 `X` は、[1行が1データ](#peek-stack-data){.peek}の行列
+- `forward` の入力 `X` は、[1行が1データ](nn-deep.qmd#peek-stack-data){.peek}の行列
    - 28×28 の画像を、784個の数の1行に並べ直す（[`reshape`](numpy-recipes.qmd#peek-np-reshape-flat){.peek}）
 - 値が大きいままだと重み付き和も大きくなるので、255 で割って 0〜1 にする
 
@@ -368,50 +356,6 @@ print(cross_entropy(Y, P).round(3))
 :::
 
 
-## Loss は、各データの Loss を平均したもの {#peek-q-product}
-
-- まとめたデータで、[ラベルのクラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek}を同時に高めたい
-   - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}$ を大きくする
-   - この積：まとめたデータのラベルを、まとめて出す確率
-- log は積が和になり、1データずつの Loss に分けられる
-
-$$\begin{aligned}
--\log(q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}) &= -\log q^{(1)} - \log q^{(2)} - \cdots - \log q^{(\mathcal{N})}\\
-&= \ell^{(1)} + \ell^{(2)} + \cdots + \ell^{(\mathcal{N})}
-\end{aligned}$$
-
-- データの数で割って平均にする
-
-$$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
-
-::: {.caption-note}
-- 右肩の $(i)$：$i$ 番目のデータで計算した値
-- $\mathcal{N}$：まとめたデータの数
-:::
-
-
-## 勾配も、各データの勾配を平均したもの {#peek-batch-average}
-
-- $\mathcal{L}$ は $\ell^{(i)}$ を平均したものなので、勾配も各データの勾配を平均したものになる
-- 各データの勾配は、[1件のときと同じ規則](nn-multilayer.qmd#peek-backprop){.peek}（`delta` × 接続の元の値）で求まる
-   - 行列の積が、この積を全データで足し合わせる
-
-::: {.table-style widths="40%,60%"}
-| 計算 | コード |
-|---|---|
-| $\dfrac{\partial \mathcal{L}}{\partial W^{[2]}} = \dfrac{1}{\mathcal{N}}\delta^{[2]}H^{\mathsf T}$ | `delta2 @ H.T / len(X)` |
-| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[2]}}$：$\delta^{[2]}$ の行ごとの平均 | `np.sum(delta2, axis=1, keepdims=True) / len(X)` |
-| $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [Z^{[1]} > 0]$ | `(W2.T @ delta2) * (Z1 > 0)` |
-| $\dfrac{\partial \mathcal{L}}{\partial W^{[1]}} = \dfrac{1}{\mathcal{N}}\delta^{[1]}X$ | `delta1 @ X / len(X)` |
-| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[1]}}$：$\delta^{[1]}$ の行ごとの平均 | `np.sum(delta1, axis=1, keepdims=True) / len(X)` |
-:::
-
-::: {.caption-note}
-- $\delta^{[1]}$、$\delta^{[2]}$ は、1列が1データ分
-- [`axis=1`](numpy-recipes.qmd#peek-np-axis){.peek}：行ごとに、全部の列を足す
-:::
-
-
 ## まとめたデータ用の `forward` と `backward` {#peek-mnist-forward}
 
 ```{python}
@@ -446,6 +390,10 @@ def forward(X, W1, b1, W2, b2):
     P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）
     return Z1, H, P
 ```
+
+::: {.caption-note .left}
+[3層NNでデータをまとめて計算するコード](nn-deep.qmd#peek-batch-code){.peek}から、第2層の行を除いた形
+:::
 
 ::: {.callout-important title="質問"}
 `backward` の `delta2 = P - Y` は、$\sigma$ と二値交差エントロピーの組から[求めた式](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}。ソフトマックスと交差エントロピーの組でも、このまま使えるか？
@@ -576,45 +524,10 @@ _show("init_lines")
 :::
 
 
-## ミニバッチ（[Mini-Batch]{.en}） {#peek-mini-batch}
-
-- **バッチ（[batch]{.en}）**：1回の更新に使うデータのまとまり
-   - **バッチサイズ（[batch size]{.en}）**：バッチに入っているデータの数
-- **フルバッチ（[full batch]{.en}）**：全データをまとめたバッチ
-   - 1エポックに1回しか更新できない
-- **ミニバッチ**：全データから一部だけを取り出したバッチ
-   - ミニバッチの勾配の平均で、1回更新する
-
-```{python}
-#| echo: false
-#| fig-align: center
-#| classes: fig-small
-# 200 data points cut into batches: one box = one update
-fig, ax = plt.subplots(figsize=(8.5, 2.3))
-for row, (size, label) in enumerate([(1, "one by one (batch size 1)"),
-                                     (20, "mini-batch (batch size 20)"),
-                                     (200, "full batch (batch size 200)")]):
-    yy0 = 2 - row
-    for start in range(0, 200, size):
-        ax.add_patch(plt.Rectangle((start, yy0 - 0.32), size, 0.64, facecolor="#aed6f1",
-                                   edgecolor="#1b4f72", linewidth=0.8 if size > 1 else 0.25))
-    ax.text(-4, yy0, label, ha="right", va="center", fontsize=10)
-    ax.text(204, yy0, f"updates per epoch: {200 // size}", ha="left", va="center", fontsize=10)
-ax.set_xlim(-75, 262); ax.set_ylim(-0.55, 2.55)
-ax.axis("off")
-plt.tight_layout()
-plt.show()
-```
-
-::: {.caption-note}
-データ200件を1エポックで使う場合（四角1個が1回の更新に使うバッチ）
-:::
-
-
 ## ミニバッチで学習する {#peek-mnist-train}
 
 - 学習に使う画像は5万枚あり、フルバッチでは1エポックに1回しか更新できない
-- [ミニバッチ](#peek-mini-batch){.peek}を128枚にすると、1エポックに391回更新できる
+- [ミニバッチ](nn-deep.qmd#peek-mini-batch){.peek}を128枚にすると、1エポックに391回更新できる
 
 ```{python}
 #| echo: true
@@ -916,7 +829,7 @@ plt.show()
 | `backward` | 出力側から順に連鎖律で勾配を求める | [2層NNの `backward`](nn-multilayer.qmd#peek-matrix-backward){.peek} |
 | `update` | 勾配の逆向きにパラメータを動かす | [勾配降下法](optimization-gradient-descent.qmd#peek-gd-code){.peek} |
 | Loss | ラベルのクラスに出した確率に $-\log$ | [多クラスの交差エントロピー](#peek-multi-cross-entropy){.peek} |
-| ミニバッチ | 一部のデータの勾配の平均で更新 | [ミニバッチ](#peek-mini-batch){.peek} |
+| ミニバッチ | 一部のデータの勾配の平均で更新 | [ミニバッチ](nn-deep.qmd#peek-mini-batch){.peek} |
 | 検証データ | 学習に使わないデータで、設定を比べる | [検証データを分ける](#peek-mnist-val){.peek} |
 | テストデータ | 設定を決めたあとに1回だけ、正答率を測る | [テストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek} |
 
