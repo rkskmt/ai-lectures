@@ -301,11 +301,10 @@ print(loss_fn(y, p_all))
 ### 実例：peekを付ける
 
 ```markdown
-[いま求めた](#peek-logistic-p-minus-y){.peek}
-$\dfrac{\partial\ell}{\partial z}=p-y$ を使い、……
+[$\dfrac{\partial\ell}{\partial z}=p-y$](#peek-logistic-p-minus-y){.peek} を使い、……
 ```
 
-リンクテキストだけに依存せず、参照している式も同じ文で再掲する。
+参照している式や操作そのものをリンクテキストにする。`[いま求めた](…){.peek} $\dfrac{\partial\ell}{\partial z}=p-y$` や `` [1件のときと同じ規則](…){.peek}（`delta` × 接続の元の値） ``のように参照語をリンクにして中身を後ろに再掲すると、同じものを2回書くことになる（[slide-tone-rules.md](slide-tone-rules.md) §4）。
 
 ### 実例：後ろにある補足へpeekする
 
