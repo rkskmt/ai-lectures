@@ -66,53 +66,69 @@ The weight scale is 0.01 rather than 0.1 because of the weight images: both scal
 
 The deck's display (`frozen/mnist-project.npz`) and the explorer's weights (`explorer/data_ai.js`) are written by one run of `tools/explorer_export.py`. Two runs on the same machine write identical files, also with 1, 4 and 14 threads; on another machine the last digits may differ (see the header of the tool).
 
-- Per epoch (train Loss / validation accuracy): 0.4331 / 94.74%, 0.1606 / 96.27%, 0.1138 / 96.64%, 0.0866 / 97.10%, 0.0713 / **97.24%**. Test accuracy after training **97.27%** (273 mistakes in 10,000); train accuracy 98.20%. Weights rounded to 4 decimals give the same 97.27%.
-- Largest |Z2| during training 25.5, so `np.exp` in the plain softmax stays far from overflow (near 709).
-- Before training, first 128 training images, seed 0: weights N(0, 1) → max |Z2| 245.0, Loss 21.41; N(0, 0.01) → max |Z2| 0.02, Loss 2.3034 (ln 10 = 2.3026).
-- Confusion pairs on the test data (true → predicted, of 10,000): **9→4 28**, **7→2 13**, 5→3 12, 7→9 10, 5→6 9, 7→1 8; the reverse 4→9 is 0. The heat map prints counts of 8 or more.
-- Accuracy per digit (test): 0 98.9%, 1 99.3%, 2 97.2%, 3 97.5%, 4 99.3%, 5 95.4%, 6 97.7%, 7 95.5%, 8 96.6%, 9 **94.9%** (lowest; most often read as 4, 28 images). This is the 解答例 of the 練習問題.
-- Most confident mistakes (probability of the wrong class, true → predicted, test index): 1.000 6→1 (2654), 0.999 9→4 (9587), 0.995 6→4 (3520), 0.992 5→6 (9729), 0.991 9→1 (3503), 0.990 2→4 (7886).
+- The recipe row below gives the five training losses and validation accuracies. Test accuracy **97.16%** (284 mistakes in 10,000), train accuracy 98.07%. Rounding the weights to 4 decimals gives the same test accuracy.
+- Largest absolute output logit during training 25.2. Both softmax and log probabilities use logits shifted by the maximum of each column. Cross entropy uses the log probabilities directly.
+- Before training, first 128 training images, seed 0, standard deviation 1.0 gives max |Z2| 255.23 and mean loss 116.4219. Standard deviation 0.01 gives max |Z2| 0.03 and mean loss 2.3020 (ln 10 = 2.3026).
+- Most frequent confusions (true → predicted) are 9→4 (25), 7→2 (13), 5→3 (12), 7→9 (10), 7→1 (10), 5→6 (9). The reverse 4→9 has count 0. The heat map labels counts of 8 or more.
+- Test accuracy per digit in order 0–9 is 99.2%, 99.5%, 96.9%, 97.4%, 99.0%, **94.6%**, 97.3%, 96.0%, 96.1%, 95.1%. Digit 5 has the lowest accuracy and is most often read as 3.
+- Most confident mistakes (probability, true → predicted, test index) are 1.000 6→1 (2654), 0.998 9→4 (9587), 0.996 9→1 (3503), 0.994 5→6 (9729), 0.993 5→0 (3558), 0.991 6→4 (3520).
 - Of the first 8 hidden nodes, two keep the look of their initial noise after training (the 5th and the 7th in the figure); the other six show a pattern.
-- The numerical-derivative check on the 3-4-3 network of the deck prints 1.0193 for both values.
-- `explorer/data_ai.js` is 778 KB (9 moons snapshots, all MNIST weights rounded to 4 decimals, 16 sample images).
+- The numerical-derivative check on the 3-4-3 network of the deck prints 0.0955 for both values.
+- `explorer/data_ai.js` is 782 KB (10 moons snapshots, all MNIST weights rounded to 4 decimals, 16 sample images).
 
 Measured by `tools/measure_mnist.py` (same code; seed 0 unless stated; 5 epochs; accuracy on the validation data, test accuracy after the last epoch for reference only):
 
-| change | train Loss per epoch | validation accuracy per epoch | test after training |
+| change | train Loss per epoch | validation accuracy per epoch (%) | test after training (%) |
 |---|---|---|---|
-| recipe | 0.4331 0.1606 0.1138 0.0866 0.0713 | 94.74 96.27 96.64 97.10 **97.24** | 97.27 |
-| weights N(0, 1), seed 0 | 1.6746 0.6915 0.5175 0.4274 0.3736 | 78.72 83.34 88.32 89.70 **90.32** | 89.28 |
-| weights N(0, 1), seed 1 | 1.4875 0.5354 0.4090 0.3439 0.3048 | 84.58 88.63 89.85 89.91 91.17 | 90.71 |
-| weights N(0, 1), seed 2 | 1.5237 0.5565 0.4266 0.3635 0.3217 | 82.13 86.98 89.70 90.07 89.81 | 89.17 |
-| weights N(0, 0.1), seeds 0 / 1 / 2 | 0.0647 / 0.0667 / 0.0687 after 5 epochs | 97.13 / 97.20 / 96.26 after 5 epochs | |
-| weights N(0, 0.01), seeds 1 / 2 | 0.0719 / 0.0724 after 5 epochs | 97.46 / 96.26 after 5 epochs | |
-| full batch (`batch_size = 50000`, 5 updates) | 2.3028 2.2978 2.2922 2.2851 2.2752 | 22.56 40.41 47.22 48.62 **47.34** | 46.14 |
-| lr 2.0 | 2.0289 1.9789 1.9857 2.0629 1.9882 | 19.93 21.43 22.14 19.68 21.82 | 21.71 |
-| width 8 | 0.6155 0.3413 0.3103 0.3009 0.2829 | 86.29 91.28 91.73 91.97 **92.12** | 91.56 |
-| width 32 | 0.4857 0.2011 0.1550 0.1295 0.1113 | 93.03 95.48 94.93 95.90 96.18 | 95.95 |
-| width 512 | 0.3893 0.1477 0.1019 0.0772 0.0608 | 94.94 96.55 97.31 97.26 **97.75** | 97.65 |
-| without `/ 255` | nan from the first epoch | 9.91 | 9.80 |
+| recipe (scale=0.01, lr=0.5, seed=0, width=128, batch=128, epochs=5, /255) | 0.4344, 0.1619, 0.1145, 0.0877, 0.0730 | 94.85, 96.27, 96.73, 96.94, 97.13 | 97.16 |
+| init scale=1.0, seed=0 | 2.9720, 0.6339, 0.4833, 0.4019, 0.3501 | 80.61, 86.47, 86.13, 88.95, 89.63 | 88.92 |
+| init scale=1.0, seed=1 | 2.4484, 0.5386, 0.4032, 0.3412, 0.2969 | 84.62, 88.71, 89.44, 91.18, 91.31 | 91.23 |
+| init scale=1.0, seed=2 | 2.8845, 0.5483, 0.4150, 0.3454, 0.3020 | 85.02, 87.42, 90.15, 91.29, 91.14 | 90.37 |
+| init scale=0.1, seed=0 | 0.3378, 0.1473, 0.1066, 0.0819, 0.0670 | 95.35, 96.32, 96.98, 97.26, 97.20 | 97.18 |
+| init scale=0.1, seed=1 | 0.3284, 0.1460, 0.1037, 0.0821, 0.0662 | 94.61, 96.34, 96.70, 97.09, 97.22 | 97.19 |
+| init scale=0.1, seed=2 | 0.3309, 0.1455, 0.1051, 0.0844, 0.0684 | 95.01, 96.03, 96.37, 97.27, 96.34 | 96.16 |
+| init scale=0.01, seed=1 | 0.4338, 0.1646, 0.1136, 0.0890, 0.0724 | 94.28, 96.11, 96.99, 97.34, 97.28 | 97.20 |
+| init scale=0.01, seed=2 | 0.4247, 0.1624, 0.1141, 0.0900, 0.0724 | 94.46, 96.10, 96.48, 97.37, 96.31 | 96.45 |
+| tweak full batch (batch=50000) | 2.3025, 2.2974, 2.2915, 2.2837, 2.2728 | 30.34, 40.71, 46.00, 48.30, 49.08 | 47.84 |
+| tweak lr=2.0 | 2.1657, 2.0964, 2.3046, 2.3048, 2.3039 | 19.77, 10.64, 9.91, 10.64, 10.64 | 11.35 |
+| tweak width=8 | 0.6373, 0.3486, 0.3195, 0.3040, 0.2905 | 89.10, 90.65, 89.65, 90.88, 92.21 | 91.83 |
+| tweak width=32 | 0.4933, 0.2036, 0.1579, 0.1330, 0.1150 | 93.00, 95.62, 93.48, 95.97, 96.27 | 95.78 |
+| tweak width=512 | 0.3938, 0.1499, 0.1027, 0.0778, 0.0619 | 94.84, 96.55, 97.21, 97.08, 97.70 | 97.62 |
+| tweak no /255 (divide=1) | 349199.0170, 2.3019, 2.3020, 2.3020, 2.3020 | 10.64, 10.64, 10.64, 10.64, 10.64 | 11.35 |
 
-- 20 epochs with the recipe (epochs 1, 5, 10, 15, 20): train Loss 0.4331, 0.0713, 0.0313, 0.0141, 0.0070; validation accuracy 94.74%, 97.24%, **97.75%, 97.99%, 98.03%**; train accuracy 99.97%. The Tweak slide states that the train Loss keeps falling while the validation accuracy almost stops rising.
+- With 20 epochs, training losses at epochs 1, 5, 10, 15 and 20 are 0.4344, 0.0730, 0.0322, 0.0148 and 0.0072. Validation accuracies are 94.85%, 97.13%, 97.79%, 98.14% and 98.06%. Final train accuracy is 99.97%.
 - The Tweak slide uses the rows N(0, 1) seed 0, full batch, widths 8 and 512, and 20 epochs. Slides state none of the rows that depend on another seed.
 - Take-home code (photo of a digit): checked with test image 3 (a 0) saved as a PNG, enlarged and placed off-centre on a white sheet; it prints 予測: 0. (The check used a network trained on all 60,000 images, not the recipe's network.)
 
 ### Using the trained network (digit-app, digit-arena)
 
-The network is the one of mnist-project (test 97.27%, validation 97.24%, parameters with 4 decimals in `data/model.json`). Experiments that compare settings use the validation data (the last 10,000 training images); training with added images uses the first 50,000. Printed output of the decks' cells, saved by `tools/freeze_cells.py <deck>.qmd --write`:
+The network in `data/model.json` uses four decimal places (test 97.16%, validation 97.13%). The validation split is the last 10,000 training images. The training runs use the first 50,000 images and their augmented copies. The following results are from `tools/freeze_cells.py` and the inference cells.
 
-- **Validation images moved to the right** (digit-app, `np.roll`): 0 to 4 pixels → 97.24, 94.82, 79.83, 53.73, 31.26%. Moved by 4 and centred again by the centre of mass → 97.10%.
-- **Validation images turned counter-clockwise** by 0, 15, 30, 45 degrees (digit-app): 97.24, 93.31, 76.61, 49.80%. After training on the 50,000 images plus one copy each turned within ±30 degrees: 97.67, 96.75, 93.23, 80.03%.
-- **How far the copies are turned** (digit-app; validation accuracy / 6 read as 9 / answer to the lying 6): ±15 → 97.49% / 0.00% / 2, ±30 → 97.67% / 0.00% / 7, ±45 → 97.10% / 0.00% / 2, ±90 → 96.65% / 0.00% / 3, ±180 → 95.62% / 0.83% / 5. The accuracy falls from ±30 on, not from ±15. One training run each (seed 0, angles from `default_rng(1)`); slides state none of the answers to the lying 6.
-- **The lying 6** (`data/lying-six.png`, written in the app): 2 with 70.6%, 4 with 13.3%, 7 with 10.0%. Turned clockwise by 60 degrees → 6 with 88.3%; turned counter-clockwise by 120 degrees → 9 with 97.0% (digit-arena, drawn at render).
-- **Test images turned by 180 degrees** (the 練習問題 of digit-app, an analysis of the final network): 30.39%; most frequent answer per digit 0→0 40.8%, 1→1 86.7%, 2→0 30.3%, 3→8 60.5%, 4→4 51.2%, 5→5 55.5%, 6→9 65.3%, 7→6 74.4%, 8→8 35.4%, 9→6 78.0%.
-- **Parameters rounded to d decimals** (digit-arena, validation): 4 → 97.24%, 3 → 97.25%, 2 → 97.28%, 1 → 96.50%, 0 → 9.91%. W1 ranges from -0.604 to 0.423 and W2 from -1.032 to 0.944; with 1 decimal 83.6% of the parameters are 0, with 0 decimals 99.9%.
-- **Answers only when the largest probability reaches the threshold** (digit-arena, validation; share answered / accuracy of the answered): 0.5 → 99.3% / 97.59%, 0.7 → 97.0% / 98.52%, 0.9 → 92.5% / 99.38%, 0.99 → 78.4% / 99.87%.
-- **Images that are not digits** (digit-arena, drawn by the frozen cell): uniform noise → 8 with 67.5%, all black → 8 with 92.4%, the inverted test image 0 (a 7) → 5 with 77.4%. The reject slide names the all-black image as the one a threshold does not stop.
-- **7x7 erasure** (digit-arena; analysis of the final network on test images 3, 2, 1, 18, 4, 15, 11, 0, 61, 7 for the digits 0 to 9): smallest probability of the true digit 0.051, 0.049, 0.001, 0.000, 0.294, 0.130, 0.575, 0.870, 0.003, 0.001; the answer of the 7 changes at no position.
-- `data/model.json` (837 KB) equals the file the student code of mnist-project writes. The explorer, the app and the judging page share one forward pass (`explorer/digit-model.js`).
+- **Validation images shifted right** with zero padding by 0, 2, 4, 6 and 8 pixels give 97.13%, 80.70%, 31.48%, 9.95% and 7.83%. Centering after a shift of 4 pixels gives 97.12%.
+- **Validation images rotated** by 0°, 15°, 30° and 45° give 97.13%, 93.05%, 74.98% and 47.65%. Training with copies rotated within ±30° gives 97.41%, 96.41%, 92.53% and 78.41%.
+- **Rotation range** (validation accuracy / 6 read as 9 / prediction for the sideways 6) gives ±15° 97.45% / 0.00% / 4, ±30° 97.41% / 0.00% / 4, ±45° 96.95% / 0.00% / 5, ±90° 96.71% / 0.00% / 6, ±180° 95.06% / 0.10% / 9. One run per range with seed 0 and angles from `default_rng(1)`.
+- **The sideways 6** (`data/lying-six.png`) gives 2 with 82.3%, 4 with 8.5% and 7 with 7.3%. The rotation example in digit-arena shows the predictions after recentering the rotated images.
+- **Test images rotated by 180°** give 31.13%. The most frequent prediction per digit is 0→0 41.6%, 1→1 87.9%, 2→2 31.0%, 3→8 63.8%, 4→4 47.4%, 5→5 55.8%, 6→9 63.3%, 7→6 72.8%, 8→8 43.2%, 9→6 77.7%.
+- **Parameter rounding** to 4, 3, 2, 1 and 0 decimal places gives validation accuracy 97.13%, 97.12%, 97.13%, 96.84% and 9.91%.
+- **Rejection thresholds** (share answered / accuracy on answered images) give 0.5 → 99.3% / 97.57%, 0.7 → 96.9% / 98.58%, 0.9 → 92.1% / 99.38%, 0.99 → 77.1% / 99.88%.
+- **Non-digit inputs** give 8 with 71.1% for uniform noise, 8 with 67.1% for an all-black image, 5 with 27.3% for the inverted 7, 4 with 50.0% for A and 4 with 84.7% for K.
+- **7×7 erasure** on test images 3, 2, 1, 18, 4, 15, 11, 0, 61, 7 for digits 0–9 gives minimum true-class probabilities 0.0631, 0.0243, 0.0024, 0.0009, 0.3864, 0.0985, 0.6771, 0.8233, 0.0009, 0.0004. The predictions for 6 and 7 remain correct at all 784 positions.
+- `data/model.json` (836 KB) equals the file the student code of mnist-project writes. The explorer, the app and the judging page share one forward pass (`explorer/digit-model.js`).
 
-Measured by `tools/measure_augment.py` (validation accuracy as is / turned +30 / turned -30 / thicker strokes): baseline 97.24 / 76.61 / 64.53 / 89.82%; + turned within ±15 97.49 / 86.01 / 80.57 / 92.21%; ±30 97.67 / 93.23 / 93.09 / 91.64%; + thinner or thicker copies 97.67 / 79.02 / 66.74 / 96.16%; + turned within ±30 and thinner or thicker 98.05 / 92.05 / 93.18 / 96.64% (the second sample entrant, `explorer/data_more.js`, test accuracy 97.98%); starting from the saved parameters, 1 epoch of ±30 97.40 / 90.57 / 90.48 / 85.76%, 2 epochs 97.06 / 91.77 / 89.77 / 84.26%.
+Validation results from `tools/measure_augment.py` for unmodified images, rotations by +30° and −30°, and thickened strokes. The second sample model (`explorer/data_more.js`, rotation and stroke augmentation) scores 97.95% on the test set.
+
+| training arm | as is: accuracy / 6→9 / 9→6 (%) | +30: accuracy / 6→9 / 9→6 (%) | -30: accuracy / 6→9 / 9→6 (%) | thick: accuracy / 6→9 / 9→6 (%) |
+|---|---:|---:|---:|---:|
+| baseline | 97.13 / 0.00 / 0.00 | 74.98 / 0.00 / 0.31 | 67.62 / 0.21 / 0.10 | 89.67 / 0.00 / 0.00 |
+| original + turned within +-15 | 97.45 / 0.00 / 0.00 | 84.41 / 0.00 / 0.10 | 79.86 / 0.21 / 0.00 | 93.09 / 0.00 / 0.10 |
+| original + turned within +-30 | 97.41 / 0.00 / 0.10 | 92.53 / 0.00 / 0.10 | 92.59 / 0.00 / 0.10 | 92.41 / 0.00 / 0.00 |
+| original + turned within +-45 | 96.95 / 0.00 / 0.10 | 93.38 / 0.00 / 0.10 | 94.36 / 0.00 / 0.00 | 90.40 / 0.00 / 0.00 |
+| original + turned within +-90 | 96.71 / 0.00 / 0.00 | 93.22 / 0.00 / 0.21 | 91.89 / 0.00 / 0.31 | 86.36 / 0.00 / 0.10 |
+| original + turned within +-180 | 95.06 / 0.10 / 6.35 | 85.91 / 3.00 / 26.43 | 86.20 / 4.45 / 25.91 | 78.07 / 0.21 / 53.17 |
+| original + thinner/thicker | 97.68 / 0.00 / 0.00 | 78.19 / 0.00 / 0.21 | 66.47 / 0.21 / 0.00 | 96.06 / 0.00 / 0.00 |
+| original + turned within +-30 + thinner/thicker | 97.97 / 0.00 / 0.10 | 92.60 / 0.00 / 0.31 | 92.61 / 0.00 / 0.00 | 96.11 / 0.00 / 0.10 |
+| saved parameters, then 1 epoch of original + turned within +-30 | 97.18 / 0.00 / 0.10 | 89.29 / 0.00 / 0.21 | 89.49 / 0.00 / 0.00 | 82.35 / 0.00 / 0.10 |
+| saved parameters, then 2 epochs of original + turned within +-30 | 96.98 / 0.00 / 0.00 | 91.38 / 0.00 / 0.21 | 88.64 / 0.00 / 0.00 | 84.13 / 0.00 / 0.00 |
 
 Not measured: the effect of adding a student's own digits (no real handwriting available). The slide states no effect.
 

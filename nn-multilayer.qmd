@@ -622,7 +622,7 @@ $$W^{[1]} = \begin{pmatrix} w_{11} & w_{12} \\ w_{21} & w_{22} \end{pmatrix}, \q
 ::: {.caption-note}
 - $\mathbb{h}$：隠れ層のノード（$h_1$、$h_2$）の出力を並べたベクトル
 - $W^{[1]}$ の各行：隠れ層にかけるパラメータ [$\mathbb{w}^{\mathsf T}$](notation.qmd#peek-read-logistic){.peek}
-- $\mathbb{z}^{[1]}$：隠れ層の直線を並べたベクトル
+- $\mathbb{z}^{[1]}$：隠れ層の各ノードの重み付き和を並べたベクトル
 - $\mathbb{x}$：入力データ
 :::
 
@@ -681,7 +681,26 @@ plt.show()
 :::
 
 
-## 2層NNの `forward` を実装{#peek-multilayer-forward}
+## 1件の入力を2行1列にする理由 {#peek-column-input}
+
+- [1層NN](nn-logistic.qmd#peek-forward){.peek}では、重みと入力の内積に数1つのバイアスを足した
+- 隠れ層では2個のバイアスを縦に並べる
+
+```{python}
+#| echo: true
+x = np.array([1.0, 0.5])
+W1 = np.array([[0.3, -0.2], [-0.4, 0.6]])
+b1 = np.array([[0.1], [0.0]])
+X = x.reshape(-1, 1)
+print((W1 @ x + b1).shape)
+print((W1 @ X + b1).shape)
+```
+
+- `W1 @ x` は `(2,)`。`b1` を足すと[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}で2行2列になる
+- `W1 @ X` は `b1` と同じ2行1列。各行に対応する値が足される
+
+
+## 2層NNの `forward` を実装 {#peek-multilayer-forward}
 
 $$\begin{aligned}
 \mathbb{z}^{[1]} &= W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}, & \mathbb{h} &= \mathrm{ReLU}(\mathbb{z}^{[1]})\\
@@ -1031,6 +1050,7 @@ print(f"d_b2:\n{d_b2.round(4)}")
 
 ::: {.callout-note title="結果"}
 - [行列で計算した勾配](#peek-all-gradients){.peek}と一致する
+- `delta1 @ X.T` は縦1列と横1行の積。結果は `W1` と同じ「ノード数 × 入力数」になる
 - `(Z1 > 0)` は True / False の array で、掛け算では True が 1、False が 0 として扱われる
 :::
 

@@ -54,14 +54,14 @@ def train(seed=0):
         for start in range(0, len(X_train), 128):
             batch = idx[start:start + 128]
             Xb, Yb = X_train[batch], Y_train[:, batch]
-            Z1, H, P = forward(Xb, W1, b1, W2, b2)
+            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
             W1, b1, W2, b2 = update(W1, b1, W2, b2, *backward(Xb, Yb, Z1, H, P, W2), 0.5)
     return W1, b1, W2, b2
 
 
 def probs(X, params):
     """Probabilities with one row per image (the transpose of the decks' P), for the tables below."""
-    return forward(X, *params)[2].T
+    return forward(X, *params)[3].T
 
 
 def acc(X, params):

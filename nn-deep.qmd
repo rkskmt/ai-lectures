@@ -482,7 +482,7 @@ plt.show()
 :::
 
 ::: {.takeaway}
-層を重ねるたびに、ノードは4個ずつ増え、決定境界で囲まれた領域は4倍に増える
+この例では、層を重ねるたびに、ノードは4個ずつ増え、決定境界で囲まれた領域は4倍に増える
 :::
 
 
@@ -575,21 +575,40 @@ X -> B1 -> B2 -> BD -> O -> P
 
 ## データを行列に積んでいく {#peek-stack-data}
 
-ここまでは1件ずつ Forward・Backward・Update をしていたが、何件かのデータの勾配を平均して、1回で更新することもできる（[ミニバッチ](#peek-mini-batch){.peek}）
+[入力表 $X$](notation.qmd#peek-read-logistic){.peek} は1行が1件。入力が2個なら、$\mathcal{N}$ 件で $\mathcal{N}$ 行2列になる。
 
+| 入力 | ノード1個 | ノード複数 |
+|---|---|---|
+| 1件 | $z=\mathbb{w}^{\mathsf T}\mathbb{x}+b$ | $\mathbb{z}=W\mathbb{x}+\mathbb{b}$ |
+| 全件 | $\mathbb{z}=X\mathbb{w}+b$ | $Z=WX^{\mathsf T}+\mathbb{b}$ |
 
-::: {.takeaway .dark}
-複数データを行列にしてしまう
+- ノード1個のときは、全件の結果を縦に並べた
+- 複数のときは、$W$ も $Z$ も1行が1ノード
+   - $X^{\mathsf T}$ の各列が1件の $\mathbb{x}$ なので、$Z$ の各列が1件の $\mathbb{z}$ になる
+   - $\mathbb{b}$ は[各列に足す](notation.qmd#peek-broadcasting){.peek}
+
+::: {.takeaway}
+ノードが8個なら、$Z^{[1]}=W^{[1]}X^{\mathsf T}+\mathbb{b}^{[1]}$ は8行 $\mathcal{N}$ 列
 :::
 
-  - データを行列の行に積む：$X$ の1行が1データ
-    $$Z^{[1]} = W^{[1]}X^{\mathsf T} + \mathbb{b}^{[1]}$$
-  - $X^{\mathsf T}$ の1列が1データなので、$Z^{[1]}$ の1列も1データ分
-    - 列ごとに、[1件のときの Forward](#peek-deep-forward){.peek}と同じ計算をしている
-  - $\mathbb{b}^{[1]}$ は各列に足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
+
+## 1件ずつの計算とバッチ計算で、入力の形はどう変わるか {#peek-batch-input}
+
+**バッチ**は1回の更新に使うデータのまとまり。ここでは入力は2個。
+
+| | [1件版](#peek-deep-forward){.peek} | [バッチ版](#peek-batch-code){.peek} |
+|---|---|---|
+| 関数に渡す値 | `X[i].reshape(-1, 1)` | `X[batch]` |
+| 入力の形 | `(2, 1)` | `(件数, 2)` |
+| 第1層の計算 | `W1 @ X + b1` | `W1 @ X.T + b1` |
+| 出力の形 | `(1, 1)` | `(1, 件数)` |
+
+- `batch` は取り出す行番号の配列。先頭の1件なら `X[:1]` で1行2列の表を渡す
+- 出力層のノードが1個でも、結果は1行のまま。各列に1件分の確率が入る
+- 各列で求めた勾配を平均して、パラメータを1回更新する
 
 
-## Loss：各データの $l^{(i)}$ を平均すればよい {#peek-q-product}
+## Loss：各データの $\ell^{(i)}$ を平均すればよい {#peek-q-product}
 
 - まとめたデータで、[ラベルのクラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek}を同時に高めたい
    - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}$ を大きくする
@@ -613,7 +632,7 @@ $$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
 
 ## 勾配：各データの勾配を平均したもの {#peek-batch-average}
 
-各データの勾配は、[`delta` × 接続の元の値](#peek-deep-backward){.peek}で求めたため、単に行列を足せば良い
+各データの勾配は、[`delta` × 接続の元の値](#peek-deep-backward){.peek}で求めたため、行列の積で各データの分を足し、件数で割る
 
 ::: {.table-style widths="45%,55%"}
 | 計算 | コード（第2層） |
@@ -642,11 +661,11 @@ print(np.sum(D, axis=1, keepdims=True))    # 2行1列の形のまま残す
 :::
 
 
-## バッチ版 `forward`  `backward` {#peek-batch-code}
+## バッチ版 `forward_batch` と `backward_batch` {#peek-batch-code}
 
 ```{python}
 #| echo: true
-def forward(X, W1, b1, W2, b2, W3, b3):
+def forward_batch(X, W1, b1, W2, b2, W3, b3):
     Z1 = W1 @ X.T + b1   # 第1層の重み付き和（X.T は1列が1データ）
     H1 = relu(Z1)
     Z2 = W2 @ H1 + b2
@@ -655,7 +674,7 @@ def forward(X, W1, b1, W2, b2, W3, b3):
     P = sigmoid(Z3)      # 1列が1データの確率
     return Z1, H1, Z2, H2, P
 
-def backward(X, y, Z1, H1, Z2, H2, P, W2, W3):
+def backward_batch(X, y, Z1, H1, Z2, H2, P, W2, W3):
     delta3 = P - y                            # 出力層の delta（1列が1データ）
     d_W3 = delta3 @ H2.T / len(X)             # まとめたデータの平均
     d_b3 = np.sum(delta3, axis=1, keepdims=True) / len(X)
@@ -737,12 +756,12 @@ for epoch in range(50):
     for start in range(0, len(X), batch_size):
         batch = idx[start:start + batch_size]    # 20件分の番号
         Xb, yb = X[batch], y[batch]
-        Z1, H1, Z2, H2, P = forward(Xb, W1, b1, W2, b2, W3, b3)
-        d_W1, d_b1, d_W2, d_b2, d_W3, d_b3 = backward(Xb, yb, Z1, H1, Z2, H2, P, W2, W3)
+        Z1, H1, Z2, H2, P = forward_batch(Xb, W1, b1, W2, b2, W3, b3)
+        d_W1, d_b1, d_W2, d_b2, d_W3, d_b3 = backward_batch(Xb, yb, Z1, H1, Z2, H2, P, W2, W3)
         W1, b1, W2, b2, W3, b3 = update(W1, b1, W2, b2, W3, b3, d_W1, d_b1, d_W2, d_b2, d_W3, d_b3, lr)
 
     if epoch + 1 in [1, 10, 50]:
-        Z1, H1, Z2, H2, P = forward(X, W1, b1, W2, b2, W3, b3)    # 全データをまとめて予測
+        Z1, H1, Z2, H2, P = forward_batch(X, W1, b1, W2, b2, W3, b3)    # 全データをまとめて予測
         print(f"epoch {epoch + 1} | accuracy: {np.mean((P[0] >= 0.5) == y):.1%}")
 ```
 
@@ -757,7 +776,7 @@ print(frozen["frz-minibatch"], end="")
 :::
 
 ::: {.takeaway}
-学習の1回分は、データをまとめても [`forward` → `backward` → `update`](nn-logistic.qmd#peek-nn-learning-cycle){.peek}
+学習の1回分は、データをまとめても [Forward → Backward → Update](nn-logistic.qmd#peek-nn-learning-cycle){.peek}
 :::
 
 
@@ -774,7 +793,7 @@ print(frozen["frz-minibatch"], end="")
 
 - 連鎖律：つながった計算の微分は、1段ごとの微分の積（道筋が分かれるときは、道筋ごとの積の和）
 - 深さ：層の数
-   - 決定境界の線分は、層の数に対して指数的に増える
+   - 重みの選び方によっては、決定境界の線分を層の数に対して指数的に増やせる
 - 勾配消失：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること
    - ReLU の微分は $z > 0$ の側で 1 なので、ロジスティック関数より起きにくい
 - データをまとめて計算するときは、$X$ の1行が1データ

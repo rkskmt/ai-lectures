@@ -157,7 +157,7 @@ direction: right
 X: "入力層\n784個" { style.fill: "#e1f5ff"; style.font-size: 28 }
 H: "隠れ層\n128個\nReLU" { style.fill: "#fdebd0"; style.font-size: 28 }
 O: "出力層\n10個\n？" { style.fill: "#fff4e1"; style.font-size: 28 }
-P: "P\n10個の確率" { style.fill: "#d5f5e3"; style.font-size: 28 }
+P: "10個の確率" { style.fill: "#d5f5e3"; style.font-size: 28 }
 X -> H: |md W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup>| { style.font-size: 28 }
 H -> O: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28 }
 O -> P
@@ -174,7 +174,7 @@ O -> P
    - どの値も 0 以上
    - 合計が 1
    - 重み付き和が大きいクラスほど、確率も大きい
-- 例：3クラスで、重み付き和が $Z = (2.0,\ 1.0,\ -1.0)$ のとき
+- 例：3クラスで、重み付き和が $\mathbb{z} = \begin{pmatrix}2.0\\1.0\\-1.0\end{pmatrix}$ のとき
 
 | 変え方 | 結果 | 問題 |
 |---|---|---|
@@ -203,7 +203,7 @@ plt.show()
 ```
 
 - 指数関数 $e^z$：どんな $z$ でも正で、$z$ が大きいほど大きい
-- 例：$Z = (5.0,\ 10.0)$ を正の値に変えてから、合計で割る
+- 例：$\mathbb{z} = \begin{pmatrix}5.0\\10.0\end{pmatrix}$ を正の値に変えてから、合計で割る
 
 | 正の値にする関数 | 正の値 | 合計で割ったあと |
 |---|---|---|
@@ -211,7 +211,7 @@ plt.show()
 | $e^z$ | $(148.4,\ 22026.5)$ | $(0.007,\ 0.993)$ |
 
 - $\sigma$ は大きな値をどれも 1 に近づけるので、重み付き和の差が消える
-- $e^z$ では、重み付き和の差がそのまま確率の比になる（$e^{Z_k} / e^{Z_j} = e^{Z_k - Z_j}$）
+- $e^z$ では、確率の比は重み付き和の差だけで決まる（$e^{z_k} / e^{z_j} = e^{z_k - z_j}$）
 
 ::: {.takeaway}
 指数関数で正の値にすると、重み付き和の差が確率に残る
@@ -220,18 +220,22 @@ plt.show()
 
 ## ソフトマックス（[Softmax]{.en}） {#peek-softmax}
 
-$$P_k = \frac{e^{Z_k}}{\displaystyle\sum_j e^{Z_j}}$$
+$$p_k = \frac{e^{z_k}}{\displaystyle\sum_j e^{z_j}}$$
 
 ::: {.caption-note}
-$Z_k$：出力層の $k$ 番目のノードの重み付き和、$P_k$：クラス $k$ の確率
+$z_k$：出力層の $k$ 番目のノードの重み付き和、$p_k$：クラス $k$ の確率
 :::
 
-- 指数関数ですべての値を正にしてから、合計で割る
-- 例：$Z = (2.0,\ 1.0,\ 0.1)$
+- 例：3クラスの確率を求める。分母は $e^{2.0}+e^{1.0}+e^{0.1}\approx 11.21$
 
-$$e^{Z} = (7.389,\ 2.718,\ 1.105), \qquad \text{合計} \approx 11.21$$
+$$\mathbb{z}=\begin{pmatrix}2.0\\1.0\\0.1\end{pmatrix}
+\quad\Longrightarrow\quad
+\mathbb{p}\approx\frac{1}{11.21}\begin{pmatrix}7.389\\2.718\\1.105\end{pmatrix}
+\approx\begin{pmatrix}0.659\\0.242\\0.099\end{pmatrix}$$
 
-$$P = \left(\frac{7.389}{11.21},\ \frac{2.718}{11.21},\ \frac{1.105}{11.21}\right) = (0.659,\ 0.242,\ 0.099)$$
+## 重み付き和と確率を比べる
+
+[3クラスの例](#peek-softmax){.peek}で、各クラスの重み付き和と確率を比べる。
 
 ```{python}
 #| echo: false
@@ -242,12 +246,12 @@ p_demo = np.exp(z_demo) / np.sum(np.exp(z_demo))
 fig, axes = plt.subplots(1, 2, figsize=(9.0, 2.9))
 names = ["class 0", "class 1", "class 2"]
 axes[0].bar(names, z_demo, color="#5dade2")
-axes[0].set_title("Weighted sum $Z$", fontsize=11)
+axes[0].set_title("Weighted sum $z_k$", fontsize=11)
 axes[1].bar(names, p_demo, color="#e74c3c")
 for i, v in enumerate(p_demo):
     axes[1].text(i, v + 0.02, f"{v:.3f}", ha="center", fontsize=10)
 axes[1].set_ylim(0, 0.85)
-axes[1].set_title("Prob $P$ (sum 1)", fontsize=11)
+axes[1].set_title("Prob $p_k$ (sum 1)", fontsize=11)
 for ax in axes:
     ax.grid(axis="y", alpha=0.3)
 plt.tight_layout()
@@ -255,21 +259,51 @@ plt.show()
 ```
 
 
+- 重み付き和が大きい順に確率も大きくなり、3クラスの確率の合計は1になる
+
+
 ## 2クラスのソフトマックスは、ロジスティック関数 {#peek-softmax-sigmoid}
 
 - クラス 0 とクラス 1 の2クラスで、ソフトマックスを計算する
 
-$$P_1 = \frac{e^{Z_1}}{e^{Z_0} + e^{Z_1}} = \frac{1}{1 + e^{-(Z_1 - Z_0)}} = \sigma(Z_1 - Z_0)$$
+$$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \sigma(z_1 - z_0)$$
 
 ::: {.caption-note}
-2つ目の等号：分子と分母を $e^{Z_1}$ で割る
+2つ目の等号：分子と分母を $e^{z_1}$ で割る
 :::
 
-- [ロジスティック回帰](logistic-regression.qmd#peek-logistic-structure){.peek}の $p = \sigma(z)$ は、$Z_0 = 0$、$Z_1 = z$ としたときの $P_1$
+- [ロジスティック回帰](logistic-regression.qmd#peek-logistic-structure){.peek}の $p = \sigma(z)$ は、$z_0 = 0$、$z_1 = z$ としたときの $p_1$
 
 ::: {.takeaway}
 ソフトマックスは、ロジスティック関数を多クラスに広げたもの
 :::
+
+
+## 1件のベクトルを列に並べる {#peek-class-columns}
+
+- 1件の出力は、クラスごとの確率を縦に並べた $\mathbb{p}$
+- 2件をまとめると、1列が1件の行列 $P$ になる。重み付き和 $Z$ も同じ形
+
+$$Z=\begin{pmatrix}2.0 & 1.0 \\ 1.0 & 1.0 \\ 0.1 & 1.0\end{pmatrix}
+\quad\Longrightarrow\quad
+P=\begin{pmatrix}\mathbb{p}^{(1)} & \mathbb{p}^{(2)}\end{pmatrix}
+\approx\begin{pmatrix}0.659 & 1/3 \\ 0.242 & 1/3 \\ 0.099 & 1/3\end{pmatrix}$$
+
+- 左の列は[3クラスの例](#peek-softmax){.peek}。右の列は3クラスの重み付き和がすべて同じ
+- ソフトマックスは列ごとに計算する。どの列も確率の合計は1
+
+
+## 指数関数の計算で大きすぎる数を避ける {#peek-softmax-shift}
+
+- 重み付き和が大きいと、$e^{z_k}$ が計算機の上限を超えることがある
+- 1件ごとに最大値 $m=\max_j z_j$ を引いてから指数関数を計算する
+
+$$p_k=\frac{e^{z_k}}{\sum_j e^{z_j}}
+=\frac{e^{z_k}e^{-m}}{\sum_j e^{z_j}e^{-m}}
+=\frac{e^{z_k-m}}{\sum_j e^{z_j-m}}$$
+
+- 分子と分母に同じ数を掛けたので、確率は変わらない
+- $z_k-m$ は最大でも 0。指数関数の値は最大で $e^0=1$ になる
 
 
 ## ソフトマックスを NumPy で書く {#peek-softmax-code}
@@ -277,7 +311,8 @@ $$P_1 = \frac{e^{Z_1}}{e^{Z_0} + e^{Z_1}} = \frac{1}{1 + e^{-(Z_1 - Z_0)}} = \si
 ```{python}
 #| echo: true
 def softmax(Z):
-    E = np.exp(Z)                                  # すべての値を正にする
+    U = Z - np.max(Z, axis=0, keepdims=True)       # 列ごとに最大値を引く
+    E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)    # 列ごとの合計で割る
 
 Z = np.array([[2.0, 1.0],
@@ -287,22 +322,23 @@ P = softmax(Z)
 print(P.round(3))
 print(np.sum(P, axis=0))
 
-E = np.exp(Z)
+E = np.exp(Z - np.max(Z, axis=0, keepdims=True))
 print(np.sum(E, axis=0).shape)                   # 列ごとの合計が2個並ぶ
 print(np.sum(E, axis=0, keepdims=True).shape)    # 1行2列の形のまま残す
 ```
 
 ::: {.caption-note .left}
 - [`axis=0`](numpy-recipes.qmd#peek-np-axis){.peek}：列ごとに、全部の行を足す
-- `keepdims=True`：足したあとも行列の形を残す（3行2列の `E` を、列ごとに割れるようになる）
+- `keepdims=True`：列ごとの結果を1行2列に保つ。この例では `(2,)` でも列ごとに割れる
 :::
 
 
 ## ラベルを one-hot にする {#peek-one-hot}
 
-- [`backward` の `delta2 = P - Y`](nn-multilayer.qmd#peek-matrix-backward){.peek} には、`P` と同じ形のラベル `Y` が必要
+- [2クラスのバッチ版](nn-deep.qmd#peek-batch-code){.peek}では、1行の確率 `P` からラベル `y` を引いた
+- 10クラスでは、`P` の10行に合わせて正解も10行の行列 `Y` にする
 - **one-hot 表現（[one-hot encoding]{.en}）**：ラベルのクラスの位置だけを 1、ほかを 0 にした表し方
-   - `P` と同じく1列が1データで、ラベルのクラスの行だけが 1
+   - `P` と同じく1列が1データで、ラベルのクラスの行だけが 1。1件分の列を $\mathbb{y}$ と書く
 
 ```{python}
 #| echo: true
@@ -331,38 +367,67 @@ _show("onehot_lines")
 
 ## 多クラスの交差エントロピー（[Cross Entropy]{.en}） {#peek-multi-cross-entropy}
 
-$$\ell = -\sum_k Y_k \log P_k$$
+$$\ell = -\sum_k y_k \log p_k$$
 
-- $Y_k$ が 1 なのはラベルのクラスだけなので、残るのは [$-\log$（ラベルのクラスに出した確率）](logistic-regression.qmd#peek-neglog){.peek}
-- [二値交差エントロピー](logistic-regression.qmd#peek-cross-entropy){.peek}は、この式の2クラスの場合
+- 正解クラスだけ $y_k=1$ なので、残るのは [$-\log$（正解クラスの確率）](logistic-regression.qmd#peek-neglog){.peek}
+- [二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}は、この式の2クラスの場合
+
+- 確率が 0 に丸められると、`np.log(0)` は $-\infty$ になる
+- [最大値を引いた重み付き和](#peek-softmax-shift){.peek} $u_k=z_k-m$ から、対数を直接求める
+
+$$\log p_k=\log\frac{e^{u_k}}{\sum_j e^{u_j}}
+=u_k-\log\sum_j e^{u_j}$$
+
+
+## 重み付き和から1件ずつの Loss を求める {#peek-log-loss-code}
+
+[例の `Z`](#peek-softmax-code){.peek} から列ごとに $\ell=-\sum_k y_k\log p_k$ を計算する。
 
 ```{python}
 #| echo: true
-def cross_entropy(Y, P):
-    """1データ分の Loss ℓ を、データの数だけまとめて計算する"""
-    eps = 1e-10
-    # log(0) は計算できないため、確率が厳密な 0 にならないようにする
-    P = np.clip(P, eps, 1.0)
-    return -np.sum(Y * np.log(P), axis=0)
+def cross_entropy(Y, Z):
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
+    return -np.sum(Y * log_P, axis=0)
 
 Y = np.array([[1.0, 0.0],
               [0.0, 0.0],
               [0.0, 1.0]])    # ラベルはクラス 0 とクラス 2
-print(cross_entropy(Y, P).round(3))
+print(cross_entropy(Y, Z).round(3))
 ```
 
 ::: {.caption-note .left}
-1つ目のデータは $-\log 0.659$、2つ目のデータは $-\log \dfrac{1}{3}$
+1件目は $-\log 0.659$、2件目は $-\log (1/3)$
 :::
 
 
-## まとめたデータ用の `forward` と `backward` {#peek-mnist-forward}
+## 多クラスの `forward` {#peek-mnist-forward}
 
 ```{python}
 #| echo: true
 def relu(Z):
     return np.maximum(0, Z)
 
+def forward(X, W1, b1, W2, b2):
+    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）
+    H = relu(Z1)         # 隠れ層の出力
+    Z2 = W2 @ H + b2     # 出力層の重み付き和
+    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）
+    return Z1, H, Z2, P    # Z2 は Loss、P は予測と逆伝播に使う
+```
+
+::: {.caption-note .left}
+[3層NNのバッチ版](nn-deep.qmd#peek-batch-code){.peek}から隠れ層を1つ減らす。出力層では10個の重み付き和から確率を求める
+:::
+
+- `Z2` と `P` はともに「クラス数 × 件数」。各列が1件分
+- [Loss](#peek-log-loss-code){.peek} は `cross_entropy(Y, Z2)`、[逆伝播](#peek-mnist-backward){.peek} は `delta2 = P - Y` から計算する
+
+
+## 多クラスの `backward` と `update` {#peek-mnist-backward}
+
+```{python}
+#| echo: true
 def backward(X, Y, Z1, H, P, W2):
     delta2 = P - Y                            # 出力層の delta（1列が1データ）
     d_W2 = delta2 @ H.T / len(X)              # まとめたデータの平均
@@ -381,26 +446,12 @@ def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
     return W1, b1, W2, b2
 ```
 
-```{python}
-#| echo: true
-def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）
-    H = relu(Z1)         # 隠れ層の出力
-    Z2 = W2 @ H + b2     # 出力層の重み付き和
-    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）
-    return Z1, H, P
-```
-
-::: {.caption-note .left}
-[3層NNでデータをまとめて計算するコード](nn-deep.qmd#peek-batch-code){.peek}から、第2層の行を除いた形
-:::
-
 ::: {.callout-important title="質問"}
-`backward` の `delta2 = P - Y` は、$\sigma$ と二値交差エントロピーの組から[求めた式](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}。ソフトマックスと交差エントロピーの組でも、このまま使えるか？
+2クラスでは[出力層の誤差は $p-y$](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}。ソフトマックスと交差エントロピーでも、各クラスの誤差を `P - Y` で求められるか？
 :::
 
 
-## `backward` は書き換えなくてよい {#peek-backward-check}
+## `P - Y` から求めた勾配を数値微分で確かめる {#peek-backward-check}
 
 - **数値微分（[numerical differentiation]{.en}）**：パラメータを1個だけ少し動かし、Loss の変化の割合から勾配を求める方法
    - 式を導かなくても、勾配を確かめられる
@@ -426,15 +477,15 @@ b1 = np.zeros((4, 1))
 W2 = rng.normal(0, 1.0, (3, 4))
 b2 = np.zeros((3, 1))
 
-Z1, H, P = forward(X, W1, b1, W2, b2)
+Z1, H, Z2, P = forward(X, W1, b1, W2, b2)
 d_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)
-L = np.mean(cross_entropy(Y, P))
+L = np.mean(cross_entropy(Y, Z2))
 
 eps = 1e-6
 W1_moved = W1.copy()
 W1_moved[0, 0] += eps             # W1 の左上の重みだけを少し動かす
-Z1_moved, H_moved, P_moved = forward(X, W1_moved, b1, W2, b2)
-L_moved = np.mean(cross_entropy(Y, P_moved))
+Z1_moved, H_moved, Z2_moved, P_moved = forward(X, W1_moved, b1, W2, b2)
+L_moved = np.mean(cross_entropy(Y, Z2_moved))
 
 print(f"numerical: {(L_moved - L) / eps:.4f}")
 print(f"backward:  {d_W1[0, 0]:.4f}")
@@ -502,10 +553,9 @@ for scale in [1.0, 0.01]:
     b2 = np.zeros((10, 1))
 
     Xb, Yb = X_train[:128], Y_train[:, :128]
-    Z1, H, P = forward(Xb, W1, b1, W2, b2)
-    Z2 = W2 @ H + b2
+    Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
     print(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
-          f"| loss: {np.mean(cross_entropy(Yb, P)):.2f}")
+          f"| loss: {np.mean(cross_entropy(Yb, Z2)):.2f}")
 ```
 
 ```{python}
@@ -547,13 +597,13 @@ for epoch in range(5):
     for start in range(0, len(X_train), batch_size):
         batch = idx[start:start + batch_size]    # 128枚分の番号
         Xb, Yb = X_train[batch], Y_train[:, batch]    # Y は1列に1データ
-        Z1, H, P = forward(Xb, W1, b1, W2, b2)
-        loss_sum += np.sum(cross_entropy(Yb, P))
+        Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
+        loss_sum += np.sum(cross_entropy(Yb, Z2))
         d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
         W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
 
     # 学習に使っていない検証データで正答率を測る
-    Z1, H, P = forward(X_val, W1, b1, W2, b2)
+    Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
     acc = np.mean(np.argmax(P, axis=0) == y_val)
     print(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
 ```
@@ -583,14 +633,14 @@ def save_model(path, name, W1, b1, W2, b2):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(model, f)
 
-save_model("data/model.json", "sample", W1, b1, W2, b2)
+save_model("data/model.json", "見本", W1, b1, W2, b2)
 ```
 
 ::: {.caption-note .left}
 - `round(4)`：小数点以下4桁に丸める
 - `tolist()`：array を、Python のリストに変える
 - `json.dump(model, f)`：辞書を、JSON 形式でファイルに書き込む
-- `"sample"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
+- `"見本"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
 :::
 
 - 保存した `model.json` を読み込めば、学習し直さずに予測を計算できる
@@ -625,7 +675,7 @@ save_model("data/model.json", "sample", W1, b1, W2, b2)
 ```{python}
 #| echo: true
 #| eval: false
-Z1, H, P = forward(X_test, W1, b1, W2, b2)
+Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
 pred = np.argmax(P, axis=0)
 print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 ```
@@ -825,8 +875,8 @@ plt.show()
 
 | 部品 | 中身 | 作ったスライド |
 |---|---|---|
-| `forward` | 重み付き和 → ReLU → 重み付き和 → ソフトマックス | [2層NNの `forward`](nn-multilayer.qmd#peek-multilayer-forward){.peek} |
-| `backward` | 出力側から順に連鎖律で勾配を求める | [2層NNの `backward`](nn-multilayer.qmd#peek-matrix-backward){.peek} |
+| `forward` | 重み付き和 → ReLU → 重み付き和 → ソフトマックス | [多クラスの `forward`](#peek-mnist-forward){.peek} |
+| `backward` | 出力側から順に連鎖律で勾配を求める | [多クラスの `backward`](#peek-mnist-backward){.peek} |
 | `update` | 勾配の逆向きにパラメータを動かす | [勾配降下法](optimization-gradient-descent.qmd#peek-gd-code){.peek} |
 | Loss | ラベルのクラスに出した確率に $-\log$ | [多クラスの交差エントロピー](#peek-multi-cross-entropy){.peek} |
 | ミニバッチ | 一部のデータの勾配の平均で更新 | [ミニバッチ](nn-deep.qmd#peek-mini-batch){.peek} |
@@ -854,7 +904,7 @@ plt.show()
 #| eval: false
 #| code-fold: true
 #| code-summary: "解答例を見る"
-Z1, H, P = forward(X_test, W1, b1, W2, b2)
+Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
 pred = np.argmax(P, axis=0)
 
 for d in range(10):
@@ -878,23 +928,23 @@ _show("digit_lines")
 
 - 1データ分の Loss に、ソフトマックスの式を代入する
 
-$$\log P_k = Z_k - \log\sum_j e^{Z_j}$$
+$$\log p_k = z_k - \log\sum_j e^{z_j}$$
 
 $$\begin{aligned}
-\ell = -\sum_k Y_k \log P_k
-&= -\sum_k Y_k Z_k + \Bigl(\sum_k Y_k\Bigr)\log\sum_j e^{Z_j}\\
-&= -\sum_k Y_k Z_k + \log\sum_j e^{Z_j}
+\ell = -\sum_k y_k \log p_k
+&= -\sum_k y_k z_k + \Bigl(\sum_k y_k\Bigr)\log\sum_j e^{z_j}\\
+&= -\sum_k y_k z_k + \log\sum_j e^{z_j}
 \end{aligned}$$
 
 ::: {.caption-note}
-one-hot の $Y$ は、合計 $\sum_k Y_k$ が 1
+one-hot の $\mathbb{y}$ は、合計 $\sum_k y_k$ が 1
 :::
 
-- $m$ 番目の重み付き和 $Z_m$ で微分する
+- $m$ 番目の重み付き和 $z_m$ で微分する
 
-$$\frac{\partial \ell}{\partial Z_m}
-= -Y_m + \frac{e^{Z_m}}{\sum_j e^{Z_j}}
-= P_m - Y_m$$
+$$\frac{\partial \ell}{\partial z_m}
+= -y_m + \frac{e^{z_m}}{\sum_j e^{z_j}}
+= p_m - y_m$$
 
 ::: {.takeaway}
 出力層の `delta` は、[$\sigma$ と二値交差エントロピーの組](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「確率 − ラベル」

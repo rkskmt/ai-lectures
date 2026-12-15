@@ -22,7 +22,7 @@
 #
 # The functions repeat the decks' student code line for line, in the decks'
 # column layout: X is the data table (one row per data point), a weight matrix
-# has one row per node (W1 is hidden x inputs), biases are columns, and Z1, H, P
+# has one row per node (W1 is hidden x inputs), biases are columns, and Z1, H, Z2, P
 # hold one column per data point (W1 @ X.T + b1).
 # The deck's data
 # and training cells are `eval: false` and its hidden cells read the npz, so
@@ -188,7 +188,8 @@ def export_moons():
 # Mirrors mnist-project.qmd cell by cell; the strings are the deck's printout.
 
 def softmax(Z):
-    E = np.exp(Z)
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)
 
 
@@ -199,10 +200,10 @@ def one_hot(y):
     return Y
 
 
-def cross_entropy(Y, P):
-    eps = 1e-10
-    P = np.clip(P, eps, 1.0)
-    return -np.sum(Y * np.log(P), axis=0)
+def cross_entropy(Y, Z):
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
+    return -np.sum(Y * log_P, axis=0)
 
 
 def forward(X, W1, b1, W2, b2):
@@ -210,7 +211,7 @@ def forward(X, W1, b1, W2, b2):
     H = relu(Z1)
     Z2 = W2 @ H + b2
     P = softmax(Z2)
-    return Z1, H, P
+    return Z1, H, Z2, P
 
 
 def student_model(name, W1, b1, W2, b2):
@@ -255,10 +256,9 @@ def export_mnist():
         b2 = np.zeros((10, 1))
 
         Xb, Yb = X_train[:128], Y_train[:, :128]
-        Z1, H, P = forward(Xb, W1, b1, W2, b2)
-        Z2 = W2 @ H + b2
+        Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
         init_lines.append(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
-                          f"| loss: {np.mean(cross_entropy(Yb, P)):.2f}")
+                          f"| loss: {np.mean(cross_entropy(Yb, Z2)):.2f}")
 
     # ミニバッチで学習する
     rng = np.random.default_rng(0)
@@ -280,23 +280,23 @@ def export_mnist():
         for start in range(0, len(X_train), batch_size):
             batch = idx[start:start + batch_size]
             Xb, Yb = X_train[batch], Y_train[:, batch]
-            Z1, H, P = forward(Xb, W1, b1, W2, b2)
-            z2_max = max(z2_max, float(np.max(np.abs(W2 @ H + b2))))
-            loss_sum += np.sum(cross_entropy(Yb, P))
+            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
+            z2_max = max(z2_max, float(np.max(np.abs(Z2))))
+            loss_sum += np.sum(cross_entropy(Yb, Z2))
             d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
             W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
 
-        Z1, H, P = forward(X_val, W1, b1, W2, b2)
+        Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
         acc = np.mean(np.argmax(P, axis=0) == y_val)
         epoch_lines.append(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
         print(f"[mnist] {epoch_lines[-1]}")
-    print(f"[mnist] largest |Z2| seen in training: {z2_max:.1f} (exp overflows near 709)")
+    print(f"[mnist] largest |Z2| seen in training: {z2_max:.1f}")
 
     # predictions over the whole test set (full precision)
-    Z1, H, P = forward(X_test, W1, b1, W2, b2)
+    Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
     pred = np.argmax(P, axis=0)
     acc_full = float(np.mean(pred == y_test))
-    P_train = forward(X_train, W1, b1, W2, b2)[2]
+    P_train = forward(X_train, W1, b1, W2, b2)[3]
     train_acc = float(np.mean(np.argmax(P_train, axis=0) == y_train))
     print(f"[mnist] accuracy: test {acc_full:.2%} ({int(np.sum(pred != y_test))} mistakes), train {train_acc:.2%}")
     test_lines = [f"test accuracy: {acc_full:.2%}"]
@@ -352,7 +352,7 @@ def export_mnist():
 
     # rounded weights (what the explorer ships): verify that rounding is free
     W1_r, b1_r, W2_r, b2_r = W1.round(ND), b1.round(ND), W2.round(ND), b2.round(ND)
-    pred_r = np.argmax(forward(X_test, W1_r, b1_r, W2_r, b2_r)[2], axis=0)
+    pred_r = np.argmax(forward(X_test, W1_r, b1_r, W2_r, b2_r)[3], axis=0)
     acc_round = float(np.mean(pred_r == y_test))
     print(f"[mnist] test accuracy full={acc_full:.4f}  rounded({ND}dp)={acc_round:.4f}")
     if abs(acc_full - acc_round) > 0.001:

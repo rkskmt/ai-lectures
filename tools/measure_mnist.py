@@ -44,7 +44,8 @@ def relu(Z):
 
 
 def softmax(Z):
-    E = np.exp(Z)
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)
 
 
@@ -55,10 +56,10 @@ def one_hot(y):
     return Y
 
 
-def cross_entropy(Y, P):
-    eps = 1e-10
-    P = np.clip(P, eps, 1.0)
-    return -np.sum(Y * np.log(P), axis=0)
+def cross_entropy(Y, Z):
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
+    return -np.sum(Y * log_P, axis=0)
 
 
 def forward(X, W1, b1, W2, b2):
@@ -66,7 +67,7 @@ def forward(X, W1, b1, W2, b2):
     H = relu(Z1)
     Z2 = W2 @ H + b2
     P = softmax(Z2)
-    return Z1, H, P
+    return Z1, H, Z2, P
 
 
 def backward(X, Y, Z1, H, P, W2):
@@ -101,24 +102,23 @@ def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=
     b2 = np.zeros((10, 1))
     idx = np.arange(len(X_train))
     z2_max, rows = 0.0, []
-    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
-        for epoch in range(epochs):
-            rng.shuffle(idx)
-            loss_sum = 0.0
-            for start in range(0, len(X_train), batch_size):
-                batch = idx[start:start + batch_size]
-                Xb, Yb = X_train[batch], Y_train[:, batch]
-                Z1, H, P = forward(Xb, W1, b1, W2, b2)
-                z2_max = max(z2_max, float(np.max(np.abs(W2 @ H + b2))))
-                loss_sum += np.sum(cross_entropy(Yb, P))
-                d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
-                W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
-            Z1, H, P = forward(X_val, W1, b1, W2, b2)
-            rows.append((loss_sum / len(X_train), np.mean(np.argmax(P, axis=0) == y_val)))
-        Z1, H, P = forward(X_train, W1, b1, W2, b2)
-        train_acc = np.mean(np.argmax(P, axis=0) == y_train)
-        Z1, H, P = forward(X_test, W1, b1, W2, b2)
-        test_acc = np.mean(np.argmax(P, axis=0) == y_test)
+    for epoch in range(epochs):
+        rng.shuffle(idx)
+        loss_sum = 0.0
+        for start in range(0, len(X_train), batch_size):
+            batch = idx[start:start + batch_size]
+            Xb, Yb = X_train[batch], Y_train[:, batch]
+            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
+            z2_max = max(z2_max, float(np.max(np.abs(Z2))))
+            loss_sum += np.sum(cross_entropy(Yb, Z2))
+            d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
+            W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+        Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
+        rows.append((loss_sum / len(X_train), np.mean(np.argmax(P, axis=0) == y_val)))
+    Z1, H, Z2, P = forward(X_train, W1, b1, W2, b2)
+    train_acc = np.mean(np.argmax(P, axis=0) == y_train)
+    Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
+    test_acc = np.mean(np.argmax(P, axis=0) == y_test)
     shown = rows if epochs <= 5 else [rows[i] for i in (0, 4, 9, 14, 19)]
     print(f"[{label or 'run'}] scale={scale} lr={lr} seed={seed} width={width} batch={batch_size} "
           f"epochs={epochs} divide={divide}\n"
@@ -133,11 +133,10 @@ def before_training(scale):
     rng = np.random.default_rng(0)
     W1, b1 = rng.normal(0, scale, (128, 784)), np.zeros((128, 1))
     W2, b2 = rng.normal(0, scale, (10, 128)), np.zeros((10, 1))
-    Z1, H, P = forward(X, W1, b1, W2, b2)
-    Z2 = W2 @ H + b2
+    Z1, H, Z2, P = forward(X, W1, b1, W2, b2)
     print(f"[init] scale={scale}: max|Z1| {np.max(np.abs(Z1)):.1f}, max|Z2| {np.max(np.abs(Z2)):.1f}, "
           f"largest probability of the first image {np.max(P[:, 0]):.4f}, "
-          f"Loss {np.mean(cross_entropy(Y_train[:, :128], P)):.4f} (ln 10 = {np.log(10):.4f})")
+          f"Loss {np.mean(cross_entropy(Y_train[:, :128], Z2)):.4f} (ln 10 = {np.log(10):.4f})")
 
 
 def arm_recipe():

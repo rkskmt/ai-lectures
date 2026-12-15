@@ -78,7 +78,8 @@ def relu(Z):
     return np.maximum(0, Z)
 
 def softmax(Z):
-    E = np.exp(Z)
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)
 
 def predict(x, W1, b1, W2, b2):
@@ -470,6 +471,7 @@ return E.map(e => e / sum);
 
 ::::
 
+- 読み込み時に、縦1列のバイアスを `b1.map(row => row[0])` で1次元にする。`b2` も同じ
 - 行列の積は、`for` の2重ループで「重み × 値」を足す計算
 - `top` を引くのは、`exp` の値が大きくなりすぎるのを防ぐため（確率は変わらない）
 - 言語が変わっても、パラメータと計算が同じなら予測も同じ
