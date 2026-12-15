@@ -184,23 +184,67 @@ ReLU の出力がすべて 0 以上でも、重みやバイアスが負なら、
 :::
 
 
-## 出力層のノードを10個にする {#peek-mnist-structure}
+## 「5」の画像を入れると、0〜9 の全ノードが計算する {#peek-mnist-structure}
 
-```{.d2 sketch="true" width="88%"}
-direction: right
-X: "入力層\n784個" { style.fill: "#e1f5ff"; style.font-size: 28 }
-H: "隠れ層\n128個\nReLU" { style.fill: "#fdebd0"; style.font-size: 28 }
-O: "出力層\n10個の重み付き和" { style.fill: "#fff4e1"; style.font-size: 28 }
-P: "10個の確率" { style.fill: "#d5f5e3"; style.font-size: 28 }
-X -> H: |md W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup>| { style.font-size: 28 }
-H -> O: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28 }
-O -> P: "？"
+[最初の画像](#peek-mnist-input){.peek}を学習済みのNNに1枚だけ入力した。右の丸はそれぞれ、数字を1つずつ担当する。
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-medium
+import json
+
+with open("data/model.json", encoding="utf-8") as model_file:
+    demo_model = json.load(model_file)
+demo_W1, demo_b1, demo_W2, demo_b2 = (
+    np.array(demo_model[key]) for key in ("W1", "b1", "W2", "b2")
+)
+demo_h = np.maximum(0, demo_W1 @ (img0.reshape(-1, 1) / 255) + demo_b1)
+demo_z = (demo_W2 @ demo_h + demo_b2).ravel()
+digit = int(frozen["first16_label"][0])
+
+fig, ax = plt.subplots(figsize=(11.4, 4.9))
+ax.set_xlim(-2, 23)
+ax.set_ylim(-0.55, 10.65)
+ax.axis("off")
+ax.imshow(img0, cmap="gray_r", extent=(-1.7, 2.3, 2.5, 6.5))
+for x, title in [(0.3, "Input"), (6, "Hidden (ReLU)"), (13, "Output"), (19, "Weighted sum")]:
+    ax.text(x, 10.15, title, ha="center", va="center", fontsize=13, weight="bold")
+ax.text(0.3, 1.9, "28 × 28 pixels", ha="center", fontsize=12)
+ax.annotate("", xy=(5, 4.5), xytext=(2.4, 4.5),
+            arrowprops={"arrowstyle": "-|>", "color": "#53687c", "lw": 2})
+
+hidden_rows = [(1, 8), (2, 6.6), (3, 5.2), (127, 2.4), (128, 1)]
+for j, y in hidden_rows:
+    ax.add_patch(plt.Circle((6, y), 0.63, fc="#fdebd0", ec="#a45812", zorder=3))
+    ax.text(6, y, f"$h_{{{j}}}$", ha="center", va="center", fontsize=12, zorder=4)
+ax.text(6, 3.8, r"$\vdots$", ha="center", va="center", fontsize=19)
+
+for k, score in enumerate(demo_z):
+    y = 9 - k
+    focus = k == digit
+    color = "#b64312" if focus else "#24476b"
+    for _, source_y in hidden_rows:
+        ax.plot([6, 13], [source_y, y], color=color if focus else "#cbd6e0",
+                lw=1.6 if focus else 0.8, zorder=2 if focus else 1)
+    ax.add_patch(plt.Circle((13, y), 0.44, fc=color if focus else "#e4f2ff", ec=color, zorder=3))
+    ax.text(13, y, str(k), ha="center", va="center", fontsize=12,
+            color="white" if focus else color, weight="bold", zorder=4)
+    ax.text(14, y, f"$z_{k} =$", va="center", fontsize=12, color=color)
+    ax.text(16.4, y, f"{score:.2f}", ha="right", va="center", fontsize=12, color=color)
+    ax.barh(y, 2.7 * score / np.max(np.abs(demo_z)), left=19.7, height=0.55, color=color)
+ax.vlines(19.7, -0.4, 9.4, color="#53687c", lw=1)
+plt.tight_layout(pad=0.1)
+plt.show()
 ```
 
-- 0〜9 の各ノードが、隠れ層の128個の値を受け取る
-- 重みの行列 `W2` は1行が数字1個分で、形は $(10,\ 128)$
+::: {.caption-note}
+オレンジの線は「5」のノードへの接続。隠れ層の128個のノードのうち、図には5個だけを表示
+:::
 
-1枚の画像につき、10個の重み付き和 $z_0,\ldots,z_9$ から、各数字の確率 $p_0,\ldots,p_9$ を求めたい。
+::: {.takeaway}
+「5」のノードも、ほかの9個のノードも、同じ128個の値にそれぞれの重みを掛けて足し、バイアスを加える
+:::
 
 
 ## 最大の値と、最大になる数字 {#peek-mnist-argmax}
@@ -470,6 +514,19 @@ print(cross_entropy(Y, Z).round(3))
 
 
 ## 多クラスの `forward` {#peek-mnist-forward}
+
+```{.d2 sketch="true" width="88%"}
+direction: right
+X: "入力層\n784個" { style.fill: "#e1f5ff"; style.font-size: 28 }
+H: "隠れ層\n128個\nReLU" { style.fill: "#fdebd0"; style.font-size: 28 }
+O: "出力層\n10個の重み付き和" { style.fill: "#fff4e1"; style.font-size: 28 }
+P: "10個の確率" { style.fill: "#d5f5e3"; style.font-size: 28 }
+X -> H: |md W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup>| { style.font-size: 28 }
+H -> O: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28 }
+O -> P: "softmax"
+```
+
+[出力層の各ノード](#peek-mnist-structure){.peek}に重みが128個ずつあるので、10個のノードの重みを行ごとに並べた `W2` の形は $(10,\ 128)$。
 
 ```{python}
 #| echo: true
