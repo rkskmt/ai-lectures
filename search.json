@@ -3521,39 +3521,60 @@
     "text": "画像を1行に並べ直し、値を 0〜1 にする\n\n\nforward の入力 X は、1行が1データの行列\n\n28×28 の画像を、784個の数の1行に並べ直す（reshape）\n\n値が大きいままだと重み付き和も大きくなるので、255 で割って 0〜1 にする\n\n\n\n\n\n\n\n\n\n\n\nX_train = x_train.reshape(-1, 784) / 255\nX_test = x_test.reshape(-1, 784) / 255\n\nprint(X_train.shape, X_test.shape)\nprint(X_train.min(), X_train.max())\n\n\n\n(60000, 784) (10000, 784)\n0.0 1.0"
   },
   {
+    "objectID": "mnist-project.html#クラスなら片方の確率からもう片方もわかる",
+    "href": "mnist-project.html#クラスなら片方の確率からもう片方もわかる",
+    "title": "手書き文字分類",
+    "section": "2クラスなら、片方の確率からもう片方もわかる",
+    "text": "2クラスなら、片方の確率からもう片方もわかる\n\n2クラスのNNでは、出力層のノードは1個。重み付き和 \\(z\\) から \\(p=\\sigma(z)\\) を計算した。\n\n「1」の確率が \\(0.7\\) なら、「0」の確率は \\(1-0.7=0.3\\)\n候補が 0〜9 のとき、「1」の確率が \\(0.7\\) なら、残りの \\(0.3\\) はどの数字にどれだけ割り当てればよいか\n\n\n\n\n\n0\n1\n2\n\\(\\cdots\\)\n9\n\n\n\n\n2クラス\n\\(0.3\\)\n\\(0.7\\)\n\n\n\n\n\n10クラス\n？\n\\(0.7\\)\n？\n\\(\\cdots\\)\n？\n\n\n\n\n「1」以外のどの数字が有力かは、「1」の確率だけではわからない"
+  },
+  {
+    "objectID": "mnist-project.html#peek-mnist-scores",
+    "href": "mnist-project.html#peek-mnist-scores",
+    "title": "手書き文字分類",
+    "section": "同じ画像から数字ごとに重み付き和を計算する",
+    "text": "同じ画像から数字ごとに重み付き和を計算する\n\n例として、候補を 0、1、2 に絞る。1枚の画像から得た隠れ層の出力を \\(h_1=2\\)、\\(h_2=1\\) とする。\n出力層の3個のノードには同じ \\(h_1, h_2\\) が入る。各ノードにはそれぞれの重みとバイアスがある。\n\n\n\n担当する数字 \\(k\\)\n重みの例\nバイアスの例\n重み付き和 \\(z_k\\)\n\n\n\n\n0\n\\((1, 1)\\)\n\\(-1\\)\n\\(z_0=1\\times 2+1\\times 1-1=2\\)\n\n\n1\n\\((1, -1)\\)\n\\(0\\)\n\\(z_1=1\\times 2-1\\times 1+0=1\\)\n\n\n2\n\\((-1, 1)\\)\n\\(0\\)\n\\(z_2=-1\\times 2+1\\times 1+0=-1\\)\n\n\n\n\nReLU の出力がすべて 0 以上でも、重みやバイアスが負なら、出力層の重み付き和は負にもなる"
+  },
+  {
     "objectID": "mnist-project.html#peek-mnist-structure",
     "href": "mnist-project.html#peek-mnist-structure",
     "title": "手書き文字分類",
-    "section": "出力層のノードを10個にする",
-    "text": "出力層のノードを10個にする\n\n\n\n2クラスの分類では、出力層のノード1個が「\\(y = 1\\) である確率」を出した\n10クラスでは数字ごとの確率が必要なので、出力層のノードを10個にする\n\nW2 は \\((10,\\ 128)\\)、P は \\((10,\\ \\mathcal{N})\\) の行列になる"
+    "section": "「5」の画像を入れると、0〜9 の全ノードが計算する",
+    "text": "「5」の画像を入れると、0〜9 の全ノードが計算する\n\n最初の画像を学習済みのNNに1枚だけ入力した。右の丸はそれぞれ、数字を1つずつ担当する。\n\n\n\n\n\n\n\n\n\n\nオレンジの線は「5」のノードへの接続。隠れ層の128個のノードのうち、図には5個だけを表示\n\n\n「5」のノードも、ほかの9個のノードも、同じ128個の値にそれぞれの重みを掛けて足し、バイアスを加える"
+  },
+  {
+    "objectID": "mnist-project.html#peek-mnist-argmax",
+    "href": "mnist-project.html#peek-mnist-argmax",
+    "title": "手書き文字分類",
+    "section": "最大の値と、最大になる数字",
+    "text": "最大の値と、最大になる数字\n\n3個のノードの計算例で、重み付き和が最も大きい数字を予測にする。\n\n\n\n数字 \\(k\\)\n0\n1\n2\n\n\n\n\n重み付き和 \\(z_k\\)\n2\n1\n\\(-1\\)\n\n\n\n\n\\(\\max_k z_k = 2\\)：最大の値\n\\(\\arg\\max_k z_k = 0\\)：最大になる数字（argmax）\n\n\n\n\n重み付き和 \\((z_0,z_1,z_2)\\)\n予測\n選んだ数字だけを 1 にした表現\n\n\n\n\n\\((2, 1, -1)\\)\n0\n\\((1, 0, 0)\\)\n\n\n\\((2, 1.99, -1)\\)\n0\n\\((1, 0, 0)\\)\n\n\n\n\n1個だけを選ぶと、0 と 1 がどれくらい競っていたかがわからない"
   },
   {
     "objectID": "mnist-project.html#peek-scores-to-prob",
     "href": "mnist-project.html#peek-scores-to-prob",
     "title": "手書き文字分類",
-    "section": "10個の重み付き和を確率に変える",
-    "text": "10個の重み付き和を確率に変える\n\n\n確率にするための条件\n\nどの値も 0 以上\n合計が 1\n重み付き和が大きいクラスほど、確率も大きい\n\n例：3クラスで、重み付き和が \\(\\mathbb{z} = \\begin{pmatrix}2.0\\\\1.0\\\\-1.0\\end{pmatrix}\\) のとき\n\n\n\n\n変え方\n結果\n問題\n\n\n\n\n\\(\\sigma\\) を1個ずつ使う\n\\((0.881,\\ 0.731,\\ 0.269)\\)\n合計が \\(1.881\\)\n\n\n合計の \\(2.0\\) で割る\n\\((1.0,\\ 0.5,\\ -0.5)\\)\n負の値が残る\n\n\n\n\n大小関係を保ったまま正の値に変えてから、合計で割る"
+    "section": "重み付き和を確率に変える",
+    "text": "重み付き和を確率に変える\n\n重み付き和 \\((2, 1, -1)\\) の大小関係を保ちながら、各数字に確率を割り当てたい。\n\n\n\n変え方\n結果\n問題\n\n\n\n\n\\(\\sigma\\) を1個ずつ使う\n\\((0.881,\\ 0.731,\\ 0.269)\\)\n合計が \\(1.881\\)\n\n\n合計の \\(2\\) で割る\n\\((1,\\ 0.5,\\ -0.5)\\)\n負の値が残る\n\n\n\n\n大小関係を保ったまま正の値に変えてから、合計で割る"
   },
   {
     "objectID": "mnist-project.html#peek-softmax-exp",
     "href": "mnist-project.html#peek-softmax-exp",
     "title": "手書き文字分類",
     "section": "正の値にするには、指数関数を使う",
-    "text": "正の値にするには、指数関数を使う\n\n\n\n\n\n\n\n\n\n\n\n指数関数 \\(e^z\\)：どんな \\(z\\) でも正で、\\(z\\) が大きいほど大きい\n例：\\(\\mathbb{z} = \\begin{pmatrix}5.0\\\\10.0\\end{pmatrix}\\) を正の値に変えてから、合計で割る\n\n\n\n\n正の値にする関数\n正の値\n合計で割ったあと\n\n\n\n\n\\(\\sigma\\)\n\\((0.993,\\ 1.000)\\)\n\\((0.498,\\ 0.502)\\)\n\n\n\\(e^z\\)\n\\((148.4,\\ 22026.5)\\)\n\\((0.007,\\ 0.993)\\)\n\n\n\n\n\\(\\sigma\\) は大きな値をどれも 1 に近づけるので、重み付き和の差が消える\n\\(e^z\\) では、確率の比は重み付き和の差だけで決まる（\\(e^{z_k} / e^{z_j} = e^{z_k - z_j}\\)）\n\n\n指数関数で正の値にすると、重み付き和の差が確率に残る"
+    "text": "正の値にするには、指数関数を使う\n\n\n\n\n\n\n\n\n\n\n\n指数関数 \\(e^z\\)：どんな \\(z\\) でも正で、\\(z\\) が大きいほど大きい\n例：\\(\\mathbb{z} = \\begin{pmatrix}5.0\\\\10.0\\end{pmatrix}\\) を正の値に変えてから、合計で割る\n\n\n\n\n正の値にする関数\n正の値\n合計で割ったあと\n\n\n\n\n\\(\\sigma\\)\n\\((0.993,\\ 1.000)\\)\n\\((0.498,\\ 0.502)\\)\n\n\n\\(e^z\\)\n\\((148.4,\\ 22026.5)\\)\n\\((0.007,\\ 0.993)\\)\n\n\n\n\n\\(\\sigma\\) は大きな値をどれも 1 に近づけるので、重み付き和の差が確率にほとんど表れない\n\\(e^z\\) では、確率の比は重み付き和の差だけで決まる（\\(e^{z_k} / e^{z_j} = e^{z_k - z_j}\\)）\n\n\n指数関数で正の値にすると、重み付き和の差が確率に残る"
   },
   {
     "objectID": "mnist-project.html#peek-softmax",
     "href": "mnist-project.html#peek-softmax",
     "title": "手書き文字分類",
     "section": "ソフトマックス（Softmax）",
-    "text": "ソフトマックス（Softmax）\n\n\\[p_k = \\frac{e^{z_k}}{\\displaystyle\\sum_j e^{z_j}}\\]\n\n\\(z_k\\)：出力層の \\(k\\) 番目のノードの重み付き和、\\(p_k\\)：クラス \\(k\\) の確率\n\n\n例：3クラスの確率を求める。分母は \\(e^{2.0}+e^{1.0}+e^{0.1}\\approx 11.21\\)\n\n\\[\\mathbb{z}=\\begin{pmatrix}2.0\\\\1.0\\\\0.1\\end{pmatrix}\n\\quad\\Longrightarrow\\quad\n\\mathbb{p}\\approx\\frac{1}{11.21}\\begin{pmatrix}7.389\\\\2.718\\\\1.105\\end{pmatrix}\n\\approx\\begin{pmatrix}0.659\\\\0.242\\\\0.099\\end{pmatrix}\\]"
+    "text": "ソフトマックス（Softmax）\n\n\\[p_k = \\frac{e^{z_k}}{\\displaystyle\\sum_j e^{z_j}}\\]\n\n\\(z_k\\)：出力層の \\(k\\) 番目のノードの重み付き和、\\(p_k\\)：クラス \\(k\\) の確率\n\n3個の重み付き和を指数関数で正の値に変え、合計 \\(e^2+e^1+e^{-1}\\approx 10.475\\) で割る。\n\n\n\n数字 \\(k\\)\n0\n1\n2\n\n\n\n\n重み付き和 \\(z_k\\)\n\\(2\\)\n\\(1\\)\n\\(-1\\)\n\n\n\\(e^{z_k}\\)\n\\(7.389\\)\n\\(2.718\\)\n\\(0.368\\)\n\n\n確率 \\(p_k\\)\n\\(0.705\\)\n\\(0.259\\)\n\\(0.035\\)\n\n\n\n\n表の値は小数第3位までの概算。丸める前の確率の合計は 1"
   },
   {
-    "objectID": "mnist-project.html#重み付き和と確率を比べる",
-    "href": "mnist-project.html#重み付き和と確率を比べる",
+    "objectID": "mnist-project.html#ソフトマックスは-argmax-の選択を滑らかにする",
+    "href": "mnist-project.html#ソフトマックスは-argmax-の選択を滑らかにする",
     "title": "手書き文字分類",
-    "section": "重み付き和と確率を比べる",
-    "text": "重み付き和と確率を比べる\n\n3クラスの例で、各クラスの重み付き和と確率を比べる。\n\n\n\n\n\n\n\n\n\n\n重み付き和が大きい順に確率も大きくなり、3クラスの確率の合計は1になる"
+    "section": "ソフトマックスは argmax の選択を滑らかにする",
+    "text": "ソフトマックスは argmax の選択を滑らかにする\n\n3クラスの例で、\\(z_0=2\\)、\\(z_2=-1\\) のまま、数字 1 の重み付き和 \\(z_1\\) だけを変える。\n\n\n\n\n\n\n\n\n\n\n左：数字 2 は常に選ばれず、\\(z_1\\) が 2 を超えると、選ぶ数字が 0 から 1 に切り替わる（同点では 0 を選ぶ）\n右：\\(z_1\\) が 2 に近づくと、0 と 1 の確率も近づき、2 で等しくなる\n\n\n最大の重み付き和とほかの重み付き和との差が広がるほど、確率は argmax で選んだ数字だけが 1 の表現に近づく"
   },
   {
     "objectID": "mnist-project.html#peek-softmax-sigmoid",
@@ -3567,7 +3588,7 @@
     "href": "mnist-project.html#peek-class-columns",
     "title": "手書き文字分類",
     "section": "1件のベクトルを列に並べる",
-    "text": "1件のベクトルを列に並べる\n\n\n1件の出力は、クラスごとの確率を縦に並べた \\(\\mathbb{p}\\)\n2件をまとめると、1列が1件の行列 \\(P\\) になる。重み付き和 \\(Z\\) も同じ形\n\n\\[Z=\\begin{pmatrix}2.0 & 1.0 \\\\ 1.0 & 1.0 \\\\ 0.1 & 1.0\\end{pmatrix}\n\\quad\\Longrightarrow\\quad\nP=\\begin{pmatrix}\\mathbb{p}^{(1)} & \\mathbb{p}^{(2)}\\end{pmatrix}\n\\approx\\begin{pmatrix}0.659 & 1/3 \\\\ 0.242 & 1/3 \\\\ 0.099 & 1/3\\end{pmatrix}\\]\n\n左の列は3クラスの例。右の列は3クラスの重み付き和がすべて同じ\nソフトマックスは列ごとに計算する。どの列も確率の合計は1"
+    "text": "1件のベクトルを列に並べる\n\n\n1件の出力は、クラスごとの確率を縦に並べた \\(\\mathbb{p}\\)\n2件をまとめると、1列が1件の行列 \\(P\\) になる。重み付き和 \\(Z\\) も同じ形\n\n\\[Z=\\begin{pmatrix}2.0 & 1.0 \\\\ 1.0 & 1.0 \\\\ -1.0 & 1.0\\end{pmatrix}\n\\quad\\Longrightarrow\\quad\nP=\\begin{pmatrix}\\mathbb{p}^{(1)} & \\mathbb{p}^{(2)}\\end{pmatrix}\n\\approx\\begin{pmatrix}0.705 & 1/3 \\\\ 0.259 & 1/3 \\\\ 0.035 & 1/3\\end{pmatrix}\\]\n\n左の列は3クラスの例。右の列は3クラスの重み付き和がすべて同じ\nソフトマックスは列ごとに計算するので、どの列も確率の合計は1\nMNIST では画像 \\(\\mathcal{N}\\) 枚分の確率を並べると、P の形は \\((10,\\ \\mathcal{N})\\)"
   },
   {
     "objectID": "mnist-project.html#peek-softmax-shift",
@@ -3581,7 +3602,7 @@
     "href": "mnist-project.html#peek-softmax-code",
     "title": "手書き文字分類",
     "section": "ソフトマックスを NumPy で書く",
-    "text": "ソフトマックスを NumPy で書く\n\n\ndef softmax(Z):\n    U = Z - np.max(Z, axis=0, keepdims=True)       # 列ごとに最大値を引く\n    E = np.exp(U)\n    return E / np.sum(E, axis=0, keepdims=True)    # 列ごとの合計で割る\n\nZ = np.array([[2.0, 1.0],\n              [1.0, 1.0],\n              [0.1, 1.0]])    # 1列＝1データ、1行＝1クラス\nP = softmax(Z)\nprint(P.round(3))\nprint(np.sum(P, axis=0))\n\nE = np.exp(Z - np.max(Z, axis=0, keepdims=True))\nprint(np.sum(E, axis=0).shape)                   # 列ごとの合計が2個並ぶ\nprint(np.sum(E, axis=0, keepdims=True).shape)    # 1行2列の形のまま残す\n\n[[0.659 0.333]\n [0.242 0.333]\n [0.099 0.333]]\n[1. 1.]\n(2,)\n(1, 2)\n\n\n\n\naxis=0：列ごとに、全部の行を足す\nkeepdims=True：列ごとの結果を1行2列に保つ。この例では (2,) でも列ごとに割れる"
+    "text": "ソフトマックスを NumPy で書く\n\n\ndef softmax(Z):\n    U = Z - np.max(Z, axis=0, keepdims=True)       # 列ごとに最大値を引く\n    E = np.exp(U)\n    return E / np.sum(E, axis=0, keepdims=True)    # 列ごとの合計で割る\n\nZ = np.array([[2.0, 1.0],\n              [1.0, 1.0],\n              [-1.0, 1.0]])    # 1列＝1データ、1行＝1クラス\nP = softmax(Z)\nprint(P.round(3))\nprint(np.sum(P, axis=0))\n\nE = np.exp(Z - np.max(Z, axis=0, keepdims=True))\nprint(np.sum(E, axis=0).shape)                   # 列ごとの合計が2個並ぶ\nprint(np.sum(E, axis=0, keepdims=True).shape)    # 1行2列の形のまま残す\n\n[[0.705 0.333]\n [0.259 0.333]\n [0.035 0.333]]\n[1. 1.]\n(2,)\n(1, 2)\n\n\n\n\naxis=0：列ごとに、全部の行を足す\nkeepdims=True：列ごとの結果を1行2列に保つ。この例では (2,) でも列ごとに割れる"
   },
   {
     "objectID": "mnist-project.html#peek-one-hot",
@@ -3602,14 +3623,14 @@
     "href": "mnist-project.html#peek-log-loss-code",
     "title": "手書き文字分類",
     "section": "重み付き和から1件ずつの Loss を求める",
-    "text": "重み付き和から1件ずつの Loss を求める\n\n例の Z から列ごとに \\(\\ell=-\\sum_k y_k\\log p_k\\) を計算する。\n\ndef cross_entropy(Y, Z):\n    U = Z - np.max(Z, axis=0, keepdims=True)\n    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))\n    return -np.sum(Y * log_P, axis=0)\n\nY = np.array([[1.0, 0.0],\n              [0.0, 0.0],\n              [0.0, 1.0]])    # ラベルはクラス 0 とクラス 2\nprint(cross_entropy(Y, Z).round(3))\n\n[0.417 1.099]\n\n\n\n1件目は \\(-\\log 0.659\\)、2件目は \\(-\\log (1/3)\\)"
+    "text": "重み付き和から1件ずつの Loss を求める\n\n例の Z から列ごとに \\(\\ell=-\\sum_k y_k\\log p_k\\) を計算する。\n\ndef cross_entropy(Y, Z):\n    U = Z - np.max(Z, axis=0, keepdims=True)\n    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))\n    return -np.sum(Y * log_P, axis=0)\n\nY = np.array([[1.0, 0.0],\n              [0.0, 0.0],\n              [0.0, 1.0]])    # ラベルはクラス 0 とクラス 2\nprint(cross_entropy(Y, Z).round(3))\n\n[0.349 1.099]\n\n\n\n1件目は約 \\(-\\log 0.705\\)、2件目は \\(-\\log (1/3)\\)"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-forward",
     "href": "mnist-project.html#peek-mnist-forward",
     "title": "手書き文字分類",
     "section": "多クラスの forward",
-    "text": "多クラスの forward\n\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = W2 @ H + b2     # 出力層の重み付き和\n    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）\n    return Z1, H, Z2, P    # Z2 は Loss、P は予測と逆伝播に使う\n\n\n3層NNのバッチ版から隠れ層を1つ減らす。出力層では10個の重み付き和から確率を求める\n\n\nZ2 と P はともに「クラス数 × 件数」。各列が1件分\nLoss は cross_entropy(Y, Z2)、逆伝播 は delta2 = P - Y から計算する"
+    "text": "多クラスの forward\n\n\n出力層の各ノードに重みが128個ずつあるので、10個のノードの重みを行ごとに並べた W2 の形は \\((10,\\ 128)\\)。\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = W2 @ H + b2     # 出力層の重み付き和\n    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）\n    return Z1, H, Z2, P    # Z2 は Loss、P は予測と逆伝播に使う\n\n\n3層NNのバッチ版から隠れ層を1つ減らす。出力層では10個の重み付き和から確率を求める\n\n\nZ2 と P はともに「クラス数 × 件数」。各列が1件分\nLoss は cross_entropy(Y, Z2)、逆伝播 は delta2 = P - Y から計算する"
   },
   {
     "objectID": "mnist-project.html#peek-mnist-backward",
@@ -3777,7 +3798,7 @@
     "href": "nn-deep.html#peek-deep-forward",
     "title": "層を深くする",
     "section": "Forward：どの層も、重み付き和 → 活性化関数",
-    "text": "Forward：どの層も、重み付き和 → 活性化関数\n\n\\[\\begin{aligned}\n\\mathbb{z}^{[1]} &= W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]}, & \\mathbb{h}^{[1]} &= \\mathrm{ReLU}(\\mathbb{z}^{[1]})\\\\\n\\mathbb{z}^{[2]} &= W^{[2]}\\mathbb{h}^{[1]} + \\mathbb{b}^{[2]}, & \\mathbb{h}^{[2]} &= \\mathrm{ReLU}(\\mathbb{z}^{[2]})\\\\\nz^{[3]} &= W^{[3]}\\mathbb{h}^{[2]} + b^{[3]}, & p &= \\sigma(z^{[3]})\n\\end{aligned}\\]\n\nimport numpy as np\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef forward(X, W1, b1, W2, b2, W3, b3):\n    Z1 = W1 @ X + b1     # 第1層の重み付き和\n    H1 = relu(Z1)        # 第1層の出力\n    Z2 = W2 @ H1 + b2    # 第2層の重み付き和（加わった行）\n    H2 = relu(Z2)        # 第2層の出力（加わった行）\n    Z3 = W3 @ H2 + b3    # 出力層の重み付き和\n    P = sigmoid(Z3)      # 出力\n    return Z1, H1, Z2, H2, P\n\n\n\n2層NNの forwardに加わるのは、第2層を計算する2行\n加わった2行は、第1層を計算する2行と同じ式で、入力が X から H1 に変わる"
+    "text": "Forward：どの層も、重み付き和 → 活性化関数\n\n\\[\\begin{alignedat}{3}\n\\mathbb{z}^{[1]} &= W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]} &\\quad\\longrightarrow\\quad&& \\mathbb{h}^{[1]} &= \\mathrm{ReLU}(\\mathbb{z}^{[1]})\\\\\n\\mathbb{z}^{[2]} &= W^{[2]}\\mathbb{h}^{[1]} + \\mathbb{b}^{[2]} &\\quad\\longrightarrow\\quad&& \\mathbb{h}^{[2]} &= \\mathrm{ReLU}(\\mathbb{z}^{[2]})\\\\\nz^{[3]} &= W^{[3]}\\mathbb{h}^{[2]} + b^{[3]} &\\quad\\longrightarrow\\quad&& p &= \\sigma(z^{[3]})\n\\end{alignedat}\\]\n\nimport numpy as np\n\ndef relu(Z):\n    return np.maximum(0, Z)\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef forward(X, W1, b1, W2, b2, W3, b3):\n    Z1 = W1 @ X + b1     # 第1層の重み付き和\n    H1 = relu(Z1)        # 第1層の出力\n    Z2 = W2 @ H1 + b2    # 第2層の重み付き和（加わった行）\n    H2 = relu(Z2)        # 第2層の出力（加わった行）\n    Z3 = W3 @ H2 + b3    # 出力層の重み付き和\n    P = sigmoid(Z3)      # 出力\n    return Z1, H1, Z2, H2, P\n\n\n\n2層NNの forwardに加わるのは、第2層を計算する2行\n加わった2行は、第1層を計算する2行と同じ式で、入力が X から H1 に変わる"
   },
   {
     "objectID": "nn-deep.html#peek-deep-backward",
@@ -4050,14 +4071,14 @@
     "href": "nn-multilayer.html#peek-two-layer-forward-hand",
     "title": "並列NNによる複雑な境界",
     "section": "入力から隠れ層出力までのForward",
-    "text": "入力から隠れ層出力までのForward\n\n\n\n\n\n記号\n意味\n\n\n\n\n\\(W^{[1]},\\ \\mathbb{b}^{[1]}\\)\n第1層（隠れ層）の重みとバイアス\n\n\n\\(W^{[2]},\\ b^{[2]}\\)\n第2層（出力層）の重みとバイアス\n\n\n\n\n右肩の角かっこ \\([1]\\)、\\([2]\\)：層の番号（丸かっこの \\((i)\\) はデータの番号）\n\n隠れ層の各ノードは、入力とパラメータを線形結合したうえ ReLU を適用した値を出力\n\\[\\mathbb{h} = \\mathrm{ReLU}(\\mathbb{z}^{[1]}), \\qquad \\mathbb{z}^{[1]} = W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]}\\]\n\\[W^{[1]} = \\begin{pmatrix} w_{11} & w_{12} \\\\ w_{21} & w_{22} \\end{pmatrix}, \\qquad\n\\mathbb{b}^{[1]} = \\begin{pmatrix} b_1 \\\\ b_2 \\end{pmatrix}, \\qquad\n\\mathbb{x} = \\begin{pmatrix} x_1 \\\\ x_2 \\end{pmatrix}\\]\n\n\n\\(\\mathbb{h}\\)：隠れ層のノード（\\(h_1\\)、\\(h_2\\)）の出力を並べたベクトル\n\\(W^{[1]}\\) の各行：隠れ層にかけるパラメータ \\(\\mathbb{w}^{\\mathsf T}\\)\n\\(\\mathbb{z}^{[1]}\\)：隠れ層の各ノードの重み付き和を並べたベクトル\n\\(\\mathbb{x}\\)：入力データ\n\n\n\n\\(\\mathbb{z}^{[1]}\\) の行ごとに、ノード1個の重み付き和を計算している\n\n上の行：\\(z_1 = w_{11}x_1 + w_{12}x_2 + b_1\\)\n下の行：\\(z_2 = w_{21}x_1 + w_{22}x_2 + b_2\\)\n\n\n【例】\n\\[W^{[1]} = \\begin{pmatrix} 0.3 & -0.2 \\\\ -0.4 & 0.6 \\end{pmatrix}, \\qquad\n\\mathbb{b}^{[1]} = \\begin{pmatrix} 0.1 \\\\ 0 \\end{pmatrix}, \\qquad\n\\mathbb{x} = \\begin{pmatrix} 1.0 \\\\ 0.5 \\end{pmatrix}\\]\n\\[\\mathbb{z}^{[1]} = \\begin{pmatrix} 0.3\\times1.0 + (-0.2)\\times0.5 + 0.1 \\\\ (-0.4)\\times1.0 + 0.6\\times0.5 + 0 \\end{pmatrix}\n= \\begin{pmatrix} 0.3 \\\\ -0.1 \\end{pmatrix}\\]\n\\[\\mathbb{h} = \\mathrm{ReLU}(\\mathbb{z}^{[1]}) = \\begin{pmatrix} 0.3 \\\\ 0 \\end{pmatrix}\\]"
+    "text": "入力から隠れ層出力までのForward\n\n\n\n\n\n記号\n意味\n\n\n\n\n\\(W^{[1]},\\ \\mathbb{b}^{[1]}\\)\n第1層（隠れ層）の重みとバイアス\n\n\n\\(W^{[2]},\\ b^{[2]}\\)\n第2層（出力層）の重みとバイアス\n\n\n\n\n右肩の角かっこ \\([1]\\)、\\([2]\\)：層の番号（丸かっこの \\((i)\\) はデータの番号）\n\n隠れ層の各ノードは、入力とパラメータを線形結合したうえ ReLU を適用した値を出力\n\\[\\mathbb{z}^{[1]} = W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]} \\quad\\longrightarrow\\quad \\mathbb{h} = \\mathrm{ReLU}(\\mathbb{z}^{[1]})\\]\n\\[W^{[1]} = \\begin{pmatrix} w_{11} & w_{12} \\\\ w_{21} & w_{22} \\end{pmatrix}, \\qquad\n\\mathbb{b}^{[1]} = \\begin{pmatrix} b_1 \\\\ b_2 \\end{pmatrix}, \\qquad\n\\mathbb{x} = \\begin{pmatrix} x_1 \\\\ x_2 \\end{pmatrix}\\]\n\n\n\\(\\mathbb{z}^{[1]}\\)：隠れ層の各ノードの重み付き和を並べたベクトル\n\\(W^{[1]}\\) の各行：隠れ層にかけるパラメータ \\(\\mathbb{w}^{\\mathsf T}\\)\n\\(\\mathbb{x}\\)：入力データ\n\\(\\mathbb{h}\\)：隠れ層のノード（\\(h_1\\)、\\(h_2\\)）の出力を並べたベクトル\n\n\n\n\\(\\mathbb{z}^{[1]}\\) の行ごとに、ノード1個の重み付き和を計算している\n\n上の行：\\(z_1 = w_{11}x_1 + w_{12}x_2 + b_1\\)\n下の行：\\(z_2 = w_{21}x_1 + w_{22}x_2 + b_2\\)\n\n\n【例】\n\\[W^{[1]} = \\begin{pmatrix} 0.3 & -0.2 \\\\ -0.4 & 0.6 \\end{pmatrix}, \\qquad\n\\mathbb{b}^{[1]} = \\begin{pmatrix} 0.1 \\\\ 0 \\end{pmatrix}, \\qquad\n\\mathbb{x} = \\begin{pmatrix} 1.0 \\\\ 0.5 \\end{pmatrix}\\]\n\\[\\mathbb{z}^{[1]} = \\begin{pmatrix} 0.3\\times1.0 + (-0.2)\\times0.5 + 0.1 \\\\ (-0.4)\\times1.0 + 0.6\\times0.5 + 0 \\end{pmatrix}\n= \\begin{pmatrix} 0.3 \\\\ -0.1 \\end{pmatrix}\\]\n\\[\\mathbb{h} = \\mathrm{ReLU}(\\mathbb{z}^{[1]}) = \\begin{pmatrix} 0.3 \\\\ 0 \\end{pmatrix}\\]"
   },
   {
     "objectID": "nn-multilayer.html#隠れ層出力から出力までのforward",
     "href": "nn-multilayer.html#隠れ層出力から出力までのforward",
     "title": "並列NNによる複雑な境界",
     "section": "隠れ層出力から出力までのForward",
-    "text": "隠れ層出力から出力までのForward\n\n出力層：隠れ層の出力 \\(\\mathbb{h}\\) を入力とする1層NN\n\\[z^{[2]} = W^{[2]}\\mathbb{h} + b^{[2]}, \\qquad p = \\sigma(z^{[2]}), \\qquad W^{[2]} = (w_1\\ \\ \\ w_2)\\]\n\n\n\\(z^{[2]}\\)：出力層の重み付き和、\\(p\\)：出力（\\(y = 1\\) である確率）\n\n\n例： \\(W^{[2]} = (0.5\\ \\ \\ {-0.3})\\)、\\(b^{[2]} = -0.1\\) とし、隠れ層の出力の \\(\\mathbb{h}\\) を入力\n\\[z^{[2]} = (0.5\\ \\ \\ {-0.3})\\begin{pmatrix} 0.3 \\\\ 0 \\end{pmatrix} - 0.1 = 0.05, \\qquad\np = \\sigma(0.05) = 0.5125\\]\n\n\n\n\n\n\n\n\n\n\n\n\n丸に書いた数：上の例で求めた重み付き和と出力"
+    "text": "隠れ層出力から出力までのForward\n\n出力層：隠れ層の出力 \\(\\mathbb{h}\\) を入力とする1層NN\n\\[z^{[2]} = W^{[2]}\\mathbb{h} + b^{[2]} \\quad\\longrightarrow\\quad p = \\sigma(z^{[2]})\\]\n\n\n\\(z^{[2]}\\)：出力層の重み付き和、\\(p\\)：出力（\\(y = 1\\) である確率）\n\\(W^{[2]} = (w_1\\ \\ \\ w_2)\\)：出力層の重み（ノードが1個なので1行）\n\n\n例： \\(W^{[2]} = (0.5\\ \\ \\ {-0.3})\\)、\\(b^{[2]} = -0.1\\) とし、隠れ層の出力の \\(\\mathbb{h}\\) を入力\n\\[z^{[2]} = (0.5\\ \\ \\ {-0.3})\\begin{pmatrix} 0.3 \\\\ 0 \\end{pmatrix} - 0.1 = 0.05 \\quad\\longrightarrow\\quad\np = \\sigma(0.05) = 0.5125\\]\n\n\n\n\n\n\n\n\n\n\n\n\n丸に書いた数：上の例で求めた重み付き和と出力"
   },
   {
     "objectID": "nn-multilayer.html#peek-column-input",
@@ -4071,7 +4092,7 @@
     "href": "nn-multilayer.html#peek-multilayer-forward",
     "title": "並列NNによる複雑な境界",
     "section": "2層NNの forward を実装",
-    "text": "2層NNの forward を実装\n\n\\[\\begin{aligned}\n\\mathbb{z}^{[1]} &= W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]}, & \\mathbb{h} &= \\mathrm{ReLU}(\\mathbb{z}^{[1]})\\\\\nz^{[2]} &= W^{[2]}\\mathbb{h} + b^{[2]}, & p &= \\sigma(z^{[2]})\n\\end{aligned}\\]\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = W1 @ X + b1     # 隠れ層の重み付き和\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = W2 @ H + b2     # 出力層の重み付き和\n    P = sigmoid(Z2)      # 出力\n    return Z1, H, P\n\nX = np.array([[1.0],             # 入力 x1、x2 を縦に並べる\n              [0.5]])\nW1 = np.array([[0.3, -0.2],     # 1行＝隠れ層のノード1個の重み\n               [-0.4, 0.6]])\nb1 = np.array([[0.1],           # 縦に並べる\n               [0.0]])\nW2 = np.array([[0.5, -0.3]])\nb2 = np.array([[-0.1]])\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nprint(f\"Z1:\\n{Z1}\")\nprint(f\"H:\\n{H}\")\nprint(f\"P:\\n{P.round(4)}\")\n\nZ1:\n[[ 0.3]\n [-0.1]]\nH:\n[[0.3]\n [0. ]]\nP:\n[[0.5125]]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n行列で計算した値と一致する\nZ1 と H も返すのは、勾配の計算で使うため"
+    "text": "2層NNの forward を実装\n\n\\[\\begin{alignedat}{3}\n\\mathbb{z}^{[1]} &= W^{[1]}\\mathbb{x} + \\mathbb{b}^{[1]} &\\quad\\longrightarrow\\quad&& \\mathbb{h} &= \\mathrm{ReLU}(\\mathbb{z}^{[1]})\\\\\nz^{[2]} &= W^{[2]}\\mathbb{h} + b^{[2]} &\\quad\\longrightarrow\\quad&& p &= \\sigma(z^{[2]})\n\\end{alignedat}\\]\n\ndef sigmoid(Z):\n    return 1 / (1 + np.exp(-Z))\n\ndef forward(X, W1, b1, W2, b2):\n    Z1 = W1 @ X + b1     # 隠れ層の重み付き和\n    H = relu(Z1)         # 隠れ層の出力\n    Z2 = W2 @ H + b2     # 出力層の重み付き和\n    P = sigmoid(Z2)      # 出力\n    return Z1, H, P\n\nX = np.array([[1.0],             # 入力 x1、x2 を縦に並べる\n              [0.5]])\nW1 = np.array([[0.3, -0.2],     # 1行＝隠れ層のノード1個の重み\n               [-0.4, 0.6]])\nb1 = np.array([[0.1],           # 縦に並べる\n               [0.0]])\nW2 = np.array([[0.5, -0.3]])\nb2 = np.array([[-0.1]])\n\nZ1, H, P = forward(X, W1, b1, W2, b2)\nprint(f\"Z1:\\n{Z1}\")\nprint(f\"H:\\n{H}\")\nprint(f\"P:\\n{P.round(4)}\")\n\nZ1:\n[[ 0.3]\n [-0.1]]\nH:\n[[0.3]\n [0. ]]\nP:\n[[0.5125]]\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n行列で計算した値と一致する\nZ1 と H も返すのは、勾配の計算で使うため"
   },
   {
     "objectID": "nn-multilayer.html#section-1",
@@ -4260,7 +4281,7 @@
     "href": "nn-multilayer.html#解答例データa",
     "title": "並列NNによる複雑な境界",
     "section": "解答例：データA",
-    "text": "解答例：データA\n\n\\[\\begin{aligned}\n\\mathbb{z}^{[1]} &= \\begin{pmatrix} -0.4 \\\\ 1.0 \\end{pmatrix}, & \\mathbb{h} &= \\begin{pmatrix} 0 \\\\ 1.0 \\end{pmatrix}\\\\\nz^{[2]} &= -0.4, & p &= \\sigma(-0.4) = 0.4013\n\\end{aligned}\\]\n\\[\\delta^{[2]} = p - y = 0.4013\\]\n\\[\\frac{\\partial \\ell}{\\partial W^{[2]}} = 0.4013\\times(0\\ \\ \\ 1.0)\n= (0\\ \\ \\ 0.4013)\\]\n\\[\\frac{\\partial \\ell}{\\partial b^{[2]}} = 0.4013\\]\n\\[\\delta^{[1]} = \\left(\\begin{pmatrix} 0.5 \\\\ -0.3 \\end{pmatrix} \\times 0.4013\\right) \\odot \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}\n= \\begin{pmatrix} 0 \\\\ -0.1204 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial W^{[1]}}\n= \\begin{pmatrix} 0 \\\\ -0.1204 \\end{pmatrix}(-1.0\\ \\ \\ 1.0)\n= \\begin{pmatrix} 0 & 0 \\\\ 0.1204 & -0.1204 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial \\mathbb{b}^{[1]}} = \\begin{pmatrix} 0 \\\\ -0.1204 \\end{pmatrix}\\]\n\n\\(z_1 &lt; 0\\) なので、\\(h_1\\) に入る接続の勾配はすべて 0\n\\(h_2\\) に掛かる重みは \\(-0.3\\) なので、\\(\\delta^{[1]}_2\\) は \\(\\delta^{[2]}\\) と符号が逆\n\n\n\n解答例を見る\nW1 = np.array([[0.3, -0.2],\n               [-0.4, 0.6]])\nb1 = np.array([[0.1],\n               [0.0]])\nW2 = np.array([[0.5, -0.3]])\nb2 = np.array([[-0.1]])\nX_A = np.array([[-1.0], [1.0]])\nZ1, H, P = forward(X_A, W1, b1, W2, b2)\nd_W1, d_b1, d_W2, d_b2 = backward(X_A, 0, Z1, H, P, W2)\nprint(f\"d_W1:\\n{d_W1.round(4)}\")\nprint(f\"d_b1:\\n{d_b1.round(4)}\")\nprint(f\"d_W2:\\n{d_W2.round(4)}\")\nprint(f\"d_b2:\\n{d_b2.round(4)}\")\n\n\nd_W1:\n[[ 0.      0.    ]\n [ 0.1204 -0.1204]]\nd_b1:\n[[ 0.    ]\n [-0.1204]]\nd_W2:\n[[0.     0.4013]]\nd_b2:\n[[0.4013]]"
+    "text": "解答例：データA\n\n\\[\\begin{alignedat}{3}\n\\mathbb{z}^{[1]} &= \\begin{pmatrix} -0.4 \\\\ 1.0 \\end{pmatrix} &\\quad\\longrightarrow\\quad&& \\mathbb{h} &= \\begin{pmatrix} 0 \\\\ 1.0 \\end{pmatrix}\\\\\nz^{[2]} &= -0.4 &\\quad\\longrightarrow\\quad&& p &= \\sigma(-0.4) = 0.4013\n\\end{alignedat}\\]\n\\[\\delta^{[2]} = p - y = 0.4013\\]\n\\[\\frac{\\partial \\ell}{\\partial W^{[2]}} = 0.4013\\times(0\\ \\ \\ 1.0)\n= (0\\ \\ \\ 0.4013)\\]\n\\[\\frac{\\partial \\ell}{\\partial b^{[2]}} = 0.4013\\]\n\\[\\delta^{[1]} = \\left(\\begin{pmatrix} 0.5 \\\\ -0.3 \\end{pmatrix} \\times 0.4013\\right) \\odot \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}\n= \\begin{pmatrix} 0 \\\\ -0.1204 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial W^{[1]}}\n= \\begin{pmatrix} 0 \\\\ -0.1204 \\end{pmatrix}(-1.0\\ \\ \\ 1.0)\n= \\begin{pmatrix} 0 & 0 \\\\ 0.1204 & -0.1204 \\end{pmatrix}\\]\n\\[\\frac{\\partial \\ell}{\\partial \\mathbb{b}^{[1]}} = \\begin{pmatrix} 0 \\\\ -0.1204 \\end{pmatrix}\\]\n\n\\(z_1 &lt; 0\\) なので、\\(h_1\\) に入る接続の勾配はすべて 0\n\\(h_2\\) に掛かる重みは \\(-0.3\\) なので、\\(\\delta^{[1]}_2\\) は \\(\\delta^{[2]}\\) と符号が逆\n\n\n\n解答例を見る\nW1 = np.array([[0.3, -0.2],\n               [-0.4, 0.6]])\nb1 = np.array([[0.1],\n               [0.0]])\nW2 = np.array([[0.5, -0.3]])\nb2 = np.array([[-0.1]])\nX_A = np.array([[-1.0], [1.0]])\nZ1, H, P = forward(X_A, W1, b1, W2, b2)\nd_W1, d_b1, d_W2, d_b2 = backward(X_A, 0, Z1, H, P, W2)\nprint(f\"d_W1:\\n{d_W1.round(4)}\")\nprint(f\"d_b1:\\n{d_b1.round(4)}\")\nprint(f\"d_W2:\\n{d_W2.round(4)}\")\nprint(f\"d_b2:\\n{d_b2.round(4)}\")\n\n\nd_W1:\n[[ 0.      0.    ]\n [ 0.1204 -0.1204]]\nd_b1:\n[[ 0.    ]\n [-0.1204]]\nd_W2:\n[[0.     0.4013]]\nd_b2:\n[[0.4013]]"
   },
   {
     "objectID": "nn-multilayer.html#解答例データb",
