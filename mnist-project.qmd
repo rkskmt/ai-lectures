@@ -150,36 +150,88 @@ _show("scale_lines")
 ```
 
 
+## 2クラスなら、片方の確率からもう片方もわかる
+
+[2クラスのNN](nn-multilayer.qmd#peek-multilayer-forward){.peek}では、出力層のノードは1個。重み付き和 $z$ から $p=\sigma(z)$ を計算した。
+
+- 「1」の確率が $0.7$ なら、「0」の確率は $1-0.7=0.3$
+- 候補が 0〜9 のとき、「1」の確率が $0.7$ なら、残りの $0.3$ はどの数字にどれだけ割り当てればよいか
+
+| | 0 | 1 | 2 | $\cdots$ | 9 |
+|---|---|---|---|---|---|
+| 2クラス | $0.3$ | $0.7$ | | | |
+| 10クラス | ？ | $0.7$ | ？ | $\cdots$ | ？ |
+
+::: {.takeaway}
+「1」以外のどの数字が有力かは、「1」の確率だけではわからない
+:::
+
+
+## 同じ画像から数字ごとに重み付き和を計算する {#peek-mnist-scores}
+
+例として、候補を 0、1、2 に絞る。1枚の画像から得た隠れ層の出力を $h_1=2$、$h_2=1$ とする。
+
+**出力層の3個のノード**には同じ $h_1, h_2$ が入る。各ノードにはそれぞれの重みとバイアスがある。
+
+| 担当する数字 $k$ | 重みの例 | バイアスの例 | 重み付き和 $z_k$ |
+|---|---|---|---|
+| 0 | $(1, 1)$ | $-1$ | $z_0=1\times 2+1\times 1-1=2$ |
+| 1 | $(1, -1)$ | $0$ | $z_1=1\times 2-1\times 1+0=1$ |
+| 2 | $(-1, 1)$ | $0$ | $z_2=-1\times 2+1\times 1+0=-1$ |
+
+::: {.takeaway}
+ReLU の出力がすべて 0 以上でも、重みやバイアスが負なら、出力層の重み付き和は負にもなる
+:::
+
+
 ## 出力層のノードを10個にする {#peek-mnist-structure}
 
 ```{.d2 sketch="true" width="88%"}
 direction: right
 X: "入力層\n784個" { style.fill: "#e1f5ff"; style.font-size: 28 }
 H: "隠れ層\n128個\nReLU" { style.fill: "#fdebd0"; style.font-size: 28 }
-O: "出力層\n10個\n？" { style.fill: "#fff4e1"; style.font-size: 28 }
+O: "出力層\n10個の重み付き和" { style.fill: "#fff4e1"; style.font-size: 28 }
 P: "10個の確率" { style.fill: "#d5f5e3"; style.font-size: 28 }
 X -> H: |md W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup>| { style.font-size: 28 }
 H -> O: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28 }
-O -> P
+O -> P: "？"
 ```
 
-- 2クラスの分類では、出力層のノード1個が「$y = 1$ である確率」を出した
-- 10クラスでは数字ごとの確率が必要なので、出力層のノードを10個にする
-   - `W2` は $(10,\ 128)$、`P` は $(10,\ \mathcal{N})$ の行列になる
+- 0〜9 の各ノードが、隠れ層の128個の値を受け取る
+- 重みの行列 `W2` は1行が数字1個分で、形は $(10,\ 128)$
+
+1枚の画像につき、10個の重み付き和 $z_0,\ldots,z_9$ から、各数字の確率 $p_0,\ldots,p_9$ を求めたい。
 
 
-## 10個の重み付き和を確率に変える {#peek-scores-to-prob}
+## 最大の値と、最大になる数字 {#peek-mnist-argmax}
 
-- 確率にするための条件
-   - どの値も 0 以上
-   - 合計が 1
-   - 重み付き和が大きいクラスほど、確率も大きい
-- 例：3クラスで、重み付き和が $\mathbb{z} = \begin{pmatrix}2.0\\1.0\\-1.0\end{pmatrix}$ のとき
+[3個のノードの計算例](#peek-mnist-scores){.peek}で、重み付き和が最も大きい数字を予測にする。
+
+| 数字 $k$ | 0 | 1 | 2 |
+|---|---|---|---|
+| 重み付き和 $z_k$ | **2** | 1 | $-1$ |
+
+- $\max_k z_k = 2$：最大の**値**
+- $\arg\max_k z_k = 0$：最大になる**数字**（[argmax]{.en}）
+
+| 重み付き和 $(z_0,z_1,z_2)$ | 予測 | 選んだ数字だけを 1 にした表現 |
+|---|---|---|
+| $(2, 1, -1)$ | 0 | $(1, 0, 0)$ |
+| $(2, 1.99, -1)$ | 0 | $(1, 0, 0)$ |
+
+::: {.takeaway}
+1個だけを選ぶと、0 と 1 がどれくらい競っていたかがわからない
+:::
+
+
+## 重み付き和を確率に変える {#peek-scores-to-prob}
+
+[重み付き和 $(2, 1, -1)$](#peek-mnist-scores){.peek} の大小関係を保ちながら、各数字に確率を割り当てたい。
 
 | 変え方 | 結果 | 問題 |
 |---|---|---|
 | $\sigma$ を1個ずつ使う | $(0.881,\ 0.731,\ 0.269)$ | 合計が $1.881$ |
-| 合計の $2.0$ で割る | $(1.0,\ 0.5,\ -0.5)$ | 負の値が残る |
+| 合計の $2$ で割る | $(1,\ 0.5,\ -0.5)$ | 負の値が残る |
 
 ::: {.takeaway}
 大小関係を保ったまま正の値に変えてから、合計で割る
@@ -210,7 +262,7 @@ plt.show()
 | $\sigma$ | $(0.993,\ 1.000)$ | $(0.498,\ 0.502)$ |
 | $e^z$ | $(148.4,\ 22026.5)$ | $(0.007,\ 0.993)$ |
 
-- $\sigma$ は大きな値をどれも 1 に近づけるので、重み付き和の差が消える
+- $\sigma$ は大きな値をどれも 1 に近づけるので、重み付き和の差が確率にほとんど表れない
 - $e^z$ では、確率の比は重み付き和の差だけで決まる（$e^{z_k} / e^{z_j} = e^{z_k - z_j}$）
 
 ::: {.takeaway}
@@ -226,40 +278,55 @@ $$p_k = \frac{e^{z_k}}{\displaystyle\sum_j e^{z_j}}$$
 $z_k$：出力層の $k$ 番目のノードの重み付き和、$p_k$：クラス $k$ の確率
 :::
 
-- 例：3クラスの確率を求める。分母は $e^{2.0}+e^{1.0}+e^{0.1}\approx 11.21$
+[3個の重み付き和](#peek-mnist-scores){.peek}を指数関数で正の値に変え、合計 $e^2+e^1+e^{-1}\approx 10.475$ で割る。
 
-$$\mathbb{z}=\begin{pmatrix}2.0\\1.0\\0.1\end{pmatrix}
-\quad\Longrightarrow\quad
-\mathbb{p}\approx\frac{1}{11.21}\begin{pmatrix}7.389\\2.718\\1.105\end{pmatrix}
-\approx\begin{pmatrix}0.659\\0.242\\0.099\end{pmatrix}$$
+| 数字 $k$ | 0 | 1 | 2 |
+|---|---|---|---|
+| 重み付き和 $z_k$ | $2$ | $1$ | $-1$ |
+| $e^{z_k}$ | $7.389$ | $2.718$ | $0.368$ |
+| 確率 $p_k$ | $0.705$ | $0.259$ | $0.035$ |
 
-## 重み付き和と確率を比べる
+::: {.caption-note}
+表の値は小数第3位までの概算。丸める前の確率の合計は 1
+:::
 
-[3クラスの例](#peek-softmax){.peek}で、各クラスの重み付き和と確率を比べる。
+
+## ソフトマックスは argmax の選択を滑らかにする
+
+[3クラスの例](#peek-softmax){.peek}で、$z_0=2$、$z_2=-1$ のまま、数字 1 の重み付き和 $z_1$ だけを変える。
 
 ```{python}
 #| echo: false
 #| fig-align: center
 #| classes: fig-small
-z_demo = np.array([2.0, 1.0, 0.1])
-p_demo = np.exp(z_demo) / np.sum(np.exp(z_demo))
-fig, axes = plt.subplots(1, 2, figsize=(9.0, 2.9))
-names = ["class 0", "class 1", "class 2"]
-axes[0].bar(names, z_demo, color="#5dade2")
-axes[0].set_title("Weighted sum $z_k$", fontsize=11)
-axes[1].bar(names, p_demo, color="#e74c3c")
-for i, v in enumerate(p_demo):
-    axes[1].text(i, v + 0.02, f"{v:.3f}", ha="center", fontsize=10)
-axes[1].set_ylim(0, 0.85)
-axes[1].set_title("Prob $p_k$ (sum 1)", fontsize=11)
+z1_demo = np.linspace(-2, 6, 401)
+scores_demo = np.array([np.full_like(z1_demo, 2), z1_demo, np.full_like(z1_demo, -1)])
+e_demo = np.exp(scores_demo)
+p_demo = e_demo / e_demo.sum(axis=0)
+fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.1), sharey=True)
+for k, color in enumerate(["#2471a3", "#d35400", "#148f77"]):
+    if k < 2:
+        axes[0].hlines([1-k, k], [-2, 2], [2, 6], color=color, lw=2.5)
+        axes[0].plot(2, 1-k, "o", color=color)
+    axes[1].plot(z1_demo, p_demo[k], color=color, lw=2.5, label=f"digit {k}")
+axes[0].set_title("argmax (selected = 1)")
+axes[1].set_title("softmax (probability)")
 for ax in axes:
+    ax.axvline(2, color="gray", ls="--", lw=1)
+    ax.set_xlabel("$z_1$")
+    ax.set_xticks([-2, 0, 1, 2, 4, 6])
     ax.grid(axis="y", alpha=0.3)
+axes[1].legend(loc="center left", bbox_to_anchor=(1, 0.5))
 plt.tight_layout()
 plt.show()
 ```
 
+- 左：数字 2 は常に選ばれず、$z_1$ が 2 を超えると、選ぶ数字が 0 から 1 に切り替わる（同点では 0 を選ぶ）
+- 右：$z_1$ が 2 に近づくと、0 と 1 の確率も近づき、2 で等しくなる
 
-- 重み付き和が大きい順に確率も大きくなり、3クラスの確率の合計は1になる
+::: {.takeaway}
+最大の重み付き和とほかの重み付き和との差が広がるほど、確率は [argmax で選んだ数字だけが 1 の表現](#peek-mnist-argmax){.peek}に近づく
+:::
 
 
 ## 2クラスのソフトマックスは、ロジスティック関数 {#peek-softmax-sigmoid}
@@ -284,13 +351,14 @@ $$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \si
 - 1件の出力は、クラスごとの確率を縦に並べた $\mathbb{p}$
 - 2件をまとめると、1列が1件の行列 $P$ になる。重み付き和 $Z$ も同じ形
 
-$$Z=\begin{pmatrix}2.0 & 1.0 \\ 1.0 & 1.0 \\ 0.1 & 1.0\end{pmatrix}
+$$Z=\begin{pmatrix}2.0 & 1.0 \\ 1.0 & 1.0 \\ -1.0 & 1.0\end{pmatrix}
 \quad\Longrightarrow\quad
 P=\begin{pmatrix}\mathbb{p}^{(1)} & \mathbb{p}^{(2)}\end{pmatrix}
-\approx\begin{pmatrix}0.659 & 1/3 \\ 0.242 & 1/3 \\ 0.099 & 1/3\end{pmatrix}$$
+\approx\begin{pmatrix}0.705 & 1/3 \\ 0.259 & 1/3 \\ 0.035 & 1/3\end{pmatrix}$$
 
 - 左の列は[3クラスの例](#peek-softmax){.peek}。右の列は3クラスの重み付き和がすべて同じ
-- ソフトマックスは列ごとに計算する。どの列も確率の合計は1
+- ソフトマックスは列ごとに計算するので、どの列も確率の合計は1
+- MNIST では画像 $\mathcal{N}$ 枚分の確率を並べると、`P` の形は $(10,\ \mathcal{N})$
 
 
 ## 指数関数の計算で大きすぎる数を避ける {#peek-softmax-shift}
@@ -317,7 +385,7 @@ def softmax(Z):
 
 Z = np.array([[2.0, 1.0],
               [1.0, 1.0],
-              [0.1, 1.0]])    # 1列＝1データ、1行＝1クラス
+              [-1.0, 1.0]])    # 1列＝1データ、1行＝1クラス
 P = softmax(Z)
 print(P.round(3))
 print(np.sum(P, axis=0))
@@ -397,7 +465,7 @@ print(cross_entropy(Y, Z).round(3))
 ```
 
 ::: {.caption-note .left}
-1件目は $-\log 0.659$、2件目は $-\log (1/3)$
+1件目は約 $-\log 0.705$、2件目は $-\log (1/3)$
 :::
 
 
