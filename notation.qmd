@@ -24,7 +24,7 @@ $$z^{(i)} = w_1x^{(i)}_1 + w_2x^{(i)}_2 + b \qquad (i = 1, \ldots, N)$$
 | $\mathcal{N}$、$\mathcal{L}$ | 筆記体の大文字 | 例外的なスカラー<br>（$\mathcal{N}$：データ数、$\mathcal{L}$：損失の平均 など） |
 
 $$\scriptsize\begin{array}{ccccc}
-x = 1350 & \xrightarrow{\substack{\text{特徴量を} \\ \text{追加}}} & \mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} & \xrightarrow{\substack{\text{データを} \\ \text{追加}}} & X = \begin{pmatrix} 1350 & 1680 \\ 3.5 & 4.2 \end{pmatrix} \\[8pt]
+x = 1350 & \xrightarrow{\substack{\text{特徴量を} \\ \text{追加}}} & \mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} & \xrightarrow{\substack{\text{データを} \\ \text{追加}}} & X = \begin{pmatrix} 1350 & 3.5 \\ 1680 & 4.2 \end{pmatrix} \\[8pt]
 \text{スカラー} & & \text{ベクトル} & & \text{行列}
 \end{array}$$
 
@@ -50,7 +50,7 @@ $$z^{(i)} = w_1x^{(i)}_1 + w_2x^{(i)}_2 + b$$
 
 $$\mathbb{x} = \begin{pmatrix} 1350 \\ 3.5 \end{pmatrix} \qquad \mathbb{x}^{\mathsf T} = \begin{pmatrix} 1350 & 3.5 \end{pmatrix}$$
 
-$$X = \begin{pmatrix} 1350 & 1680 \\ 3.5 & 4.2 \end{pmatrix} \qquad X^{\mathsf T} = \begin{pmatrix} 1350 & 3.5 \\ 1680 & 4.2 \end{pmatrix}$$
+$$X = \begin{pmatrix} 1350 & 3.5 \\ 1680 & 4.2 \end{pmatrix} \qquad X^{\mathsf T} = \begin{pmatrix} 1350 & 1680 \\ 3.5 & 4.2 \end{pmatrix}$$
 
 
 
@@ -89,20 +89,16 @@ print(M + c)                     # 行列 ＋ ベクトル
 
 ## このルールでロジスティック回帰を書き直すと {#peek-read-logistic}
 
-全データの $z$ をまとめて求める式
+- 1件分：$z^{(i)} = \mathbb{w}^{\mathsf T}\mathbb{x}^{(i)} + b = (\mathbb{x}^{(i)})^{\mathsf T}\mathbb{w} + b$（内積は順序を交換できる）
+- 全件分：Excel や CSV と同じく、$X$ の各行に $(\mathbb{x}^{(i)})^{\mathsf T}$ を並べる
 
-$$\underbrace{\begin{pmatrix} z^{(1)} & \cdots & z^{(\mathcal{N})} \end{pmatrix}}_{\mathbb{z}^{\mathsf T}}
-= \underbrace{\begin{pmatrix} w_1 & w_2 \end{pmatrix}}_{\mathbb{w}^{\mathsf T}}
-\underbrace{\begin{pmatrix} x^{(1)}_1 & \cdots & x^{(\mathcal{N})}_1 \\ x^{(1)}_2 & \cdots & x^{(\mathcal{N})}_2 \end{pmatrix}}_{X} + b$$
+$$\underbrace{\begin{pmatrix} z^{(1)} \\ \vdots \\ z^{(\mathcal{N})} \end{pmatrix}}_{\mathbb{z}}
+= \underbrace{\begin{pmatrix} x^{(1)}_1 & x^{(1)}_2 \\ \vdots & \vdots \\ x^{(\mathcal{N})}_1 & x^{(\mathcal{N})}_2 \end{pmatrix}}_{X}
+\underbrace{\begin{pmatrix} w_1 \\ w_2 \end{pmatrix}}_{\mathbb{w}} + b$$
 
-| 記号 | 種類 | 意味 |
-|---|---|---|
-| $z^{(i)}$ | スカラー | $i$ 個目の $z$ |
-| $x^{(i)}_1$ | スカラー | $i$ 個目の $\mathbb{x}$ の1番目の要素 |
-| $w_1$ | スカラー | $\mathbb{w}$ の1番目の要素 |
-| $b$ | スカラー | 添字なし（ブロードキャスト） |
-
-
+::: {.caption-note}
+$b$ は全データに共通なので、各行に同じ値を足す（[ブロードキャスト](#peek-broadcasting){.peek}）
+:::
 
 
 ## Loss と更新の式 {#peek-read-loss-update}
@@ -130,7 +126,7 @@ $$w_j \leftarrow w_j-\alpha\frac{\partial \ell}{\partial w_j}$$
 
 | 式 | コード |
 |---|---|
-| $\mathbb{z}^{\mathsf T} = \mathbb{w}^{\mathsf T}X + b$ | `z = w @ X.T + b` |
+| $\mathbb{z} = X\mathbb{w} + b$ | `z = X @ w + b` |
 | $\mathcal{L} = \dfrac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$ | `L = np.mean(-np.log(q))` |
 | $w_j \leftarrow w_j-\alpha\dfrac{\partial \ell}{\partial w_j}$ | `w = w - lr * d_w` |
 
@@ -145,11 +141,7 @@ b = 0.1                              # スカラー
 lr = 0.5                             # 学習率 α
 
 # 全データの z
-z = w @ X.T + b
-# ここでのXは横の特徴ベクトルを縦に積んだ独特なデータ
-# （csvとかdfとかでレコードを縦に書いていくのは自然）
-# なので 式にあわせるとX.Tとなる
-
+z = X @ w + b
 print(z)
 
 # Loss
