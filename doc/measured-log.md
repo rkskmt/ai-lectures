@@ -132,7 +132,7 @@ Validation results from `tools/measure_augment.py` for unmodified images, rotati
 
 Not measured: the effect of adding a student's own digits (no real handwriting available). The slide states no effect.
 
-Measured by `tools/measure_inference.py` (the recipe network, on the validation data), not on slides: averaging the probabilities of 5 networks from different seeds 97.80% (single networks of seeds 0-19 96.26 to 97.47%), averaging the parameters of 5 networks instead 77.06%; 32 of 128 hidden nodes removed 95.03%; images averaged over 2x2 blocks 96.67%; black and white inverted 3.32%; of 1,000 images of uniform noise 972 read as 8, 4.1% of all with a probability above 0.9.
+Measured by `tools/measure_inference.py` (the recipe network, on the validation data), not on slides: averaging the probabilities of 5 networks from different seeds 97.80% (single networks of seeds 0-19 96.26 to 97.47%), averaging the parameters of 5 networks instead 77.06%; 32 of 128 hidden nodes removed 94.08%; images averaged over 2x2 blocks 96.67%; black and white inverted 3.32%; of 1,000 images of uniform noise 972 read as 8, 4.1% of all with a probability above 0.9.
 
 ### エッセンススライドの検算数値
 
