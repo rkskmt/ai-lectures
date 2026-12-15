@@ -569,24 +569,27 @@ X -> B1 -> B2 -> BD -> O -> P
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-データをまとめて計算する
+バッチの実装：データをまとめて計算する
 :::
 
 
-## 何件かのデータを行列に積んで、まとめて計算する {#peek-stack-data}
+## データを行列に積んでいく {#peek-stack-data}
 
-- ここまでは1件ずつ Forward・Backward・Update をした
-- 何件かのデータの勾配を平均して、1回で更新することもできる（[ミニバッチ](#peek-mini-batch){.peek}）
-- そのために、データを行列の行に積む：$X$ の1行が1データ
-
-$$Z^{[1]} = W^{[1]}X^{\mathsf T} + \mathbb{b}^{[1]}$$
-
-- $X^{\mathsf T}$ の1列が1データなので、$Z^{[1]}$ の1列も1データ分
-   - 列ごとに、[1件のときの Forward](#peek-deep-forward){.peek}と同じ計算をしている
-- $\mathbb{b}^{[1]}$ は各列に足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
+ここまでは1件ずつ Forward・Backward・Update をしていたが、何件かのデータの勾配を平均して、1回で更新することもできる（[ミニバッチ](#peek-mini-batch){.peek}）
 
 
-## Loss は、各データの Loss を平均したもの {#peek-q-product}
+::: {.takeaway .dark}
+複数データを行列にしてしまう
+:::
+
+  - データを行列の行に積む：$X$ の1行が1データ
+    $$Z^{[1]} = W^{[1]}X^{\mathsf T} + \mathbb{b}^{[1]}$$
+  - $X^{\mathsf T}$ の1列が1データなので、$Z^{[1]}$ の1列も1データ分
+    - 列ごとに、[1件のときの Forward](#peek-deep-forward){.peek}と同じ計算をしている
+  - $\mathbb{b}^{[1]}$ は各列に足す（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
+
+
+## Loss：各データの $l^{(i)}$ を平均すればよい {#peek-q-product}
 
 - まとめたデータで、[ラベルのクラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek}を同時に高めたい
    - 各データの $q$ を掛けた積 $q^{(1)} q^{(2)} \cdots q^{(\mathcal{N})}$ を大きくする
@@ -598,7 +601,7 @@ $$\begin{aligned}
 &= \ell^{(1)} + \ell^{(2)} + \cdots + \ell^{(\mathcal{N})}
 \end{aligned}$$
 
-- データの数で割って平均にする
+- データ数で平均を取る
 
 $$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
 
@@ -608,11 +611,9 @@ $$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
 :::
 
 
-## 勾配も、各データの勾配を平均したもの {#peek-batch-average}
+## 勾配：各データの勾配を平均したもの {#peek-batch-average}
 
-- $\mathcal{L}$ は $\ell^{(i)}$ を平均したものなので、勾配も各データの勾配を平均したものになる
-- 各データの勾配は、[1件のときと同じ規則](#peek-deep-backward){.peek}（`delta` × 接続の元の値）で求まる
-   - 行列の積が、この積を全データで足し合わせる
+各データの勾配は、[`delta` × 接続の元の値](#peek-deep-backward){.peek}で求めたため、単に行列を足せば良い
 
 ::: {.table-style widths="45%,55%"}
 | 計算 | コード（第2層） |
@@ -641,7 +642,7 @@ print(np.sum(D, axis=1, keepdims=True))    # 2行1列の形のまま残す
 :::
 
 
-## まとめたデータ用の `forward` と `backward` {#peek-batch-code}
+## バッチ版 `forward`  `backward` {#peek-batch-code}
 
 ```{python}
 #| echo: true
@@ -670,10 +671,9 @@ def backward(X, y, Z1, H1, Z2, H2, P, W2, W3):
 ```
 
 ::: {.caption-note .left}
-- [1件ずつの `forward`](#peek-deep-forward){.peek}から変わるのは、1行目の `X` が `X.T` になるところ
-- [1件ずつの `backward`](#peek-deep-backward-code){.peek}から変わるのは、勾配を `len(X)` で割って平均にするところ
-   - バイアスの勾配は、`np.sum` で全データ分を足してから割る
-- [`update`](#peek-deep-backward-code){.peek} は書き換えなくてよい
+- [1件ずつの `forward`](#peek-deep-forward){.peek}からの変更点：1行目の `X` が `X.T` に
+- [1件ずつの `backward`](#peek-deep-backward-code){.peek}からの変更点：勾配が平均に
+- [`update`](#peek-deep-backward-code){.peek} はそのままでOK
 :::
 
 
