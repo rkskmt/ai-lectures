@@ -26,8 +26,8 @@ import japanize_matplotlib
 from sklearn.datasets import load_iris
 
 iris = load_iris()
-X = iris.data          # 1 row = 1 flower, 4 features (cm)
-y = iris.target        # species: 0, 1, 2
+X = iris.data          # 1行＝1個の花、4つの特徴量（cm）
+y = iris.target        # 品種：0, 1, 2
 print(X.shape)
 print(iris.feature_names)
 print(X[:3])
@@ -53,8 +53,6 @@ plt.xlabel("Petal length (cm)"); plt.ylabel("Petal width (cm)")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
-
-print(f"correlation: {np.corrcoef(X[:, 2], X[:, 3])[0, 1]:.3f}")
 ```
 
 ::: {.callout-note .fragment title="ここまでで分かること"}
@@ -547,7 +545,7 @@ print(V.round(4))
 ```{python}
 #| echo: true
 U, S, Vt = np.linalg.svd(Pc)
-print("variance from SVD:", (S**2 / (len(Pc) - 1)).round(4))   # same as the eigenvalues
+print("variance from SVD:", (S**2 / (len(Pc) - 1)).round(4))   # 固有値と同じ
 ```
 :::
 
@@ -634,7 +632,7 @@ fig3d.write_html("iframes/pca_iris_3d.html", include_plotlyjs="directory")
 ```{python}
 #| echo: true
 #| fig-align: center
-Z = X_sc @ V4[:, :2]           # 150 x 2: coordinates on PC1 and PC2
+Z = X_sc @ V4[:, :2]           # 150 x 2：PC1 と PC2 の座標
 
 plt.figure(figsize=(6, 4.2))
 for label, (name, col, m) in enumerate(zip(iris.target_names,
@@ -677,7 +675,8 @@ lam_d, V_d = lam_d[order], V_d[:, order]
 cum_d = np.cumsum(lam_d) / lam_d.sum()          # 累積寄与率
 
 for p in [0.8, 0.9, 0.95]:
-    print(f"{p:.0%} of the variance: {np.argmax(cum_d >= p) + 1} components")
+    n_pc = np.argmax(cum_d >= p) + 1    # True が最初に出る位置 + 1
+    print(f"{p:.0%} of the variance: {n_pc} components")
 ```
 
 ```{python}

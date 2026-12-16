@@ -72,15 +72,15 @@ $$x_{\text{new}} = x - \alpha \cdot f'(x)$$
 
 ```{python}
 #| echo: true
-def gradient_descent(f, fp, x0, lr=0.1, tol=1e-6, max_iter=10000):
+def gradient_descent(f, f_prime, x0, lr=0.1, tolerance=1e-6, max_iter=10000):
     """勾配降下法：収束した場所・そこでの f(x)・通り道を返す"""
     x = x0
     history = [x]
     for i in range(max_iter):
-        grad = fp(x)
-        if abs(grad) < tol:      # Slope is almost zero: converged
+        gradient = f_prime(x)
+        if abs(gradient) < tolerance:      # 傾きがほぼ 0 なら収束
             break
-        x = x - lr * grad        # Move a little against the slope
+        x = x - lr * gradient              # 傾きと逆向きに少し進む
         history.append(x)
     return x, f(x), history
 ```
@@ -392,13 +392,13 @@ $$x_{\text{new}} = 6 - 0.1 \times 2.4 = 5.76$$
 
 ```{python}
 #| echo: true
-results = []
+best_f = None
 for x0 in [0.0, 2.0, 6.0]:
     x_final, f_final, _ = gradient_descent(f_poly, f_poly_prime, x0)
-    results.append((x0, x_final, f_final))
     print(f"x0 = {x0:4.1f} -> x = {x_final:7.4f}, f(x) = {f_final:8.4f}")
+    if best_f is None or f_final < best_f:    # これまでの最小より小さければ入れ替え
+        best_x0, best_x, best_f = x0, x_final, f_final
 
-best_x0, best_x, best_f = min(results, key=lambda r: r[2])   # smallest f(x)
 print(f"best: x0 = {best_x0}, x = {best_x:.4f}, f(x) = {best_f:.4f}")
 ```
 
@@ -548,7 +548,7 @@ def g(x):
 def g_prime(x):
     return 4*x**3 - 16*x + 3
 
-# 1. Plot to count the valleys
+# 1. グラフを描いて谷の数を確認
 xs = np.linspace(-3.5, 3.5, 300)
 plt.figure(figsize=(8, 3.2))
 plt.plot(xs, g(xs), "b-", linewidth=2)
@@ -558,16 +558,16 @@ plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 
-# 3. Gradient descent from three starts
-results = []
+# 3. 各スタート地点から勾配降下法
+best_g = None
 for x0 in [-3.0, 0.0, 3.0]:
     x_final, g_final, _ = gradient_descent(g, g_prime, x0, lr=0.01)
-    results.append((x0, x_final, g_final))
     print(f"x0 = {x0:4.1f} -> x = {x_final:7.4f}, g(x) = {g_final:8.4f}")
+    if best_g is None or g_final < best_g:
+        best_x, best_g = x_final, g_final
 
-# 4. The smallest g(x) is the global minimum
-best = min(results, key=lambda r: r[2])
-print(f"global minimum: x = {best[1]:.4f}, g(x) = {best[2]:.4f}")
+# 4. g(x) が最小の谷がグローバルミニマム
+print(f"global minimum: x = {best_x:.4f}, g(x) = {best_g:.4f}")
 ```
 
 ::: {.callout-note title="結果"}

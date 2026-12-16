@@ -166,7 +166,8 @@ accs = []
 for s in shifts:
     x_moved = shift_right(x_val, s)
     P = predict(x_moved, W1, b1, W2, b2)
-    accs.append(np.mean(np.argmax(P, axis=0) == y_val))
+    pred = np.argmax(P, axis=0)
+    accs.append(np.mean(pred == y_val))
     print(f"{s} px | val accuracy: {accs[-1]:.2%}")
 
 plt.figure(figsize=(6.0, 3.2))
@@ -255,7 +256,8 @@ def center(x):
 x_moved = shift_right(x_val, 4)
 for name, x in [("shifted", x_moved), ("centered", center(x_moved))]:
     P = predict(x, W1, b1, W2, b2)
-    print(f"{name} | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
+    pred = np.argmax(P, axis=0)
+    print(f"{name} | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
 ```{python}
@@ -303,7 +305,8 @@ def load_digit(path):
     # 3. 28×28 の画像に置き、重心をそろえる
     h, w = small.shape
     x = np.zeros((1, 28, 28), dtype=np.uint8)
-    x[0, (28 - h) // 2:(28 - h) // 2 + h, (28 - w) // 2:(28 - w) // 2 + w] = small
+    top, left = (28 - h) // 2, (28 - w) // 2
+    x[0, top:top + h, left:left + w] = small
     return center(x)[0]
 
 x = load_digit("my_digit.png")
@@ -374,7 +377,8 @@ def turn(x, angles):
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1, b1, W2, b2)
-    print(f"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
+    pred = np.argmax(P, axis=0)
+    print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
 ```{python}
@@ -471,7 +475,8 @@ W1_more, b1_more, W2_more, b2_more = train(x_more, y_more)
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1_more, b1_more, W2_more, b2_more)
-    print(f"{deg} deg | val accuracy: {np.mean(np.argmax(P, axis=0) == y_val):.2%}")
+    pred = np.argmax(P, axis=0)
+    print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
 ```{python}
@@ -650,7 +655,8 @@ def thicken(x):
     """画像（N枚）を1枚ずつ、線を太くする（まわり 3×3 画素の最大値に置き換える）"""
     out = np.zeros_like(x)
     for i in range(len(x)):
-        out[i] = np.array(Image.fromarray(x[i]).filter(ImageFilter.MaxFilter(3)))
+        img = Image.fromarray(x[i])
+        out[i] = np.array(img.filter(ImageFilter.MaxFilter(3)))
     return out
 ```
 

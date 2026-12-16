@@ -34,15 +34,15 @@ def f_poly(x):
 def f_poly_prime(x):
     return 0.4*x**3 - 3*x**2 + 4*x
 
-def gradient_descent(f, fp, x0, lr=0.1, tol=1e-6, max_iter=300):
+def gradient_descent(f, f_prime, x0, lr=0.1, tolerance=1e-6, max_iter=300):
     """勾配降下法：止まった場所・そこでの f(x)・通り道を返す"""
     x = x0
     history = [x]
     for i in range(max_iter):
-        grad = fp(x)
-        if abs(grad) < tol:      # Slope is almost zero: converged
+        gradient = f_prime(x)
+        if abs(gradient) < tolerance:      # 傾きがほぼ 0 なら収束
             break
-        x = x - lr * grad
+        x = x - lr * gradient
         history.append(x)
     return x, f(x), history
 ```
@@ -110,7 +110,7 @@ $$f''(x) = 1.2x^2 - 6x + 4$$
 def f_poly_double_prime(x):
     return 1.2*x**2 - 6*x + 4
 
-x_right = (3 + np.sqrt(2.6)) / 0.8      # bottom of the right valley (f' = 0)
+x_right = (3 + np.sqrt(2.6)) / 0.8      # 右の谷底（f' = 0）
 for name, x in [("left valley ", 0.0), ("right valley", x_right)]:
     print(f"{name}: f'' = {f_poly_double_prime(x):.2f}, 1/f'' = {1 / f_poly_double_prime(x):.3f}")
 ```
@@ -201,15 +201,15 @@ plt.show()
 
 ```{python}
 #| echo: true
-def newton(f, fp, fpp, x0, tol=1e-6, max_iter=100):
+def newton(f, f_prime, f_double_prime, x0, tolerance=1e-6, max_iter=100):
     """Newton法：止まった場所・そこでの f(x)・通り道を返す"""
     x = x0
     history = [x]
     for i in range(max_iter):
-        grad = fp(x)
-        if abs(grad) < tol:      # Slope is almost zero: converged
+        gradient = f_prime(x)
+        if abs(gradient) < tolerance:          # 傾きがほぼ 0 なら収束
             break
-        x = x - grad / fpp(x)    # Jump to the vertex of the fitted parabola
+        x = x - gradient / f_double_prime(x)   # 当てはめた放物線の頂点へ跳ぶ
         history.append(x)
     return x, f(x), history
 
@@ -503,20 +503,20 @@ Newton法の一歩を**提案**として扱い、検査1・2に通してから�
 
 ```{python}
 #| echo: true
-def newton_safe(f, fp, fpp, x0, max_iter=100):
+def newton_safe(f, f_prime, f_double_prime, x0, max_iter=100):
     """Newton法＋検査1（下りか）＋検査2（実際に下がるか）"""
     x = x0
     for _ in range(max_iter):
-        g = fp(x)
-        if abs(g) < 1e-8:                  # Slope is almost zero: stop
+        gradient = f_prime(x)
+        if abs(gradient) < 1e-8:             # 傾きがほぼ 0 なら止める
             break
-        h = fpp(x)
-        d = -g / h if h != 0 else -g       # Newton's proposal
-        if g * d >= 0:                     # Check 1: uphill, so
-            d = -g                         #   use the steepest descent direction
+        curvature = f_double_prime(x)
+        d = -gradient / curvature if curvature != 0 else -gradient   # Newton法の提案
+        if gradient * d >= 0:                # 検査1：登りなら
+            d = -gradient                    #   最急降下方向に差し替える
         step_size = 1.0
-        while f(x + step_size * d) > f(x) - 1e-4 * step_size * abs(g * d):
-            step_size /= 2                 # Check 2: halve until f really decreases
+        while f(x + step_size * d) > f(x) - 1e-4 * step_size * abs(gradient * d):
+            step_size /= 2                   # 検査2：f が実際に下がるまで半分にする
         x = x + step_size * d
     return x, f(x)
 
@@ -583,12 +583,21 @@ plt.show()
 #| echo: true
 from scipy.optimize import minimize
 
+def f_vec(v):                  # minimize は x を要素1個の配列で渡す
+    return f_poly(v[0])
+
+def f_vec_prime(v):
+    return np.array([f_poly_prime(v[0])])
+
+def f_vec_double_prime(v):
+    return np.array([[f_poly_double_prime(v[0])]])
+
 for method in ["BFGS", "Newton-CG", "trust-exact"]:
-    options = {}
-    if method != "BFGS":                   # These two use f' and f''
-        options["jac"] = lambda v: np.array([f_poly_prime(v[0])])
-        options["hess"] = lambda v: np.array([[f_poly_double_prime(v[0])]])
-    res = minimize(lambda v: f_poly(v[0]), [1.5], method=method, **options)
+    if method == "BFGS":
+        res = minimize(f_vec, [1.5], method=method)
+    else:                      # この2つは f' と f'' を使う
+        res = minimize(f_vec, [1.5], method=method,
+                       jac=f_vec_prime, hess=f_vec_double_prime)
     print(f"{method:12s} x = {res.x[0]:.4f}, f(x) = {res.fun:.4f}")
 ```
 

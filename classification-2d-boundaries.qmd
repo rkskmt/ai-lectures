@@ -296,7 +296,7 @@ $$\text{Gini} = 1 - (p_{\text{salmon}}^2 + p_{\text{sea bass}}^2)$$
 def gini(n_salmon, n_seabass):
     """ジニ不純度。n_salmon, n_seabass はその領域にいる匹数"""
     n = n_salmon + n_seabass
-    if n == 0:
+    if n == 0:  # データがない領域では div0 なので 0
         return 0
     p_salmon = n_salmon / n
     p_seabass = n_seabass / n
@@ -371,7 +371,7 @@ lightness_threshold = 5.5
 def gini(n_salmon, n_seabass):
     """ジニ不純度。n_salmon, n_seabass はその領域にいる匹数"""
     n = n_salmon + n_seabass
-    if n == 0:
+    if n == 0:  # データがない領域では div0 なので 0
         return 0
     p_salmon = n_salmon / n
     p_seabass = n_seabass / n
@@ -749,7 +749,7 @@ def find_best_split_for_feature(X, y, feature_idx):
 
 # 1回目の分割: 輝度（feature 0）
 feature_names = ["Lightness", "Weight"]
-split1_feature = 0  # Lightness
+split1_feature = 0  # 輝度
 split1_threshold, split1_gini, split1_left_mask = find_best_split_for_feature(X, y, split1_feature)
 
 print(f"1st split:")
@@ -794,7 +794,7 @@ plt.show()
 ```{python}
 #| echo: true
 
-split2_feature = 1  # Weight（交互なので重さ）
+split2_feature = 1  # 重さ（交互なので）
 
 # 左側を重さで分割
 X_left = X[split1_left_mask]
@@ -853,47 +853,6 @@ plt.show()
 ```
 
 
-## 階段状の境界の性能
-
-階段状の境界線で分類した結果を評価
-
-```{python}
-#| echo: true
-#| code-fold: true
-#| code-summary: "code"
-
-# 簡易的な予測関数（1=Salmon, 0=Sea bass）
-def predict_alternating(brightness, weight):
-    """交互分割の決定木で予測"""
-    if brightness < split1_threshold:
-        # 左側（暗い方＝Salmon寄り）：重ければ Salmon
-        return 1 if weight >= split2_left_threshold else 0
-    else:
-        # 右側（明るい方＝Sea bass寄り）：重ければ Salmon
-        return 1 if weight >= split2_right_threshold else 0
-
-# 全データで予測
-y_pred_alternating = np.array([predict_alternating(X[i, 0], X[i, 1]) for i in range(len(X))])
-
-# 混同行列（縦線のときと同じ手数え）
-TP = np.sum((y == 1) & (y_pred_alternating == 1))
-TN = np.sum((y == 0) & (y_pred_alternating == 0))
-FP = np.sum((y == 0) & (y_pred_alternating == 1))
-FN = np.sum((y == 1) & (y_pred_alternating == 0))
-
-# 評価指標
-accuracy_alt = (TP + TN) / (TP + TN + FP + FN)
-precision_alt = TP / (TP + FP) if (TP + FP) > 0 else 0
-recall_alt = TP / (TP + FN) if (TP + FN) > 0 else 0
-
-print(f"alternating-split tree (depth 2):")
-print(f"  TP={TP}, FP={FP}, FN={FN}, TN={TN}")
-print(f"  Accuracy:  {accuracy_alt:.3f}")
-print(f"  Precision: {precision_alt:.3f}")
-print(f"  Recall:    {recall_alt:.3f}")
-```
-
-
 ## 決定境界 {#peek-tree-boundary}
 
 - [決定境界](classification-basics-1d.qmd#peek-decision-boundary){.peek}：判定が Salmon と Sea bass で切り替わる境目
@@ -942,6 +901,37 @@ plt.ylabel("Weight (g)", fontsize=13)
 plt.legend(fontsize=11, loc="upper right")
 plt.tight_layout()
 plt.show()
+```
+
+
+## 階段状の境界の性能
+
+階段状の境界線で分類した結果を評価
+
+```{python}
+#| echo: true
+#| code-fold: true
+#| code-summary: "code"
+
+# 各領域の多数派で予測（スコアが 0.5 以上なら 1 = Salmon）
+y_pred_alternating = (scores_tree >= 0.5).astype(int)
+
+# 混同行列（縦線のときと同じ手数え）
+TP = np.sum((y == 1) & (y_pred_alternating == 1))
+TN = np.sum((y == 0) & (y_pred_alternating == 0))
+FP = np.sum((y == 0) & (y_pred_alternating == 1))
+FN = np.sum((y == 1) & (y_pred_alternating == 0))
+
+# 評価指標
+accuracy_alt = (TP + TN) / (TP + TN + FP + FN)
+precision_alt = TP / (TP + FP) if (TP + FP) > 0 else 0
+recall_alt = TP / (TP + FN) if (TP + FN) > 0 else 0
+
+print(f"alternating-split tree (depth 2):")
+print(f"  TP={TP}, FP={FP}, FN={FN}, TN={TN}")
+print(f"  Accuracy:  {accuracy_alt:.3f}")
+print(f"  Precision: {precision_alt:.3f}")
+print(f"  Recall:    {recall_alt:.3f}")
 ```
 
 
@@ -1051,22 +1041,22 @@ import japanize_matplotlib
 from sklearn.metrics import confusion_matrix
 cm = confusion_matrix(y, y_pred_tree)
 
-TP = cm[1, 1]  # Salmon correctly classified as Salmon
-TN = cm[0, 0]  # Sea bass correctly classified as Sea bass
-FP = cm[0, 1]  # Sea bass incorrectly classified as Salmon
-FN = cm[1, 0]  # Salmon incorrectly classified as Sea bass
+TP = cm[1, 1]  # Salmon を正しく Salmon と判定
+TN = cm[0, 0]  # Sea bass を正しく Sea bass と判定
+FP = cm[0, 1]  # Sea bass を誤って Salmon と判定
+FN = cm[1, 0]  # Salmon を見逃し
 
 import matplotlib.patches as mpatches
 
 fig, ax = plt.subplots(figsize=(9, 7))
 
-# Confusion matrix data
+# 混同行列の値
 cm_data = np.array([[TP, FP], [FN, TN]])
 
-# Color map: 緑=正解、ピンク=誤り
+# 色：緑=正解、ピンク=誤り
 colors = np.array([["#90EE90", "#FFB6C6"], ["#FFB6C6", "#90EE90"]])
 
-# Draw cells
+# マスを描く
 for i in range(2):
     for j in range(2):
         ax.add_patch(mpatches.Rectangle((j, 1-i), 1, 1,
@@ -1075,7 +1065,7 @@ for i in range(2):
         ax.text(j + 0.5, 1.5 - i, str(cm_data[i, j]),
                ha="center", va="center", fontsize=48, fontweight="bold")
 
-        # Add label
+        # マスの名前
         if i == 0 and j == 0:
             label = "TP"
         elif i == 0 and j == 1:
@@ -1087,7 +1077,7 @@ for i in range(2):
         ax.text(j + 0.5, 1.15 - i, label,
                ha="center", va="center", fontsize=16, style="italic", color="gray")
 
-# Set labels
+# 軸の設定
 ax.set_xlim(0, 2)
 ax.set_ylim(0, 2)
 ax.set_xticks([0.5, 1.5])
@@ -1390,7 +1380,9 @@ def plot_boundary(model, X, y):
     # 図の範囲を細かい格子に区切り、格子点すべてを model で予測する
     xx, yy = np.meshgrid(np.arange(X[:, 0].min() - 0.5, X[:, 0].max() + 0.5, 0.02),
                          np.arange(X[:, 1].min() - 0.2, X[:, 1].max() + 0.2, 0.01))
-    Z = model.predict(np.c_[xx.reshape(-1), yy.reshape(-1)]).reshape(xx.shape)
+    grid = np.c_[xx.reshape(-1), yy.reshape(-1)]
+    z = model.predict(grid)
+    Z = z.reshape(xx.shape)
 
     # 予測が virginica（0）の領域を赤、versicolor（1）の領域を青で塗る
     plt.figure(figsize=(7, 5))
@@ -1452,7 +1444,8 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import accuracy_score, precision_score, recall_score
 
 N = 2
-model = DecisionTreeClassifier(max_depth=N).fit(X, y)
+model = DecisionTreeClassifier(max_depth=N)
+model.fit(X, y)
 y_pred = model.predict(X)
 print(f"depth {N}: Accuracy {accuracy_score(y, y_pred):.3f}, "
       f"Precision {precision_score(y, y_pred):.3f}, Recall {recall_score(y, y_pred):.3f}")
