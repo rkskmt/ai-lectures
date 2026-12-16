@@ -3,12 +3,20 @@ title: "手書き数字アプリ"
 subtitle: "学習したNNを使い、読める字を増やす"
 ---
 
-## ここまで
+## 自分の字をNNに読ませる {#peek-app}
 
-- [手書きの数字を読むNN](mnist-project.qmd#peek-mnist-train){.peek}を NumPy で学習した
+「6」を少しずつ傾けて書いてみよう。自分にはまだ 6 に見えるのに、NNが読み間違えることはあるか？
 
-::: {.callout-note title="今回の主題"}
-学習したNNを使って、字を書くと数字を答えるアプリを作る
+[保存した `model.json`](mnist-project.qmd#peek-save-model){.peek} があれば、書く前にアプリにドロップ（なければ見本のNNを使う）
+
+<iframe src="explorer/digit-app.html" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
+
+[アプリを別タブで開く](explorer/digit-app.html){target="_blank"}
+
+「学習用に保存」→ 書いた数字を選ぶと、28×28 画素の画像が保存される。
+
+::: {.caption-note .left}
+読み込んだファイルはブラウザの中だけで使われ、どこにも送られない
 :::
 
 ```{python}
@@ -42,7 +50,7 @@ T: "学習" {
 M: "W₁, b₁, W₂, b₂" { style.fill: "#f5eef8"; style.font-size: 26 }
 I: "推論" {
   style.font-size: 28
-  X: "新しい画像" { style.fill: "#e1f5ff"; style.font-size: 24 }
+  X: "アプリに書いた数字" { style.fill: "#e1f5ff"; style.font-size: 24 }
   F: "forward" { style.fill: "#fff4e1"; style.font-size: 24 }
   P: "予測" { style.fill: "#d5f5e3"; style.font-size: 24 }
   X -> F -> P
@@ -56,8 +64,7 @@ T.L -> M -> I.F
 
 ## 推論のコード {#peek-inference-code}
 
-- [パラメータを保存した](mnist-project.qmd#peek-save-model){.peek} `model.json` を、新しい Python ファイルから読み込む
-   - 保存していない場合は、[model.json](data/model.json) を `data` フォルダに置く
+新しい Python ファイルで、アプリと同じ `data/model.json` を読み込む（見本を使った場合は [model.json](data/model.json) を `data` フォルダに置く）。
 
 ```{python}
 #| echo: true
@@ -87,7 +94,7 @@ print(W1.shape, b1.shape, W2.shape, b2.shape)
 ```
 
 
-## テストデータの正答率
+## MNIST のテストデータでの正答率
 
 - [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置き、テストデータを読み込む
 
@@ -108,6 +115,10 @@ print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 # frozen display: output of the cell above
 print(frozen["frz-test"], end="")
 ```
+
+::: {.callout-note title="今回の主題"}
+MNIST ではこれだけ読めるのに、同じNNが自分の字を読み間違えるのはなぜか？
+:::
 
 
 ## {background-color="white" .center .break-slide}
@@ -541,7 +552,7 @@ print("".join(l for l in frozen["frz-limit"].splitlines(keepends=True) if not (l
 
 - 自分の字の画像を `my_digits` フォルダに集める
    - ファイル名の1文字目を、書いた数字にする（`6_01.png` など）
-   - アプリの「学習用に保存」で保存した画像も使える
+   - [アプリ](#peek-app){.peek}の「学習用に保存」で作った画像は、ファイル名を変えずに使える
 
 ```{python}
 #| echo: true
@@ -578,16 +589,6 @@ for name, nn_params in [("original NN", (W1, b1, W2, b2)), ("NN with my digits",
 :::
 
 
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-学習済みモデルを別マシンにもっていく
-:::
-
-::: {.break-subtitle}
-WebアプリとしてJSで動かしてみる
-:::
-
 ## 学習し直したパラメータを保存する {#peek-save-again}
 
 - 学習し直したら、パラメータを別の名前で保存する
@@ -615,23 +616,10 @@ save_model("my_model.json", "nickname", *params)    # 自分の字を足したNN
 :::
 
 ::: {.callout-important title="重要ポイント"}
-学習し直すたびに保存し直さないと、アプリで動くのは前のNNのまま
+学習し直しても、アプリに新しいファイルを読み込むまでは前のNNのまま
 :::
 
-
-## 手書き数字アプリ {#peek-app}
-
-<iframe src="explorer/digit-app.html" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
-
-[アプリを別タブで開く](explorer/digit-app.html){target="_blank"}
-
-1. `my_model.json` を、アプリの画面にドロップする（または「model.json を読み込む」から選ぶ）
-2. 名前が変わったことを確かめ、枠に数字を書く
-3. 読めなかった字を「学習用に保存」で保存する（書いた数字のボタンを押すと、28×28 の画像になる）
-
-::: {.caption-note .left}
-読み込んだファイルはブラウザの中だけで使われ、どこにも送られない
-:::
+[アプリを開き](explorer/digit-app.html){target="_blank"}、`my_model.json` をドロップせよ。名前が変わったら、最初に試した書き方で「6」を読ませよ。
 
 
 ## **Tweak** 読める字を増やす {.badge-practice}
