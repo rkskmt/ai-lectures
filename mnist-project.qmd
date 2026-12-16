@@ -402,10 +402,35 @@ def forward(X, W1, b1, W2, b2):
 :::
 
 - `Z2` と `P` はともに「クラス数 × 件数」。各列が1件分
-- [Loss](#peek-log-loss-code){.peek} は `cross_entropy(Y, Z2)`、[逆伝播](#peek-mnist-backward){.peek} は `delta2 = P - Y` から計算する
+- [Loss](#peek-log-loss-code){.peek} は `cross_entropy(Y, Z2)` で計算する
+
+
+## 出力層の誤差を求める {#peek-softmax-delta}
+
+正解がクラス $c$ の画像1枚について、[交差エントロピー](#peek-multi-cross-entropy){.peek}に[ソフトマックス](#peek-softmax){.peek}の式を代入する。
+
+$$\ell = -\log p_c
+= -\log\frac{e^{z_c}}{\sum_j e^{z_j}}
+= -z_c + \log\sum_j e^{z_j}$$
+
+クラス $k$ の重み付き和 $z_k$ で微分する。
+
+- 第1項 $-z_c$ の微分は、$k=c$ なら $-1$、それ以外なら $0$（[one-hot 表現](#peek-one-hot){.peek}で $-y_k$）
+- 第2項は連鎖律で微分する（$\sum_j e^{z_j}$ のうち $z_k$ を含むのは $e^{z_k}$ だけ）
+
+$$\frac{\partial\ell}{\partial z_k}
+= -y_k + \frac{1}{\sum_j e^{z_j}}\,e^{z_k}
+= -y_k + p_k
+= p_k-y_k$$
+
+::: {.takeaway}
+[2クラスのとき](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「予測確率 − 正解」を全クラス・全画像について並べると `delta2 = P - Y`
+:::
 
 
 ## 多クラスの `backward` と `update` {#peek-mnist-backward}
+
+[出力層の誤差](#peek-softmax-delta){.peek}は `P` と `Y` の各列で求める。
 
 ```{python}
 #| echo: true
@@ -426,57 +451,6 @@ def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
     b2 = b2 - lr * d_b2
     return W1, b1, W2, b2
 ```
-
-::: {.callout-important title="質問"}
-2クラスでは[出力層の誤差は $p-y$](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}。ソフトマックスと交差エントロピーでも、各クラスの誤差を `P - Y` で求められるか？
-:::
-
-
-## `P - Y` から求めた勾配を数値微分で確かめる {#peek-backward-check}
-
-- **数値微分（[numerical differentiation]{.en}）**：パラメータを1個だけ少し動かし、Loss の変化の割合から勾配を求める方法
-   - 式を導かなくても、勾配を確かめられる
-
-$$\frac{\partial \mathcal{L}}{\partial \theta} \approx \frac{\mathcal{L}(\theta + \varepsilon) - \mathcal{L}(\theta)}{\varepsilon}$$
-
-::: {.caption-note}
-$\theta$：パラメータのうちのどれか1個、$\varepsilon$：小さな正の数
-:::
-
-- 入力3個、隠れ層4個、出力3個の小さなNNで比べる
-
-```{python}
-#| echo: true
-X = np.array([[0.5, -1.0, 2.0],
-              [1.5, 0.5, -0.5]])    # 2データ（1行＝1データ）
-Y = np.array([[0.0, 1.0],
-              [1.0, 0.0],
-              [0.0, 0.0]])          # ラベルはクラス 1 とクラス 0（1列＝1データ）
-rng = np.random.default_rng(0)
-W1 = rng.normal(0, 1.0, (4, 3))
-b1 = np.zeros((4, 1))
-W2 = rng.normal(0, 1.0, (3, 4))
-b2 = np.zeros((3, 1))
-
-Z1, H, Z2, P = forward(X, W1, b1, W2, b2)
-d_W1, d_b1, d_W2, d_b2 = backward(X, Y, Z1, H, P, W2)
-L = np.mean(cross_entropy(Y, Z2))
-
-eps = 1e-6
-W1_moved = W1.copy()
-W1_moved[0, 0] += eps             # W1 の左上の重みだけを少し動かす
-Z1_moved, H_moved, Z2_moved, P_moved = forward(X, W1_moved, b1, W2, b2)
-L_moved = np.mean(cross_entropy(Y, Z2_moved))
-
-print(f"numerical: {(L_moved - L) / eps:.4f}")
-print(f"backward:  {d_W1[0, 0]:.4f}")
-```
-
-::: {.callout-note title="答え"}
-- `backward` の値は数値微分と一致する
-- ソフトマックスと交差エントロピーの組でも `delta2 = P - Y` になる（[理由](#peek-softmax-delta){.peek}）
-   - `backward` と `update` は書き換えなくてよい
-:::
 
 
 ## 予測：確率が最大のクラスを選ぶ {#peek-argmax}
@@ -919,31 +893,4 @@ $$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \si
 
 ::: {.takeaway}
 ソフトマックスは、ロジスティック関数を多クラスに広げたもの
-:::
-
-
-## （参考）ソフトマックスと交差エントロピーで `delta2 = P - Y` になる理由 {#peek-softmax-delta}
-
-- 1データ分の Loss に、ソフトマックスの式を代入する
-
-$$\log p_k = z_k - \log\sum_j e^{z_j}$$
-
-$$\begin{aligned}
-\ell = -\sum_k y_k \log p_k
-&= -\sum_k y_k z_k + \Bigl(\sum_k y_k\Bigr)\log\sum_j e^{z_j}\\
-&= -\sum_k y_k z_k + \log\sum_j e^{z_j}
-\end{aligned}$$
-
-::: {.caption-note}
-one-hot の $\mathbb{y}$ は、合計 $\sum_k y_k$ が 1
-:::
-
-- $m$ 番目の重み付き和 $z_m$ で微分する
-
-$$\frac{\partial \ell}{\partial z_m}
-= -y_m + \frac{e^{z_m}}{\sum_j e^{z_j}}
-= p_m - y_m$$
-
-::: {.takeaway}
-出力層の `delta` は、[$\sigma$ と二値交差エントロピーの組](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「確率 − ラベル」
 :::
