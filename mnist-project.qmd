@@ -150,43 +150,9 @@ _show("scale_lines")
 ```
 
 
-## 2クラスなら、片方の確率からもう片方もわかる
-
-[2クラスのNN](nn-multilayer.qmd#peek-multilayer-forward){.peek}では、出力層のノードは1個。重み付き和 $z$ から $p=\sigma(z)$ を計算した。
-
-- 「1」の確率が $0.7$ なら、「0」の確率は $1-0.7=0.3$
-- 候補が 0〜9 のとき、「1」の確率が $0.7$ なら、残りの $0.3$ はどの数字にどれだけ割り当てればよいか
-
-| | 0 | 1 | 2 | $\cdots$ | 9 |
-|---|---|---|---|---|---|
-| 2クラス | $0.3$ | $0.7$ | | | |
-| 10クラス | ？ | $0.7$ | ？ | $\cdots$ | ？ |
-
-::: {.takeaway}
-「1」以外のどの数字が有力かは、「1」の確率だけではわからない
-:::
-
-
-## 同じ画像から数字ごとに重み付き和を計算する {#peek-mnist-scores}
-
-例として、候補を 0、1、2 に絞る。1枚の画像から得た隠れ層の出力を $h_1=2$、$h_2=1$ とする。
-
-**出力層の3個のノード**には同じ $h_1, h_2$ が入る。各ノードにはそれぞれの重みとバイアスがある。
-
-| 担当する数字 $k$ | 重みの例 | バイアスの例 | 重み付き和 $z_k$ |
-|---|---|---|---|
-| 0 | $(1, 1)$ | $-1$ | $z_0=1\times 2+1\times 1-1=2$ |
-| 1 | $(1, -1)$ | $0$ | $z_1=1\times 2-1\times 1+0=1$ |
-| 2 | $(-1, 1)$ | $0$ | $z_2=-1\times 2+1\times 1+0=-1$ |
-
-::: {.takeaway}
-ReLU の出力がすべて 0 以上でも、重みやバイアスが負なら、出力層の重み付き和は負にもなる
-:::
-
-
 ## 「5」の画像を入れると、0〜9 の全ノードが計算する {#peek-mnist-structure}
 
-[最初の画像](#peek-mnist-input){.peek}を学習済みのNNに1枚だけ入力した。右の丸はそれぞれ、数字を1つずつ担当する。
+[2クラスのNN](nn-multilayer.qmd#peek-multilayer-forward){.peek}では出力層のノードは1個。手書き数字のNNでは、0〜9 に1個ずつ用意する。
 
 ```{python}
 #| echo: false
@@ -239,155 +205,83 @@ plt.show()
 ```
 
 ::: {.caption-note}
-オレンジの線は「5」のノードへの接続。隠れ層の128個のノードのうち、図には5個だけを表示
+[最初の画像](#peek-mnist-input){.peek}を学習済みのNNに入力した例。オレンジの線は「5」への接続（隠れ層は128個のうち5個を表示）
 :::
 
-::: {.takeaway}
-「5」のノードも、ほかの9個のノードも、同じ128個の値にそれぞれの重みを掛けて足し、バイアスを加える
-:::
+「5」のノードの重み付き和は $z_5=w_{5,1}h_1+\cdots+w_{5,128}h_{128}+b_5$。
+
+どのノードも同じ $h_1,\ldots,h_{128}$ を受け取る。重みやバイアスには負の値もあるので、重み付き和も負になりうる。
 
 
-## 最大の値と、最大になる数字 {#peek-mnist-argmax}
+## 重み付き和が最大の数字を選ぶ {#peek-mnist-argmax}
 
-[3個のノードの計算例](#peek-mnist-scores){.peek}で、重み付き和が最も大きい数字を予測にする。
+[手書きの「5」の図](#peek-mnist-structure){.peek}で、いちばん長く右に伸びた棒を見る。
 
-| 数字 $k$ | 0 | 1 | 2 |
+- **max** は棒が示す値（最大の重み付き和）
+- **argmax** はその棒に対応する数字（予測は「5」）
+
+候補が 0、1、2 の場合も、最大の位置が同じなら予測は同じ。
+
+| $z_0$ | $z_1$ | $z_2$ | argmax |
 |---|---|---|---|
-| 重み付き和 $z_k$ | **2** | 1 | $-1$ |
-
-- $\max_k z_k = 2$：最大の**値**
-- $\arg\max_k z_k = 0$：最大になる**数字**（[argmax]{.en}）
-
-| 重み付き和 $(z_0,z_1,z_2)$ | 予測 | 選んだ数字だけを 1 にした表現 |
-|---|---|---|
-| $(2, 1, -1)$ | 0 | $(1, 0, 0)$ |
-| $(2, 1.99, -1)$ | 0 | $(1, 0, 0)$ |
+| 1 | **3** | 2 | 1 |
+| 1 | **3** | 2.99 | 1 |
 
 ::: {.takeaway}
-1個だけを選ぶと、0 と 1 がどれくらい競っていたかがわからない
-:::
-
-
-## 重み付き和を確率に変える {#peek-scores-to-prob}
-
-[重み付き和 $(2, 1, -1)$](#peek-mnist-scores){.peek} の大小関係を保ちながら、各数字に確率を割り当てたい。
-
-| 変え方 | 結果 | 問題 |
-|---|---|---|
-| $\sigma$ を1個ずつ使う | $(0.881,\ 0.731,\ 0.269)$ | 合計が $1.881$ |
-| 合計の $2$ で割る | $(1,\ 0.5,\ -0.5)$ | 負の値が残る |
-
-::: {.takeaway}
-大小関係を保ったまま正の値に変えてから、合計で割る
-:::
-
-
-## 正の値にするには、指数関数を使う {#peek-softmax-exp}
-
-```{python}
-#| echo: false
-#| fig-align: center
-#| classes: fig-small
-zz = np.linspace(-3, 3, 200)
-plt.figure(figsize=(5.2, 2.6))
-plt.plot(zz, np.exp(zz), color="#e74c3c", lw=2.5)
-plt.axhline(0, color="gray", lw=0.5); plt.axvline(0, color="gray", lw=0.5)
-plt.xlabel("$z$"); plt.ylabel("$e^z$")
-plt.grid(True, alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-- 指数関数 $e^z$：どんな $z$ でも正で、$z$ が大きいほど大きい
-- 例：$\mathbb{z} = \begin{pmatrix}5.0\\10.0\end{pmatrix}$ を正の値に変えてから、合計で割る
-
-| 正の値にする関数 | 正の値 | 合計で割ったあと |
-|---|---|---|
-| $\sigma$ | $(0.993,\ 1.000)$ | $(0.498,\ 0.502)$ |
-| $e^z$ | $(148.4,\ 22026.5)$ | $(0.007,\ 0.993)$ |
-
-- $\sigma$ は大きな値をどれも 1 に近づけるので、重み付き和の差が確率にほとんど表れない
-- $e^z$ では、確率の比は重み付き和の差だけで決まる（$e^{z_k} / e^{z_j} = e^{z_k - z_j}$）
-
-::: {.takeaway}
-指数関数で正の値にすると、重み付き和の差が確率に残る
+予測が「1」だとわかっても、「2」とどれくらい差があるかはわからない
 :::
 
 
 ## ソフトマックス（[Softmax]{.en}） {#peek-softmax}
 
-$$p_k = \frac{e^{z_k}}{\displaystyle\sum_j e^{z_j}}$$
-
-::: {.caption-note}
-$z_k$：出力層の $k$ 番目のノードの重み付き和、$p_k$：クラス $k$ の確率
-:::
-
-[3個の重み付き和](#peek-mnist-scores){.peek}を指数関数で正の値に変え、合計 $e^2+e^1+e^{-1}\approx 10.475$ で割る。
+重み付き和が大きい数字ほど多く、小さい数字にも少しずつ確率を配る。
 
 | 数字 $k$ | 0 | 1 | 2 |
-|---|---|---|---|
-| 重み付き和 $z_k$ | $2$ | $1$ | $-1$ |
-| $e^{z_k}$ | $7.389$ | $2.718$ | $0.368$ |
-| 確率 $p_k$ | $0.705$ | $0.259$ | $0.035$ |
+|---|---:|---:|---:|
+| 重み付き和 $z_k$ | 1 | 3 | 2 |
+| hard（argmax で選んだ数字だけ 1） | 0 | 1 | 0 |
+| soft（softmax の確率 $p_k$、概算） | 0.09 | 0.67 | 0.24 |
+
+$$p_k=\frac{e^{z_k}}{\sum_j e^{z_j}}
+\qquad p_1=\frac{e^3}{e^1+e^3+e^2}\approx 0.67$$
 
 ::: {.caption-note}
-表の値は小数第3位までの概算。丸める前の確率の合計は 1
+$e^{z_k}$ は $z_k$ が負でも正。全クラスの $e^{z_j}$ の合計で割ると、確率の合計が 1 になる
 :::
 
 
-## ソフトマックスは argmax の選択を滑らかにする
+## ソフトマックスの確率は滑らかに変わる
 
-[3クラスの例](#peek-softmax){.peek}で、$z_0=2$、$z_2=-1$ のまま、数字 1 の重み付き和 $z_1$ だけを変える。
+[3クラスの例](#peek-softmax){.peek}で、$z_0=1$、$z_2=2$ のまま $z_1$ だけを変える。
 
 ```{python}
 #| echo: false
 #| fig-align: center
 #| classes: fig-small
 z1_demo = np.linspace(-2, 6, 401)
-scores_demo = np.array([np.full_like(z1_demo, 2), z1_demo, np.full_like(z1_demo, -1)])
+scores_demo = np.array([np.full_like(z1_demo, 1), z1_demo, np.full_like(z1_demo, 2)])
 e_demo = np.exp(scores_demo)
 p_demo = e_demo / e_demo.sum(axis=0)
 fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.1), sharey=True)
 for k, color in enumerate(["#2471a3", "#d35400", "#148f77"]):
-    if k < 2:
-        axes[0].hlines([1-k, k], [-2, 2], [2, 6], color=color, lw=2.5)
-        axes[0].plot(2, 1-k, "o", color=color)
+    if k in (1, 2):
+        axes[0].hlines([k-1, 2-k], [-2, 2], [2, 6], color=color, lw=2.5)
+        axes[0].plot(2, 2-k, "o", color=color)
     axes[1].plot(z1_demo, p_demo[k], color=color, lw=2.5, label=f"digit {k}")
 axes[0].set_title("argmax (selected = 1)")
 axes[1].set_title("softmax (probability)")
 for ax in axes:
     ax.axvline(2, color="gray", ls="--", lw=1)
     ax.set_xlabel("$z_1$")
-    ax.set_xticks([-2, 0, 1, 2, 4, 6])
+    ax.set_xticks([-2, 0, 2, 3, 4, 6])
     ax.grid(axis="y", alpha=0.3)
 axes[1].legend(loc="center left", bbox_to_anchor=(1, 0.5))
 plt.tight_layout()
 plt.show()
 ```
 
-- 左：数字 2 は常に選ばれず、$z_1$ が 2 を超えると、選ぶ数字が 0 から 1 に切り替わる（同点では 0 を選ぶ）
-- 右：$z_1$ が 2 に近づくと、0 と 1 の確率も近づき、2 で等しくなる
-
-::: {.takeaway}
-最大の重み付き和とほかの重み付き和との差が広がるほど、確率は [argmax で選んだ数字だけが 1 の表現](#peek-mnist-argmax){.peek}に近づく
-:::
-
-
-## 2クラスのソフトマックスは、ロジスティック関数 {#peek-softmax-sigmoid}
-
-- クラス 0 とクラス 1 の2クラスで、ソフトマックスを計算する
-
-$$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \sigma(z_1 - z_0)$$
-
-::: {.caption-note}
-2つ目の等号：分子と分母を $e^{z_1}$ で割る
-:::
-
-- [ロジスティック回帰](logistic-regression.qmd#peek-logistic-structure){.peek}の $p = \sigma(z)$ は、$z_0 = 0$、$z_1 = z$ としたときの $p_1$
-
-::: {.takeaway}
-ソフトマックスは、ロジスティック関数を多クラスに広げたもの
-:::
+- 左：argmax の選択は $z_1=2$ で「2」から「1」に切り替わり、それ以外では勾配が 0
+- 右：softmax の確率はどこでも微分できるので、学習時に Loss の勾配を出力層へ伝えられる
 
 
 ## 1件のベクトルを列に並べる {#peek-class-columns}
@@ -395,10 +289,10 @@ $$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \si
 - 1件の出力は、クラスごとの確率を縦に並べた $\mathbb{p}$
 - 2件をまとめると、1列が1件の行列 $P$ になる。重み付き和 $Z$ も同じ形
 
-$$Z=\begin{pmatrix}2.0 & 1.0 \\ 1.0 & 1.0 \\ -1.0 & 1.0\end{pmatrix}
+$$Z=\begin{pmatrix}1.0 & 1.0 \\ 3.0 & 1.0 \\ 2.0 & 1.0\end{pmatrix}
 \quad\Longrightarrow\quad
 P=\begin{pmatrix}\mathbb{p}^{(1)} & \mathbb{p}^{(2)}\end{pmatrix}
-\approx\begin{pmatrix}0.705 & 1/3 \\ 0.259 & 1/3 \\ 0.035 & 1/3\end{pmatrix}$$
+\approx\begin{pmatrix}0.090 & 1/3 \\ 0.665 & 1/3 \\ 0.245 & 1/3\end{pmatrix}$$
 
 - 左の列は[3クラスの例](#peek-softmax){.peek}。右の列は3クラスの重み付き和がすべて同じ
 - ソフトマックスは列ごとに計算するので、どの列も確率の合計は1
@@ -427,9 +321,9 @@ def softmax(Z):
     E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)    # 列ごとの合計で割る
 
-Z = np.array([[2.0, 1.0],
-              [1.0, 1.0],
-              [-1.0, 1.0]])    # 1列＝1データ、1行＝1クラス
+Z = np.array([[1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 1.0]])    # 1列＝1データ、1行＝1クラス
 P = softmax(Z)
 print(P.round(3))
 print(np.sum(P, axis=0))
@@ -509,7 +403,7 @@ print(cross_entropy(Y, Z).round(3))
 ```
 
 ::: {.caption-note .left}
-1件目は約 $-\log 0.705$、2件目は $-\log (1/3)$
+1件目は約 $-\log 0.090$、2件目は $-\log (1/3)$
 :::
 
 
@@ -1046,6 +940,23 @@ _show("digit_lines")
 - 正答率が最も低い数字は 5
 - 混同行列の 5 の行で、対角線の次に大きいのは 3 の列
    - 5 は 3 と最も多く間違えられる
+:::
+
+
+## （参考）2クラスのソフトマックスは、ロジスティック関数 {#peek-softmax-sigmoid}
+
+- クラス 0 とクラス 1 の2クラスで、ソフトマックスを計算する
+
+$$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \sigma(z_1 - z_0)$$
+
+::: {.caption-note}
+2つ目の等号：分子と分母を $e^{z_1}$ で割る
+:::
+
+- [ロジスティック回帰](logistic-regression.qmd#peek-logistic-structure){.peek}の $p = \sigma(z)$ は、$z_0 = 0$、$z_1 = z$ としたときの $p_1$
+
+::: {.takeaway}
+ソフトマックスは、ロジスティック関数を多クラスに広げたもの
 :::
 
 
