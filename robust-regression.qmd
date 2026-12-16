@@ -269,24 +269,20 @@ plt.show()
 
 | 損失 | 勾配の大きさを決めるもの | 谷底に近づくと |
 |--|-------|---------|
-| MSE | ズレの大きさ | 勾配が 0 に近づき、1 歩が自然に縮む |
-| MAE | 記録が直線の上にあるか下にあるか | 上下の数がつり合わない限り、1 歩は縮まない |
-
-- 学習率 0.1 の 1 歩を、幅（cm）に直す
-   - 直線の高さ $b$ の 1 歩は「学習率 × 勾配」で、MAE の勾配は最大 1
-   - 標準化（[standardization]{.en}）した幅の 1 は、標準偏差（[standard deviation]{.en}）1 つ分の幅
+| MSE | ズレの大きさ | 勾配が 0 に近づき、更新の幅が自然に縮む |
+| MAE | 記録が直線の上にあるか下にあるか | 上下の数がつり合わない限り、更新の幅は縮まない |
 
 ```{python}
 #| echo: true
-step = 0.1 * widths_typo.std()          # 学習率 0.1 の 1 歩の最大（cm）
+step = 0.1 * widths_typo.std()          # 1回の更新で直線が動く幅の最大（cm）
 print(f"one step: up to {step:.2f} cm")
 print(f"148 correct records: mean |error| {np.abs(error[ok]).mean():.2f} cm")
 print(f"share of them within one step of the line: {np.mean(np.abs(error[ok]) < step):.0%}")
 ```
 
 ::: {.callout-note title="結果"}
-- 正しい記録の大半が、直線から 1 歩以内の近さにある
-- 1 歩で多くの記録の上下が入れ替わるのでつり合わず、次の 1 歩で戻る
+- 正しい記録の大半は、1回の更新で直線が動く幅より、直線に近い
+- 1回の更新で多くの記録が直線をまたぐので、直線は次の更新で逆向きに戻る
 :::
 
 
@@ -306,7 +302,7 @@ print(f"share of them within one step of the line: {np.mean(np.abs(error[ok]) < 
 - `lr=0.01`：最後の 50 回の予測の揺れが、`lr=0.1` よりずっと小さくなる
    - 揺れの幅は、学習率とともに小さくなる
 - `lr=0.001`：300 回では、まだ谷底へ近づいている途中
-   - 1 歩が小さいぶん、谷底に着くまでの更新回数が増える
+   - 更新の幅が小さいぶん、谷底に着くまでの更新回数が増える
 - `n_updates=3000`：谷底に着き、動かなくなる
 - 外れ値に強くなる代わりに、学習率と更新回数を自分で調整することになる
 :::
@@ -526,8 +522,6 @@ plt.show()
 
 
 ## （参考）scikit-learn では
-
-- `ransac_line` と同じことをしてくれる `RANSACRegressor` が scikit-learn にある
 
 ```{python}
 #| echo: true
