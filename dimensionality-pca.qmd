@@ -214,11 +214,13 @@ $\|\mathbb{v}\| = 1$ のもとで $\mathbb{v}^{\mathsf T} C \mathbb{v}$（＝ $\
 P = X[:, 2:4]                                   # 花弁の長さと幅の2列
 P_sc = (P - P.mean(axis=0)) / P.std(axis=0)     # 標準化
 
-thetas = np.radians(np.arange(0, 181))
-proj_var = np.array([
-    np.var(P_sc @ np.array([np.cos(t), np.sin(t)]), ddof=1)
-    for t in thetas
-])
+thetas = np.radians(np.arange(0, 181))          # 0〜180 度（ラジアンに直す）
+proj_var = []
+for t in thetas:
+    v = np.array([np.cos(t), np.sin(t)])        # 角度 t を向く単位ベクトル v
+    z = P_sc @ v                                # 全点の影 z = X~ v
+    proj_var.append(np.sum(z ** 2) / (len(z) - 1))    # 影の分散
+proj_var = np.array(proj_var)
 
 print(f"max variance {proj_var.max():.4f} at {np.degrees(thetas[proj_var.argmax()]):.0f} deg")
 print(f"min variance {proj_var.min():.4f} at {np.degrees(thetas[proj_var.argmin()]):.0f} deg")
