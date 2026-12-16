@@ -73,7 +73,7 @@ _show("load_lines")
 - [テストデータ](classification-evaluation.qmd#peek-test-data-rule){.peek}1万枚は、最後の採点にだけ使う
 
 
-## 画像は 28×28 個の数
+## 画像は 28×28 個の数 {#peek-mnist-image}
 
 ```{python}
 #| echo: true
@@ -113,30 +113,13 @@ plt.show()
 - 値は 0〜255 の整数で、筆跡のある場所ほど大きい
 
 
-## 画像を1行に並べ直し、値を 0〜1 にする {#peek-mnist-input}
-
-- `forward` の入力 `X` は、[1行が1データ](nn-deep.qmd#peek-stack-data){.peek}の行列
-   - 28×28 の画像を、784個の数の1行に並べ直す（[`reshape`](numpy-recipes.qmd#peek-np-reshape-flat){.peek}）
-- 値が大きいままだと重み付き和も大きくなるので、255 で割って 0〜1 にする
-
-```{python}
-#| echo: false
-#| fig-align: center
-#| classes: fig-small
-fig, axes = plt.subplots(2, 1, figsize=(9.0, 2.6), gridspec_kw={"height_ratios": [3.2, 1]})
-axes[0].imshow(np.hstack(list(frozen["first16"][:3])), cmap="gray_r")
-axes[0].set_title("First 3 images of x_train (28×28 each)", fontsize=10)
-axes[0].axis("off")
-axes[1].imshow(frozen["first16"][:3].reshape(3, 784), cmap="gray_r", aspect="auto", interpolation="nearest")
-axes[1].set_yticks([0, 1, 2]); axes[1].set_xticks([0, 783])
-axes[1].set_title("First 3 rows of X_train (784 values each)", fontsize=10)
-plt.tight_layout()
-plt.show()
-```
+## 画像を 0〜1 の1次元ベクトルに並べ直し、特徴量行列にする {#peek-mnist-input}
 
 ```{python}
 #| echo: true
 #| eval: false
+# 1枚（28×28）を784個の1行に並べ直し、0〜255 を 0〜1 にする
+# -1：行数（枚数）は自動で決まる
 X_train = x_train.reshape(-1, 784) / 255
 X_test = x_test.reshape(-1, 784) / 255
 
@@ -205,7 +188,7 @@ plt.show()
 ```
 
 ::: {.caption-note}
-[最初の画像](#peek-mnist-input){.peek}を学習済みのNNに入力した例。オレンジの線は「5」への接続（隠れ層は128個のうち5個を表示）
+[最初の画像](#peek-mnist-image){.peek}を学習済みのNNに入力した例。オレンジの線は「5」への接続（隠れ層は128個のうち5個を表示）
 :::
 
 「5」のノードの重み付き和は $z_5=w_{5,1}h_1+\cdots+w_{5,128}h_{128}+b_5$。
