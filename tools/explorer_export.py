@@ -21,9 +21,10 @@
 #                              is read once after training
 #
 # The functions repeat the decks' student code line for line, in the decks'
-# column layout: X is the data table (one row per data point), a weight matrix
-# has one row per node (W1 is hidden x inputs), biases are columns, and Z1, H, Z2, P
-# hold one column per data point (W1 @ X.T + b1).
+# column layout: X and the one-hot labels Y are data tables (one row per data
+# point), a weight matrix has one row per node (W1 is hidden x inputs), biases
+# are columns, and Z1, H, Z2, P hold one column per data point (W1 @ X.T + b1,
+# P - Y.T).
 # The deck's data
 # and training cells are `eval: false` and its hidden cells read the npz, so
 # rendering neither needs data/mnist.npz nor trains. It also prints the measured
@@ -82,7 +83,7 @@ def binary_cross_entropy(y, p):
 
 
 def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y
+    delta2 = P - Y.T
     d_W2 = delta2 @ H.T / len(X)
     d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
 
@@ -194,16 +195,16 @@ def softmax(Z):
 
 
 def one_hot(y):
-    Y = np.zeros((10, len(y)))
+    Y = np.zeros((len(y), 10))
     for i in range(len(y)):
-        Y[y[i], i] = 1
+        Y[i, y[i]] = 1
     return Y
 
 
 def cross_entropy(Y, Z):
     U = Z - np.max(Z, axis=0, keepdims=True)
     log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
-    return -np.sum(Y * log_P, axis=0)
+    return -np.sum(Y.T * log_P, axis=0)
 
 
 def forward(X, W1, b1, W2, b2):
@@ -239,11 +240,11 @@ def export_mnist():
     scale_lines = [f"{X_train.shape} {X_test.shape}", f"{X_train.min()} {X_train.max()}"]
 
     Y_train = one_hot(y_train)
-    onehot_lines = [f"{Y_train.shape}", f"{y_train[0]} {Y_train[:, 0]}"]
+    onehot_lines = [f"{Y_train.shape}", f"{y_train[0]} {Y_train[0]}"]
 
     # 検証データを分ける
-    X_val, Y_val, y_val = X_train[50000:], Y_train[:, 50000:], y_train[50000:]
-    X_train, Y_train, y_train = X_train[:50000], Y_train[:, :50000], y_train[:50000]
+    X_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]
+    X_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]
     split_lines = [f"{X_train.shape} {X_val.shape}"]
 
     # 重みの初期値：weighted sums and Loss before training, for two scales
@@ -255,7 +256,7 @@ def export_mnist():
         W2 = rng.normal(0, scale, (10, 128))
         b2 = np.zeros((10, 1))
 
-        Xb, Yb = X_train[:128], Y_train[:, :128]
+        Xb, Yb = X_train[:128], Y_train[:128]
         Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
         init_lines.append(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
                           f"| loss: {np.mean(cross_entropy(Yb, Z2)):.2f}")
@@ -279,7 +280,7 @@ def export_mnist():
         loss_sum = 0.0
         for start in range(0, len(X_train), batch_size):
             batch = idx[start:start + batch_size]
-            Xb, Yb = X_train[batch], Y_train[:, batch]
+            Xb, Yb = X_train[batch], Y_train[batch]
             Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
             z2_max = max(z2_max, float(np.max(np.abs(Z2))))
             loss_sum += np.sum(cross_entropy(Yb, Z2))

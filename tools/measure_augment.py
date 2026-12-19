@@ -91,7 +91,7 @@ def train(x, y, params=None, epochs=5, seed=0):
         rng.shuffle(idx)
         for start in range(0, len(X), 128):
             batch = idx[start:start + 128]
-            Xb, Yb = X[batch], Y[:, batch]
+            Xb, Yb = X[batch], Y[batch]
             Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
             W1, b1, W2, b2 = update(W1, b1, W2, b2, *backward(Xb, Yb, Z1, H, P, W2), 0.5)
     return W1, b1, W2, b2

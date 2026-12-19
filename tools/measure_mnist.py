@@ -50,16 +50,16 @@ def softmax(Z):
 
 
 def one_hot(y):
-    Y = np.zeros((10, len(y)))
+    Y = np.zeros((len(y), 10))
     for i in range(len(y)):
-        Y[y[i], i] = 1
+        Y[i, y[i]] = 1
     return Y
 
 
 def cross_entropy(Y, Z):
     U = Z - np.max(Z, axis=0, keepdims=True)
     log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
-    return -np.sum(Y * log_P, axis=0)
+    return -np.sum(Y.T * log_P, axis=0)
 
 
 def forward(X, W1, b1, W2, b2):
@@ -71,7 +71,7 @@ def forward(X, W1, b1, W2, b2):
 
 
 def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y
+    delta2 = P - Y.T
     d_W2 = delta2 @ H.T / len(X)
     d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
     delta1 = (W2.T @ delta2) * (Z1 > 0)
@@ -107,7 +107,7 @@ def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=
         loss_sum = 0.0
         for start in range(0, len(X_train), batch_size):
             batch = idx[start:start + batch_size]
-            Xb, Yb = X_train[batch], Y_train[:, batch]
+            Xb, Yb = X_train[batch], Y_train[batch]
             Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
             z2_max = max(z2_max, float(np.max(np.abs(Z2))))
             loss_sum += np.sum(cross_entropy(Yb, Z2))
@@ -136,7 +136,7 @@ def before_training(scale):
     Z1, H, Z2, P = forward(X, W1, b1, W2, b2)
     print(f"[init] scale={scale}: max|Z1| {np.max(np.abs(Z1)):.1f}, max|Z2| {np.max(np.abs(Z2)):.1f}, "
           f"largest probability of the first image {np.max(P[:, 0]):.4f}, "
-          f"Loss {np.mean(cross_entropy(Y_train[:, :128], Z2)):.4f} (ln 10 = {np.log(10):.4f})")
+          f"Loss {np.mean(cross_entropy(Y_train[:128], Z2)):.4f} (ln 10 = {np.log(10):.4f})")
 
 
 def arm_recipe():

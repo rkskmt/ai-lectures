@@ -332,16 +332,16 @@ print(softmax(z_big))                   # [0, -1000] から計算する
 ## ラベルを one-hot にする {#peek-one-hot}
 
 - [2クラスのバッチ版](nn-deep.qmd#peek-batch-code){.peek}では、1行の確率 `P` からラベル `y` を引いた
-- 10クラスでは、`P` の10行に合わせて正解も10行の行列 `Y` にする
+- 10クラスでは確率が1件に10個あるので、正解も1件につき10個の数にする
 - **one-hot 表現（[one-hot encoding]{.en}）**：ラベルのクラスの位置だけを 1、ほかを 0 にした表し方
-   - `P` と同じく1列が1データで、ラベルのクラスの行だけが 1。1件分の列を $\mathbb{y}$ と書く
+   - `Y` は `X` と同じく1行が1データ（1件分を $\mathbb{y}$ と書く）
 
 ```{python}
 #| echo: true
 def one_hot(y):
-    Y = np.zeros((10, len(y)))
+    Y = np.zeros((len(y), 10))
     for i in range(len(y)):
-        Y[y[i], i] = 1         # i 番目のデータの列で、ラベルのクラスの行だけ 1 にする
+        Y[i, y[i]] = 1    # i 行目（i 番目のデータ）では、ラベルと同じ番号の列だけ 1 にする
     return Y
 
 print(one_hot(np.array([5, 0, 4])))
@@ -352,7 +352,7 @@ print(one_hot(np.array([5, 0, 4])))
 #| eval: false
 Y_train = one_hot(y_train)
 print(Y_train.shape)
-print(y_train[0], Y_train[:, 0])
+print(y_train[0], Y_train[0])
 ```
 
 ```{python}
@@ -384,11 +384,10 @@ $$\log p_k=\log\frac{e^{u_k}}{\sum_j e^{u_j}}
 def cross_entropy(Y, Z):
     U = Z - np.max(Z, axis=0, keepdims=True)
     log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
-    return -np.sum(Y * log_P, axis=0)
+    return -np.sum(Y.T * log_P, axis=0)    # Y.T は1列が1データ（Z と同じ向き）
 
-Y = np.array([[1.0, 0.0],
-              [0.0, 0.0],
-              [0.0, 1.0]])    # ラベルはクラス 0 とクラス 2
+Y = np.array([[1.0, 0.0, 0.0],
+              [0.0, 0.0, 1.0]])    # 1行＝1データ（ラベルはクラス 0 とクラス 2）
 print(cross_entropy(Y, Z).round(3))
 ```
 
@@ -452,18 +451,18 @@ $$\frac{\partial\ell}{\partial z_k}
 = p_k-y_k$$
 
 ::: {.takeaway}
-[2クラスのとき](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「予測確率 − 正解」を全クラス・全画像について並べると `delta2 = P - Y`
+[2クラスのとき](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「予測確率 − 正解」を全クラス・全画像について並べると `delta2 = P - Y.T`
 :::
 
 
 ## 多クラスの `backward` と `update` {#peek-mnist-backward}
 
-[出力層の誤差](#peek-softmax-delta){.peek}は `P` と `Y` の各列で求める。
+[出力層の誤差](#peek-softmax-delta){.peek}は `P` と `Y.T` の各列で求める。
 
 ```{python}
 #| echo: true
 def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y                            # 出力層の delta（1列が1データ）
+    delta2 = P - Y.T                          # 出力層の delta（Y.T は1列が1データ）
     d_W2 = delta2 @ H.T / len(X)              # まとめたデータの平均
     d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
 
@@ -509,8 +508,8 @@ print(np.mean(pred == y))      # 正答率
 ```{python}
 #| echo: true
 #| eval: false
-X_val, Y_val, y_val = X_train[50000:], Y_train[:, 50000:], y_train[50000:]          # 検証データ
-X_train, Y_train, y_train = X_train[:50000], Y_train[:, :50000], y_train[:50000]    # 学習に使う5万枚（Y は1列に1データ）
+X_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]          # 検証データ
+X_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]    # 学習に使う5万枚
 
 print(X_train.shape, X_val.shape)
 ```
@@ -535,7 +534,7 @@ for scale in [1.0, 0.01]:
     W2 = rng.normal(0, scale, (10, 128))     # 隠れ層128個 → 出力10個
     b2 = np.zeros((10, 1))
 
-    Xb, Yb = X_train[:128], Y_train[:, :128]
+    Xb, Yb = X_train[:128], Y_train[:128]
     Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
     print(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
           f"| loss: {np.mean(cross_entropy(Yb, Z2)):.2f}")
@@ -579,7 +578,7 @@ for epoch in range(5):
     loss_sum = 0.0
     for start in range(0, len(X_train), batch_size):
         batch = idx[start:start + batch_size]    # 128枚分の番号
-        Xb, Yb = X_train[batch], Y_train[:, batch]    # Y は1列に1データ
+        Xb, Yb = X_train[batch], Y_train[batch]
         Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
         loss_sum += np.sum(cross_entropy(Yb, Z2))
         d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
