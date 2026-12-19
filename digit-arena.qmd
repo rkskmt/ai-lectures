@@ -426,105 +426,67 @@ plt.show()
 :::
 
 
-## パラメータの桁を減らす {#peek-round}
+## LLM のファイル名にある Q8・Q4・Q2 {#peek-q-names}
 
-[採点画面](#peek-arena){.peek}に全員分の `model.json` を集めると、モデルが大きいほど転送に時間がかかる。
+手元のPCで動かす LLM には、同じモデルでも何種類ものファイルが並んでいる。
+
+::: {.table-compact}
+| ファイル名の例 | 大きさ |
+|---|:-:|
+| `model-Q8_0.gguf` | 大 |
+| `model-Q4_K_M.gguf` | 中 |
+| `model-Q2_K.gguf` | 小 |
+:::
+
+::: {.caption-note}
+Q に続く数字は、重み1個をおよそ何ビットで表すか
+:::
 
 ::: {.callout-important title="質問"}
-見本のNNの重みとバイアスを小数点以下4桁から順に丸めると、正答率をほぼ保ったままファイルをどこまで小さくできるか？
+ビット数を減らしても、答えは変わらないのか？
 :::
+
+手元のNNで、同じことを確かめる。
+
+
+## 重みは1個64ビット {#peek-quant-bytes}
 
 ```{python}
 #| echo: true
-#| eval: false
-#| label: frz-round
-with open("data/model.json", encoding="utf-8") as f:
-    model = json.load(f)
-
-for d in [4, 3, 2, 1, 0]:
-    params = [W1.round(d), b1.round(d), W2.round(d), b2.round(d)]
-    rounded = {"name": model["name"]}
-    for key, w in zip(["W1", "b1", "W2", "b2"], params):
-        rounded[key] = w.tolist()
-    size = len(json.dumps(rounded).encode("utf-8"))
-    P = predict(x_val, *params)
-    acc = np.mean(np.argmax(P, axis=1) == y_val)
-    print(f"decimals: {d} | bytes: {size:7d} | val accuracy: {acc:.2%}")
+n_params = W1.size + b1.size + W2.size + b2.size    # パラメータの個数
+print(W1.dtype, "|", n_params, "parameters |", n_params * 8, "bytes")
 ```
 
-```{python}
-#| echo: false
-# frozen display: output of the cell above
-print(frozen["frz-round"], end="")
-```
-
-::: {.caption-note}
-`json.dumps` で保存時と同じ JSON 文字列を作り、UTF-8 でのバイト数を測る
+::: {.caption-note .left}
+- `float64`：64ビット（8バイト）の小数。NumPy の小数はこの型
+- `W1.size`：array に入っている値の個数
 :::
 
-::: {.callout-note title="結果"}
-- 小数点以下2桁までは、ファイルが小さくなっても正答率はほとんど変わらない
-- 1桁から整数に丸めると、正答率は急に下がるのにファイルは小さくならない
-   - 丸めても型は浮動小数点数のままなので、JSON には `0.0` のように小数点以下が残る
+::: {.callout-important title="質問"}
+8ビットで表せる値は256通りしかない。重みを1個8ビットで表すにはどうするか？
 :::
 
 
-## 桁を減らした重み
+## 重みを決まった数の段階に丸める {#peek-quantize}
 
-```{python}
-#| echo: false
-#| fig-align: center
-w = W1[7].reshape(28, 28)
-v = np.abs(w).max()
-fig, axes = plt.subplots(1, 5, figsize=(12.5, 3.0))
-for ax in axes:
-    ax.set_xticks([]); ax.set_yticks([])
-axes[0].imshow(w, cmap="RdBu_r", vmin=-v, vmax=v); axes[0].set_title("Original values")
-for ax, d in zip(axes[1:4], [2, 1, 0]):
-    ax.imshow(w.round(d), cmap="RdBu_r", vmin=-v, vmax=v)
-    ax.set_title(f"decimals: {d}")
-axes[4].hist(W1.reshape(-1), bins=np.arange(-0.65, 0.66, 0.1), color="#5dade2", edgecolor="white")
-axes[4].set_xticks([-0.5, 0, 0.5]); axes[4].set_title("Distribution of all W1 values")
-plt.tight_layout()
-plt.show()
-```
-
-::: {.caption-note}
-隠れ層のノード1個の重み（赤が正、青が負、白が 0）
-:::
-
-::: {.callout-note title="結果"}
-- 小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る
-- `W1` の重みはすべて −0.5 と 0.5 の間にあり、整数に丸めると全部 0 になる
-   - 隠れ層の出力がどの画像でも同じになり、NNはどの画像にも同じ答えを出す
-:::
-
-
-## 刻みを重みの範囲に合わせる {#peek-quantize}
-
-小数点以下の桁数で決まる刻み（1、0.1、0.01）は、重みの大きさと関係がない。
-
-- 段階の数を先に決め、重みの範囲を等分して刻み $s$ を決める
-- 重みを、刻みの整数倍 $s \times q$（$q$ は整数）で表す
+- 重みが取りうる範囲を等分して段階を作り、各重みを一番近い段階に丸める
+- 段階は「刻み $s$ × 整数 $q$」なので、保存するのは整数 $q$ と刻み $s$
 
 ```{python}
 #| echo: false
 #| fig-align: center
 _s = np.abs(W1).max() / 7
-fig, axes = plt.subplots(1, 2, figsize=(11, 3.2), sharey=True)
-for ax, title, levels in [(axes[0], "decimals: 0 (step 1)", [-1, 0, 1]),
-                          (axes[1], "n = 7 (step s = max|w| / 7)", np.arange(-7, 8) * _s)]:
-    ax.hist(W1.reshape(-1), bins=np.arange(-1.05, 1.051, 0.01), color="#5dade2")
-    for v in levels:
-        ax.axvline(v, color="#c0392b", lw=1)
-    ax.set_xlim(-1.1, 1.1); ax.set_title(title)
-axes[0].set_ylabel("count")
+fig, ax = plt.subplots(figsize=(9, 3.0))
+ax.hist(W1.reshape(-1), bins=np.arange(-0.45, 0.451, 0.005), color="#5dade2")
+for v in np.arange(-7, 8) * _s:
+    ax.axvline(v, color="#c0392b", lw=1)
+ax.set_xlim(-0.45, 0.45); ax.set_xlabel("value of W1"); ax.set_ylabel("count")
 plt.tight_layout()
 plt.show()
 ```
 
 ::: {.caption-note}
-青は `W1` に含まれる値の分布、赤い線は表せる値。右の刻みは、最大の絶対値を7で割った $s$（$-7s$ から $7s$ までの15段階）
+青は `W1` に含まれる値の分布、赤い線が段階（15段階の例）
 :::
 
 
@@ -538,23 +500,21 @@ def quantize(w, n):
     q = np.round(w / s).astype(int)
     return q, s
 
-q, s = quantize(W1, 7)
-print("s:", s.round(4))
+q, s = quantize(W1, 127)    # 8ビットの整数で表す
+print("s:", s.round(5))
 print("w:    ", W1[7, 403:407])    # ノード7へ入る重みから4個
 print("q:    ", q[7, 403:407])
 print("s * q:", (s * q[7, 403:407]).round(4))
 ```
 
 ::: {.caption-note .left}
+- `quantize(W1, 127)`：8ビットの整数は −128〜127。正と負で同じ数にするため −127〜127 を使う
 - `np.round(w / s)`：刻みいくつ分かを、一番近い整数にする
 - `astype(int)`：整数の array に変える
-- 保存するのは整数 `q` と刻み `s`（使うときは `s * q` で重みに戻す）
 :::
 
 
-## 何ビットあれば足りるか {#peek-quant-bits}
-
-整数 $q$ を何ビットで保存するかで、段階の数が決まる（8ビットなら −127〜127 の255段階）。
+## Q8・Q4・Q3・Q2 にしてみる {#peek-quant-bits}
 
 ::: {.callout-important title="質問"}
 ビット数を8から減らしていくとき、正答率は何ビットで下がり始めるか？
@@ -573,7 +533,7 @@ for bits in [8, 4, 3, 2]:
     zeros = np.mean(params[0] == 0)    # W1 のうち 0 になった割合
     P = predict(x_val, *params)
     acc = np.mean(np.argmax(P, axis=1) == y_val)
-    print(f"bits: {bits} | levels: {2 * n + 1:3d} | W1 zeros: {zeros:5.1%} "
+    print(f"bits: {bits} | bytes: {n_params * bits // 8:6d} | W1 zeros: {zeros:5.1%} "
           f"| val accuracy: {acc:.2%}")
 ```
 
@@ -582,10 +542,6 @@ for bits in [8, 4, 3, 2]:
 # frozen display: output of the cell above
 print(frozen["frz-quant-bits"], end="")
 ```
-
-::: {.caption-note .left}
-$b$ ビットの整数は $-2^{b-1}$ から $2^{b-1}-1$ まで表せる。正と負で同じ数の段階にするため、$-n$ から $n$（$n = 2^{b-1}-1$）を使う
-:::
 
 ```{python}
 #| echo: false
@@ -606,144 +562,86 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- 4ビット（15段階）までは、`W1` の大半が 0 になっても、正答率はほとんど変わらない
-- 2ビット（$-s$、0、$s$ の3段階）では、`W1` のほぼすべてが 0 になり、正答率が大きく下がる
+- Q4 までは正答率がほとんど変わらない（大きさは64ビットと比べて 1/16）
+   - `W1` は大半が 0 になる
+- Q2 では `W1` のほぼすべてが 0 になり、正答率が大きく下がる
 :::
 
 
-## 整数で保存する
+## Q8_0・Q4_0：32個ごとに刻みを持つ {#peek-quant-blocks}
 
-[丸めてもファイルが小さくならなかった](#peek-round){.peek}のは、JSON に小数として書いていたため。整数 `q` と刻み `s` を保存する。
+[Q2 で正答率が大きく下がった](#peek-quant-bits){.peek}のは、配列全体で刻みを1つにしたため。Q8_0 や Q4_0 は、重み32個ごとに刻みを持つ。
 
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-quant-json
-small = {"name": model["name"]}
-for key, w in zip(["W1", "b1", "W2", "b2"], [W1, b1, W2, b2]):
-    q, s = quantize(w, 127)    # 8ビット
-    small[key] = q.tolist()    # 整数のリスト
-    small["s_" + key] = s      # 刻み（配列ごとに1個）
-size = len(json.dumps(small).encode("utf-8"))
-print(f"8-bit integers | bytes: {size:7d}")
+#| label: frz-quant-blocks
+def quantize_blocks(w, n, size=32):
+    """w を並んだ size 個ずつのグループに分け、グループごとに刻みを決める"""
+    blocks = w.reshape(-1, size)    # 各行がグループ
+    s = np.max(np.abs(blocks), axis=1, keepdims=True) / n    # グループごとの刻み（縦1列）
+    q = np.round(blocks / s).astype(int)
+    return q, s
+
+for bits in [8, 4, 3, 2]:
+    n = 2 ** (bits - 1) - 1
+    accs = []
+    for f in [quantize, quantize_blocks]:
+        q1, s1 = f(W1, n)
+        q2, s2 = f(W2, n)
+        W1q = (s1 * q1).reshape(W1.shape)    # 重みに戻し、もとの形にする
+        W2q = (s2 * q2).reshape(W2.shape)
+        P = predict(x_val, W1q, b1, W2q, b2)
+        accs.append(np.mean(np.argmax(P, axis=1) == y_val))
+    print(f"bits: {bits} | one step per array: {accs[0]:.2%} | per 32 weights: {accs[1]:.2%}")
 ```
 
 ```{python}
 #| echo: false
 # frozen display: output of the cell above
-print(frozen["frz-quant-json"], end="")
-```
-
-::: {.callout-note title="結果"}
-小数点以下4桁で書いた JSON の半分以下になる
-:::
-
-
-## 型で決まるバイト数 {#peek-quant-bytes}
-
-JSON は数を文字で書く。メモリやファイルに数値のまま置くときは、型によって値ごとのバイト数が決まる。
-
-```{python}
-#| echo: true
-q, s = quantize(W1, 127)
-q8 = q.astype(np.int8)    # 8ビットの整数の型にする
-print(W1.dtype, W1.nbytes, "bytes")
-print(q8.dtype, q8.nbytes, "bytes")
+print(frozen["frz-quant-blocks"], end="")
 ```
 
 ::: {.caption-note .left}
-- `float64`：64ビット（8バイト）の浮動小数点数（NumPy が小数に使う標準の型）
-- `int8`：8ビット（1バイト）の整数。−128 から 127 まで表せる
-- `nbytes`：array の値が使うバイト数
-:::
-
-::: {.takeaway}
-8ビットの整数にすると重みに使うメモリは 1/8 になる
-:::
-
-
-## 4ビットにして答えが変わる画像 {#peek-quant-changed}
-
-::: {.callout-important title="質問"}
-4ビットにすると答えが変わるのは、どんな画像か？
-:::
-
-```{python}
-#| echo: true
-#| eval: false
-#| label: frz-quant-changed
-params4 = []
-for w in [W1, b1, W2, b2]:
-    q, s = quantize(w, 7)    # 4ビット
-    params4.append(s * q)
-P = predict(x_val, W1, b1, W2, b2)
-P4 = predict(x_val, *params4)
-changed = np.argmax(P, axis=1) != np.argmax(P4, axis=1)    # 答えが変わった画像
-top = np.max(P, axis=1)    # 4ビットにする前の、最も高い確率
-print("changed images:", np.sum(changed))
-print(f"median top probability | changed: {np.median(top[changed]):.3f}")
-print(f"median top probability | all:     {np.median(top):.3f}")
-```
-
-```{python}
-#| echo: false
-# frozen display: output of the cell above
-print(frozen["frz-quant-changed"], end="")
-```
-
-::: {.caption-note .left}
-`np.median`：中央値（値を小さい順に並べ、真ん中に来る値）
-:::
-
-```{python}
-#| echo: false
-#| eval: false
-#| label: frz-changed-images
-_idx = np.where(changed)[0][:6]
-_before, _after = np.argmax(P, axis=1), np.argmax(P4, axis=1)
-fig, axes = plt.subplots(1, 6, figsize=(11, 2.4))
-for ax, i in zip(axes, _idx):
-    ax.imshow(x_val[i], cmap="gray_r")
-    ax.set_title(f"{_before[i]} ({top[i]:.2f}) -> {_after[i]}")
-    ax.set_xticks([]); ax.set_yticks([])
-plt.tight_layout()
-plt.show()
-```
-
-![](frozen/digit-arena-frz-changed-images-1.png){fig-align="center"}
-
-::: {.caption-note}
-答えが変わった検証データの画像。4ビットにする前の答え（確率）→ 4ビットにした後の答え
+- `s * q`：`s` は縦1列なので、行ごとの刻みが同じ行の32個に掛かる（`W1 @ X.T + b1` の `+ b1` と同じ）
+- バイアスは数が少ないので、どちらも小数のまま
 :::
 
 ::: {.callout-note title="結果"}
-- 答えが変わる画像は、1万枚のうちわずか
-- 答えが変わった画像は、もとの確率が低い（2つ以上の数字で迷っていた）
+- 32個ごとに刻みを持てば、Q2 でも正答率は大きく下がらない
+- 刻みも保存するので、Q8_0 は1個あたり 8.5 ビットになる
 :::
 
 ::: {.takeaway}
-重みが少しずれても、確率の高い答えは変わらない
+**グループ単位の量子化（[group-wise quantization]{.en}）**：決まった数の重みごとに刻みを持つ量子化
+:::
+
+
+## Q4_K_M の「K」と「M」 {#peek-quant-km}
+
+::: {.table-style widths="16%,52%,32%" row-rules="1px" head-align="center"}
+| 名前の部分 | 意味 | 手元のNNでは |
+|---|---|---|
+| Q4 | 整数を4ビットで表す | [Q8・Q4・Q3・Q2](#peek-quant-bits){.peek} |
+| _0 | 32個ごとに刻みだけを持つ（_1 は最小値も持つ） | [32個ごとの刻み](#peek-quant-blocks){.peek} |
+| _K | 256個をさらに小分けし、小分けごとの刻みも少ないビットで持つ | 試していない |
+| _S・_M・_L | 層によってビット数を変える（S、M、L の順に、多めのビットを使う層が増える） | どの配列も同じビット数 |
 :::
 
 
 ## 量子化（[Quantization]{.en}） {#peek-quantization}
 
 ::: {.takeaway}
-**量子化（[quantization]{.en}）**：値を限られた段階で表すこと
-
-NNでは、重みを「刻み × 整数」で表し、整数を少ないビット数で保存する
+**量子化（[quantization]{.en}）**：値を限られた数の段階で表すこと
 :::
 
-- スマートフォンなど、メモリの少ない機械でNNを動かすときに使う
-- **大規模言語モデル（LLM、[Large Language Model]{.en}）** を手元のPCで動かすときにも使う（[モデル名にある表記](#peek-quant-names){.peek}）
-   - パラメータが70億個なら、16ビットで 14 GB、4ビットで 3.5 GB
+- Q8_0、Q4_K_M の Q は、量子化（[Quantization]{.en}）の頭文字
+- **大規模言語モデル（LLM、[Large Language Model]{.en}）** のパラメータが70億個なら、16ビットで 14 GB、4ビットで 3.5 GB
 
 
 ## 小さい重みを 0 にする {#peek-prune}
 
-[4ビットでは `W1` の大半が 0 になっても、正答率はほとんど変わらなかった](#peek-quant-bits){.peek}。そこで、絶対値の小さい重みから順に 0 にする。
-
-- 重みの大半は `W1`（784 × 128 個）にあるので、`W1` だけを 0 にする
+[4ビットでは `W1` の大半が 0 になっても、正答率はほとんど変わらなかった](#peek-quant-bits){.peek}。そこで、重みの大半を占める `W1` を、絶対値の小さい順に 0 にする。
 
 ::: {.callout-important title="質問"}
 `W1` の何割まで 0 にしても、正答率を保てるか？
@@ -805,8 +703,7 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- 字がかかる画像が少ない画素ほど、残る重みが少ない
-- どの画像でも 0 の画素（四隅など）は、[勾配](mnist-project.qmd#peek-mnist-backward){.peek}が 0 なので、つながる重みが小さい初期値から変わらない
+字がかかる画像が少ない画素ほど、残る重みが少ない
 :::
 
 ::: {.takeaway}
@@ -816,10 +713,7 @@ plt.show()
 
 ## ノードごと取り除く {#peek-prune-nodes}
 
-0 にした重みも、配列の中には 0 として残る。行列の大きさも、掛け算の回数も変わらない。
-
-- 隠れ層のノードを取り除けば、`W1` と `b1` の行、`W2` の列が消え、行列が小さくなる
-- 出力層への重みが小さいノードほど、答えへの影響が小さい
+0 にした重みも配列には 0 として残り、行列の大きさは変わらない。隠れ層のノードを取り除けば、`W1` と `b1` の行、`W2` の列が消える。
 
 ::: {.callout-important title="質問"}
 出力層への重みが小さいノードから取り除くのと、ランダムに選んで取り除くのとで、正答率はどう違うか？
@@ -864,15 +758,6 @@ print(frozen["frz-prune-nodes"], end="")
 **枝刈り（[pruning]{.en}）**：答えへの影響が小さい重みやノードを取り除くこと
 :::
 
-::: {.caption-note}
-名前は、木の枝を切るように、NNの図から接続を取り除くことから
-:::
-
-- 重みを 0 にするだけでは、配列の大きさは変わらない
-   - 0 でない重みと位置だけを保存する形式や、0 を飛ばして計算できる GPU を使う
-- ノードや層ごと取り除けば、行列そのものが小さくなる
-- 取り除いた後に少し学習し直し、正答率を戻すことが多い
-
 
 ## まとめ
 
@@ -881,10 +766,9 @@ print(frozen["frz-prune-nodes"], end="")
 - 確率が低いときに答えないことで、間違いを減らせる
    - 訓練データにない画像には、高い確率で間違えることがある
 - 画像だけでは区別できない字も、書いた順番が分かれば区別できることがある
-- 重みを「刻み × 整数」で表せば、少ないビット数でも正答率はほとんど下がらない（量子化）
-   - 答えが変わるのは、もとの確率が低い画像
+- Q8 や Q4 は、重みを少ない段階で表したもの（量子化）
+   - 32個ごとに刻みを持てば、Q2 でも正答率は大きく下がらない
 - 答えへの影響が小さい重みやノードは、取り除いても正答率がほとんど変わらない（枝刈り）
-   - ノードを選ぶときは、出力層への重みが小さいものから取り除く
 
 
 ## この先
@@ -963,78 +847,13 @@ return E.map(e => e / sum);
 - 言語が変わっても、パラメータと計算が同じなら予測も同じ
 
 
-## （参考）32個ごとに刻みを持つ {#peek-quant-blocks}
+## （参考）Q 以外で見かける量子化の表記 {#peek-quant-names}
 
-[2ビットで正答率が大きく下がった](#peek-quant-bits){.peek}のは、配列全体で刻みを1つにしたため。絶対値が最大の重みに合わせた刻みでは、大半の重みが 0 になる。
-
-- LLM の配布ファイル（GGUF 形式）にある Q8_0 や Q4_0 は、重みを32個ずつのグループに分け、グループごとに刻みを持つ
-   - 名前の数字は、整数 $q$ のビット数
-   - 刻み（16ビット）も保存するので、1個あたりは 8.5 ビットと 4.5 ビット
-
-```{python}
-#| echo: true
-#| eval: false
-#| label: frz-quant-blocks
-def quantize_blocks(w, n, size=32):
-    """w を並んだ size 個ずつのグループに分け、グループごとに刻みを決める"""
-    blocks = w.reshape(-1, size)    # 各行がグループ
-    s = np.max(np.abs(blocks), axis=1, keepdims=True) / n    # グループごとの刻み（縦1列）
-    q = np.round(blocks / s).astype(int)
-    return q, s
-
-for bits in [8, 4, 3, 2]:
-    n = 2 ** (bits - 1) - 1
-    accs = []
-    for f in [quantize, quantize_blocks]:
-        q1, s1 = f(W1, n)
-        q2, s2 = f(W2, n)
-        W1q = (s1 * q1).reshape(W1.shape)    # 重みに戻し、もとの形にする
-        W2q = (s2 * q2).reshape(W2.shape)
-        P = predict(x_val, W1q, b1, W2q, b2)
-        accs.append(np.mean(np.argmax(P, axis=1) == y_val))
-    print(f"bits: {bits} | one step per array: {accs[0]:.2%} | per 32 weights: {accs[1]:.2%}")
-```
-
-```{python}
-#| echo: false
-# frozen display: output of the cell above
-print(frozen["frz-quant-blocks"], end="")
-```
-
-::: {.caption-note .left}
-- `s * q`：`s` は縦1列なので、行ごとの刻みが同じ行の32個に掛かる（`W1 @ X.T + b1` の `+ b1` と同じ）
-- バイアスは数が少ないので、どちらも小数のまま（GGUF も1次元の配列は小数のまま持つ）
-:::
-
-::: {.callout-note title="結果"}
-- グループごとに刻みを持てば、2ビットでも正答率は大きく下がらない
-   - 刻みが粗くなるのは、絶対値の大きい重みを含むグループだけ
-:::
-
-::: {.takeaway}
-**グループ単位の量子化（[group-wise quantization]{.en}）**：決まった数の重みごとに刻みを持つ量子化（ブロック単位の量子化とも呼ばれる）
-:::
-
-::: {.caption-note}
-LLM の資料では、刻みをスケール（[scale]{.en}）、グループの大きさ（ここでは32）をグループサイズと呼ぶことが多い
-:::
-
-
-## （参考）LLM のモデル名にある量子化の表記 {#peek-quant-names}
-
-LLM のモデル名やファイル名にある表記は、[`quantize`](#peek-quant-int){.peek}で決めたことのどれかを変えたもの。
-
-::: {.table-style widths="20%,23%,57%" row-rules="1px" head-align="center"}
-| 決めること | ここでの `quantize` | LLM の表記（例） |
+::: {.table-style widths="18%,50%,32%" row-rules="1px" head-align="center"}
+| 表記 | 意味 | 手元のNNでは |
 |---|---|---|
-| 値の型とビット数 | [64ビットの小数を8ビットの整数に](#peek-quant-bytes){.peek} | BF16・FP16（16ビットの小数）、FP8（8ビットの小数）、INT8・INT4（8・4ビットの整数） |
-| 量子化する値 | 重みとバイアス | W4A16（重みは4ビット、[層の出力](#peek-arena-code){.peek}は16ビット）、W8A8 |
-| 刻みを持つ単位 | 配列ごとに1個 | Q8_0・Q4_0（[32個ごと](#peek-quant-blocks){.peek}）、Q4_K・Q2_K（256個をさらに小分けし、刻みも量子化）、MLX 4bit（64個ごと）、MXFP4（32個ごと）、NVFP4（16個ごと） |
-| 段階の置き方 | [等分](#peek-quantize){.peek} | NF4（値が集まる 0 の近くに段階を多く置く） |
-| 丸め方 | 一番近い段階（`np.round`） | GPTQ（丸めた誤差を、まだ丸めていない重みで打ち消す）、AWQ・IQ（重要な重みほど誤差を小さくする） |
-| ビット数の配分 | 全部の配列で同じ | Q4_K_M の S・M・L、EXL2 の 4.65bpw など（層ごとにビット数を変える） |
-:::
-
-::: {.caption-note}
-量子化していない配布モデルは、BF16 のものが多い。bpw：重み1個あたりのビット数（[bits per weight]{.en}）
+| BF16・FP16 | 16ビットで表す小数（量子化していない配布モデルに多い） | [64ビットの小数](#peek-quant-bytes){.peek}を使った |
+| FP8 | 8ビットの小数 | 8ビットの整数を使った |
+| GPTQ・AWQ | 主に4ビットの整数。層の出力が変わりにくいように、丸め方を選ぶ | [一番近い段階](#peek-quant-int){.peek}に丸めた |
+| MLX 4bit | Mac 向けの形式。64個ごとに刻みを持つ | [32個ごと](#peek-quant-blocks){.peek}で試した |
 :::
