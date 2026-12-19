@@ -689,6 +689,109 @@ print("".join(l for l in frozen["frz-limit"].splitlines(keepends=True) if not (l
 :::
 
 
+## 回転のほかの変え方 {#peek-augment-kinds}
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-augment-kinds
+_a = data["x_train"][50004]    # a 6 from the validation data
+_img = Image.fromarray(_a)
+_small = np.zeros_like(_a)
+_small[3:25, 3:25] = np.array(_img.resize((22, 22), Image.BILINEAR))
+_large = np.array(_img.resize((32, 32), Image.BILINEAR))[2:30, 2:30]
+_k = 0.3    # horizontal shift per row: the top leans right
+_slant = _img.transform((28, 28), Image.AFFINE, (1, _k, -14 * _k, 0, 1, 0), resample=Image.BILINEAR)
+_cases = [("original", _a),
+          ("rotate 15°", np.array(_img.rotate(15, resample=Image.BILINEAR))),
+          ("smaller", _small),
+          ("larger", _large),
+          ("slant", np.array(_slant)),
+          ("flip left-right", _a[:, ::-1]),
+          ("flip up-down", _a[::-1, :]),
+          ("rotate 180°", _a[::-1, ::-1])]
+fig, axes = plt.subplots(1, len(_cases), figsize=(12.5, 2.4))
+for ax, (title, im) in zip(axes, _cases):
+    ax.imshow(im, cmap="gray_r")
+    ax.set_title(title, fontsize=11); ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/digit-app-frz-augment-kinds-1.png){fig-align="center"}
+
+::: {.caption-note}
+検証データの「6」を、いろいろな方法で変えた画像
+:::
+
+::: {.callout-important title="質問"}
+どれを「6」として訓練データに足してよいか？
+:::
+
+
+## 足してよい変え方は課題で決まる
+
+| 変え方 | 手書きの数字 | 動物の写真（種類を答える） | 信号の写真（点いている色を答える） |
+|---|:-:|:-:|:-:|
+| 少し回転させる、大きさを変える | ○ | ○ | ○ |
+| 左右反転 | ×（6 が数字でなくなる） | ○ | ○ |
+| 色を変える | −（白黒の画像） | ○ | ×（赤が青になる） |
+
+::: {.caption-note}
+音声（雑音を重ねる、速さを変える）や文章（言い換える）にも、正解を変えない変え方がある
+:::
+
+::: {.takeaway}
+足してよいのは、正解が変わらない変え方だけ
+:::
+
+
+## 訓練データが少ないとき {#peek-augment-few}
+
+集められる画像が少ないこともある（自分で書いた字など）。ここでは、訓練データが最初の1000枚しかないとする。
+
+1000枚をそれぞれ50回くり返した5万枚と、くり返した画像をそれぞれ違う角度で回転させた5万枚で学習し、正答率を比べる。
+
+::: {.callout-important title="質問"}
+訓練データの1000枚と検証データで、正答率はそれぞれどうなるか？
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-few
+x_few, y_few = x_train[:1000], y_train[:1000]
+x_rep = np.repeat(x_few, 50, axis=0)    # 1枚ずつ50回くり返す
+y_rep = np.repeat(y_few, 50)
+angles = np.random.default_rng(1).uniform(-30, 30, len(x_rep))
+
+for name, x in [("repeated", x_rep), ("turned", turn(x_rep, angles))]:
+    params = train(x, y_rep)
+    acc_few = np.mean(np.argmax(predict(x_few, *params), axis=1) == y_few)
+    acc_val = np.mean(np.argmax(predict(x_val, *params), axis=1) == y_val)
+    print(f"{name:8} | train accuracy: {acc_few:.2%} | val accuracy: {acc_val:.2%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above, without train()'s progress lines
+print("".join(l for l in frozen["frz-few"].splitlines(keepends=True) if not (l.startswith("epoch ") and l.rstrip().endswith(" done"))), end="")
+```
+
+::: {.caption-note .left}
+`np.repeat(x, 50, axis=0)`：1枚ずつを50回くり返す
+:::
+
+::: {.callout-note title="結果"}
+- どちらも、訓練データの1000枚は全部読める
+- 回転させた画像で学習したほうが、検証データの正答率が高い
+:::
+
+::: {.takeaway}
+少しずつ違う画像で学習したNNは、[過学習](classification-evaluation.qmd#peek-overfitting){.peek}しにくい
+:::
+
+
 ## 自分の字を訓練データに足す {#peek-own-data}
 
 - 自分の字の画像を `my_digits` フォルダに集める
@@ -711,7 +814,9 @@ idx = np.random.default_rng(0).permutation(len(x_mine))
 half = len(x_mine) // 2
 tr, te = idx[:half], idx[half:]
 
-x_more = np.concatenate([x_train, np.repeat(x_mine[tr], 100, axis=0)])
+x_copies = np.repeat(x_mine[tr], 100, axis=0)
+angles = np.random.default_rng(1).uniform(-30, 30, len(x_copies))
+x_more = np.concatenate([x_train, turn(x_copies, angles)])    # くり返した字を回転させて足す
 y_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])
 params = train(x_more, y_more)
 
@@ -723,6 +828,7 @@ for name, nn_params in [("original NN", (W1, b1, W2, b2)), ("NN with my digits",
 ::: {.caption-note .left}
 - `permutation(n)`：0 から n−1 までの番号を、ランダムに並べ替えた array
 - `np.repeat(x, 100, axis=0)`：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）
+- くり返した字は、そのまま足さずに[回転させてから足す](#peek-augment-few){.peek}
 :::
 
 ::: {.callout-important title="重要ポイント"}
@@ -806,6 +912,8 @@ def thicken(x):
    - 位置合わせ：字の位置を、訓練データと同じ場所へ動かす
 - データ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと
    - 変えすぎると、区別していた字（6 と 9）が区別できなくなる
+   - 足してよいのは、正解が変わらない変え方だけ
+   - 訓練データが少ないときは、同じ画像をくり返すより過学習しにくい
 - 自分の字を訓練データに足すときは、足さなかった字で正答率を測る
 
 
@@ -851,3 +959,11 @@ print(frozen["frz-turn"], end="")
 - 6 は 9、9 は 6 と読まれることが最も多い
 - 3、7 を回転させた形の数字はないが、NNは別の数字を答える
 :::
+
+
+## （参考）ミニバッチごとに変える
+
+[回転させた画像](#peek-augment){.peek}は学習の前に作ったので、5エポックとも同じ画像で学習した。
+
+- PyTorch の画像用ライブラリ（torchvision）には、ミニバッチを取り出すたびに新しい乱数で画像を変える仕組みがある
+   - エポックごとに、違う角度の画像で学習する
