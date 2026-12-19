@@ -1,815 +1,615 @@
 ---
-title: "NumPy 用例集"
-subtitle: "逆引きとしても使える、本講義で使う基本的テクニック"
+title: "講義で使う NumPy"
+subtitle: "Python のリストから多次元配列へ"
 ---
 
+
+## 重さが 2 kg 以上の魚はどれか？
+
+魚 A〜C に続いて、魚 D の輝度（明るさ）と重さも測ったとする。
+
+::: {.table-compact}
+| 魚 | 輝度 | 重さ（g） |
+|:--|--:|--:|
+| A | 3.5 | 2149 |
+| B | 5.8 | 1959 |
+| C | 5.6 | 1677 |
+| **D** | **7.6** | **2203** |
+:::
+
+::: {.callout-note title="今回の主題"}
+重さで魚を選び、選んだ魚の**輝度と重さの両方**を表示するには？
+:::
+
+
+## リスト（`list`）に重さを追加する
+
+`[ ]` の中に、魚 A、B、C の順に重さを並べる。
+
+```{python}
+#| echo: true
+weights = [2149, 1959, 1677]
+weights.append(2203)
+print(weights)
+print(len(weights))
+```
+
+::: {.callout-note}
+- `append` はリストの末尾に要素（[element]{.en}）を追加
+- `len` は要素の個数
+:::
+
+
+## インデックス（[Index]{.en}）で魚を指定する
+
+::: {.table-compact}
+| 魚 | A | B | C | D |
+|:--|--:|--:|--:|--:|
+| 重さ（g） | 2149 | 1959 | 1677 | 2203 |
+| 先頭からの番号 | 0 | 1 | 2 | 3 |
+| 末尾からの番号 | −4 | −3 | −2 | −1 |
+:::
+
+```{python}
+#| echo: true
+print(weights[0])
+print(weights[1])
+print(weights[-1])
+```
+
+::: {.takeaway}
+先頭の番号は `0`。末尾の番号は `-1`。
+:::
+
+
+## スライス（[Slice]{.en}）で範囲を指定する
+
+`weights[1:3]` は番号 `1` から番号 `3` の**手前**まで。
+
+::: {.table-compact}
+| 番号 | 0 | 1 | 2 | 3 |
+|:--|--:|--:|--:|--:|
+| 魚 | A | ==B== | ==C== | D |
+| 重さ（g） | 2149 | ==1959== | ==1677== | 2203 |
+:::
+
+```{python}
+#| echo: true
+print(weights[1:3])
+print(weights[1])
+print(weights[1:2])
+```
+
+::: {.caption-note .left}
+`[1]` は重さそのもの。\
+`[1:2]` は重さが1個入ったリスト。
+:::
+
+
+## 同じ番号で前半と後半に分ける
+
+```{python}
+#| echo: true
+print(weights[:2])
+print(weights[2:])
+```
+
+::: {.callout-note}
+- `[:2]` は先頭から番号 `2` の手前まで
+- `[2:]` は番号 `2` から末尾まで
+:::
+
+::: {.tweak}
+- 区切りを `3` に変えて、最後の魚だけを後半に残せ
+:::
+
+
+## リストから NumPy の配列（[Array]{.en}）へ {#peek-np-shape}
+
+重さをまとめて kg に換算したい。まず `np.array` でリストから配列を作る。
+
+```{python}
+#| echo: true
+import numpy as np
+
+w = np.array(weights)
+print(type(w))
+print(w)
+print(w.shape)
+```
+
+::: {.callout-note}
+- `np` は読み込んだ NumPy の略称
+- `ndarray` は NumPy の多次元配列（[N-dimensional array]{.en}）の型
+- 形（`shape`）の `(4,)` は長さ4の1次元配列
+   - 末尾のコンマは、値が1個だけのタプル（[tuple]{.en}）の書き方
+:::
+
+
+## 配列でも番号とスライスが使える
+
+```{python}
+#| echo: true
+print(weights[1], w[1])
+print(weights[1:3], w[1:3])
+print(w[1:3].shape)
+```
+
+::: {.caption-note .left}
+同じ魚の重さが取り出せる。NumPy の配列を表示すると、要素の間にコンマが付かない。
+:::
+
+
+## 重さをまとめて kg に換算する
+
+```{python}
+#| echo: true
+kg = []
+for weight in weights:
+    kg.append(weight / 1000)
+print(kg)
+
+print(w / 1000)
+```
+
+::: {.takeaway}
+`w / 1000` は配列の各要素を 1000 で割った配列
+:::
+
+
+## `*` の意味は型で変わる
+
+```{python}
+#| echo: true
+print(weights * 2)
+print(w * 2)
+```
+
+::: {.callout-note}
+- リストの `* 2` は並び全体を2回繰り返す
+- 配列の `* 2` は各要素を2倍にする
+:::
+
+
+## 重さの条件も1匹ずつ判定できる {#peek-np-count}
+
+```{python}
+#| echo: true
+heavy = w >= 2000
+print(w)
+print(heavy)
+print(np.sum(heavy))
+print(w[heavy])
+```
+
+::: {.callout-note}
+- `heavy` は魚ごとに条件が成り立つかを示す真偽値（[boolean]{.en}）の配列
+- `np.sum` は `True` を 1、`False` を 0 として足すので、条件に合う匹数が分かる
+- `w[heavy]` は `True` の位置にある重さだけ
+:::
 
 
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-Listとの違いと初期化
+1匹を1行にまとめた表
 :::
 
 
-## 関数のために x 軸用の点列を用意したい（`linspace`） {#peek-np-linspace}
+## リストの中にリストを並べる
+
+重さで選んだ魚の輝度も分かるように、1匹分を `[輝度, 重さ]` の組にする。
+
+```{python}
+#| echo: true
+rows = [[3.5, 2149],
+        [5.8, 1959],
+        [5.6, 1677],
+        [7.6, 2203]]
+
+print(rows[1])
+print(rows[1][0])
+```
+
+::: {.caption-note .left}
+`rows[1]` は魚 B のリスト。その先頭が `rows[1][0]`。
+:::
+
+
+## 2次元配列の形は（行数, 列数）
+
+魚は4匹。各行には輝度と重さが入る。
+
+```{python}
+#| echo: true
+X = np.array(rows)
+print(X)
+print(X.shape)
+print(X[1, 0])
+```
+
+::: {.callout-note}
+- `X[行番号, 列番号]` で表の中の値を指定できる
+- 輝度に小数があるので、NumPy はこの表の重さも浮動小数点数（[floating-point number]{.en}）にそろえる
+:::
+
+
+## 行と列を取り出す {#peek-np-column}
+
+```{python}
+#| echo: true
+print(X)
+print(X[1, :])
+print(X[:, 0])
+print(X[:2, 1])
+```
+
+::: {.callout-note}
+- `X[1, :]` は魚 B の全列（`X[1]` と同じ）
+- `X[:, 0]` は全行の輝度
+- `X[:2, 1]` は先頭の2匹の重さ
+:::
+
+::: {.takeaway}
+`:` だけのスライスは、その方向の全部
+:::
+
+
+## 1列を取り出したときの形
+
+```{python}
+#| echo: true
+print(X[:, 0])
+print(X[:, 0].shape)
+
+print(X[:, 0:1])
+print(X[:, 0:1].shape)
+```
+
+::: {.callout-note}
+- 列番号 `0` を指定すると、行の方向だけが残る
+- スライス `0:1` なら、列が1本でも表のまま
+:::
+
+
+## 重さの列で判定し、行ごと取り出す {#peek-np-mask}
+
+```{python}
+#| echo: true
+heavy = X[:, 1] >= 2000
+print(heavy)
+print(X[heavy])
+```
+
+::: {.callout-note}
+マスク（[mask]{.en}）は、どの位置を選ぶかを表す真偽値の配列。ここでは各行に真偽値が1個ずつ対応する。
+:::
+
+::: {.takeaway}
+重さの列で作ったマスクを表に使うと、輝度も一緒に取り出せる
+:::
+
+
+## 練習問題：輝度で魚を選ぶ
+
+::: {.prompt}
+輝度が 5 以上の魚を選び、重さだけを1次元配列で表示せよ。
+:::
+
+```{python}
+#| echo: true
+#| code-fold: true
+#| code-summary: "解答例"
+#| eval: false
+bright = X[:, 0] >= 5
+selected = X[bright]
+print(selected[:, 1])
+```
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+多次元配列と reshape
+:::
+
+
+## 画像を重ねると3次元になる
+
+白黒画像の例。1枚は縦2行、横3列。各画素（[pixel]{.en}）の値は黒が 0、白が 1。
+
+```{python}
+#| echo: true
+images = np.array([[[1, 0, 0],
+                    [1, 1, 1]],
+
+                   [[1, 1, 1],
+                    [0, 1, 0]]])
+print(images.shape)
+print(images[1])
+print(images[1, 0, 2])
+```
+
+::: {.caption-note .left}
+`shape` は（枚数, 高さ, 幅）。画素の指定も `[画像番号, 行番号, 列番号]` の順。
+:::
+
+
+## 1枚の画素を順に並べる
+
+`reshape` で形を変えても要素の総数は変わらない。
+
+```{python}
+#| echo: true
+img = images[0]
+print(img)
+row = img.reshape(-1)
+print(row)
+print(row.reshape(2, 3))
+```
+
+::: {.callout-note}
+- `reshape(-1)` は先頭の行から順に読んだ1次元配列
+- `reshape(2, 3)` は先頭から3個ずつ並べた2行3列の表
+:::
+
+
+## 画像ごとに1行を使う {#peek-np-reshape-column}
+
+1枚分の画素は 2 行 × 3 列で 6 個。画像の枚数が変わっても、1行に6個ずつ並べたい。
+
+```{python}
+#| echo: true
+pixels = images.reshape(-1, 6)
+print(pixels)
+print(pixels.shape)
+print(images.reshape(-1))
+```
+
+::: {.takeaway}
+`-1` は、要素の総数から NumPy が長さを決める場所。指定できるのは1か所だけ。
+:::
+
+
+## 1件分の入力を縦に並べる {#peek-np-reshape-flat}
+
+魚の表 `X` の先頭行には輝度と重さが入っている。
+
+```{python}
+#| echo: true
+x = X[0]
+print(x, x.shape)
+column = x.reshape(-1, 1)
+print(column)
+print(column.shape)
+```
+
+::: {.caption-note .left}
+`reshape(-1, 1)` は列数を 1 に固定する。行数は入力の要素数で決まる。
+:::
+
+
+## 練習問題：画像の一部を取り出す
+
+::: {.prompt}
+`pixels` から元の画像の形を復元し、全画像の下の行だけを取り出して、画素の値と配列の形を表示せよ。
+:::
+
+```{python}
+#| echo: true
+#| code-fold: true
+#| code-summary: "解答例"
+#| eval: false
+restored = pixels.reshape(-1, 2, 3)
+bottom = restored[:, -1, :]
+print(bottom)
+print(bottom.shape)
+```
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+分類と学習で使うイディオム
+:::
+
+
+## スライスした配列を書き換えるとき
+
+先頭の魚の重さを仮に変えてみたい。
+
+```{python}
+#| echo: true
+sample = np.array(weights)
+part = sample[:2]
+part[0] = 2100
+print(sample)
+
+part = sample[:2].copy()
+part[0] = 2200
+print(part)
+print(sample)
+```
+
+::: {.callout-note}
+- リストのスライスは新しいリスト
+- NumPy のスライスは元の配列とデータを共有するビュー（[view]{.en}）
+- 元の値を残して試すには、書き換える前に `copy()` で複製
+:::
+
+
+## 入力と正解の対応を保って並べ替える
+
+魚 A、B は Salmon（1）、C、D は Sea bass（0）。正解ラベル（[label]{.en}）も魚の順に並べる。
+
+```{python}
+#| echo: true
+y = np.array([1, 1, 0, 0])
+idx = np.array([2, 0, 3, 1])
+print(X[idx])
+print(y[idx])
+```
+
+::: {.takeaway}
+同じ番号の配列 `idx` を両方に使えば、魚と正解の組が保たれる
+:::
+
+
+## 正解した割合を求める {#peek-np-ratio}
+
+重さが 2 kg 以上なら Salmon と予測する。
+
+```{python}
+#| echo: true
+pred = (X[:, 1] >= 2000).astype(int)
+print(pred)
+print(y)
+correct = pred == y
+print(correct)
+print(np.mean(correct))
+```
+
+::: {.callout-note}
+- `astype(int)` は `True` と `False` を整数の 1 と 0 に変換
+- `np.mean` は平均。正解が 1、不正解が 0 なら、平均は正答率（[accuracy]{.en}）
+:::
+
+
+## 判定の候補から重複を除く {#peek-np-unique}
+
+別の例として、6匹分の輝度から魚を分ける境目の候補を選ぶ。
 
 ```{python}
 #| echo: true
 import numpy as np
 
-print(np.linspace(0, 1, 5))     # 0 から 1 までを 5 個に分ける
-print(np.linspace(-3, 3, 7))    # -3 から 3 までを 7 個に分ける
+brightness = np.array([3.5, 5.8, 4.9, 4.4, 2.6, 2.6])
+print(np.unique(brightness))
 ```
 
-::: {.callout-note}
-- 始点と終点の両方を含む
-- なめらかな曲線を描くときは、個数を 100 以上にする
+::: {.caption-note .left}
+`np.unique` は同じ値を1個にまとめ、小さい順に返す。
 :::
 
 
-## range のような数列を array で用意したい（`arange`） {#peek-np-arange}
+## 近い順に取り出す {#peek-np-argsort}
+
+魚 A〜D のうち、重さが 2000 g に近い2匹を選ぶ。
+
+```{python}
+#| echo: true
+dist = np.abs(X[:, 1] - 2000)
+print(dist)
+order = np.argsort(dist)
+print(order)
+print(X[order[:2]])
+```
+
+::: {.callout-note}
+- `np.abs` は各要素の絶対値
+- `np.argsort` が返すのは、距離の小さい順に並べた**元の行番号**
+:::
+
+
+## 大きい順に並べる
+
+スライスの3番目の値は、次の要素までの間隔（[step]{.en}）。
+
+```{python}
+#| echo: true
+print(w)
+print(w[::2])
+print(w[::-1])
+
+order = np.argsort(w)
+print(w[order[::-1]])
+```
+
+::: {.caption-note .left}
+`[::2]` は先頭から1つおき。`[::-1]` は末尾から逆順。重さの小さい順に並んだ番号を逆から読むと、重い魚から順に取り出せる。
+:::
+
+
+## 予測のずれを1個の数にまとめる {#peek-np-elementwise}
+
+例として、魚 A〜D の重さを g 単位で予測したとする。
 
 ```{python}
 #| echo: true
 import numpy as np
 
-print(np.arange(5))                # 0 から 4 まで
-print(np.arange(2, 6))             # 2 から 5 まで
-print(np.arange(2.0, 4.0, 0.5))    # 2.0 から 0.5 きざみ（4.0 は含まない）
+actual = np.array([2149, 1959, 1677, 2203])
+estimate = np.array([2100, 2000, 1700, 2100])
+error = estimate - actual
+print(error)
+print(np.abs(error))
+print(np.mean(np.abs(error)))
 ```
 
-::: {.callout-note}
-`range` と違い、きざみに小数を使える
+::: {.caption-note .left}
+同じ形の配列どうしの引き算は同じ位置の要素どうしの引き算。絶対値を取ってから平均すれば、正負のずれが打ち消し合わない。
 :::
 
 
-## 重みのために、初期値 0 の array を準備したい（`zeros`） {#peek-np-zeros}
+## 行ごとの合計と列ごとの合計 {#peek-np-axis}
+
+画像の例。1行は1枚分の画素で、白が 1、黒が 0。
 
 ```{python}
 #| echo: true
 import numpy as np
 
-print(np.zeros(3))         # 要素 3 個
-print(np.zeros((2, 3)))    # 2行3列
-print(np.ones(3))          # 1 で埋めるときは ones
-
-# 0.0 を並べた list から作るようなもの
-print(np.array([0.0, 0.0, 0.0]))   # 結果は np.zeros(3) と同一
+pixels = np.array([[1, 0, 0, 1, 1, 1],
+                   [1, 1, 1, 0, 1, 0]])
+print(np.sum(pixels, axis=0))
+print(np.sum(pixels, axis=1))
 ```
 
 ::: {.callout-note}
-2次元にするときは、形を `(行数, 列数)` と括弧でまとめて渡す
+軸（`axis`）は足し合わせる方向。
+
+- `axis=0` は縦に足す。各位置で何枚が白か、列ごとに残る
+- `axis=1` は横に足す。各画像に白が何個あるか、行ごとに残る
 :::
 
 
-## 乱数の array を用意したい（`default_rng`） {#peek-np-rng}
+## 最も確率の高いクラスの番号 {#peek-np-argmin}
+
+例として、数字 0、1、2 のどれかを予測する。行は数字の順で、1列が画像1枚分の確率。
+
+```{python}
+#| echo: true
+import numpy as np
+
+P = np.array([[0.1, 0.6],
+              [0.7, 0.1],
+              [0.2, 0.3]])
+print(np.max(P, axis=0))
+print(np.argmax(P, axis=0))
+```
+
+::: {.callout-note}
+- `max` は各列の最大値
+- `argmax` は最大値の行番号。ここでは予測した数字そのもの
+:::
+
+
+## 重みの初期値を並べる {#peek-np-rng}
+
+入力が2個、出力が3個なら、各出力に重みが2個ずつ必要になる。
 
 ```{python}
 #| echo: true
 import numpy as np
 
 rng = np.random.default_rng(42)
-print(rng.random(3))          # 0 以上 1 未満の乱数を 3 個
-print(rng.random((2, 2)))     # 2行2列
-print(rng.normal(0, 1, 3))    # 平均 0、標準偏差 1 の正規乱数を 3 個
+W = rng.normal(0, 1, (3, 2))
+print(W)
+print(W.shape)
 ```
 
 ::: {.callout-note}
-- `42` は乱数の種（[seed]{.en}）
-   - 同じ種なら、何度実行しても同じ乱数になる
-:::
-
-
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-形を確かめる・変える
-:::
-
-
-## array の形を確かめたい（`shape`） {#peek-np-shape}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.array([1, 2, 3])
-X = np.array([[1, 2],
-              [3, 4],
-              [5, 6]])
-print(x.shape)   # (3,) は、[1, 2, 3] のように要素が 3 個並んだ形
-print(X.shape)   # (3, 2) は、3行2列
-print(len(X))    # 行数だけなら len
-```
-
-
-## array を横に並べて表にしたい（`column_stack`） {#peek-np-column-stack}
-
-```{python}
-#| echo: true
-import numpy as np
-
-a = np.array([1, 2])
-b = np.array([10, 20])
-c = np.array([100, 200])
-print(np.column_stack([a, b]))       # 2つ並べる
-print(np.column_stack([a, b, c]))    # 3つ並べる
-print(np.c_[a, b])                   # 同じ結果になる別の書き方
-```
-
-::: {.callout-note}
-`np.c_` は関数ではないので、`( )` ではなく `[ ]` で囲む
-:::
-
-
-## array を連結したい（`concatenate`） {#peek-np-concatenate}
-
-```{python}
-#| echo: true
-import numpy as np
-
-l1 = [1, 2, 3]
-l2 = [4, 5]
-l3 = [6]
-a = np.array(l1)
-b = np.array(l2)
-c = np.array(l3)
-
-print(np.concatenate([a, b]))        # 2つ
-print(np.concatenate([a, b, c]))     # 3つ
-
-# list を + で連結してから変換するようなもの
-print(np.array(l1 + l2))   # 結果は同一
-```
-
-::: {.callout-note}
-`a + b` は連結にならない（長さが同じなら要素ごとの足し算、違えばエラー）
-:::
-
-
-## array の形を変えたい（`reshape`） {#peek-np-reshape-flat}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.arange(6)
-print(x)
-X = x.reshape(2, 3)      # 2行3列にする
-print(X)
-print(X.reshape(-1))     # 1行に
-```
-
-::: {.callout-note}
-`-1` を書いた場所は、要素の数から自動で決まる
-:::
-
-
-## scikit-learn 用にarray を N行1列にしたい（`reshape(-1, 1)`） {#peek-np-reshape-column}
-
-```{python}
-#| echo: true
-import numpy as np
-from sklearn.linear_model import LinearRegression
-
-# やりたいこと：入力 x から正解 t を予測する式を、fit で求める
-x = np.array([1, 2, 3])    # 入力（データ 3 個）
-t = np.array([2, 4, 6])    # それぞれの正解
-
-X = x.reshape(-1, 1)       # fit が受け取れる [[1], [2], [3]] の形にする
-print(X)
-
-reg = LinearRegression()
-reg.fit(X, t)
-print(reg.predict(X))
-x_new = np.array([4, 5])        # 新しい入力
-X_new = x_new.reshape(-1, 1)    # X と同じ形にしてから渡す
-print(reg.predict(X_new))
-```
-
-::: {.callout-note}
-- 特徴量（[feature]{.en}）が1つでも、`[1, 2, 3]` の形のままでは `fit` に渡せない（エラーになる）
-- `reshape(-1, 1)` の `1` は列の数で、`-1` と書いた行の数は、要素の数から自動で決まる
-:::
-
-
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-取り出す
-:::
-
-
-## 表から列や行を取り出したい（`X[:, 0]`） {#peek-np-column}
-
-```{python}
-#| echo: true
-import numpy as np
-
-X = np.array([[1, 10],
-              [2, 20],
-              [3, 30]])
-print(X[:, 0])    # 0 列目
-print(X[:, 1])    # 1 列目
-print(X[0])       # 0 行目
-print(X[:2])      # 先頭の 2 行
-print(X[1, 0])    # 1 行目の 0 列目
-```
-
-::: {.callout-note}
-`[行, 列]` の順に書き、`:` は「すべて」を表す
-:::
-
-
-## 条件に合う要素だけ取り出したい（`x[x >= 5]`） {#peek-np-mask}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.array([3, 8, 5, 9, 2])
-# x >= 5 は [False, True, True, True, False]
-print(x[x >= 5])    # 5 以上
-print(x[x < 5])     # 5 未満
-
-# for で 1 個ずつ調べて、条件に合うものだけ集めるようなもの
-out = []
-for v in x:
-    if v >= 5:
-        out.append(v)
-print(np.array(out))   # 結果は x[x >= 5] と同一
-```
-
-::: {.callout-note}
-`[ ]` の中に True / False の array を入れると、True の位置の要素だけが残る
-:::
-
-
-## ラベルが一致する行だけ取り出したい（`X[y == 1]`） {#peek-np-mask-label}
-
-```{python}
-#| echo: true
-import numpy as np
-
-X = np.array([[1, 10],
-              [2, 20],
-              [3, 30],
-              [4, 40]])     # データ 4 個（1行が 1 個のデータ）
-y = np.array([0, 1, 0, 1])    # 各行のラベル
-# y == 1 は [False, True, False, True]
-print(X[y == 1])       # ラベルが 1 の行
-print(X[y == 0])       # ラベルが 0 の行
-print(X[y == 1, 0])    # ラベルが 1 の行の、0 列目
-```
-
-::: {.callout-note}
-[条件に合う要素の取り出し](#peek-np-mask){.peek}と同じ仕組みで、True の位置の行だけが残る
-:::
-
-
-## 条件に合うインデックスだけを抽出したい（`where`） {#peek-np-where-index}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.array([3, 8, 5, 9, 2])
-# x >= 5 は [False, True, True, True, False]
-print(np.where(x >= 5)[0])     # 5 以上の要素のインデックス
-print(np.where(x == 9)[0])     # 9 と等しい要素のインデックス
-
-# for で、条件に合う要素の位置だけ集めるようなもの
-idx = []
-for i in range(len(x)):
-    if x[i] >= 5:
-        idx.append(i)
-print(np.array(idx))   # 結果は np.where(x >= 5)[0] と同一
-```
-
-::: {.callout-note}
-`np.where` は結果をタプルに入れて返すので、`[0]` で array を取り出す
-:::
-
-
-## 小さい順に並べたときのインデックスを取り出したい（`argsort`） {#peek-np-argsort}
-
-```{python}
-#| echo: true
-import numpy as np
-
-d = np.array([0.9, 0.2, 0.7, 0.1])
-order = np.argsort(d)
-print(order)          # 小さい順のインデックス
-print(order[:2])      # 小さいほうから 2 個
-print(order[::-1])    # 大きい順のインデックス
-print(d[order])       # 値を小さい順に並べる
-```
-
-::: {.callout-note}
-- 値そのものではなく、**何番目の要素か**が返る
-- 一番小さい 0.1 は 3 番目にあるので、先頭が 3 になる
-:::
-
-
-## 最小・最大の要素のインデックスを取り出したい（`argmin`） {#peek-np-argmin}
-
-```{python}
-#| echo: true
-import numpy as np
-
-candidates = np.array([2.0, 2.5, 3.0, 3.5])    # 試した値
-errors     = np.array([0.4, 0.1, 0.3, 0.6])    # それぞれの値を試したときの誤差
-print(np.argmin(errors))                # 最小の要素のインデックス
-print(np.argmax(errors))                # 最大の要素のインデックス
-print(candidates[np.argmin(errors)])    # errors が最小になる候補
-```
-
-
-## 値の種類を重複なしで取り出したい（`unique`） {#peek-np-unique}
-
-```{python}
-#| echo: true
-import numpy as np
-
-y = np.array([1, 0, 1, 1, 2, 0])
-print(np.unique(y))         # 現れる値を小さい順に
-print(len(np.unique(y)))    # 種類の数
-```
-
-
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-条件で数える・判定する
-:::
-
-
-## 条件に合う要素の個数を数えたい（`sum`） {#peek-np-count}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.array([3, 8, 5, 9, 2])
-# x >= 5 は [False, True, True, True, False]
-print(np.sum(x >= 5))    # 5 以上の個数
-print(np.sum(x < 5))     # 5 未満の個数
-
-# for で 1 個ずつ調べて数えるようなもの
-count = 0
-for v in x:
-    if v >= 5:
-        count += 1
-print(count)   # 結果は np.sum(x >= 5) と同一
-```
-
-::: {.callout-note}
-`np.sum` は True を 1、False を 0 として足す
-:::
-
-
-## 条件に合う要素の割合を計算したい（`mean`） {#peek-np-ratio}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.array([3, 8, 5, 9, 2])
-# x >= 5 は [False, True, True, True, False]
-print(np.mean(x >= 5))         # 5 以上の割合
-
-y      = np.array([1, 0, 1, 1, 0])    # 正解
-y_pred = np.array([1, 0, 0, 1, 1])    # 予測
-# y_pred == y は [True, True, False, True, False]
-print(np.mean(y_pred == y))    # 一致した割合（正解率）
-```
-
-::: {.callout-note}
-- `np.mean` は True を 1、False を 0 として平均する
-- [個数](#peek-np-count){.peek}を、要素の数で割った値になる
-:::
-
-
-## 2つの条件を両方満たす要素の個数を数えたい（`&`） {#peek-np-and}
-
-```{python}
-#| echo: true
-import numpy as np
-
-y      = np.array([1, 0, 1, 1, 0])    # 正解
-y_pred = np.array([1, 0, 0, 1, 1])    # 予測
-# (y == 1) & (y_pred == 1) は [True, False, False, True, False]
-print(np.sum((y == 1) & (y_pred == 1)))    # 正解が 1 で、予測も 1
-print(np.sum((y == 0) & (y_pred == 1)))    # 正解が 0 で、予測は 1
-```
-
-::: {.callout-note}
-- `&` は「かつ」を表す（array どうしでは `and` の代わりに `&` を使う）
-- `&` の両側の条件は、それぞれ `( )` で囲む
-:::
-
-
-## 条件に合う側と合わない側に array を分けたい（`~`） {#peek-np-split}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.array([3, 8, 5, 9, 2])
-cond = x < 5
-# cond  は [True, False, False, False, True]
-# ~cond は [False, True, True, True, False]
-print(x[cond])          # 条件に合う側
-print(x[~cond])         # 条件に合わない側
-print(np.sum(~cond))    # 条件に合わない側の個数
-```
-
-::: {.callout-note}
-`~` は True と False を入れ替える
-:::
-
-
-## 2つの array が完全に同じか確かめたい（`all`） {#peek-np-all}
-
-```{python}
-#| echo: true
-import numpy as np
-
-a = np.array([1, 2, 3])
-b = np.array([1, 2, 3])
-c = np.array([1, 2, 4])
-# a == c は [True, True, False]
-print(np.all(a == b))    # 全部同じ
-print(np.all(a == c))    # 1 つ違う
-print(np.any(a == c))    # 1 つでも同じ要素があるか
-```
-
-::: {.callout-note}
-array どうしの `a == c` は True / False 1個ではなく、要素ごとの比較になる
-:::
-
-
-## True / False の array を 1 / 0 に直したい（`astype`） {#peek-np-astype}
-
-```{python}
-#| echo: true
-import numpy as np
-
-p = np.array([0.2, 0.7, 0.5, 0.9])
-# p >= 0.5 は [False, True, True, True]
-print((p >= 0.5).astype(int))      # True を 1、False を 0 に
-print((p >= 0.8).astype(int))      # 0.8 以上を 1 に
-print((p >= 0.5).astype(float))    # 小数にする
-```
-
-
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-計算する
-:::
-
-
-## for を書かずに、array の全要素に同じ演算をしたい（`+ - * / **`） {#peek-np-elementwise}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = np.array([1.0, 4.0, 9.0])
-y = np.array([1.0, 2.0, 3.0])
-print(x * 2)         # 全要素を 2 倍
-print(x ** 2)        # 全要素を 2 乗
-print(x - y)         # x と y の、同じ位置どうしで引き算
-print(np.sqrt(x))    # 全要素の平方根
-
-# for で 1 個ずつ 2 倍するようなもの
-out = []
-for v in x:
-    out.append(v * 2)
-print(np.array(out))   # 結果は x * 2 と同一
-```
-
-::: {.callout-note}
-`np.exp`、`np.log`、`np.abs` も、全要素にまとめてかかる
-:::
-
-
-## 2つの array の差の2乗の平均を計算したい（`mean`） {#peek-np-diff}
-
-```{python}
-#| echo: true
-import numpy as np
-
-y      = np.array([1.0, 2.0, 3.0])    # 正解
-y_pred = np.array([1.5, 2.0, 2.0])    # 予測
-print(y_pred - y)                     # 同じ位置どうしの差
-print((y_pred - y) ** 2)              # 差の 2 乗
-print(np.mean((y_pred - y) ** 2))     # 差の 2 乗の平均
-print(np.mean(np.abs(y_pred - y)))    # 差の絶対値の平均
-```
-
-
-## 表の列ごと・行ごとに集計したい（`axis=`） {#peek-np-axis}
-
-```{python}
-#| echo: true
-import numpy as np
-
-X = np.array([[1, 10],
-              [2, 20],
-              [3, 60]])
-print(X.sum(axis=1))     # 行ごとの合計
-print(X.sum(axis=0))     # 列ごとの合計
-print(X.mean(axis=0))    # 列ごとの平均
-print(X.sum())           # 全要素の合計
-
-# for で 1 行ずつ足すようなもの
-sums = []
-for row in X:
-    sums.append(row[0] + row[1])
-print(np.array(sums))   # 結果は X.sum(axis=1) と同一
-```
-
-::: {.callout-note}
-`axis=0` は縦方向にまとめ、`axis=1` は横方向にまとめる
-:::
-
-
-## 表の全部の行に、重みを掛けた和を一度に計算したい（`@`） {#peek-np-matmul}
-
-```{python}
-#| echo: true
-import numpy as np
-
-X = np.array([[1, 2],
-              [3, 4],
-              [5, 6]])
-w = np.array([10, 1])    # 列ごとの重み（0 列目に 10、1 列目に 1）
-print(X @ w)        # 行ごとに 0 列目×10 + 1 列目×1
-print(X @ w + 5)    # その結果の全部に、定数 5 を足す
-print(w @ w)        # w どうしなら 10×10 + 1×1
-
-# for で 1 行ずつ、重みを掛けて足すようなもの
-out = []
-for row in X:
-    out.append(row[0] * w[0] + row[1] * w[1])
-print(np.array(out))   # 結果は X @ w と同一
-```
-
-::: {.callout-note}
-- `*` は同じ位置どうしの掛け算で、行列の積（[matrix product]{.en}）は `@` で書く
-- 行と列を入れ替えた行列は `X.T` で得られる
-:::
-
-
-## 負の値だけを 0 に置き換えたい（`maximum`） {#peek-np-maximum}
-
-```{python}
-#| echo: true
-import numpy as np
-
-z = np.array([-2.0, -0.5, 0.0, 1.5])
-print(np.maximum(0, z))    # 0 と比べて大きいほうを残す
-
-a = np.array([1, 5, 3])
-b = np.array([4, 2, 3])
-print(np.maximum(a, b))    # a と b の、同じ位置で大きいほうを残す
-```
-
-## array の値を範囲内に収めたい（`clip`） {#peek-np-clip}
-
-```{python}
-#| echo: true
-import numpy as np
-
-z = np.array([-2.0, -0.5, 0.3, 1.5])
-print(np.clip(z, -1, 1))          # -1 から 1 の範囲に収める
-
-p = np.array([0.0, 0.3, 1.0])     # 確率（0 と 1 を含む）
-print(np.clip(p, 0.001, 0.999))   # 0 と 1 を、少し内側の値に直す
-```
-
-::: {.callout-note}
-`np.log(0)` は負の無限大になるので、`np.log` に渡す前に範囲を収める
-:::
-
-
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-表示とループ
-:::
-
-
-## 小数の桁数をそろえて表示したい（`f"{x:.2f}"`） {#peek-py-format}
-
-```{python}
-#| echo: true
-import numpy as np
-
-x = 3.14159
-print(f"x = {x:.2f}")     # 小数点以下 2 桁
-print(f"x = {x:.4f}")     # 小数点以下 4 桁
-print(f"x = {x:8.2f}")    # 全体を 8 文字の幅にそろえる
-
-acc = 0.875               # 割合（0 から 1 の値）
-print(f"{acc:.1%}")       # パーセントに直して、小数点以下 1 桁
-
-a = np.array([0.12345, 2.5])
-print(a.round(2))         # 全要素を小数点以下 2 桁に丸める
-```
-
-
-## 2つのリストを同時にループしたい（`zip`） {#peek-py-zip}
-
-```{python}
-#| echo: true
-names  = ["a", "b", "c"]
-scores = [70, 85, 60]
-ranks  = [2, 1, 3]
-
-for name, score in zip(names, scores):                # 2つ
-    print(name, score)
-
-for name, score, rank in zip(names, scores, ranks):   # 3つ
-    print(name, score, rank)
-
-# インデックスで同じ位置の要素を取り出すようなもの（2つの場合）
-for i in range(len(names)):
-    print(names[i], scores[i])
-```
-
-::: {.callout-note}
-リストの代わりに array を渡してもよい
-:::
-
-
-## 何番目かも取り出しながらループしたい（`enumerate`） {#peek-py-enumerate}
-
-```{python}
-#| echo: true
-scores = [70, 85, 60]
-
-for i, score in enumerate(scores):       # 0 から数える
-    print(i, score)
-
-for i, score in enumerate(scores, 1):    # 1 から数える
-    print(i, score)
-
-# range(len(scores)) でインデックスを作って繰り返すようなもの
-for i in range(len(scores)):
-    print(i, scores[i])
-```
-
-
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-グラフ
-:::
-
-
-## 関数の形を線グラフで見たい（`plot`） {#peek-plt-plot}
-
-```{python}
-#| echo: true
-#| classes: fig-medium
-import numpy as np
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-
-x = np.linspace(-3, 3, 100)
-plt.plot(x, x ** 2, label="x ** 2")
-plt.plot(x, np.abs(x), "--", label="abs(x)")    # 2本目。"--" は破線
-plt.xlabel("x")
-plt.ylabel("y")
-plt.legend()
-plt.grid(True)
-plt.show()
-```
-
-::: {.callout-note}
-`label=` で付けた名前が、`plt.legend()` で凡例として表示される
-:::
-
-
-## クラスごとに色を変えた散布図を描きたい（`scatter`） {#peek-plt-scatter}
-
-```{python}
-#| echo: true
-#| classes: fig-medium
-import numpy as np
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-
-X = np.array([[1, 2], [2, 3], [3, 1], [6, 5], [7, 7], [8, 6]])    # 点の座標（1行が 1 点）
-y = np.array([0, 0, 0, 1, 1, 1])                                  # 各点のクラス
-plt.scatter(X[y == 0, 0], X[y == 0, 1], c="red", marker="s", label="0")
-plt.scatter(X[y == 1, 0], X[y == 1, 1], c="blue", marker="o", label="1")
-plt.legend()
-plt.show()
-```
-
-::: {.callout-note}
-[ラベルごとに行を取り出し](#peek-np-mask-label){.peek}、クラスの数だけ `plt.scatter` を呼ぶ
-:::
-
-
-## グラフに縦線・横線を引きたい（`axvline`） {#peek-plt-axvline}
-
-```{python}
-#| echo: true
-#| classes: fig-medium
-import numpy as np
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-
-x = np.linspace(-3, 3, 100)
-plt.plot(x, x ** 2)
-plt.axvline(x=1, color="red", linestyle="--", label="x = 1")    # 縦線
-plt.axhline(y=4, color="gray", linestyle=":", label="y = 4")    # 横線
-plt.legend()
-plt.show()
-```
-
-
-## 2つのグラフを横に並べたい（`subplots`） {#peek-plt-subplots}
-
-```{python}
-#| echo: true
-#| classes: fig-medium
-import numpy as np
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-
-x = np.linspace(-3, 3, 100)
-fig, axes = plt.subplots(1, 2, figsize=(8, 3))   # 1行2列
-axes[0].plot(x, x ** 2)
-axes[0].set_title("x ** 2")
-axes[1].plot(x, np.abs(x))
-axes[1].set_title("abs(x)")
-plt.tight_layout()
-plt.show()
-```
-
-::: {.callout-note}
-- 3つ並べるときは `plt.subplots(1, 3)` にして、`axes[2]` まで使う
-- 1枚ずつ指定するときは、名前に `set_` が付く
-   - `plt.title` → `set_title`
-   - `plt.xlabel` → `set_xlabel`
-:::
-
-
-## 平面全体の格子点の座標を用意したい（`meshgrid`） {#peek-np-meshgrid}
-
-```{python}
-#| echo: true
-import numpy as np
-
-xs = np.array([0, 1, 2])
-ys = np.array([10, 20])
-xx, yy = np.meshgrid(xs, ys)
-print(xx)   # 各格子点の x 座標
-print(yy)   # 各格子点の y 座標
-grid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])   # 1行＝1個の格子点
-print(grid)
-
-# 二重の for で、x と y の全部の組み合わせを作るようなもの
-points = []
-for y in ys:
-    for x in xs:
-        points.append([x, y])
-print(np.array(points))   # 結果は、上の「1行＝1個の格子点」の表と同一
-```
-
-::: {.callout-note}
-`xs` の 3 個と `ys` の 2 個を組み合わせた、6 個の格子点（[grid point]{.en}）ができる
-:::
-
-
-## 予測の値で平面を塗り分けたい（`contourf`） {#peek-plt-contourf}
-
-```{python}
-#| echo: true
-#| classes: fig-medium
-import numpy as np
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-
-xx, yy = np.meshgrid(np.linspace(-2, 2, 200), np.linspace(-2, 2, 200))
-grid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])   # 1行＝1個の格子点
-
-# 分類器の代わりに「x + y が 0 より大きければ 1、そうでなければ 0」という規則で予測する
-z = (grid[:, 0] + grid[:, 1] > 0).astype(int)              # 格子点ごとの予測
-Z = z.reshape(xx.shape)                                    # 格子の形に戻す
-
-plt.contourf(xx, yy, Z, levels=1, colors=["lightcoral", "lightblue"])
-plt.show()
-```
-
-::: {.callout-note}
-- [格子点](#peek-np-meshgrid){.peek}を細かく取り、1点ずつ予測して、予測の値ごとに色を塗る
-- `z` を求める行を `z = model.predict(grid)` に置き換えると、分類器（[classifier]{.en}）の決定境界（[decision boundary]{.en}）の図になる
+- `42` は乱数の種（[seed]{.en}）。同じ種から同じ手順で乱数を作ると同じ値になる
+- `normal` の最初の引数は正規分布（[normal distribution]{.en}）の平均、次は標準偏差
+- 最後の `(3, 2)` は配列の形（出力の数, 入力の数）
 :::
