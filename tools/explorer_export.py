@@ -5,9 +5,10 @@
 #                              the interactive NN explorer (explorer/index.html)
 #   frozen/mnist-project.npz   everything mnist-project.qmd displays from MNIST
 #                              or from the trained network
-#   data/model.json            the trained parameters, as the student code of
-#                              mnist-project.qmd saves them (read by digit-app.qmd
-#                              and digit-arena.qmd; the same model is the sample of
+#   data/model.json            the trained parameters, as the student code at the
+#                              start of digit-app.qmd saves them after training as
+#                              mnist-project.qmd does (read by digit-app.qmd and
+#                              digit-arena.qmd; the same model is the sample of
 #                              the explorer, the app and the judging page)
 #
 #   moons : nn-multilayer.qmd  2-16-1, data/moons.csv, one data point per

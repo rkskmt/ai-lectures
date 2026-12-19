@@ -11,12 +11,14 @@
 #
 #   recipe   the deck's run (scale 0.01, lr 0.5, batch 128, 5 epochs, seed 0)
 #   init     weighted sums and Loss before training for scale 1.0 and 0.01,
-#            and 5 epochs with scale 1.0 / 0.1 / 0.01 for seeds 0-2
-#   tweak    the Tweak slide: full batch, lr 2.0, widths, 20 epochs, no / 255
+#            and 5 epochs with scale 0.1 / 0.01 for seeds 0-2
+#
+# The deck's 演習 (handed in) changes the training settings; its results are
+# not measured or logged here, because the repository is public.
 #
 # Log the printed numbers in doc/measured-log.md before a slide states them.
 #
-# Usage (repo root): python tools/measure_mnist.py [recipe|init|tweak ...]
+# Usage (repo root): python tools/measure_mnist.py [recipe|init ...]
 #                    (no argument: all arms)
 # Needs data/mnist.npz (https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz).
 
@@ -146,21 +148,12 @@ def arm_recipe():
 def arm_init():
     for scale in (1.0, 0.01):
         before_training(scale)
-    for scale in (1.0, 0.1, 0.01):
+    for scale in (0.1, 0.01):
         for seed in range(3):
             run(scale=scale, seed=seed, label="init")
 
 
-def arm_tweak():
-    run(batch_size=50000, label="tweak full batch")
-    run(lr=2.0, label="tweak lr 2.0")
-    for width in (8, 32, 512):
-        run(width=width, label="tweak width")
-    run(epochs=20, label="tweak 20 epochs (epochs 1, 5, 10, 15, 20)")
-    run(divide=1, label="tweak no / 255")
-
-
 if __name__ == "__main__":
-    arms = sys.argv[1:] or ["recipe", "init", "tweak"]
+    arms = sys.argv[1:] or ["recipe", "init"]
     for arm in arms:
-        {"recipe": arm_recipe, "init": arm_init, "tweak": arm_tweak}[arm]()
+        {"recipe": arm_recipe, "init": arm_init}[arm]()

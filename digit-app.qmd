@@ -3,11 +3,152 @@ title: "手書き数字アプリ"
 subtitle: "学習したNNを使い、読める字を増やす"
 ---
 
+## ここまで：手書きの数字を読むNNを学習するコード {#peek-mnist-all-code}
+
+[入力 784 → 隠れ層 128 → 出力 10 のNN](mnist-project.qmd#peek-mnist-architecture){.peek}を学習するコードを、1つのファイルにまとめる。
+
+- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) をダウンロードし、`data` フォルダに置く
+
+```{python}
+#| echo: true
+#| eval: false
+import numpy as np
+
+# データを読み込み、特徴量行列と one-hot のラベルにする
+data = np.load("data/mnist.npz")
+x_train, y_train = data["x_train"], data["y_train"]    # 訓練データ
+x_test, y_test = data["x_test"], data["y_test"]        # テストデータ
+
+def to_matrix(x):
+    rows = []
+    for i in range(len(x)):
+        img = x[i]                 # i 枚目の画像（28行28列）
+        row = img.reshape(-1)      # 1次元にする（784個）
+        rows.append(row / 255)     # 0〜1 にしてから積む
+    return np.array(rows)
+
+def one_hot(y):
+    Y = np.zeros((len(y), 10))
+    for i in range(len(y)):
+        Y[i, y[i]] = 1    # i 行目（i 番目のデータ）では、ラベルと同じ番号の列だけ 1 にする
+    return Y
+
+X_train = to_matrix(x_train)    # 6万行784列
+X_test = to_matrix(x_test)      # 1万行784列
+Y_train = one_hot(y_train)
+
+# 検証データ
+X_val, Y_val, y_val = X_train[50000:], Y_train[50000:], y_train[50000:]
+# 学習に使う5万枚
+X_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]
+
+# NN の部品
+def relu(Z):
+    return np.maximum(0, Z)
+
+def softmax(Z):
+    # 指数関数の値が大きくなりすぎないよう、列ごとに最大値を引く（結果は変わらない）
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    E = np.exp(U)
+    return E / np.sum(E, axis=0, keepdims=True)    # 列ごとの合計で割る
+
+def forward(X, W1, b1, W2, b2):
+    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）
+    H = relu(Z1)         # 隠れ層の出力
+    Z2 = W2 @ H + b2     # 出力層の重み付き和
+    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）
+    return Z1, H, Z2, P    # Z2 は Loss、P は予測と逆伝播に使う
+
+def cross_entropy(Y, Z):
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    # np.log(softmax(Z)) と同じ値を、確率を経由せずに求める
+    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
+    return -np.sum(Y.T * log_P, axis=0)    # Y.T は1列が1データ（Z と同じ向き）
+
+def backward(X, Y, Z1, H, P, W2):
+    delta2 = P - Y.T                          # 出力層の delta（Y.T は1列が1データ）
+    d_W2 = delta2 @ H.T / len(X)              # まとめたデータの平均
+    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
+
+    delta1 = (W2.T @ delta2) * (Z1 > 0)       # 隠れ層の delta（Z1 > 0 の位置だけ残す）
+    d_W1 = delta1 @ X / len(X)                # 第1層の入力 X.T を転置すると X に戻る
+    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
+    return d_W1, d_b1, d_W2, d_b2
+
+def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
+    W1 = W1 - lr * d_W1
+    b1 = b1 - lr * d_b1
+    W2 = W2 - lr * d_W2
+    b2 = b2 - lr * d_b2
+    return W1, b1, W2, b2
+
+# ミニバッチで学習する
+rng = np.random.default_rng(0)
+W1 = rng.normal(0, 0.01, (128, 784))
+b1 = np.zeros((128, 1))
+W2 = rng.normal(0, 0.01, (10, 128))
+b2 = np.zeros((10, 1))
+lr = 0.5
+batch_size = 128
+idx = np.arange(len(X_train))                    # 画像の番号 0〜49999
+
+for epoch in range(5):
+    rng.shuffle(idx)                             # 番号をランダムに並べ替える
+    loss_sum = 0.0
+    for start in range(0, len(X_train), batch_size):
+        batch = idx[start:start + batch_size]    # 128枚分の番号
+        Xb, Yb = X_train[batch], Y_train[batch]
+        Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
+        loss_sum += np.sum(cross_entropy(Yb, Z2))
+        d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
+        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+
+    # 学習に使っていない検証データで正答率を測る
+    Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
+    acc = np.mean(np.argmax(P, axis=0) == y_val)
+    print(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
+
+# テストデータの正答率
+Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
+pred = np.argmax(P, axis=0)
+print(f"test accuracy: {np.mean(pred == y_test):.2%}")
+```
+
+
+## 学習したパラメータを保存する {#peek-save-model}
+
+```{python}
+#| echo: true
+#| eval: false
+import json
+
+def save_model(path, name, W1, b1, W2, b2):
+    """名前とパラメータを、JSON ファイルに保存する"""
+    model = {"name": name,
+             "W1": W1.round(4).tolist(), "b1": b1.round(4).tolist(),
+             "W2": W2.round(4).tolist(), "b2": b2.round(4).tolist()}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(model, f)
+
+save_model("data/model.json", "見本", W1, b1, W2, b2)
+```
+
+::: {.caption-note .left}
+- `round(4)`：小数点以下4桁に丸める
+- `tolist()`：array を、Python のリストに変える
+- `json.dump(model, f)`：辞書を、JSON 形式でファイルに書き込む
+- `"見本"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
+:::
+
+- 保存した `model.json` を読み込めば、学習し直さずに予測を計算できる
+   - Python からも、Web のアプリからも読み込める
+
+
 ## 自分の字をNNに読ませる {#peek-app}
 
 「6」を少しずつ傾けて書いてみよう。自分にはまだ 6 に見えるのに、NNが読み間違えることはあるか？
 
-[保存した `model.json`](mnist-project.qmd#peek-save-model){.peek} があれば、書く前にアプリにドロップ（なければ見本のNNを使う）
+[保存した `model.json`](#peek-save-model){.peek} があれば、書く前にアプリにドロップ（なければ見本のNNを使う）
 
 <iframe src="explorer/digit-app.html" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 

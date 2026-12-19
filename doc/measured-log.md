@@ -60,7 +60,7 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
 ### MNIST in NumPy (mnist-project)
 
-Recipe: 784-128-10, ReLU, softmax + cross entropy, weights N(0, 0.01), biases 0, lr 0.5, batch 128, 5 epochs, `np.random.default_rng(0)` for the weights and then for `rng.shuffle(idx)` once per epoch. Data: `data/mnist.npz` (not committed; its four arrays equal the original idx files). The network trains on the first 50,000 training images; the last 10,000 are the validation data, on which every comparison (initial values, Tweak rows, app experiments, rejection threshold, rounding) is made. The test data is read once, after training.
+Recipe: 784-128-10, ReLU, softmax + cross entropy, weights N(0, 0.01), biases 0, lr 0.5, batch 128, 5 epochs, `np.random.default_rng(0)` for the weights and then for `rng.shuffle(idx)` once per epoch. Data: `data/mnist.npz` (not committed; its four arrays equal the original idx files). The network trains on the first 50,000 training images; the last 10,000 are the validation data, on which every comparison (initial values, app experiments, rejection threshold, rounding) is made. The test data is read once, after training.
 
 The weight scale is 0.01 rather than 0.1 because of the weight images: both scales reach the same accuracy, but with 0.1 the initial noise stays as large as what is learned and hides the patterns.
 
@@ -81,23 +81,13 @@ Measured by `tools/measure_mnist.py` (same code; seed 0 unless stated; 5 epochs;
 | change | train Loss per epoch | validation accuracy per epoch (%) | test after training (%) |
 |---|---|---|---|
 | recipe (scale=0.01, lr=0.5, seed=0, width=128, batch=128, epochs=5, /255) | 0.4344, 0.1619, 0.1145, 0.0877, 0.0730 | 94.85, 96.27, 96.73, 96.94, 97.13 | 97.16 |
-| init scale=1.0, seed=0 | 2.9720, 0.6339, 0.4833, 0.4019, 0.3501 | 80.61, 86.47, 86.13, 88.95, 89.63 | 88.92 |
-| init scale=1.0, seed=1 | 2.4484, 0.5386, 0.4032, 0.3412, 0.2969 | 84.62, 88.71, 89.44, 91.18, 91.31 | 91.23 |
-| init scale=1.0, seed=2 | 2.8845, 0.5483, 0.4150, 0.3454, 0.3020 | 85.02, 87.42, 90.15, 91.29, 91.14 | 90.37 |
 | init scale=0.1, seed=0 | 0.3378, 0.1473, 0.1066, 0.0819, 0.0670 | 95.35, 96.32, 96.98, 97.26, 97.20 | 97.18 |
 | init scale=0.1, seed=1 | 0.3284, 0.1460, 0.1037, 0.0821, 0.0662 | 94.61, 96.34, 96.70, 97.09, 97.22 | 97.19 |
 | init scale=0.1, seed=2 | 0.3309, 0.1455, 0.1051, 0.0844, 0.0684 | 95.01, 96.03, 96.37, 97.27, 96.34 | 96.16 |
 | init scale=0.01, seed=1 | 0.4338, 0.1646, 0.1136, 0.0890, 0.0724 | 94.28, 96.11, 96.99, 97.34, 97.28 | 97.20 |
 | init scale=0.01, seed=2 | 0.4247, 0.1624, 0.1141, 0.0900, 0.0724 | 94.46, 96.10, 96.48, 97.37, 96.31 | 96.45 |
-| tweak full batch (batch=50000) | 2.3025, 2.2974, 2.2915, 2.2837, 2.2728 | 30.34, 40.71, 46.00, 48.30, 49.08 | 47.84 |
-| tweak lr=2.0 | 2.1657, 2.0964, 2.3046, 2.3048, 2.3039 | 19.77, 10.64, 9.91, 10.64, 10.64 | 11.35 |
-| tweak width=8 | 0.6373, 0.3486, 0.3195, 0.3040, 0.2905 | 89.10, 90.65, 89.65, 90.88, 92.21 | 91.83 |
-| tweak width=32 | 0.4933, 0.2036, 0.1579, 0.1330, 0.1150 | 93.00, 95.62, 93.48, 95.97, 96.27 | 95.78 |
-| tweak width=512 | 0.3938, 0.1499, 0.1027, 0.0778, 0.0619 | 94.84, 96.55, 97.21, 97.08, 97.70 | 97.62 |
-| tweak no /255 (divide=1) | 349199.0170, 2.3019, 2.3020, 2.3020, 2.3020 | 10.64, 10.64, 10.64, 10.64, 10.64 | 11.35 |
 
-- With 20 epochs, training losses at epochs 1, 5, 10, 15 and 20 are 0.4344, 0.0730, 0.0322, 0.0148 and 0.0072. Validation accuracies are 94.85%, 97.13%, 97.79%, 98.14% and 98.06%. Final train accuracy is 99.97%.
-- The Tweak slide uses the rows N(0, 1) seed 0, full batch, widths 8 and 512, and 20 epochs. Slides state none of the rows that depend on another seed.
+- Slides state none of the rows that depend on another seed.
 - Take-home code (photo of a digit): checked with test image 3 (a 0) saved as a PNG, enlarged and placed off-centre on a white sheet; it prints 予測: 0. (The check used a network trained on all 60,000 images, not the recipe's network.)
 
 ### Using the trained network (digit-app, digit-arena)
@@ -113,7 +103,7 @@ The network in `data/model.json` uses four decimal places (test 97.16%, validati
 - **Rejection thresholds** (share answered / accuracy on answered images) give 0.5 → 99.3% / 97.57%, 0.7 → 96.9% / 98.58%, 0.9 → 92.1% / 99.38%, 0.99 → 77.1% / 99.88%.
 - **Non-digit inputs** give 8 with 71.1% for uniform noise, 8 with 67.1% for an all-black image, 5 with 27.3% for the inverted 7, 4 with 50.0% for A and 4 with 84.7% for K.
 - **7×7 erasure** on test images 3, 2, 1, 18, 4, 15, 11, 0, 61, 7 for digits 0–9 gives minimum true-class probabilities 0.0631, 0.0243, 0.0024, 0.0009, 0.3864, 0.0985, 0.6771, 0.8233, 0.0009, 0.0004. The predictions for 6 and 7 remain correct at all 784 positions.
-- `data/model.json` (836 KB) equals the file the student code of mnist-project writes. The explorer, the app and the judging page share one forward pass (`explorer/digit-model.js`).
+- `data/model.json` (836 KB) equals the file the student code at the start of digit-app writes (the training code of mnist-project, then `save_model`). The explorer, the app and the judging page share one forward pass (`explorer/digit-model.js`).
 
 Validation results from `tools/measure_augment.py` for unmodified images, rotations by +30° and −30°, and thickened strokes. The second sample model (`explorer/data_more.js`, rotation and stroke augmentation) scores 97.95% on the test set.
 
@@ -140,6 +130,9 @@ Measured by `tools/measure_inference.py` (the recipe network, on the validation 
 - Two-node combination slide (nn-multilayer): h1 = σ(10 x1), h2 = σ(10 x2), p = σ(10 h1 + 10 h2 − 15); with h1, h2 at 0 or 1, z = −15, −5, −5, 5 and p = 0.0000 (3.1e−7), 0.0067, 0.0067, 0.9933. Without σ in the hidden nodes the same weights give z = 100 x1 + 100 x2 − 15
 - Fold-bend slide (nn-multilayer, the hand-computed network of the Forward slides): where h1 > 0 and h2 = 0, Z2 = 0.15 x1 - 0.1 x2 - 0.05; where both are positive, Z2 = 0.27 x1 - 0.28 x2 - 0.05 (both checked against the network on 20,000 random points); where h1 = 0, Z2 <= -0.1. The boundary bends at (0.6, 0.4), on the fold of h2.
 - Softmax and hard/soft example (mnist-project): Z = (1.0, 3.0, 2.0) → e^Z = (2.718, 20.086, 7.389), sum 30.1929, P = (0.0900, 0.6652, 0.2447); hard choice (0, 1, 0)
+- Scoring example (mnist-project, slides `peek-multi-q` and `peek-multi-cross-entropy`): probabilities assumed on the slide (0.09, 0.67, 0.24); label class 1 → −log 0.67 = 0.4005, label class 0 → −log 0.09 = 2.4079 (slide: ≈0.40, ≈2.41)
+- Cross-entropy code (mnist-project, slide `peek-log-loss-code`): Z columns (1, 3, 2) and (1, 1, 1) with labels class 0 and class 2 → softmax (0.090, 0.665, 0.245) and (0.333, 0.333, 0.333), losses 2.408 and 1.099
+- Log of softmax (mnist-project, slide `peek-log-softmax`): z = (1000, 0, 999) → softmax (0.7311, 0.0, 0.2689), the class-1 probability is exactly 0.0 in float64, `np.log` gives (−0.313, −inf, −1.313); with label class 0, −Σ y_k log p_k is nan (0 × −inf); computed from u = z − max as u − log Σ e^u it is 0.313
 - Softmax example (mnist-project): Z = (2.0, 1.0, 0.1) → e^Z = (7.389, 2.718, 1.105), sum 11.2125, P = (0.659, 0.242, 0.099); cross entropy of the first class −log 0.659 = 0.417, and −log(1/3) = 1.099 for three equal probabilities
 - pytorch-intro (reference deck; output saved by `tools/freeze_cells.py pytorch-intro.qmd --write`, `torch.manual_seed(0)`, CPU, 4 threads; a second run on the same machine saved the same text): autograd on the 2-2-1 example gives the gradients of nn-multilayer (−0.2438, −0.1219, −0.1463, −0.4875); moons 2-16-1 with SGD lr 0.5 → Loss 0.0024, 100.0% after 4000 epochs; MNIST 784-128-10 with SGD lr 0.5, batch 128, trained on the first 50,000 training images → validation accuracy 95.05, 96.78, 97.34, 96.91, 97.57% per epoch; with a second hidden layer of 64 → 95.66, 96.36, 97.00, 96.21, 97.62%. No slide states these numbers in its text
 - Worked example of nn-logistic (one neuron, x = (1.0, 0.5), y = 1, w = (0.3, −0.2), b = 0.1, lr 0.5): z = 0.3, p = 0.574443, ℓ = 0.554355, delta = −0.425557, d_w = (−0.425557, −0.212779); after the update w = (0.512779, −0.093611), b = 0.312779, p = 0.685411, ℓ = 0.377736. Exercise (batch of A and x = (−1.0, 2.0), y = 0): p_B = 0.354344, d_w = (−0.389951, 0.247954), d_b = −0.035607, w = (0.494975, −0.323977), b = 0.117803

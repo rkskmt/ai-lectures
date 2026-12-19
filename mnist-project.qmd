@@ -254,6 +254,23 @@ print("| $p_k$ | " + " | ".join(f"{v:.3f}" for v in demo_p) + f" | {np.sum(demo_
 ```
 
 
+## 2クラスのソフトマックスは、ロジスティック関数 {#peek-softmax-sigmoid}
+
+- クラス 0 とクラス 1 の2クラスで、ソフトマックスを計算する
+
+$$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \sigma(z_1 - z_0)$$
+
+::: {.caption-note}
+2つ目の等号：分子と分母を $e^{z_1}$ で割る
+:::
+
+- [ロジスティック回帰](logistic-regression.qmd#peek-logistic-structure){.peek}の $p = \sigma(z)$ は、$z_0 = 0$、$z_1 = z$ としたときの $p_1$
+
+::: {.takeaway}
+ソフトマックスは、ロジスティック関数を多クラスに広げたもの
+:::
+
+
 ## 【余談】softmaxは何がソフト？
 たとえば入力が [1, 3, 2] の場合
 
@@ -324,79 +341,10 @@ print(softmax(z_big))                   # [0, -1000] から計算する
 - 最大値を引けば値はすべて 0 以下になり、最大の項は $e^0=1$
    - マイナス側に大きい項は 0 に丸められるだけ（`np.exp(-1000)` は `0.0`）
    - 分母は 1 以上なので、0 で割ることはない
-- 0 に丸められて困るのは、log を取るときだけ（`np.log(0)` は $-\infty$）
-   - [交差エントロピー](#peek-multi-cross-entropy){.peek}では、確率を経由せずに対数を直接求める
 :::
 
 
-## ラベルを one-hot にする {#peek-one-hot}
-
-- [2クラスのバッチ版](nn-deep.qmd#peek-batch-code){.peek}では、1行の確率 `P` からラベル `y` を引いた
-- 10クラスでは確率が1件に10個あるので、正解も1件につき10個の数にする
-- **one-hot 表現（[one-hot encoding]{.en}）**：ラベルのクラスの位置だけを 1、ほかを 0 にした表し方
-   - `Y` は `X` と同じく1行が1データ（1件分を $\mathbb{y}$ と書く）
-
-```{python}
-#| echo: true
-def one_hot(y):
-    Y = np.zeros((len(y), 10))
-    for i in range(len(y)):
-        Y[i, y[i]] = 1    # i 行目（i 番目のデータ）では、ラベルと同じ番号の列だけ 1 にする
-    return Y
-
-print(one_hot(np.array([5, 0, 4])))
-```
-
-```{python}
-#| echo: true
-#| eval: false
-Y_train = one_hot(y_train)
-print(Y_train.shape)
-print(y_train[0], Y_train[0])
-```
-
-```{python}
-#| echo: false
-_show("onehot_lines")
-```
-
-
-## 多クラスの交差エントロピー（[Cross Entropy]{.en}） {#peek-multi-cross-entropy}
-
-$$\ell = -\sum_k y_k \log p_k$$
-
-- 正解クラスだけ $y_k=1$ なので、残るのは [$-\log$（正解クラスの確率）](logistic-regression.qmd#peek-neglog){.peek}
-- [二値交差エントロピー](logistic-regression.qmd#peek-binary-cross-entropy){.peek}は、この式の2クラスの場合
-
-- 確率が 0 に丸められると、`np.log(0)` は $-\infty$ になる
-- [softmax の実装](#peek-softmax-code){.peek}と同様に最大値を引いた $u_k=z_k-\max_j z_j$ から、対数を直接求める
-
-$$\log p_k=\log\frac{e^{u_k}}{\sum_j e^{u_j}}
-=u_k-\log\sum_j e^{u_j}$$
-
-
-## 重み付き和から1件ずつの Loss を求める {#peek-log-loss-code}
-
-[例の `Z`](#peek-softmax-code){.peek} から列ごとに $\ell=-\sum_k y_k\log p_k$ を計算する。
-
-```{python}
-#| echo: true
-def cross_entropy(Y, Z):
-    U = Z - np.max(Z, axis=0, keepdims=True)
-    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
-    return -np.sum(Y.T * log_P, axis=0)    # Y.T は1列が1データ（Z と同じ向き）
-
-Y = np.array([[1.0, 0.0, 0.0],
-              [0.0, 0.0, 1.0]])    # 1行＝1データ（ラベルはクラス 0 とクラス 2）
-print(cross_entropy(Y, Z).round(3))
-```
-
-::: {.caption-note .left}
-1件目は約 $-\log 0.090$、2件目は $-\log (1/3)$
-:::
-
-
-## 多クラスの `forward` {#peek-mnist-forward}
+## 出力層の sigmoid を softmax に替える {#peek-mnist-forward}
 
 ```{.d2 sketch="true" width="88%"}
 direction: right
@@ -429,30 +377,339 @@ def forward(X, W1, b1, W2, b2):
 :::
 
 - `Z2` と `P` はともに「クラス数 × 件数」。各列が1件分
-- [Loss](#peek-log-loss-code){.peek} は `cross_entropy(Y, Z2)` で計算する
 
 
-## 出力層の誤差を求める {#peek-softmax-delta}
+## {background-color="white" .center .break-slide}
 
-正解がクラス $c$ の画像1枚について、[交差エントロピー](#peek-multi-cross-entropy){.peek}に[ソフトマックス](#peek-softmax){.peek}の式を代入する。
+::: {.break-title}
+確率から Loss を作る
+:::
 
-$$\ell = -\log p_c
-= -\log\frac{e^{z_c}}{\sum_j e^{z_j}}
-= -z_c + \log\sum_j e^{z_j}$$
 
-クラス $k$ の重み付き和 $z_k$ で微分する。
+## Loss は、予測の外れ具合を測る目安 {#peek-mnist-loss-role}
 
-- 第1項 $-z_c$ の微分は、$k=c$ なら $-1$、それ以外なら $0$（[one-hot 表現](#peek-one-hot){.peek}で $-y_k$）
-- 第2項は連鎖律で微分する（$\sum_j e^{z_j}$ のうち $z_k$ を含むのは $e^{z_k}$ だけ）
+10個の確率とラベルから、1件につき1つの Loss $\ell$ を求める。
 
-$$\frac{\partial\ell}{\partial z_k}
-= -y_k + \frac{1}{\sum_j e^{z_j}}\,e^{z_k}
-= -y_k + p_k
-= p_k-y_k$$
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-medium
+# The "5" image of the structure figure: its ten probabilities and its label give one Loss
+fig, ax = plt.subplots(figsize=(8.75, 4.9))    # same units per inch on both axes as the structure figure
+ax.set_xlim(4, 24)
+ax.set_ylim(-0.55, 10.65)
+ax.axis("off")
+for x, title in [(6, "Hidden (ReLU)"), (13, "Output (softmax)"), (21.5, "Loss")]:
+    ax.text(x, 10.15, title, ha="center", va="center", fontsize=13, weight="bold")
+
+loss_rows = [(1, 8), (2, 6.6), (3, 5.2), (127, 2.4), (128, 1)]
+for j, row_y in loss_rows:
+    ax.add_patch(plt.Circle((6, row_y), 0.63, fc="#fdebd0", ec="#a45812", zorder=3))
+    ax.text(6, row_y, f"$h_{{{j}}}$", ha="center", va="center", fontsize=12, zorder=4)
+ax.text(6, 3.8, r"$\vdots$", ha="center", va="center", fontsize=19)
+
+for k, prob in enumerate(demo_p):
+    row_y = 9 - k
+    color = "#b64312" if k == digit else "#24476b"
+    for _, source_y in loss_rows:
+        ax.plot([6, 13], [source_y, row_y], color="#cbd6e0", lw=0.8, zorder=1)
+    ax.add_patch(plt.Circle((13, row_y), 0.44, fc="#e4f2ff", ec=color, zorder=3))
+    ax.text(13, row_y, str(k), ha="center", va="center", fontsize=12, color=color, weight="bold", zorder=4)
+    ax.text(14, row_y, f"$p_{k} = {prob:.3f}$", va="center", fontsize=12, color=color)
+    ax.plot([16.6, 19.9], [row_y, 4.5], color="#cbd6e0", lw=0.8, zorder=1)
+
+ax.add_patch(plt.Rectangle((19.9, 3.7), 3.2, 1.6, fc="#f5eef8", ec="#8e44ad", lw=1.5, zorder=3))
+ax.text(21.5, 4.5, r"Loss $\ell$", ha="center", va="center", fontsize=14, zorder=4)
+ax.add_patch(plt.Rectangle((20.1, 0.3), 2.8, 1.2, fc="#e1f5ff", ec="#24476b", lw=1.2, zorder=3))
+ax.text(21.5, 0.9, f"label: {digit}", ha="center", va="center", fontsize=12, zorder=4)
+ax.annotate("", xy=(21.5, 3.7), xytext=(21.5, 1.5),
+            arrowprops={"arrowstyle": "-|>", "color": "#53687c", "lw": 1.5})
+plt.tight_layout(pad=0.1)
+plt.show()
+```
+
+::: {.callout-note title="（今まで通り）Loss は更新には不要"}
+- **表示**：Loss の値は、学習の進み具合を見る目安
+- **更新**：Loss を重み付き和で微分した出力層の誤差（デルタ）だけで計算できる。[何故か](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}、このデルタの計算にはLossが不要。
+:::
+
+
+## ラベルのクラスに出した確率 $q$ を $-\log q$ で採点する {#peek-multi-q}
+
+3クラスの分類で、softmax がクラス 0, 1, 2 に確率 0.09, 0.67, 0.24 を配ったとする。この予測の良し悪しは、ラベルで決まる。
+
+[ラベルのクラスに出した確率 $q$](logistic-regression.qmd#peek-q-condition){.peek} を [$-\log q$](logistic-regression.qmd#peek-neglog){.peek} で採点する。
+
+- ラベルがクラス 1 なら $\ell=-\log p_1=-\log 0.67\approx0.40$
+- ラベルがクラス 0 なら $\ell=-\log p_0=-\log 0.09\approx2.41$
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-small
+# The probabilities assumed on the slide; the loss reads only the bar of the label's class
+demo_ce_p = np.array([0.09, 0.67, 0.24])
+fig, axes = plt.subplots(1, 2, figsize=(8.0, 2.8), sharey=True)
+for ax, demo_label in zip(axes, [1, 0]):
+    ax.bar(range(3), demo_ce_p, color=["#e74c3c" if k == demo_label else "#cbd6e0" for k in range(3)])
+    ax.text(demo_label, demo_ce_p[demo_label] + 0.04, "$q$", ha="center", fontsize=13, color="#e74c3c")
+    ax.set_title(f"label: class {demo_label}", fontsize=11)
+    ax.set_xticks(range(3))
+    ax.set_xlabel("class $k$")
+axes[0].set_ylabel("$p_k$")
+axes[0].set_ylim(0, 1)
+plt.tight_layout()
+plt.show()
+```
 
 ::: {.takeaway}
-[2クラスのとき](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}と同じ「予測確率 − 正解」を全クラス・全画像について並べると `delta2 = P - Y.T`
+確率の合計は 1 なので、$q$ が 1 に近づけば、ほかのクラスの確率は 0 に近づく
 :::
+
+
+## 多クラスの交差エントロピー（[Cross Entropy]{.en}） {#peek-multi-cross-entropy}
+
+2クラスでは、[ラベル $y$（0/1）を掛けて、$q$ に当たる項だけを残した](logistic-regression.qmd#peek-binary-cross-entropy){.peek}。多クラスでは、クラスごとに 0/1 を用意し、1件分を $\mathbb{y}$ と書く。
+
+$$\ell=-\sum_k y_k\log p_k$$
+
+::: {.caption-note .left}
+- $p_k$：softmax がクラス $k$ に配った確率
+- $y_k$：クラス $k$ がラベルなら 1、違えば 0
+:::
+
+確率が 0.09, 0.67, 0.24 でラベルがクラス 1 のとき、$\mathbb{y}=\begin{pmatrix}0\\1\\0\end{pmatrix}$ を代入する。
+
+$$\ell=-(0\cdot\log 0.09+1\cdot\log 0.67+0\cdot\log 0.24)=-\log 0.67$$
+
+::: {.caption-note}
+$y_k=0$ の項が消えて、$-\log q$ だけが残る
+:::
+
+::: {.caption-note}
+$\ell=-\sum_k y_k\log p_k$ を2クラスで書くと[二値交差エントロピー](logistic-regression.qmd#peek-cross-entropy){.peek}になる
+:::
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+出力層の誤差を求める
+:::
+
+
+## softmax の微分：$p_c$ を $z_k$ で微分する {#peek-softmax-derivative}
+
+ラベルがクラス $c$ の画像1枚について、Loss は $z$ から2段で計算している。
+
+$$z_0,\ldots,z_9 \;\xrightarrow{\;\text{softmax}\;}\; p_c \;\xrightarrow{\;\text{交差エントロピー}\;}\; \ell=-\log p_c$$
+
+- $\ell$ が使うのは、ラベルと同じクラスの確率 $p_c$ だけ
+- $p_c$ の分母には、すべての $z_k$ が入っている
+   - $k=c$ と $k\neq c$ の2通りに分けて求める
+
+
+## softmax の微分：$k=c$ はロジスティック関数の微分と同じ手順 {#peek-softmax-derivative-c}
+
+$k=c$ では、$p_c$ をロジスティック関数の形に書き直す。
+
+$$p_c=\frac{e^{z_c}}{\sum_j e^{z_j}}
+=\frac{e^{z_c}}{e^{z_c}+\sum_{j\neq c}e^{z_j}}
+=\frac{1}{1+\sum_{j\neq c}e^{z_j-z_c}}$$
+
+::: {.caption-note .left}
+- 2つ目の等号：$\sum_j e^{z_j}$ を $e^{z_c}$ とそれ以外に分ける
+- 3つ目の等号：分子と分母を $e^{z_c}$ で割る（$e^{z_j}/e^{z_c}=e^{z_j-z_c}$）
+:::
+
+$A=\sum_{j\neq c}e^{z_j-z_c}$ とおくと $p_c=\dfrac{1}{1+A}$ で、[ロジスティック関数](logistic-regression.qmd#peek-chain-rule){.peek} $\dfrac{1}{1+e^{-z}}$ の $e^{-z}$ を $A$ に置き換えた形になる。
+
+- 外側：$(\;)^{-1}$
+- 内側：$1+A$（各項 $e^{z_j-z_c}$ を $z_c$ で微分すると[内側の微分 $-1$](logistic-regression.qmd#peek-exp-derivative){.peek} が掛かって $-e^{z_j-z_c}$）
+
+$$\begin{aligned}
+\frac{\partial p_c}{\partial z_c}
+&=\underbrace{-(1+A)^{-2}}_{\text{外側の微分}}\underbrace{(-A)}_{\text{内側の微分}}
+=\frac{A}{(1+A)^2} \\
+&=\frac{1}{1+A}\cdot\frac{A}{1+A}
+=p_c(1-p_c)
+\end{aligned}$$
+
+::: {.caption-note}
+$1-p_c=1-\dfrac{1}{1+A}=\dfrac{A}{1+A}$
+:::
+
+::: {.takeaway}
+$k=c$ の微分は、[$\dfrac{dp}{dz}=p(1-p)$](logistic-regression.qmd#peek-logistic-dp-p){.peek} と同じ形の $p_c(1-p_c)$
+:::
+
+
+## softmax の微分：$k\neq c$ では $-p_c\,p_k$ {#peek-softmax-derivative-other}
+
+$k\neq c$ では、$z_k$ は $p_c$ の分母にだけある。$p_c=e^{z_c}\left(\sum_j e^{z_j}\right)^{-1}$ を合成関数として微分する。
+
+- $e^{z_c}$：$z_k$ を含まないので定数
+- 外側：$(\;)^{-1}$
+- 内側：$\sum_j e^{z_j}$（$z_k$ を含むのは $e^{z_k}$ だけ）
+
+$$\frac{\partial p_c}{\partial z_k}
+=e^{z_c}\underbrace{\left(-\Bigl(\sum_j e^{z_j}\Bigr)^{-2}\right)}_{\text{外側の微分}}\underbrace{e^{z_k}}_{\text{内側の微分}}
+=-\frac{e^{z_c}}{\sum_j e^{z_j}}\cdot\frac{e^{z_k}}{\sum_j e^{z_j}}
+=-p_c\,p_k$$
+
+::: {.takeaway}
+2クラスにはなかった項で、これも確率だけで書ける
+:::
+
+
+## 2つの微分を掛けると $p_k-y_k$ になる {#peek-softmax-delta}
+
+[交差エントロピー](#peek-multi-cross-entropy){.peek} $\ell=-\log p_c$ を $p_c$ で微分すると $-\dfrac{1}{p_c}$。連鎖律で、softmax の微分と掛ける。
+
+$$\frac{\partial\ell}{\partial z_k}=\frac{\partial\ell}{\partial p_c}\frac{\partial p_c}{\partial z_k}$$
+
+- **$k=c$ のとき**：
+
+$$\frac{\partial\ell}{\partial z_c}
+=\underbrace{\left(-\frac{1}{p_c}\right)}_{\partial\ell/\partial p_c}
+ \underbrace{p_c(1-p_c)}_{\partial p_c/\partial z_c}
+=p_c-1=p_c-y_c$$
+
+- **$k\neq c$ のとき**：
+
+$$\frac{\partial\ell}{\partial z_k}
+=\underbrace{\left(-\frac{1}{p_c}\right)}_{\partial\ell/\partial p_c}
+ \underbrace{(-p_c\,p_k)}_{\partial p_c/\partial z_k}
+=p_k=p_k-0=p_k-y_k$$
+
+::: {.caption-note}
+[$y_k$ はクラス $k$ がラベルなら 1、違えば 0](#peek-multi-cross-entropy){.peek}なので $y_c=1$、$y_k=0$
+:::
+
+::: {.takeaway}
+すべて「予測確率 − 正解」なので、全データをそれぞれ行列として積むと `delta2 = P - Y.T`。つまり、いつも通り Loss は使わずに delta を計算可能
+:::
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+学習を実装する
+:::
+
+
+## 実装するNN：入力 784 → 隠れ層 128 → 出力 10 {#peek-mnist-architecture}
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-medium
+# Layers drawn as boxes whose height grows with the square root of the number of nodes;
+# everything is local to the function so that no name reaches the student cells.
+from matplotlib.patches import Polygon
+
+
+def _draw_architecture():
+    def mix(a, b, t):
+        return tuple((1 - t) * np.array(plt.matplotlib.colors.to_rgb(a))
+                     + t * np.array(plt.matplotlib.colors.to_rgb(b)))
+
+    def cuboid(ax, left, height, color, edge, width=0.55, dx=1.0, dy=0.7):
+        """Front, top and right faces of a box centred on y = 0; returns its left and right edges."""
+        y0, y1 = -height / 2, height / 2
+        faces = [([(left, y0), (left + width, y0), (left + width, y1), (left, y1)], color),
+                 ([(left, y1), (left + width, y1), (left + width + dx, y1 + dy), (left + dx, y1 + dy)],
+                  mix(color, "white", 0.45)),
+                 ([(left + width, y0), (left + width + dx, y0 + dy), (left + width + dx, y1 + dy), (left + width, y1)],
+                  mix(color, edge, 0.35))]
+        for points, face in faces:
+            ax.add_patch(Polygon(points, closed=True, fc=face, ec=edge, lw=1.3, zorder=3))
+        return (left, y0, y1), (left + width + dx, y0 + dy, y1 + dy)
+
+    def fan(ax, right_edge, left_edge):
+        (xa, a0, a1), (xb, b0, b1) = right_edge, left_edge
+        ax.add_patch(Polygon([(xa, a0), (xb, b0), (xb, b1), (xa, a1)], closed=True,
+                             fc="#dfe7ef", ec="none", alpha=0.55, zorder=1))
+        for ya, yb in [(a0, b0), (a1, b1)]:
+            ax.plot([xa, xb], [ya, yb], color="#a3b1bf", lw=0.9, ls=(0, (4, 3)), zorder=2)
+
+    fig, ax = plt.subplots(figsize=(11.0, 4.6))
+    ax.set_xlim(-3.6, 17.4)
+    ax.set_ylim(-5.0, 5.1)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    ax.imshow(frozen["first16"][0], cmap="gray_r", extent=(-3.4, -0.6, -1.4, 1.4), zorder=3)
+    ax.add_patch(plt.Rectangle((-3.4, -1.4), 2.8, 2.8, fill=False, ec="#53687c", lw=1, zorder=4))
+    ax.text(-2.0, -1.9, "28 × 28", ha="center", va="top", fontsize=11)
+    ax.annotate("", xy=(1.25, 0), xytext=(-0.35, 0),
+                arrowprops={"arrowstyle": "-|>", "color": "#53687c", "lw": 1.8})
+    ax.text(0.45, 0.25, "flatten", ha="center", va="bottom", fontsize=10, color="#53687c")
+
+    edges = []
+    for left, nodes, color, edge, name in [(1.5, 784, "#a9d3f5", "#1f4e79", "Input\n784"),
+                                           (7.3, 128, "#f8c48f", "#9c4f0e", "Hidden (ReLU)\n128"),
+                                           (12.3, 10, "#a8e0c0", "#1b6e45", "Output (softmax)\n10")]:
+        edges.append(cuboid(ax, left, 0.27 * np.sqrt(nodes), color, edge))
+        ax.text(left + 0.78, -4.05, name, ha="center", va="top", fontsize=12, linespacing=1.4)
+    fan(ax, edges[0][1], edges[1][0])
+    fan(ax, edges[1][1], edges[2][0])
+    ax.text(5.15, 0.35, "$W^{[1]}$\n128 × 784", ha="center", va="center", fontsize=12, linespacing=1.5)
+    ax.text(10.55, 0.35, "$W^{[2]}$\n10 × 128", ha="center", va="center", fontsize=12, linespacing=1.5)
+
+    ax.annotate("", xy=(15.2, 0.35), xytext=(14.0, 0.35),
+                arrowprops={"arrowstyle": "-|>", "color": "#53687c", "lw": 1.8})
+    ax.text(15.35, 0.35, r"$p_0, \ldots, p_9$", ha="left", va="center", fontsize=12)
+    plt.tight_layout(pad=0.2)
+    plt.show()
+
+
+_draw_architecture()
+```
+
+::: {.table-style widths="16%,18%,66%"}
+| パラメータ | 形 | 中身 |
+|---|---|---|
+| `W1` | (128, 784) | 隠れ層のノード1個につき、784個の重みを1行に並べる |
+| `b1` | (128, 1) | 隠れ層のノード1個につき、バイアス1個 |
+| `W2` | (10, 128) | 出力層のノード1個につき、128個の重みを1行に並べる |
+| `b2` | (10, 1) | 出力層のノード1個につき、バイアス1個 |
+:::
+
+::: {.caption-note}
+学習で更新するのは、この表のパラメータ
+:::
+
+
+## ラベルを one-hot にする {#peek-one-hot}
+
+- MNIST のラベルは 0〜9 の数なので、1件ずつ10個の 0/1 に直す
+   - `Y` は `X` と同じく1行が1データ
+   - **one-hot 表現（[one-hot encoding]{.en}）**：ラベルのクラスの位置だけを 1、ほかを 0 にした表し方
+
+```{python}
+#| echo: true
+def one_hot(y):
+    Y = np.zeros((len(y), 10))
+    for i in range(len(y)):
+        Y[i, y[i]] = 1    # i 行目（i 番目のデータ）では、ラベルと同じ番号の列だけ 1 にする
+    return Y
+
+print(one_hot(np.array([5, 0, 4])))
+```
+
+```{python}
+#| echo: true
+#| eval: false
+Y_train = one_hot(y_train)
+print(Y_train.shape)
+print(y_train[0], Y_train[0])
+```
+
+```{python}
+#| echo: false
+_show("onehot_lines")
+```
 
 
 ## 多クラスの `backward` と `update` {#peek-mnist-backward}
@@ -520,6 +777,64 @@ print(X_train.shape, X_val.shape)
 #| echo: false
 _show("split_lines")
 ```
+
+
+## 重み付き和から1件ずつの Loss を求める {#peek-log-loss-code}
+
+学習の進み具合を見るため、[交差エントロピー](#peek-multi-cross-entropy){.peek} $\ell=-\sum_k y_k\log p_k$ を列ごとに計算する関数を作る。3クラスのデータ2件で確かめる。
+
+```{python}
+#| echo: true
+def cross_entropy(Y, Z):
+    U = Z - np.max(Z, axis=0, keepdims=True)
+    # np.log(softmax(Z)) と同じ値を、確率を経由せずに求める
+    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
+    return -np.sum(Y.T * log_P, axis=0)    # Y.T は1列が1データ（Z と同じ向き）
+
+Z = np.array([[1.0, 1.0],
+              [3.0, 1.0],
+              [2.0, 1.0]])         # 重み付き和（1列＝1データ、1行＝1クラス）
+Y = np.array([[1.0, 0.0, 0.0],
+              [0.0, 0.0, 1.0]])    # 1行＝1データ（ラベルはクラス 0 とクラス 2）
+print(softmax(Z).round(3))
+print(cross_entropy(Y, Z).round(3))
+```
+
+::: {.caption-note .left}
+1件目はクラス 0 の確率から $-\log 0.090$、2件目はクラス 2 の確率から $-\log (1/3)$
+:::
+
+
+## （実装上のテクニック）$\log p_k$ は確率を経由せずに求め、`np.log(0)` が $-\infty$ になるのを防ぐ {#peek-log-softmax}
+
+```{python}
+#| echo: true
+#| warning: false
+z_far = np.array([[1000.0],
+                  [0.0],
+                  [999.0]])            # クラス 1 だけが、最大値より 1000 小さい
+Y_far = np.array([[1.0, 0.0, 0.0]])    # ラベルはクラス 0
+
+log_P_far = np.log(softmax(z_far))             # 確率を経由する
+print(log_P_far.round(3))
+print(-np.sum(Y_far.T * log_P_far, axis=0))    # 0 × (-inf) は nan
+print(cross_entropy(Y_far, z_far).round(3))    # 確率を経由しない
+```
+
+::: {.caption-note .left}
+- softmax がクラス 1 の確率を 0 に丸め、その log が $-\infty$ になる
+   - ラベル以外のクラスでも $0\times(-\infty)$ は nan なので、Loss も nan になる
+   - ラベルがクラス 1 なら、Loss は $-\log 0=\infty$
+- 壊れるのは表示する Loss の値だけ（更新には Loss の値を使わない）
+:::
+
+softmax の式で log をとれば、[最大値を引いた $u_k=z_k-\max_j z_j$](#peek-softmax-shift){.peek} から $\log p_k$ を直接求められる（`cross_entropy` の `log_P`）。
+
+$$\log p_k=\log\frac{e^{u_k}}{\sum_j e^{u_j}}=u_k-\log\sum_j e^{u_j}$$
+
+::: {.caption-note}
+$\sum_j e^{u_j}$ は 1 以上なので、どのクラスの $\log p_k$ も有限の値になる
+:::
 
 
 ## 重みの初期値：標準偏差 1 と 0.01 を比べる {#peek-mnist-init}
@@ -602,53 +917,10 @@ _show("epoch_lines")
 :::
 
 
-## 学習したパラメータを保存する {#peek-save-model}
+## {background-color="white" .center .break-slide}
 
-```{python}
-#| echo: true
-#| eval: false
-import json
-
-def save_model(path, name, W1, b1, W2, b2):
-    """名前とパラメータを、JSON ファイルに保存する"""
-    model = {"name": name,
-             "W1": W1.round(4).tolist(), "b1": b1.round(4).tolist(),
-             "W2": W2.round(4).tolist(), "b2": b2.round(4).tolist()}
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(model, f)
-
-save_model("data/model.json", "見本", W1, b1, W2, b2)
-```
-
-::: {.caption-note .left}
-- `round(4)`：小数点以下4桁に丸める
-- `tolist()`：array を、Python のリストに変える
-- `json.dump(model, f)`：辞書を、JSON 形式でファイルに書き込む
-- `"見本"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
-:::
-
-- 保存した `model.json` を読み込めば、学習し直さずに予測を計算できる
-   - Python からも、Web のアプリからも読み込める
-
-
-## **Tweak** 学習の設定を変える {.badge-practice}
-
-- [ミニバッチで学習するコード](#peek-mnist-train){.peek}を**書き換えて実行**
-
-::: {.tweak}
-| やりたいこと | コード |
-|--|--|
-| 重みの初期値を標準偏差 1 にする | `W1` と `W2` の `0.01` を `1.0` に |
-| フルバッチにする | `batch_size = 50000` |
-| 隠れ層の幅を変える | `W1`、`b1`、`W2` の `128` を `8` に、次に `512` に |
-| 長く学習する | `range(5)` を `range(20)` に |
-:::
-
-::: {.callout-tip title="チェックポイント"}
-- 標準偏差 1：検証正答率が下がる
-- フルバッチ：5エポックで更新は5回だけになり、正答率は低いまま
-- 幅 8 でも9割を超えるか？ 幅 512 でどれだけ上がるか？
-- 20エポック：訓練 Loss は下がり続けるのに、検証正答率は途中からほとんど上がらなくなる（[汎化ギャップ](classification-evaluation.qmd#peek-generalization-gap){.peek}）
+::: {.break-title}
+テストデータで確かめる
 :::
 
 
@@ -702,7 +974,9 @@ print(conf)
 
 ```{python}
 #| echo: false
-print(frozen["conf"])
+# The matrix the student cell above builds from the saved test run; the next slide's drawing code reads it
+conf = frozen["conf"]
+print(conf)
 ```
 
 ::: {.caption-note .left}
@@ -713,20 +987,23 @@ print(frozen["conf"])
 ## どの数字を、どの数字と間違えるか
 
 ```{python}
-#| echo: false
+#| echo: true
+#| code-fold: true
+#| code-summary: "（参考）描画コード"
 #| fig-align: center
 #| classes: fig-medium
-conf = frozen["conf"]
 off_diag = conf.copy()
-np.fill_diagonal(off_diag, 0)
+np.fill_diagonal(off_diag, 0)    # 対角線（正しく読めた枚数）を 0 にして、間違いだけを残す
 
 fig, ax = plt.subplots(figsize=(6.2, 5.0))
 im = ax.imshow(off_diag, cmap="Reds")
-ax.set_xticks(range(10)); ax.set_yticks(range(10))
-ax.set_xlabel("Pred"); ax.set_ylabel("True")
+ax.set_xticks(range(10))
+ax.set_yticks(range(10))
+ax.set_xlabel("Pred")
+ax.set_ylabel("True")
 for i in range(10):
     for j in range(10):
-        if i != j and conf[i, j] >= 8:
+        if i != j and conf[i, j] >= 8:    # 8枚以上の間違いだけ、枚数を書き込む
             ax.text(j, i, str(conf[i, j]), ha="center", va="center", fontsize=10)
 ax.set_title("Number of mistakes (shown in cells with 8 or more)", fontsize=11)
 fig.colorbar(im, ax=ax, shrink=0.8)
@@ -742,6 +1019,25 @@ plt.show()
 
 
 ## 間違えた画像
+
+予測がラベルと違った画像の番号を集め、先頭の8枚を表示する。
+
+```{python}
+#| echo: true
+#| eval: false
+wrong = []
+for i in range(len(y_test)):
+    if pred[i] != y_test[i]:
+        wrong.append(i)    # 予測がラベルと違った画像の番号
+
+fig, axes = plt.subplots(1, 8, figsize=(11, 2.0))
+for ax, i in zip(axes, wrong[:8]):
+    ax.imshow(x_test[i], cmap="gray_r")
+    ax.set_title(f"pred {pred[i]} (true {y_test[i]})", fontsize=11, color="red")
+    ax.axis("off")    # 目盛りを消す
+plt.tight_layout()
+plt.show()
+```
 
 ```{python}
 #| echo: false
@@ -759,8 +1055,12 @@ plt.show()
 テストデータの先頭から順に、予測がラベルと違った8枚
 :::
 
+::: {.callout-tip title="チェックポイント"}
+- 8枚を、人でも読み間違えそうな字と、人なら迷わず読める字に分け、隣の人と比べよ
+:::
+
 ::: {.takeaway}
-正答率の数字に加えて、何をどう間違えたかを画像で確かめる
+人なら迷わず読める字の間違いが、NN の直すべき弱点
 :::
 
 
@@ -834,7 +1134,6 @@ plt.show()
 [エクスプローラを別タブで開く](explorer/index.html#view=weights){target="_blank"}
 
 ::: {.callout-tip title="チェックポイント"}
-- [`model.json`](#peek-save-model){.peek} をドロップすると、自分で学習したNNの重みに替わる
 - 1マスが、隠れ層のノード1個の重み（クリックで拡大）
 - 右の棒：選んだノードから出力層へ向かう重み `W2`（10個）
    - 赤い棒の数字は、選んだノードの出力が大きいほど、その数字の重み付き和が増える
@@ -842,14 +1141,13 @@ plt.show()
 :::
 
 
-## 数字を書いて読ませる
+## 実際に書いて推定させてみる
 
 <iframe src="explorer/index.html#view=draw" width="100%" height="600" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 
 [エクスプローラを別タブで開く](explorer/index.html#view=draw){target="_blank"}
 
 ::: {.callout-tip title="チェックポイント"}
-- [`model.json`](#peek-save-model){.peek} をドロップすると、自分で学習したNNが答える
 - 学習した `W1`、`b1`、`W2`、`b2` で、ブラウザが Forward を計算している
 - 赤い枠は、NNが読み間違える画像（見本では、[高い確率を出して間違えた画像](#peek-confident-mistakes){.peek}）
 :::
@@ -908,18 +1206,12 @@ _show("digit_lines")
 :::
 
 
-## （参考）2クラスのソフトマックスは、ロジスティック関数 {#peek-softmax-sigmoid}
+## 演習：学習の設定を変えて、検証データの正答率を比べる {.badge-practice}
 
-- クラス 0 とクラス 1 の2クラスで、ソフトマックスを計算する
+[ミニバッチで学習するコード](#peek-mnist-train){.peek}の設定を1つずつ変えて（ほかは元のまま）学習し、元の設定と比べて検証データの正答率がどう変わったかを、設定ごとに説明せよ。
 
-$$p_1 = \frac{e^{z_1}}{e^{z_0} + e^{z_1}} = \frac{1}{1 + e^{-(z_1 - z_0)}} = \sigma(z_1 - z_0)$$
-
-::: {.caption-note}
-2つ目の等号：分子と分母を $e^{z_1}$ で割る
-:::
-
-- [ロジスティック回帰](logistic-regression.qmd#peek-logistic-structure){.peek}の $p = \sigma(z)$ は、$z_0 = 0$、$z_1 = z$ としたときの $p_1$
-
-::: {.takeaway}
-ソフトマックスは、ロジスティック関数を多クラスに広げたもの
-:::
+0. 元の設定のまま実行（エポックごとの train loss と検証正答率を表示）
+1. 重みを初期化する乱数の標準偏差を 1 に変更
+2. バッチサイズを 50000 に変更（フルバッチ）
+3. 隠れ層のノード数を 8 に変更、次に 512 に変更
+4. エポック数を 20 に変更
