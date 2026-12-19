@@ -422,7 +422,7 @@ plt.show()
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-パラメータを軽くする
+量子化：パラメータを軽くする
 :::
 
 
@@ -739,6 +739,141 @@ NNでは、重みを「刻み × 整数」で表し、整数を少ないビッ�
    - パラメータが70億個なら、16ビットで 14 GB、4ビットで 3.5 GB
 
 
+## 小さい重みを 0 にする {#peek-prune}
+
+[4ビットでは `W1` の大半が 0 になっても、正答率はほとんど変わらなかった](#peek-quant-bits){.peek}。そこで、絶対値の小さい重みから順に 0 にする。
+
+- 重みの大半は `W1`（784 × 128 個）にあるので、`W1` だけを 0 にする
+
+::: {.callout-important title="質問"}
+`W1` の何割まで 0 にしても、正答率を保てるか？
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-prune
+for ratio in [0.5, 0.8, 0.9, 0.95, 0.99]:
+    threshold = np.quantile(np.abs(W1), ratio)       # 絶対値が小さい方から ratio の位置の値
+    W1p = np.where(np.abs(W1) < threshold, 0, W1)    # 閾値より小さい重みを 0 にする
+    P = predict(x_val, W1p, b1, W2, b2)
+    acc = np.mean(np.argmax(P, axis=1) == y_val)
+    print(f"zeros in W1: {ratio:.0%} | val accuracy: {acc:.2%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-prune"], end="")
+```
+
+::: {.caption-note .left}
+- `np.quantile(a, r)`：`a` の値を小さい順に並べ、割合 `r` の位置にある値
+- `np.where(条件, 0, W1)`：条件が成り立つ場所は 0、成り立たない場所は `W1` の値
+:::
+
+::: {.callout-note title="結果"}
+- 8割を 0 にしても、正答率はほとんど変わらない
+- 9割を超えると正答率が下がり始める
+:::
+
+
+## 0 にしてよい重みがある場所
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-prune-map
+_ink = np.mean(data["x_train"][:50000] > 0, axis=0)    # share of training images with ink per pixel
+_W1p = np.where(np.abs(W1) < np.quantile(np.abs(W1), 0.9), 0, W1)
+_kept = np.sum(_W1p != 0, axis=0).reshape(28, 28)          # weights kept per pixel
+fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.6))
+fig.colorbar(axes[0].imshow(_ink, cmap="viridis"), ax=axes[0])
+axes[0].set_title("share of training images with ink")
+fig.colorbar(axes[1].imshow(_kept, cmap="viridis"), ax=axes[1])
+axes[1].set_title("weights kept per pixel (90% zeros)")
+for ax in axes:
+    ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/digit-arena-frz-prune-map-1.png){fig-align="center"}
+
+::: {.caption-note}
+左は画素ごとに、訓練データで字がかかる（0 でない）画像の割合。右は `W1` の9割を 0 にした後、画素ごとに残った重みの数（最大128）
+:::
+
+::: {.callout-note title="結果"}
+- 字がかかる画像が少ない画素ほど、残る重みが少ない
+- どの画像でも 0 の画素（四隅など）は、[勾配](mnist-project.qmd#peek-mnist-backward){.peek}が 0 なので、つながる重みが小さい初期値から変わらない
+:::
+
+::: {.takeaway}
+入力がほとんどいつも 0 の画素では、重みを 0 にしても重み付き和はほとんど変わらない
+:::
+
+
+## ノードごと取り除く {#peek-prune-nodes}
+
+0 にした重みも、配列の中には 0 として残る。行列の大きさも、掛け算の回数も変わらない。
+
+- 隠れ層のノードを取り除けば、`W1` と `b1` の行、`W2` の列が消え、行列が小さくなる
+- 出力層への重みが小さいノードほど、答えへの影響が小さい
+
+::: {.callout-important title="質問"}
+出力層への重みが小さいノードから取り除くのと、ランダムに選んで取り除くのとで、正答率はどう違うか？
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-prune-nodes
+strength = np.sum(np.abs(W2), axis=0)    # ノードごとの、出力層への重みの絶対値の合計
+orders = [np.argsort(strength),                         # 合計が小さい順のノード番号
+          np.random.default_rng(0).permutation(128)]    # ランダムな順
+for k in [16, 32, 64, 96]:
+    accs = []
+    for order in orders:
+        keep = order[k:]    # 先頭の k 個を除いたノード
+        P = predict(x_val, W1[keep], b1[keep], W2[:, keep], b2)
+        accs.append(np.mean(np.argmax(P, axis=1) == y_val))
+    print(f"removed: {k:2d} of 128 | weakest first: {accs[0]:.2%} | random: {accs[1]:.2%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-prune-nodes"], end="")
+```
+
+::: {.caption-note .left}
+- `np.argsort(a)`：`a` を小さい順に並べたときの番号
+- `W1[keep]`、`b1[keep]`：`keep` に入っている番号の行だけを取り出す（`W2[:, keep]` は同じ番号の列）
+:::
+
+::: {.callout-note title="結果"}
+- 出力層への重みが小さいノードから取り除けば、4分の1を取り除いても正答率はほとんど変わらない
+- ランダムに選んだ場合は、同じ数でも正答率が大きく下がる
+:::
+
+
+## 枝刈り（[Pruning]{.en}） {#peek-pruning}
+
+::: {.takeaway}
+**枝刈り（[pruning]{.en}）**：答えへの影響が小さい重みやノードを取り除くこと
+:::
+
+::: {.caption-note}
+名前は、木の枝を切るように、NNの図から接続を取り除くことから
+:::
+
+- 重みを 0 にするだけでは、配列の大きさは変わらない
+   - 0 でない重みと位置だけを保存する形式や、0 を飛ばして計算できる GPU を使う
+- ノードや層ごと取り除けば、行列そのものが小さくなる
+- 取り除いた後に少し学習し直し、正答率を戻すことが多い
+
+
 ## まとめ
 
 - 読み間違いの調査には、予測したときの画像とNNが必要
@@ -748,6 +883,8 @@ NNでは、重みを「刻み × 整数」で表し、整数を少ないビッ�
 - 画像だけでは区別できない字も、書いた順番が分かれば区別できることがある
 - 重みを「刻み × 整数」で表せば、少ないビット数でも正答率はほとんど下がらない（量子化）
    - 答えが変わるのは、もとの確率が低い画像
+- 答えへの影響が小さい重みやノードは、取り除いても正答率がほとんど変わらない（枝刈り）
+   - ノードを選ぶときは、出力層への重みが小さいものから取り除く
 
 
 ## この先
@@ -830,7 +967,7 @@ return E.map(e => e / sum);
 
 [2ビットで正答率が大きく下がった](#peek-quant-bits){.peek}のは、配列全体で刻みを1つにしたため。絶対値が最大の重みに合わせた刻みでは、大半の重みが 0 になる。
 
-- LLM の配布ファイル（GGUF 形式）にある Q8_0 や Q4_0 は、重みを32個ずつに区切り、区切りごとに刻みを持つ
+- LLM の配布ファイル（GGUF 形式）にある Q8_0 や Q4_0 は、重みを32個ずつのグループに分け、グループごとに刻みを持つ
    - 名前の数字は、整数 $q$ のビット数
    - 刻み（16ビット）も保存するので、1個あたりは 8.5 ビットと 4.5 ビット
 
@@ -839,9 +976,9 @@ return E.map(e => e / sum);
 #| eval: false
 #| label: frz-quant-blocks
 def quantize_blocks(w, n, size=32):
-    """w を並んだ size 個ずつに区切り、区切りごとに刻みを決める"""
-    blocks = w.reshape(-1, size)    # 1行が1つの区切り
-    s = np.max(np.abs(blocks), axis=1, keepdims=True) / n    # 区切りごとの刻み（縦1列）
+    """w を並んだ size 個ずつのグループに分け、グループごとに刻みを決める"""
+    blocks = w.reshape(-1, size)    # 各行がグループ
+    s = np.max(np.abs(blocks), axis=1, keepdims=True) / n    # グループごとの刻み（縦1列）
     q = np.round(blocks / s).astype(int)
     return q, s
 
@@ -870,11 +1007,16 @@ print(frozen["frz-quant-blocks"], end="")
 :::
 
 ::: {.callout-note title="結果"}
-区切りごとに刻みを持てば、2ビットでも正答率は大きく下がらない
+- グループごとに刻みを持てば、2ビットでも正答率は大きく下がらない
+   - 刻みが粗くなるのは、絶対値の大きい重みを含むグループだけ
 :::
 
 ::: {.takeaway}
-刻みが粗くなるのは、絶対値の大きい重みを含む区切りだけ
+**グループ単位の量子化（[group-wise quantization]{.en}）**：決まった数の重みごとに刻みを持つ量子化（ブロック単位の量子化とも呼ばれる）
+:::
+
+::: {.caption-note}
+LLM の資料では、刻みをスケール（[scale]{.en}）、グループの大きさ（ここでは32）をグループサイズと呼ぶことが多い
 :::
 
 
