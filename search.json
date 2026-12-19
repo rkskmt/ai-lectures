@@ -1593,28 +1593,91 @@
     "href": "digit-arena.html#section-2",
     "title": "実際に書いた文字を推論",
     "section": "",
-    "text": "パラメータを軽くする"
+    "text": "量子化：パラメータを軽くする"
   },
   {
-    "objectID": "digit-arena.html#peek-round",
-    "href": "digit-arena.html#peek-round",
+    "objectID": "digit-arena.html#peek-q-names",
+    "href": "digit-arena.html#peek-q-names",
+    "title": "実際に書いた文字を推論",
+    "section": "LLM のファイル名にある Q8・Q4・Q2",
+    "text": "LLM のファイル名にある Q8・Q4・Q2\n\n手元のPCで動かす大規模言語モデル（LLM、Large Language Model）は、同じモデルでも何種類ものファイルで配布されている。\n\n\n\n\nファイル名の例\n大きさ\n\n\n\n\nmodel-Q8_0.gguf\n大\n\n\nmodel-Q4_K_M.gguf\n中\n\n\nmodel-Q2_K.gguf\n小\n\n\n\n\n\nQ に続く数字は、重み1個をおよそ何ビットで表すか（パラメータが70億個なら、16ビットで 14 GB、4ビットで 3.5 GB）\n\n\n\n\n\n\n\n\n質問\n\n\nビット数を減らしても、答えは変わらないのか？\n\n\n\n\n手元のNNで、同じことを確かめる。"
+  },
+  {
+    "objectID": "digit-arena.html#peek-quant-bytes",
+    "href": "digit-arena.html#peek-quant-bytes",
+    "title": "実際に書いた文字を推論",
+    "section": "重みは1個64ビット",
+    "text": "重みは1個64ビット\n\n\nn_params = W1.size + b1.size + W2.size + b2.size    # パラメータの個数\nprint(W1.dtype, \"|\", n_params, \"parameters |\", n_params * 8, \"bytes\")\n\nfloat64 | 101770 parameters | 814160 bytes\n\n\n\n\nfloat64：64ビット（8バイト）の小数。NumPy の小数はこの型\nW1.size：array に入っている値の個数\n\n\n\n\n\n\n\n\n\n質問\n\n\n8ビットで表せる値は256通りしかない。重みを1個8ビットで表すにはどうするか？"
+  },
+  {
+    "objectID": "digit-arena.html#peek-quantize",
+    "href": "digit-arena.html#peek-quantize",
+    "title": "実際に書いた文字を推論",
+    "section": "重みを決まった数の段階に丸める",
+    "text": "重みを決まった数の段階に丸める\n\n\n重みが取りうる範囲を等分して段階を作り、各重みを一番近い段階に丸める\n段階は「刻み \\(s\\) × 整数 \\(q\\)」なので、保存するのは整数 \\(q\\) と刻み \\(s\\)\n\n\n\n\n\n\n\n\n\n\n\n青は W1 に含まれる値の分布、赤い線が段階（15段階の例）"
+  },
+  {
+    "objectID": "digit-arena.html#peek-quant-int",
+    "href": "digit-arena.html#peek-quant-int",
+    "title": "実際に書いた文字を推論",
+    "section": "重みを刻みと整数で表す",
+    "text": "重みを刻みと整数で表す\n\n\ndef quantize(w, n):\n    \"\"\"w を、刻み s と −n〜n の整数 q で表す（w はおよそ s * q）\"\"\"\n    s = np.max(np.abs(w)) / n    # 絶対値が最大の重みが、ちょうど n 刻み目になる\n    q = np.round(w / s).astype(int)\n    return q, s\n\nq, s = quantize(W1, 127)    # 8ビットの整数で表す\nprint(\"s:\", s.round(5))\nprint(\"w:    \", W1[7, 403:407])    # ノード7へ入る重みから4個\nprint(\"q:    \", q[7, 403:407])\nprint(\"s * q:\", (s * q[7, 403:407]).round(4))\n\ns: 0.00322\nw:     [-0.0369 -0.0431  0.0487  0.0221]\nq:     [-11 -13  15   7]\ns * q: [-0.0355 -0.0419  0.0484  0.0226]\n\n\n\n\nquantize(W1, 127)：8ビットの整数は −128〜127。正と負で同じ数にするため −127〜127 を使う\nnp.round(w / s)：刻みいくつ分かを、一番近い整数にする\nastype(int)：整数の array に変える"
+  },
+  {
+    "objectID": "digit-arena.html#peek-quant-bits",
+    "href": "digit-arena.html#peek-quant-bits",
+    "title": "実際に書いた文字を推論",
+    "section": "Q8・Q4・Q3・Q2 にしてみる",
+    "text": "Q8・Q4・Q3・Q2 にしてみる\n\n\n\n\n\n\n\n\n質問\n\n\nビット数を8から減らしていくとき、正答率は何ビットで下がり始めるか？\n\n\n\n\n\nfor bits in [8, 4, 3, 2]:\n    n = 2 ** (bits - 1) - 1    # 8ビットなら 127\n    params = []\n    for w in [W1, b1, W2, b2]:\n        q, s = quantize(w, n)\n        params.append(s * q)    # 整数から重みに戻す\n    zeros = np.mean(params[0] == 0)    # W1 のうち 0 になった割合\n    P = predict(x_val, *params)\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"bits: {bits} | bytes: {n_params * bits // 8:6d} | W1 zeros: {zeros:5.1%} \"\n          f\"| val accuracy: {acc:.2%}\")\n\n\n\nbits: 8 | bytes: 101770 | W1 zeros:  7.2% | val accuracy: 97.13%\nbits: 4 | bytes:  50885 | W1 zeros: 72.2% | val accuracy: 97.04%\nbits: 3 | bytes:  38163 | W1 zeros: 90.4% | val accuracy: 95.68%\nbits: 2 | bytes:  25442 | W1 zeros: 99.6% | val accuracy: 26.44%\n\n\n\n\n\n\n\n\n\n\n\n\nW1[7]：隠れ層のノード7へ入る重み（赤が正、青が負、白が 0）\n\n\n\n\n\n\n\n\n結果\n\n\n\nQ4 までは正答率がほとんど変わらない（大きさは64ビットと比べて 1/16）\n\nW1 は大半が 0 になる\n\nQ2 では W1 のほぼすべてが 0 になり、正答率が大きく下がる"
+  },
+  {
+    "objectID": "digit-arena.html#peek-quant-blocks",
+    "href": "digit-arena.html#peek-quant-blocks",
+    "title": "実際に書いた文字を推論",
+    "section": "32個ごとに刻みを持つ",
+    "text": "32個ごとに刻みを持つ\n\nQ2 で正答率が大きく下がったのは、配列全体で刻みを1つにしたため。重みを32個ずつのグループに分け、グループごとに刻みを持たせる。\n\ndef quantize_blocks(w, n, size=32):\n    \"\"\"w を並んだ size 個ずつのグループに分け、グループごとに刻みを決める\"\"\"\n    blocks = w.reshape(-1, size)    # 各行がグループ\n    s = np.max(np.abs(blocks), axis=1, keepdims=True) / n    # グループごとの刻み（縦1列）\n    q = np.round(blocks / s).astype(int)\n    return q, s\n\nfor bits in [8, 4, 3, 2]:\n    n = 2 ** (bits - 1) - 1\n    accs = []\n    for f in [quantize, quantize_blocks]:\n        q1, s1 = f(W1, n)\n        q2, s2 = f(W2, n)\n        W1q = (s1 * q1).reshape(W1.shape)    # 重みに戻し、もとの形にする\n        W2q = (s2 * q2).reshape(W2.shape)\n        P = predict(x_val, W1q, b1, W2q, b2)\n        accs.append(np.mean(np.argmax(P, axis=1) == y_val))\n    print(f\"bits: {bits} | one step per array: {accs[0]:.2%} | per 32 weights: {accs[1]:.2%}\")\n\n\n\nbits: 8 | one step per array: 97.13% | per 32 weights: 97.14%\nbits: 4 | one step per array: 97.03% | per 32 weights: 97.12%\nbits: 3 | one step per array: 95.71% | per 32 weights: 96.79%\nbits: 2 | one step per array: 25.14% | per 32 weights: 89.62%\n\n\n\n\ns * q：s は縦1列なので、行ごとの刻みが同じ行の32個に掛かる（W1 @ X.T + b1 の + b1 と同じ）\nバイアスは数が少ないので、どちらも小数のまま\n\n\n\n\n\n\n\n\n\n結果\n\n\n32個ごとに刻みを持てば、Q2 でも正答率は大きく下がらない\n\n\n\n\n\nグループ単位の量子化（group-wise quantization）：決まった数の重みごとに刻みを持つ量子化"
+  },
+  {
+    "objectID": "digit-arena.html#peek-quantization",
+    "href": "digit-arena.html#peek-quantization",
     "title": "実際に書いた文字を推論",
     "section": "量子化（Quantization）",
-    "text": "量子化（Quantization）\n\n採点画面に全員分の model.json を集めると、モデルが大きいほど転送に時間がかかる。\n\n\n\n\n\n\n\n質問\n\n\n見本のNNの重みとバイアスを小数点以下4桁から順に丸めると、正答率をほぼ保ったままファイルをどこまで小さくできるか？\n\n\n\n\n\nwith open(\"data/model.json\", encoding=\"utf-8\") as f:\n    model = json.load(f)\n\nfor d in [4, 3, 2, 1, 0]:\n    params = [W1.round(d), b1.round(d), W2.round(d), b2.round(d)]\n    rounded = {\"name\": model[\"name\"]}\n    for key, w in zip([\"W1\", \"b1\", \"W2\", \"b2\"], params):\n        rounded[key] = w.tolist()\n    size = len(json.dumps(rounded).encode(\"utf-8\"))\n    P = predict(x_val, *params)\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"decimals: {d} | bytes: {size:7d} | val accuracy: {acc:.2%}\")\n\n\n\ndecimals: 4 | bytes:  856341 | val accuracy: 97.13%\ndecimals: 3 | bytes:  752141 | val accuracy: 97.12%\ndecimals: 2 | bytes:  641158 | val accuracy: 97.13%\ndecimals: 1 | bytes:  562442 | val accuracy: 96.84%\ndecimals: 0 | bytes:  562442 | val accuracy: 9.91%\n\n\n\njson.dumps で保存時と同じ JSON 文字列を作り、UTF-8 でのバイト数を測る\n\n\n\n\n\n\n\n\n結果\n\n\n\n小数点以下2桁までは、ファイルが小さくなっても正答率はほとんど変わらない\n1桁から整数に丸めると、正答率は急に下がるのにファイルは小さくならない\n\n丸めても型は浮動小数点数のままなので、JSON には 0.0 のように小数点以下が残る\n\n\n\n\n\n\n\n量子化（quantization）：値を限られた段階で表すこと。小数点以下2桁への丸めなら 0.01 刻みになる"
+    "text": "量子化（Quantization）\n\n\n量子化（quantization）：値を限られた数の段階で表すこと\n\nLLM の配布ファイル（GGUF 形式）でよく見る名前（大きい順）：Q8_0、Q6_K、Q5_K_M、Q4_K_M、Q4_0、Q3_K_M、Q2_K\n\n\n\n\n名前の部分\n意味\n手元のNNでは\n\n\n\n\nQ\n量子化（Quantization）の頭文字\n\n\n\n数字\n整数のビット数（Q4 なら4ビット）\nQ8・Q4・Q3・Q2\n\n\n_0\n32個ごとに刻みだけを持つ（_1 は最小値も持つ）\n32個ごとの刻み\n\n\n_K\n256個をさらに小分けし、小分けごとの刻みも少ないビットで持つ\n試していない\n\n\n_S・_M・_L\n層によってビット数を変える（S、M、L の順に、多めのビットを使う層が増える）\nどの配列も同じビット数"
   },
   {
-    "objectID": "digit-arena.html#桁を減らした重み",
-    "href": "digit-arena.html#桁を減らした重み",
+    "objectID": "digit-arena.html#peek-prune",
+    "href": "digit-arena.html#peek-prune",
     "title": "実際に書いた文字を推論",
-    "section": "桁を減らした重み",
-    "text": "桁を減らした重み\n\n\n\n\n\n\n\n\n\n\n\n隠れ層のノード1個の重み（赤が正、青が負、白が 0）\n\n\n小数点以下1桁では、小さい重みが 0 になり、大きい重みの模様が残る\nW1 の重みの大半は −0.5 と 0.5 の間にあり、整数に丸めると 0 になる"
+    "section": "小さい重みを 0 にする",
+    "text": "小さい重みを 0 にする\n\n4ビットでは W1 の大半が 0 になっても、正答率はほとんど変わらなかった。そこで、重みの大半を占める W1 を、絶対値の小さい順に 0 にする。\n\n\n\n\n\n\n\n質問\n\n\nW1 の何割まで 0 にしても、正答率を保てるか？\n\n\n\n\n\nfor ratio in [0.5, 0.8, 0.9, 0.95, 0.99]:\n    threshold = np.quantile(np.abs(W1), ratio)       # 絶対値が小さい方から ratio の位置の値\n    W1p = np.where(np.abs(W1) &lt; threshold, 0, W1)    # 閾値より小さい重みを 0 にする\n    P = predict(x_val, W1p, b1, W2, b2)\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"zeros in W1: {ratio:.0%} | val accuracy: {acc:.2%}\")\n\n\n\nzeros in W1: 50% | val accuracy: 97.11%\nzeros in W1: 80% | val accuracy: 97.10%\nzeros in W1: 90% | val accuracy: 95.72%\nzeros in W1: 95% | val accuracy: 90.15%\nzeros in W1: 99% | val accuracy: 57.69%\n\n\n\n\nnp.quantile(a, r)：a の値を小さい順に並べ、割合 r の位置にある値\nnp.where(条件, 0, W1)：条件が成り立つ場所は 0、成り立たない場所は W1 の値\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n8割を 0 にしても、正答率はほとんど変わらない\n9割を超えると正答率が下がり始める"
+  },
+  {
+    "objectID": "digit-arena.html#にしてよい重みがある場所",
+    "href": "digit-arena.html#にしてよい重みがある場所",
+    "title": "実際に書いた文字を推論",
+    "section": "0 にしてよい重みがある場所",
+    "text": "0 にしてよい重みがある場所\n\n\n\n\n\n\n\n左は画素ごとに、訓練データで字がかかる（0 でない）画像の割合。右は W1 の9割を 0 にした後、画素ごとに残った重みの数（最大128）\n\n\n\n\n\n\n\n\n結果\n\n\n字がかかる画像が少ない画素ほど、残る重みが少ない\n\n\n\n\n\n入力がほとんどいつも 0 の画素では、重みを 0 にしても重み付き和はほとんど変わらない"
+  },
+  {
+    "objectID": "digit-arena.html#peek-prune-nodes",
+    "href": "digit-arena.html#peek-prune-nodes",
+    "title": "実際に書いた文字を推論",
+    "section": "ノードごと取り除く",
+    "text": "ノードごと取り除く\n\n0 にした重みも配列には 0 として残り、行列の大きさは変わらない。隠れ層のノードを取り除けば、W1 と b1 の行、W2 の列が消える。\n\n\n\n\n\n\n\n質問\n\n\n出力層への重みが小さいノードから取り除くのと、ランダムに選んで取り除くのとで、正答率はどう違うか？\n\n\n\n\n\nstrength = np.sum(np.abs(W2), axis=0)    # ノードごとの、出力層への重みの絶対値の合計\norders = [np.argsort(strength),                         # 合計が小さい順のノード番号\n          np.random.default_rng(0).permutation(128)]    # ランダムな順\nfor k in [16, 32, 64, 96]:\n    accs = []\n    for order in orders:\n        keep = order[k:]    # 先頭の k 個を除いたノード\n        P = predict(x_val, W1[keep], b1[keep], W2[:, keep], b2)\n        accs.append(np.mean(np.argmax(P, axis=1) == y_val))\n    print(f\"removed: {k:2d} of 128 | weakest first: {accs[0]:.2%} | random: {accs[1]:.2%}\")\n\n\n\nremoved: 16 of 128 | weakest first: 97.13% | random: 96.24%\nremoved: 32 of 128 | weakest first: 97.01% | random: 94.08%\nremoved: 64 of 128 | weakest first: 95.14% | random: 81.69%\nremoved: 96 of 128 | weakest first: 80.63% | random: 49.20%\n\n\n\n\nnp.argsort(a)：a を小さい順に並べたときの番号\nW1[keep]、b1[keep]：keep に入っている番号の行だけを取り出す（W2[:, keep] は同じ番号の列）\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n出力層への重みが小さいノードから取り除けば、4分の1を取り除いても正答率はほとんど変わらない\nランダムに選んだ場合は、同じ数でも正答率が大きく下がる"
+  },
+  {
+    "objectID": "digit-arena.html#peek-pruning",
+    "href": "digit-arena.html#peek-pruning",
+    "title": "実際に書いた文字を推論",
+    "section": "枝刈り（Pruning）",
+    "text": "枝刈り（Pruning）\n\n\n\n\n\n\n\n\n\n\n\n点線が取り除いた接続とノード。重みを 0 にしても行列の形は変わらず、ノードを取り除くと行列が小さくなる\n\n\n枝刈り（pruning）：答えへの影響が小さい重みやノードを取り除くこと"
   },
   {
     "objectID": "digit-arena.html#まとめ",
     "href": "digit-arena.html#まとめ",
     "title": "実際に書いた文字を推論",
     "section": "まとめ",
-    "text": "まとめ\n\n\n読み間違いの調査には、予測したときの画像とNNが必要\n\n筆跡を消す前後で、正解と誤答の確率の変化を比べる\n\n確率が低いときに答えないことで、間違いを減らせる\n\n訓練データにない画像には、高い確率で間違えることがある\n\n画像だけでは区別できない字も、書いた順番が分かれば区別できることがある\nパラメータの桁を減らしても、正答率はすぐには下がらない（量子化）"
+    "text": "まとめ\n\n\n読み間違いの調査には、予測したときの画像とNNが必要\n\n筆跡を消す前後で、正解と誤答の確率の変化を比べる\n\n確率が低いときに答えないことで、間違いを減らせる\n\n訓練データにない画像には、高い確率で間違えることがある\n\n画像だけでは区別できない字も、書いた順番が分かれば区別できることがある\nQ8 や Q4 は、重みを少ない段階で表したもの（量子化）\n\n32個ごとに刻みを持てば、Q2 でも正答率は大きく下がらない\n\n答えへの影響が小さい重みやノードは、取り除いても正答率がほとんど変わらない（枝刈り）"
   },
   {
     "objectID": "digit-arena.html#この先",
@@ -1636,6 +1699,13 @@
     "title": "実際に書いた文字を推論",
     "section": "（参考）JavaScript の Forward",
     "text": "（参考）JavaScript の Forward\n\n採点画面と Python で同じ予測が出る理由を、画像1枚の計算で比べる。\n\n\nPython（NumPy）\nH = relu(W1 @ X.T + b1)\n\nP = softmax(W2 @ H + b2)\n\nJavaScript\nconst H = [], Z2 = [];\nfor (let j = 0; j &lt; b1.length; j++) {\n  let z = b1[j];\n  for (let i = 0; i &lt; x.length; i++)\n    z += W1[j][i] * x[i];\n  H.push(Math.max(0, z));\n}\nfor (let k = 0; k &lt; b2.length; k++) {\n  let z = b2[k];\n  for (let j = 0; j &lt; H.length; j++)\n    z += W2[k][j] * H[j];\n  Z2.push(z);\n}\nconst top = Math.max(...Z2);\nconst E = Z2.map(z =&gt; Math.exp(z - top));\nconst sum = E.reduce((a, e) =&gt; a + e, 0);\nreturn E.map(e =&gt; e / sum);\n\n\n読み込み時に、縦1列のバイアスを b1.map(row =&gt; row[0]) で1次元にする。b2 も同じ\n行列の積は、for の2重ループで「重み × 値」を足す計算\ntop を引くのは、exp の値が大きくなりすぎるのを防ぐため（確率は変わらない）\n言語が変わっても、パラメータと計算が同じなら予測も同じ"
+  },
+  {
+    "objectID": "digit-arena.html#peek-quant-names",
+    "href": "digit-arena.html#peek-quant-names",
+    "title": "実際に書いた文字を推論",
+    "section": "（参考）Q 以外で見かける量子化の表記",
+    "text": "（参考）Q 以外で見かける量子化の表記\n\n\n\n\n\n表記\n意味\n手元のNNでは\n\n\n\n\nBF16・FP16\n16ビットで表す小数（量子化していない配布モデルに多い）\n64ビットの小数を使った\n\n\nFP8\n8ビットの小数\n8ビットの整数を使った\n\n\nGPTQ・AWQ\n主に4ビットの整数。層の出力が変わりにくいように、丸め方を選ぶ\n一番近い段階に丸めた\n\n\nMLX 4bit\nMac 向けの形式。64個ごとに刻みを持つ\n32個ごとで試した"
   },
   {
     "objectID": "clustering-kmeans.html#教師なし学習unsupervised-learning",
@@ -2772,8 +2842,8 @@
     "text": "ハイパーパラメータはどう決めるべきなのか\n\n\n経験的に決めてしまう\n深さの異なる決定木を一つずつ作り、それぞれ評価して一番良いものを選ぶ\n\nただし、決定木は深さを最大にすれば、学習データでの評価は最も高くなる"
   },
   {
-    "objectID": "classification-evaluation.html#過学習overfitting",
-    "href": "classification-evaluation.html#過学習overfitting",
+    "objectID": "classification-evaluation.html#peek-overfitting",
+    "href": "classification-evaluation.html#peek-overfitting",
     "title": "過学習と汎化",
     "section": "過学習（Overfitting）",
     "text": "過学習（Overfitting）\n\n\n学習用データの細部（たまたまの並び・ノイズ）まで覚え込み、新しいデータで性能が落ちること\nモデルが複雑なほど（深い木・多すぎるパラメータ）起きやすい\n\n\n\n\n状態\n学習用データでの成績\n本番のデータでの成績\n\n\n\n\n未学習（underfitting）\n低い\n低い\n\n\nちょうど良い\n高い\n高い\n\n\n過学習（overfitting）\nほぼ満点\n低い\n\n\n\n\n\n\n\n\n\n\n対策\n\n\n\nモデルの複雑さを抑える（決定木なら深さを制限）\nデータを増やす"
@@ -3087,11 +3157,32 @@
     "text": "どこまで回転させて学習するか\n\n\n回転角の範囲を広げながら、学習し直して比べる\n\n\nfor limit in [15, 30, 45, 90, 180]:\n    angles = np.random.default_rng(1).uniform(-limit, limit, len(x_train))\n    x_more = np.concatenate([x_train, turn(x_train, angles)])\n    params = train(x_more, y_more)\n\n    pred = np.argmax(predict(x_val, *params), axis=1)\n    six_to_nine = np.mean(pred[y_val == 6] == 9)\n    answer = np.argmax(predict(six, *params))\n    print(f\"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%} \"\n          f\"| 6 read as 9: {six_to_nine:.2%} | pred for the sideways 6: {answer}\")\n\n\n\n+/-15 deg | val accuracy: 97.45% | 6 read as 9: 0.00% | pred for the sideways 6: 4\n+/-30 deg | val accuracy: 97.41% | 6 read as 9: 0.00% | pred for the sideways 6: 4\n+/-45 deg | val accuracy: 96.95% | 6 read as 9: 0.00% | pred for the sideways 6: 5\n+/-90 deg | val accuracy: 96.71% | 6 read as 9: 0.00% | pred for the sideways 6: 6\n+/-180 deg | val accuracy: 95.06% | 6 read as 9: 0.10% | pred for the sideways 6: 9\n\n\n\npredict(x, *params)：params に入っている4つの値を、順に引数として渡す書き方\n\n\n\n\n\n\n\n\n結果\n\n\n\n±30 度より広く回転させるほど、回転させていない画像の正答率は下がる\n180 度まで回転させると、6 を回転させた形と 9 の区別がなくなり、回転させていない 6 まで 9 と読み始める\n\n\n\n\n\n\n足す画像は、実際に書かれそうな字に近い範囲で変える"
   },
   {
+    "objectID": "digit-app.html#peek-augment-kinds",
+    "href": "digit-app.html#peek-augment-kinds",
+    "title": "手書き数字アプリ",
+    "section": "回転のほかの変え方",
+    "text": "回転のほかの変え方\n\n\n\n\n\n\n\n検証データの「6」を、いろいろな方法で変えた画像\n\n\n\n\n\n\n\n\n質問\n\n\nどれを「6」として訓練データに足してよいか？"
+  },
+  {
+    "objectID": "digit-app.html#足してよい変え方は課題で決まる",
+    "href": "digit-app.html#足してよい変え方は課題で決まる",
+    "title": "手書き数字アプリ",
+    "section": "足してよい変え方は課題で決まる",
+    "text": "足してよい変え方は課題で決まる\n\n\n\n\n\n\n\n\n\n\n変え方\n手書きの数字\n動物の写真（種類を答える）\n信号の写真（点いている色を答える）\n\n\n\n\n少し回転させる、大きさを変える\n○\n○\n○\n\n\n左右反転\n×（6 が数字でなくなる）\n○\n○\n\n\n色を変える\n−（白黒の画像）\n○\n×（赤が青になる）\n\n\n\n\n音声（雑音を重ねる、速さを変える）や文章（言い換える）にも、正解を変えない変え方がある\n\n\n足してよいのは、正解が変わらない変え方だけ"
+  },
+  {
+    "objectID": "digit-app.html#peek-augment-few",
+    "href": "digit-app.html#peek-augment-few",
+    "title": "手書き数字アプリ",
+    "section": "訓練データが少ないとき",
+    "text": "訓練データが少ないとき\n\n集められる画像が少ないこともある（自分で書いた字など）。ここでは、訓練データが最初の1000枚しかないとする。\n1000枚をそれぞれ50回くり返した5万枚と、くり返した画像をそれぞれ違う角度で回転させた5万枚で学習し、正答率を比べる。\n\n\n\n\n\n\n\n質問\n\n\n訓練データの1000枚と検証データで、正答率はそれぞれどうなるか？\n\n\n\n\n\nx_few, y_few = x_train[:1000], y_train[:1000]\nx_rep = np.repeat(x_few, 50, axis=0)    # 1枚ずつ50回くり返す\ny_rep = np.repeat(y_few, 50)\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_rep))\n\nfor name, x in [(\"repeated\", x_rep), (\"turned\", turn(x_rep, angles))]:\n    params = train(x, y_rep)\n    acc_few = np.mean(np.argmax(predict(x_few, *params), axis=1) == y_few)\n    acc_val = np.mean(np.argmax(predict(x_val, *params), axis=1) == y_val)\n    print(f\"{name:8} | train accuracy: {acc_few:.2%} | val accuracy: {acc_val:.2%}\")\n\n\n\nrepeated | train accuracy: 100.00% | val accuracy: 88.36%\nturned   | train accuracy: 100.00% | val accuracy: 91.81%\n\n\n\nnp.repeat(x, 50, axis=0)：1枚ずつを50回くり返す\n\n\n\n\n\n\n\n\n結果\n\n\n\nどちらも、訓練データの1000枚は全部読める\n回転させた画像で学習したほうが、検証データの正答率が高い\n\n\n\n\n\n\n少しずつ違う画像で学習したNNは、過学習しにくい"
+  },
+  {
     "objectID": "digit-app.html#peek-own-data",
     "href": "digit-app.html#peek-own-data",
     "title": "手書き数字アプリ",
     "section": "自分の字を訓練データに足す",
-    "text": "自分の字を訓練データに足す\n\n\n自分の字の画像を my_digits フォルダに集める\n\nファイル名の1文字目を、書いた数字にする（6_01.png など）\nアプリの「学習用に保存」で作った画像は、ファイル名を変えずに使える\n\n\n\nfrom pathlib import Path\n\nx_mine, y_mine = [], []\nfor path in sorted(Path(\"my_digits\").glob(\"*.png\")):    # フォルダの中の png を順に読む\n    x_mine.append(load_digit(path))\n    y_mine.append(int(path.name[0]))                    # ファイル名の1文字目が正解\nx_mine, y_mine = np.array(x_mine), np.array(y_mine)\n\n# 半分を訓練に使い、残りは正答率を測るために取っておく\nidx = np.random.default_rng(0).permutation(len(x_mine))\nhalf = len(x_mine) // 2\ntr, te = idx[:half], idx[half:]\n\nx_more = np.concatenate([x_train, np.repeat(x_mine[tr], 100, axis=0)])\ny_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])\nparams = train(x_more, y_more)\n\nfor name, nn_params in [(\"original NN\", (W1, b1, W2, b2)), (\"NN with my digits\", params)]:\n    pred = np.argmax(predict(x_mine[te], *nn_params), axis=1)\n    print(f\"{name} | accuracy on my digits: {np.mean(pred == y_mine[te]):.2%}\")\n\n\n\npermutation(n)：0 から n−1 までの番号を、ランダムに並べ替えた array\nnp.repeat(x, 100, axis=0)：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n正答率は、学習に使わなかった字で測る"
+    "text": "自分の字を訓練データに足す\n\n\n自分の字の画像を my_digits フォルダに集める\n\nファイル名の1文字目を、書いた数字にする（6_01.png など）\nアプリの「学習用に保存」で作った画像は、ファイル名を変えずに使える\n\n\n\nfrom pathlib import Path\n\nx_mine, y_mine = [], []\nfor path in sorted(Path(\"my_digits\").glob(\"*.png\")):    # フォルダの中の png を順に読む\n    x_mine.append(load_digit(path))\n    y_mine.append(int(path.name[0]))                    # ファイル名の1文字目が正解\nx_mine, y_mine = np.array(x_mine), np.array(y_mine)\n\n# 半分を訓練に使い、残りは正答率を測るために取っておく\nidx = np.random.default_rng(0).permutation(len(x_mine))\nhalf = len(x_mine) // 2\ntr, te = idx[:half], idx[half:]\n\nx_copies = np.repeat(x_mine[tr], 100, axis=0)\nangles = np.random.default_rng(1).uniform(-30, 30, len(x_copies))\nx_more = np.concatenate([x_train, turn(x_copies, angles)])    # くり返した字を回転させて足す\ny_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])\nparams = train(x_more, y_more)\n\nfor name, nn_params in [(\"original NN\", (W1, b1, W2, b2)), (\"NN with my digits\", params)]:\n    pred = np.argmax(predict(x_mine[te], *nn_params), axis=1)\n    print(f\"{name} | accuracy on my digits: {np.mean(pred == y_mine[te]):.2%}\")\n\n\n\npermutation(n)：0 から n−1 までの番号を、ランダムに並べ替えた array\nnp.repeat(x, 100, axis=0)：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）\nくり返した字は、そのまま足さずに回転させてから足す\n\n\n\n\n\n\n\n\n\n重要ポイント\n\n\n正答率は、学習に使わなかった字で測る"
   },
   {
     "objectID": "digit-app.html#peek-save-again",
@@ -3112,7 +3203,7 @@
     "href": "digit-app.html#まとめ",
     "title": "手書き数字アプリ",
     "section": "まとめ",
-    "text": "まとめ\n\n\n推論：学習したパラメータを使って、新しいデータの予測を計算すること\n\n必要なのは、パラメータ（model.json）と forward\n\n前処理：入力するデータを、訓練データと同じ形にそろえること\n\n位置合わせ：字の位置を、訓練データと同じ場所へ動かす\n\nデータ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと\n\n変えすぎると、区別していた字（6 と 9）が区別できなくなる\n\n自分の字を訓練データに足すときは、足さなかった字で正答率を測る"
+    "text": "まとめ\n\n\n推論：学習したパラメータを使って、新しいデータの予測を計算すること\n\n必要なのは、パラメータ（model.json）と forward\n\n前処理：入力するデータを、訓練データと同じ形にそろえること\n\n位置合わせ：字の位置を、訓練データと同じ場所へ動かす\n\nデータ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと\n\n変えすぎると、区別していた字（6 と 9）が区別できなくなる\n足してよいのは、正解が変わらない変え方だけ\n訓練データが少ないときは、同じ画像をくり返すより過学習しにくい\n\n自分の字を訓練データに足すときは、足さなかった字で正答率を測る"
   },
   {
     "objectID": "digit-app.html#練習問題180度回転させた画像を読ませる",
@@ -3127,6 +3218,13 @@
     "title": "手書き数字アプリ",
     "section": "解答例：180度回転させた画像を読ませる",
     "text": "解答例：180度回転させた画像を読ませる\n\n\n\n解答例を見る\nx_turned = x_test[:, ::-1, ::-1]\nP = predict(x_turned, W1, b1, W2, b2)\npred = np.argmax(P, axis=1)\nprint(f\"accuracy: {np.mean(pred == y_test):.2%}\")\n\nfor d in range(10):\n    mask = y_test == d                         # 正解が d の画像だけを選ぶ\n    shares = []\n    for k in range(10):\n        shares.append(np.mean(pred[mask] == k))    # k と予測された割合\n    print(f\"{d}: {np.argmax(shares)} ({np.max(shares):.1%})\")\n\n\n\n\naccuracy: 31.13%\n0: 0 (41.6%)\n1: 1 (87.9%)\n2: 2 (31.0%)\n3: 8 (63.8%)\n4: 4 (47.4%)\n5: 5 (55.8%)\n6: 9 (63.3%)\n7: 6 (72.8%)\n8: 8 (43.2%)\n9: 6 (77.7%)\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n0、1、2、4、5、8 は、回転させても同じ数字と読まれることが最も多い\n6 は 9、9 は 6 と読まれることが最も多い\n3、7 を回転させた形の数字はないが、NNは別の数字を答える"
+  },
+  {
+    "objectID": "digit-app.html#参考ミニバッチごとに変える",
+    "href": "digit-app.html#参考ミニバッチごとに変える",
+    "title": "手書き数字アプリ",
+    "section": "（参考）ミニバッチごとに変える",
+    "text": "（参考）ミニバッチごとに変える\n\n回転させた画像は学習の前に作ったので、5エポックとも同じ画像で学習した。\n\nPyTorch の画像用ライブラリ（torchvision）には、ミニバッチを取り出すたびに新しい乱数で画像を変える仕組みがある\n\nエポックごとに、違う角度の画像で学習する"
   },
   {
     "objectID": "dimensionality-pca.html#ここまでの道具",
