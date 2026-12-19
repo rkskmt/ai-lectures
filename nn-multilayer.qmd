@@ -16,7 +16,7 @@ plt.rcParams["font.size"] = 11
 plt.rcParams["figure.dpi"] = 100
 
 _data = np.loadtxt("data/moons.csv", delimiter=",", skiprows=1)
-_X, _Y = _data[:, :2], _data[:, 2:]
+_X, _y = _data[:, :2], _data[:, 2]
 
 
 def _forward(X, W1, b1, W2, b2, linear=False):
@@ -36,7 +36,7 @@ def _train(width, seed, linear=False):
         for i in range(len(_X)):
             x = _X[i].reshape(-1, 1)
             Z1, H, P = _forward(x, W1, b1, W2, b2, linear)
-            delta2 = P - _Y[i, 0]
+            delta2 = P - _y[i]
             delta1 = (W2.T @ delta2) * (1 if linear else (Z1 > 0))
             W2, b2 = W2 - 0.1 * delta2 @ H.T, b2 - 0.1 * delta2
             W1, b1 = W1 - 0.1 * delta1 @ x.T, b1 - 0.1 * delta1
@@ -45,17 +45,17 @@ def _train(width, seed, linear=False):
 
 def _plot_boundary(ax, params, title, linear=False, folds=False):
     xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 300), np.linspace(-1.1, 1.7, 300))
-    grid = np.vstack([xx.reshape(-1), yy.reshape(-1)])    # one grid point per column
-    Z1, _, P = _forward(grid, *params, linear)
+    grid = np.column_stack([xx.reshape(-1), yy.reshape(-1)])    # one grid point per row
+    Z1, _, P = _forward(grid.T, *params, linear)
     ax.contourf(xx, yy, (P[0] >= 0.5).astype(int).reshape(xx.shape), levels=1, alpha=0.25,
                 colors=["#5dade2", "#f5b7b1"])
     if folds:
         for k in range(Z1.shape[0]):
             ax.contour(xx, yy, Z1[k].reshape(xx.shape), levels=[0], colors="gray", linewidths=0.8)
     for cls, col, mk in [(0, "#2980b9", "s"), (1, "#e74c3c", "o")]:
-        m = _Y[:, 0] == cls
+        m = _y == cls
         ax.scatter(_X[m, 0], _X[m, 1], c=col, marker=mk, s=16, edgecolors="gray", linewidths=0.3)
-    acc = np.mean((_forward(_X.T, *params, linear)[2][0] >= 0.5) == _Y[:, 0])
+    acc = np.mean((_forward(_X.T, *params, linear)[2][0] >= 0.5) == _y)
     ax.set_title(f"{title} | accuracy {acc:.1%}", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
 
@@ -307,8 +307,8 @@ plt.contourf(_xx, _yy, (_pp >= 0.5).astype(int), levels=1, alpha=0.25, colors=["
 plt.contour(_xx, _yy, _z1, levels=[0], colors="gray", linewidths=1, linestyles="--")
 plt.contour(_xx, _yy, _z2, levels=[0], colors="gray", linewidths=1, linestyles="--")
 plt.contour(_xx, _yy, _pp, levels=[0.5], colors="black", linewidths=1.8)
-plt.scatter(_X[_Y[:, 0] == 0, 0], _X[_Y[:, 0] == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
-plt.scatter(_X[_Y[:, 0] == 1, 0], _X[_Y[:, 0] == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
+plt.scatter(_X[_y == 0, 0], _X[_y == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
+plt.scatter(_X[_y == 1, 0], _X[_y == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
 plt.xlabel("$x_1$"); plt.ylabel("$x_2$")
 plt.legend()
 plt.tight_layout()

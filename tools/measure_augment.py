@@ -98,8 +98,8 @@ def train(x, y, params=None, epochs=5, seed=0):
 
 
 def predict(x, params):
-    """Probabilities, one column per image (as the decks' predict)."""
-    return forward(x.reshape(-1, 784) / 255, *params)[3]
+    """Probabilities, one row per image (as the decks' predict)."""
+    return forward(x.reshape(-1, 784) / 255, *params)[3].T
 
 
 TESTS = {"as is": x_val}
@@ -114,10 +114,10 @@ TESTS["thin"] = center(np.stack([thin(a) for a in x_val]))
 def report(name, params):
     print(f"[{name}]")
     for t, x in TESTS.items():
-        pred = np.argmax(predict(x, params), axis=0)
+        pred = np.argmax(predict(x, params), axis=1)
         six_nine = np.mean(pred[y_val == 6] == 9), np.mean(pred[y_val == 9] == 6)
         print(f"    {t:16s} accuracy {np.mean(pred == y_val):.2%}   6 read as 9 {six_nine[0]:.2%}   9 read as 6 {six_nine[1]:.2%}")
-    p = predict(six[None], params)[:, 0]
+    p = predict(six[None], params)[0]
     print("    lying 6          " + "  ".join(f"{k}: {p[k]:.3f}" for k in np.argsort(-p)[:3]), flush=True)
 
 
@@ -161,7 +161,7 @@ def arm_sample():
     out.write_text("const MORE_MODEL = " + json.dumps(model, ensure_ascii=False, separators=(",", ":")) + ";\n",
                    encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1024:.0f} KB), "
-          f"test accuracy {np.mean(np.argmax(predict(x_test, (W1, b1, W2, b2)), axis=0) == y_test):.2%}")
+          f"test accuracy {np.mean(np.argmax(predict(x_test, (W1, b1, W2, b2)), axis=1) == y_test):.2%}")
 
 
 if __name__ == "__main__":

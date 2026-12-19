@@ -397,8 +397,8 @@ plt.show()
 #| label: frz-node-lines
 # The network trained by the student cells above: where the weighted sum of each node is 0
 _xx, _yy = np.meshgrid(np.linspace(-1.6, 2.6, 400), np.linspace(-1.1, 1.7, 400))
-_grid = np.vstack([_xx.reshape(-1), _yy.reshape(-1)])    # one grid point per column
-_Z1, _H1, _Z2, _H2, _P = forward(_grid, W1, b1, W2, b2, W3, b3)
+_grid = np.column_stack([_xx.reshape(-1), _yy.reshape(-1)])    # one grid point per row
+_Z1, _H1, _Z2, _H2, _P = forward(_grid.T, W1, b1, W2, b2, W3, b3)    # this forward takes points as columns
 fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.0))
 for ax, _Z, _title in [(axes[0], _Z1, "nodes of layer 1"), (axes[1], _Z2, "nodes of layer 2")]:
     ax.contourf(_xx, _yy, (_P[0] >= 0.5).astype(int).reshape(_xx.shape), levels=1, alpha=0.25,
@@ -451,10 +451,10 @@ _b_hidden = np.array([[0.0], [-1.0], [0.0], [-1.0]])
 _W_out = np.array([[2.0, -4.0, 2.0, -4.0]])
 _b_out = -3.0
 _g1, _g2 = np.meshgrid(np.linspace(0, 2, 801), np.linspace(0, 2, 801))
-_grid = np.vstack([_g1.reshape(-1), _g2.reshape(-1)])    # one grid point per column
+_grid = np.column_stack([_g1.reshape(-1), _g2.reshape(-1)])    # one grid point per row
 fig, axes = plt.subplots(1, 4, figsize=(14, 4.0))
 for _n, ax in enumerate(axes, start=1):
-    _Z_hidden = _W_first @ _grid + _b_hidden
+    _Z_hidden = _W_first @ _grid.T + _b_hidden
     _creases = [_Z_hidden[[1, 3]]]    # the ReLU(u - 1) nodes fold the plane where their weighted sum is 0
     for _ in range(_n - 1):
         _Z_hidden = _W_next @ np.maximum(0, _Z_hidden) + _b_hidden

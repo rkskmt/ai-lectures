@@ -77,16 +77,16 @@ plt.show()
 # Axes of the standardized petal data (eigenvectors of the covariance matrix).
 P_sc = (X[:, 2:4] - X[:, 2:4].mean(axis=0)) / X[:, 2:4].std(axis=0)
 lam_p, V_p = np.linalg.eigh(P_sc.T @ P_sc / (len(P_sc) - 1))
-lam_p, V_p = lam_p[::-1], V_p[:, ::-1]          # largest first
-V_p = V_p * np.sign(V_p.sum(axis=0) + 1e-12)     # point PC1 up-right, fixed for the figure
-V_p[:, 1] = np.array([-V_p[1, 0], V_p[0, 0]])    # PC2: PC1 turned 90 degrees
+lam_p, V_p = lam_p[::-1], V_p[:, ::-1].T        # largest first, one row per PC
+V_p = V_p * np.sign(V_p.sum(axis=1, keepdims=True) + 1e-12)    # point PC1 up-right
+V_p[1] = np.array([-V_p[0, 1], V_p[0, 0]])      # PC2: PC1 turned 90 degrees
 
 fig, ax = plt.subplots(figsize=(5.6, 4.2))
 ax.scatter(P_sc[:, 0], P_sc[:, 1], alpha=0.6, s=40, c="#5dade2", edgecolors="gray")
 for i, (col, lbl, pos) in enumerate(zip(["#e74c3c", "#f39c12"],
                                          ["PC1 (size)", "PC2 (orthogonal)"],
                                          [(1.75, 2.0), (-1.0, 0.8)])):
-    vec = V_p[:, i] * np.sqrt(lam_p[i]) * 1.5      # arrow length: 1.5 standard deviations
+    vec = V_p[i] * np.sqrt(lam_p[i]) * 1.5         # arrow length: 1.5 standard deviations
     ax.annotate("", xy=vec, xytext=(0, 0),
                 arrowprops=dict(arrowstyle="-|>", color=col, lw=2.5, mutation_scale=15))
     ax.text(*pos, lbl, color=col, fontsize=10, fontweight="bold", ha="center")
@@ -117,7 +117,7 @@ plt.show()
 #| fig-align: center
 xs_, ys_ = P_sc[:, 0], P_sc[:, 1]
 a_ls, b_ls = np.polyfit(xs_, ys_, 1)
-u1 = V_p[:, 0]
+u1 = V_p[0]
 proj = np.outer(P_sc @ u1, u1)
 
 # highlight the 3 points with the largest residuals so the foot angle is obvious
@@ -525,13 +525,13 @@ $$C \mathbb{v} = \lambda \mathbb{v} \quad \text{（固有ベクトルの定義�
 Pc = P_sc - P_sc.mean(axis=0)           # 中心化 X~
 C  = Pc.T @ Pc / (len(Pc) - 1)          # C = X~^T X~ / (n-1)
 
-lam, V = np.linalg.eigh(C)              # 対称行列には eigh を使う
+lam, V = np.linalg.eigh(C)              # 対称行列には eigh を使う（列が固有ベクトル）
 order  = np.argsort(lam)[::-1]          # 固有値の大きい順に並べ替え → PC1, PC2
-lam, V = lam[order], V[:, order]
+lam, V = lam[order], V[:, order].T      # 転置して、1行を1主成分にする
 
 print("eigenvalues          :", lam.round(4))
 print("brute force max / min:", proj_var.max().round(4), proj_var.min().round(4))
-print("eigenvectors (columns = PC1, PC2):")
+print("eigenvectors (rows = PC1, PC2):")
 print(V.round(4))
 ```
 
@@ -571,7 +571,7 @@ X_sc = (X - X.mean(axis=0)) / X.std(axis=0)     # 4つの特徴量を標準化
 C4 = X_sc.T @ X_sc / (len(X_sc) - 1)            # 標準化で平均は 0 なので、そのまま使う
 lam4, V4 = np.linalg.eigh(C4)
 order = np.argsort(lam4)[::-1]
-lam4, V4 = lam4[order], V4[:, order]
+lam4, V4 = lam4[order], V4[:, order].T          # 1行が1主成分
 
 ratio = lam4 / lam4.sum()                       # 寄与率
 for i, r in enumerate(ratio):
@@ -634,7 +634,7 @@ fig3d.write_html("iframes/pca_iris_3d.html", include_plotlyjs="directory")
 ```{python}
 #| echo: true
 #| fig-align: center
-Z = X_sc @ V4[:, :2]           # 150 x 2：PC1 と PC2 の座標
+Z = X_sc @ V4[:2].T            # 150 x 2：PC1 と PC2 の座標
 
 plt.figure(figsize=(6, 4.2))
 for label, (name, col, m) in enumerate(zip(iris.target_names,
@@ -674,7 +674,7 @@ Dc = D - D.mean(axis=0)
 C_d = Dc.T @ Dc / (len(Dc) - 1)
 lam_d, V_d = np.linalg.eigh(C_d)
 order = np.argsort(lam_d)[::-1]
-lam_d, V_d = lam_d[order], V_d[:, order]
+lam_d, V_d = lam_d[order], V_d[:, order].T      # 1行が1主成分
 cum_d = np.cumsum(lam_d) / lam_d.sum()          # 累積寄与率
 
 for p in [0.8, 0.9, 0.95]:
@@ -685,7 +685,7 @@ for p in [0.8, 0.9, 0.95]:
 ```{python}
 #| echo: false
 #| fig-align: center
-Z_d = Dc @ V_d[:, :2]
+Z_d = Dc @ V_d[:2].T
 fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
 axes[0].plot(np.arange(1, 65), cum_d, "o-", ms=3, color="#2c3e50")
 axes[0].axhline(0.9, color="#e74c3c", ls="--", lw=1)
@@ -728,16 +728,16 @@ plt.show()
 from sklearn.decomposition import PCA
 
 pca = PCA(n_components=2)
-Z_sk = pca.fit_transform(X_sc)          # X_sc @ V4[:, :2] と同じ（符号は逆のことがある）
+Z_sk = pca.fit_transform(X_sc)    # X_sc @ V4[:2].T と同じ（符号は逆のことがある）
 print(pca.explained_variance_ratio_.round(4))
 print(ratio[:2].round(4))
 ```
 
 | NumPy のコード | scikit-learn |
 |---|---|
-| `lam4`, `V4`（`np.linalg.eigh`） | `pca.explained_variance_`, `pca.components_.T` |
+| `lam4`, `V4`（`np.linalg.eigh`） | `pca.explained_variance_`, `pca.components_` |
 | `ratio` | `pca.explained_variance_ratio_` |
-| `X_sc @ V4[:, :2]` | `pca.fit_transform(X_sc)` |
+| `X_sc @ V4[:2].T` | `pca.fit_transform(X_sc)` |
 
 
 ## **Tweak** 軸の中身を見る {.badge-practice}
@@ -749,7 +749,7 @@ print(ratio[:2].round(4))
 | やりたいこと | コード |
 |--|--|
 | スケールを揃えずに PCA せよ | `X_sc = (X - X.mean(axis=0)) / X.std(axis=0)` → `X_sc = X - X.mean(axis=0)` |
-| 軸の「レシピ」を表示せよ | `print(V4.T.round(2))` を足す（各行が主成分） |
+| 軸の「レシピ」を表示せよ | `print(V4.round(2))` を足す（各行が主成分） |
 :::
 
 ::: {.callout-tip title="結果"}
@@ -815,10 +815,10 @@ Qc = Q - Q.mean(axis=0)
 C_q = Qc.T @ Qc / (len(Qc) - 1)
 lam_q, V_q = np.linalg.eigh(C_q)
 order = np.argsort(lam_q)[::-1]
-lam_q, V_q = lam_q[order], V_q[:, order]
+lam_q, V_q = lam_q[order], V_q[:, order].T    # 1行が1主成分
 print("eigenvalues:", lam_q.round(4))
 print("ratio      :", (lam_q / lam_q.sum()).round(4))
-print("PC1        :", V_q[:, 0].round(3))
+print("PC1        :", V_q[0].round(3))
 ```
 
 ::: {.callout-note title="結果"}

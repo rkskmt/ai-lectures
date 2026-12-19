@@ -86,10 +86,10 @@ def softmax(Z):
     return E / np.sum(E, axis=0, keepdims=True)
 
 def predict(x, W1, b1, W2, b2):
-    """0〜255 の値の画像（N枚）から、数字ごとの確率 P（10行N列）を計算する"""
+    """画像 x（N枚、0〜255）から、数字ごとの確率 P（N行10列）を計算する"""
     X = x.reshape(-1, 784) / 255
     H = relu(W1 @ X.T + b1)
-    return softmax(W2 @ H + b2)
+    return softmax(W2 @ H + b2).T    # 転置して、x と同じく1行を1枚にする
 ```
 
 
@@ -108,7 +108,7 @@ plt.imshow(mine, cmap="gray_r")
 plt.show()
 
 my_params = load_model("data/my_model.json")
-before = predict(mine, *my_params)[:, 0]
+before = predict(mine, *my_params)[0]
 answer = np.argmax(before)
 print(f"pred: {answer} ({before[answer]:.0%})")
 print(f"written: {truth} ({before[truth]:.0%})")
@@ -160,7 +160,7 @@ x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証デ�
 #| eval: false
 #| label: frz-erase
 # For each case: the first correctly read image of that digit whose answer changes to the given digit
-_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=0)
+_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
 _cases = [(8, 3, "left half", np.s_[:, :, :14]), (9, 7, "bottom half", np.s_[:, 14:, :]),
           (3, 5, "top right", np.s_[:, :14, 14:]), (0, 6, "top right", np.s_[:, :14, 14:])]
 fig, axes = plt.subplots(2, 4, figsize=(10.5, 5.4))
@@ -168,7 +168,7 @@ for k, (d, to, name, region) in enumerate(_cases):
     _e = x_test.copy()
     _e[region] = 0
     _pe = predict(_e, W1, b1, W2, b2)
-    i = int(np.where((y_test == d) & (_pred == d) & (np.argmax(_pe, axis=0) == to))[0][0])
+    i = int(np.where((y_test == d) & (_pred == d) & (np.argmax(_pe, axis=1) == to))[0][0])
     axes[0, k].imshow(x_test[i], cmap="gray_r"); axes[0, k].set_title(f"pred {_pred[i]}", fontsize=13)
     axes[1, k].imshow(_e[i], cmap="gray_r")
     axes[1, k].set_title(f"erase {name} | pred {to}", fontsize=13, color="red")
@@ -199,7 +199,7 @@ def erase_map(x, params):
         for c in range(28):
             erased = x.copy()
             erased[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
-            probs[:, r, c] = predict(erased, *params)[:, 0]
+            probs[:, r, c] = predict(erased, *params)[0]
     return probs
 
 x = x_test[61]    # 8 の画像
@@ -231,7 +231,7 @@ plt.show()
 #| eval: false
 #| label: frz-occlusion-all
 # First correctly read test image of each digit; the same 7x7 erasure as the student cell
-_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=0)
+_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
 fig, axes = plt.subplots(2, 10, figsize=(15, 3.4))
 for d in range(10):
     i = int(np.where((y_test == d) & (_pred == d))[0][0])
@@ -240,7 +240,7 @@ for d in range(10):
         r, c = divmod(k, 28)
         _b[k, max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
     axes[0, d].imshow(x_test[i], cmap="gray_r")
-    axes[1, d].imshow(predict(_b, W1, b1, W2, b2)[d].reshape(28, 28), vmin=0, vmax=1)
+    axes[1, d].imshow(predict(_b, W1, b1, W2, b2)[:, d].reshape(28, 28), vmin=0, vmax=1)
 for ax in axes.flat:
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
@@ -317,7 +317,7 @@ _items = [("noise", _noise), ("all black", np.full((28, 28), 255, np.uint8)), ("
           ("letter A", _center(_letter("A"))), ("letter K", _center(_letter("K")))]
 fig, axes = plt.subplots(1, 5, figsize=(12.5, 3.3))
 for ax, (name, img) in zip(axes, _items):
-    p = predict(img, W1, b1, W2, b2)[:, 0]
+    p = predict(img, W1, b1, W2, b2)[0]
     ax.imshow(img, cmap="gray_r", vmin=0, vmax=255)
     ax.set_title(f"{name}\npred {p.argmax()} (prob {p.max():.1%})", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
@@ -345,8 +345,8 @@ plt.show()
 #| eval: false
 #| label: frz-reject
 P = predict(x_val, W1, b1, W2, b2)
-correct = np.argmax(P, axis=0) == y_val
-top = np.max(P, axis=0)            # 画像ごとの、最大の確率
+correct = np.argmax(P, axis=1) == y_val
+top = np.max(P, axis=1)            # 画像ごとの、最大の確率
 for t in [0.5, 0.7, 0.9, 0.99]:
     answered = top >= t
     print(f"threshold {t} | answered: {np.mean(answered):.1%} "
@@ -387,7 +387,7 @@ for ax, deg, name in zip(axes, [-60, 0, 120], ["rotated clockwise", "as written"
     x = np.roll(x, (round(14 - (x * ys).sum() / t), round(14 - (x * xs).sum() / t)), axis=(0, 1))
     if deg == 0:
         x = np.array(_six)
-    p = predict(x, W1, b1, W2, b2)[:, 0]
+    p = predict(x, W1, b1, W2, b2)[0]
     ax.imshow(x, cmap="gray_r")
     ax.set_title(f"{name}\npred {p.argmax()} (prob {p.max():.1%})", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
@@ -448,7 +448,7 @@ for d in [4, 3, 2, 1, 0]:
         rounded[key] = w.tolist()
     size = len(json.dumps(rounded).encode("utf-8"))
     P = predict(x_val, *params)
-    acc = np.mean(np.argmax(P, axis=0) == y_val)
+    acc = np.mean(np.argmax(P, axis=1) == y_val)
     print(f"decimals: {d} | bytes: {size:7d} | val accuracy: {acc:.2%}")
 ```
 

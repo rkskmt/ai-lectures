@@ -85,10 +85,10 @@ def softmax(Z):
     return E / np.sum(E, axis=0, keepdims=True)
 
 def predict(x, W1, b1, W2, b2):
-    """0〜255 の値の画像（N枚）から、数字ごとの確率 P（10行N列）を計算する"""
+    """画像 x（N枚、0〜255）から、数字ごとの確率 P（N行10列）を計算する"""
     X = x.reshape(-1, 784) / 255
     H = relu(W1 @ X.T + b1)
-    return softmax(W2 @ H + b2)
+    return softmax(W2 @ H + b2).T    # 転置して、x と同じく1行を1枚にする
 
 print(W1.shape, b1.shape, W2.shape, b2.shape)
 ```
@@ -106,7 +106,7 @@ data = np.load("data/mnist.npz")
 x_test, y_test = data["x_test"], data["y_test"]
 
 P = predict(x_test, W1, b1, W2, b2)
-pred = np.argmax(P, axis=0)
+pred = np.argmax(P, axis=1)    # 各行（各画像）で確率が最大になる列の番号
 print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 ```
 
@@ -177,7 +177,7 @@ accs = []
 for s in shifts:
     x_moved = shift_right(x_val, s)
     P = predict(x_moved, W1, b1, W2, b2)
-    pred = np.argmax(P, axis=0)
+    pred = np.argmax(P, axis=1)
     accs.append(np.mean(pred == y_val))
     print(f"{s} px | val accuracy: {accs[-1]:.2%}")
 
@@ -216,7 +216,7 @@ print(frozen["frz-shift"], end="")
 # The 8 shown on the previous slides, and the hidden neuron whose weighted sum falls most
 _i = 1
 _xs = [shift_right(x_val[_i:_i + 1], s)[0] / 255 for s in (0, 4)]
-_pred = [int(np.argmax(predict(x * 255, W1, b1, W2, b2), axis=0)[0]) for x in _xs]
+_pred = [int(np.argmax(predict(x * 255, W1, b1, W2, b2)[0])) for x in _xs]
 assert _pred[0] == y_val[_i] and _pred[1] != y_val[_i], \
     "this image must be read correctly as is and misread after a 4 px shift; pick another one"
 _z = [W1 @ x.reshape(784, 1) + b1 for x in _xs]
@@ -267,7 +267,7 @@ def center(x):
 x_moved = shift_right(x_val, 4)
 for name, x in [("shifted", x_moved), ("centered", center(x_moved))]:
     P = predict(x, W1, b1, W2, b2)
-    pred = np.argmax(P, axis=0)
+    pred = np.argmax(P, axis=1)
     print(f"{name} | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
@@ -324,8 +324,8 @@ def load_digit(path):
 
 x = load_digit("my_digit.png")
 P = predict(x, W1, b1, W2, b2)
-print("pred:", np.argmax(P, axis=0)[0])
-print("prob:", P[:, 0].round(2))
+print("pred:", np.argmax(P[0]))
+print("prob:", P[0].round(2))
 ```
 
 ::: {.callout-tip title="うまく読めないとき"}
@@ -352,7 +352,7 @@ from PIL import Image
 
 six = np.array(Image.open("data/lying-six.png"))    # 重心はそろえてある
 P = predict(six, W1, b1, W2, b2)
-print("pred:", np.argmax(P, axis=0)[0], " prob:", np.max(P).round(3))
+print("pred:", np.argmax(P[0]), " prob:", np.max(P[0]).round(3))
 ```
 
 ```{python}
@@ -390,7 +390,7 @@ def turn(x, angles):
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1, b1, W2, b2)
-    pred = np.argmax(P, axis=0)
+    pred = np.argmax(P, axis=1)
     print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
@@ -438,9 +438,9 @@ print(frozen["frz-turned"], end="")
 def train(x, y):
     """画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する"""
     X = x.reshape(-1, 784) / 255
-    Y = np.zeros((10, len(y)))
+    Y = np.zeros((len(y), 10))
     for i in range(len(y)):
-        Y[y[i], i] = 1
+        Y[i, y[i]] = 1
 
     rng = np.random.default_rng(0)
     W1 = rng.normal(0, 0.01, (128, 784))
@@ -453,13 +453,13 @@ def train(x, y):
         rng.shuffle(idx)
         for start in range(0, len(X), 128):
             batch = idx[start:start + 128]
-            Xb, Yb = X[batch], Y[:, batch]
+            Xb, Yb = X[batch], Y[batch]
             # Forward
             Z1 = W1 @ Xb.T + b1
             H = relu(Z1)
             P = softmax(W2 @ H + b2)
             # Backward
-            delta2 = P - Yb
+            delta2 = P - Yb.T    # Yb.T は1列が1データ
             d_W2 = delta2 @ H.T / len(Xb)
             d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(Xb)
             delta1 = (W2.T @ delta2) * (Z1 > 0)
@@ -488,7 +488,7 @@ W1_more, b1_more, W2_more, b2_more = train(x_more, y_more)
 for deg in [0, 15, 30, 45]:
     x = turn(x_val, np.full(len(x_val), deg))
     P = predict(x, W1_more, b1_more, W2_more, b2_more)
-    pred = np.argmax(P, axis=0)
+    pred = np.argmax(P, axis=1)
     print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
@@ -521,7 +521,7 @@ for limit in [15, 30, 45, 90, 180]:
     x_more = np.concatenate([x_train, turn(x_train, angles)])
     params = train(x_more, y_more)
 
-    pred = np.argmax(predict(x_val, *params), axis=0)
+    pred = np.argmax(predict(x_val, *params), axis=1)
     six_to_nine = np.mean(pred[y_val == 6] == 9)
     answer = np.argmax(predict(six, *params))
     print(f"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%} "
@@ -575,7 +575,7 @@ y_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])
 params = train(x_more, y_more)
 
 for name, nn_params in [("original NN", (W1, b1, W2, b2)), ("NN with my digits", params)]:
-    pred = np.argmax(predict(x_mine[te], *nn_params), axis=0)
+    pred = np.argmax(predict(x_mine[te], *nn_params), axis=1)
     print(f"{name} | accuracy on my digits: {np.mean(pred == y_mine[te]):.2%}")
 ```
 
@@ -688,7 +688,7 @@ def thicken(x):
 #| label: frz-turn
 x_turned = x_test[:, ::-1, ::-1]
 P = predict(x_turned, W1, b1, W2, b2)
-pred = np.argmax(P, axis=0)
+pred = np.argmax(P, axis=1)
 print(f"accuracy: {np.mean(pred == y_test):.2%}")
 
 for d in range(10):

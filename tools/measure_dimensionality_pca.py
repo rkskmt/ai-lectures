@@ -20,7 +20,7 @@ def pca_eig(Z):
     C = Zc.T @ Zc / (len(Zc) - 1)
     lam, V = np.linalg.eigh(C)
     order = np.argsort(lam)[::-1]
-    return lam[order], V[:, order]
+    return lam[order], V[:, order].T    # one row per principal component, as in the deck
 
 
 def standardize(Z):
@@ -42,14 +42,14 @@ pv = np.array([np.var(P @ np.array([np.cos(t), np.sin(t)]), ddof=1) for t in the
 print(f"   brute force: max {pv.max():.4f} at {np.degrees(thetas[pv.argmax()]):.0f} deg, "
       f"min {pv.min():.4f} at {np.degrees(thetas[pv.argmin()]):.0f} deg")
 a_ls, b_ls = np.polyfit(P[:, 0], P[:, 1], 1)
-print(f"   least squares slope {a_ls:.4f}, PC1 slope {V[1, 0] / V[0, 0]:.4f}")
+print(f"   least squares slope {a_ls:.4f}, PC1 slope {V[0, 1] / V[0, 0]:.4f}")
 
 print("\n[iris, 4 features standardized]")
 Xs = standardize(X)
 lam4, V4 = pca_eig(Xs)
 r4 = lam4 / lam4.sum()
 print("   ratio", r4.round(4), "cumulative", np.cumsum(r4).round(4))
-print("   components (rows = PC):\n", V4.T.round(2))
+print("   components (rows = PC):\n", V4.round(2))
 sk = PCA(n_components=4).fit(Xs)
 print("   sklearn ratio", sk.explained_variance_ratio_.round(4), "variance", sk.explained_variance_.round(4), "eig", lam4.round(4))
 
@@ -57,7 +57,7 @@ print("\n[iris, 4 features unscaled]")
 lamu, Vu = pca_eig(X)
 ru = lamu / lamu.sum()
 print("   ratio", ru.round(4), "cumulative", np.cumsum(ru).round(4))
-print("   components (rows = PC):\n", Vu.T.round(2))
+print("   components (rows = PC):\n", Vu.round(2))
 print("   feature variances", X.var(axis=0, ddof=1).round(3))
 
 print("\n[iris, every 3-feature subset standardized]")
@@ -66,7 +66,7 @@ for idx in combinations(range(4), 3):
     print("   ", [iris.feature_names[i] for i in idx], (l3 / l3.sum()).round(4))
 
 print("\n[iris, 2-D projection: setosa separated?]")
-Z = Xs @ V4[:, :2]
+Z = Xs @ V4[:2].T
 for k in range(3):
     print(f"   class {k} PC1 range {Z[y == k, 0].min():.2f} .. {Z[y == k, 0].max():.2f}")
 
