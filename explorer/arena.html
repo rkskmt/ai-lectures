@@ -24,6 +24,7 @@
   .note { color: var(--gray); font-size: 12px; }
   #log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
   #log figure { margin: 0; text-align: center; font-size: 11px; color: var(--gray); }
+  #log a { color: #155781; font-size: 12px; }
   #log img { width: 52px; height: 52px; border: 1px solid var(--border); border-radius: 4px; display: block; }
   #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   #cards { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 8px; align-content: start;
@@ -127,7 +128,15 @@ function judge(truth) {
   const g = shot.getContext("2d"); g.fillStyle = "white"; g.fillRect(0, 0, 104, 104); g.drawImage(pad, 0, 0, 104, 104);
   img.src = shot.toDataURL(); img.alt = `書いた ${truth}`;
   cap.textContent = `${truth}（${ok}/${players.length}）`;
-  fig.append(img, cap); $("log").prepend(fig);
+  // Keep the exact input scored this round, independently of the display thumbnail.
+  const pixels = document.createElement("canvas");
+  DigitModel.paint(pixels, input);
+  const save = document.createElement("a");
+  save.href = pixels.toDataURL("image/png");
+  save.download = `${truth}_${Date.now()}.png`;
+  save.textContent = "入力を保存";
+  save.setAttribute("aria-label", `書いた ${truth} の入力を保存（28×28 PNG）`);
+  fig.append(img, cap, save); $("log").prepend(fig);
   draw(truth);
 }
 

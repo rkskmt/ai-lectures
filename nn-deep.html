@@ -261,7 +261,7 @@
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
   <script src="attention-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="aa8dc2646f0f6ac7c6236d2f6b575bacbe68e986">
+  <meta name="qmd-web-source" content="33c53469f680379a6f44bfc961eac2e8bfb7b1c0">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -343,7 +343,7 @@ rkskmt
 \mathbb{z}^{[2]} &amp;= W^{[2]}\mathbb{h}^{[1]} + \mathbb{b}^{[2]} &amp;\quad\longrightarrow\quad&amp;&amp; \mathbb{h}^{[2]} &amp;= \mathrm{ReLU}(\mathbb{z}^{[2]})\\
 z^{[3]} &amp;= W^{[3]}\mathbb{h}^{[2]} + b^{[3]} &amp;\quad\longrightarrow\quad&amp;&amp; p &amp;= \sigma(z^{[3]})
 \end{alignedat}\]</span></p>
-<div id="37eff1c6" class="cell" data-execution_count="3">
+<div id="a0db6a13" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a aria-label="2"></a></span>
 <span id="cb1-3"><a aria-label="3"></a><span class="kw">def</span> relu(Z):</span>
@@ -463,7 +463,7 @@ z^{[3]} &amp;= W^{[3]}\mathbb{h}^{[2]} + b^{[3]} &amp;\quad\longrightarrow\quad&
 <section id="peek-deep-backward-code" class="slide level2">
 <h2>3層NNの <code>backward</code> と <code>update</code></h2>
 <div class="slide-body">
-<div id="0d650a80" class="cell" data-execution_count="4">
+<div id="c7614008" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="kw">def</span> backward(X, y, Z1, H1, Z2, H2, P, W2, W3):</span>
 <span id="cb2-2"><a aria-label="2"></a>    delta3 <span class="op">=</span> P <span class="op">-</span> y                            <span class="co"># 出力層の delta</span></span>
 <span id="cb2-3"><a aria-label="3"></a>    d_W3 <span class="op">=</span> delta3 <span class="op">@</span> H2.T</span>
@@ -507,34 +507,35 @@ z^{[3]} &amp;= W^{[3]}\mathbb{h}^{[2]} + b^{[3]} &amp;\quad\longrightarrow\quad&
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a><span class="kw">def</span> accuracy(X, y, W1, b1, W2, b2, W3, b3):</span>
 <span id="cb3-2"><a aria-label="2"></a>    correct <span class="op">=</span> <span class="dv">0</span></span>
 <span id="cb3-3"><a aria-label="3"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(X)):</span>
-<span id="cb3-4"><a aria-label="4"></a>        Z1, H1, Z2, H2, P <span class="op">=</span> forward(X[i].reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>), W1, b1, W2, b2, W3, b3)</span>
-<span id="cb3-5"><a aria-label="5"></a>        correct <span class="op">+=</span> <span class="bu">int</span>((P[<span class="dv">0</span>, <span class="dv">0</span>] <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y[i])</span>
-<span id="cb3-6"><a aria-label="6"></a>    <span class="cf">return</span> correct <span class="op">/</span> <span class="bu">len</span>(X)</span>
-<span id="cb3-7"><a aria-label="7"></a></span>
-<span id="cb3-8"><a aria-label="8"></a>data <span class="op">=</span> np.loadtxt(<span class="st">"data/moons.csv"</span>, delimiter<span class="op">=</span><span class="st">","</span>, skiprows<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb3-9"><a aria-label="9"></a>X <span class="op">=</span> data[:, :<span class="dv">2</span>]</span>
-<span id="cb3-10"><a aria-label="10"></a>y <span class="op">=</span> data[:, <span class="dv">2</span>]</span>
-<span id="cb3-11"><a aria-label="11"></a></span>
-<span id="cb3-12"><a aria-label="12"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
-<span id="cb3-13"><a aria-label="13"></a>W1 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, (<span class="dv">8</span>, <span class="dv">2</span>))      <span class="co"># 入力2個 → 第1層のノード8個</span></span>
-<span id="cb3-14"><a aria-label="14"></a>b1 <span class="op">=</span> np.zeros((<span class="dv">8</span>, <span class="dv">1</span>))</span>
-<span id="cb3-15"><a aria-label="15"></a>W2 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, (<span class="dv">8</span>, <span class="dv">8</span>))      <span class="co"># 第1層のノード8個 → 第2層のノード8個</span></span>
-<span id="cb3-16"><a aria-label="16"></a>b2 <span class="op">=</span> np.zeros((<span class="dv">8</span>, <span class="dv">1</span>))</span>
-<span id="cb3-17"><a aria-label="17"></a>W3 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, (<span class="dv">1</span>, <span class="dv">8</span>))      <span class="co"># 第2層のノード8個 → 出力1個</span></span>
-<span id="cb3-18"><a aria-label="18"></a>b3 <span class="op">=</span> np.zeros((<span class="dv">1</span>, <span class="dv">1</span>))</span>
-<span id="cb3-19"><a aria-label="19"></a>lr <span class="op">=</span> <span class="fl">0.1</span></span>
-<span id="cb3-20"><a aria-label="20"></a></span>
-<span id="cb3-21"><a aria-label="21"></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">50</span>):</span>
-<span id="cb3-22"><a aria-label="22"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(X)):</span>
-<span id="cb3-23"><a aria-label="23"></a>        x <span class="op">=</span> X[i].reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)        <span class="co"># i 番目のデータを縦に並べる</span></span>
-<span id="cb3-24"><a aria-label="24"></a>        Z1, H1, Z2, H2, P <span class="op">=</span> forward(x, W1, b1, W2, b2, W3, b3)</span>
-<span id="cb3-25"><a aria-label="25"></a>        d_W1, d_b1, d_W2, d_b2, d_W3, d_b3 <span class="op">=</span> backward(x, y[i], Z1, H1, Z2, H2, P, W2, W3)</span>
-<span id="cb3-26"><a aria-label="26"></a>        W1, b1, W2, b2, W3, b3 <span class="op">=</span> update(W1, b1, W2, b2, W3, b3, d_W1, d_b1, d_W2, d_b2, d_W3, d_b3, lr)</span>
-<span id="cb3-27"><a aria-label="27"></a></span>
-<span id="cb3-28"><a aria-label="28"></a>    <span class="cf">if</span> epoch <span class="op">+</span> <span class="dv">1</span> <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">50</span>]:</span>
-<span id="cb3-29"><a aria-label="29"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>accuracy(X, y, W1, b1, W2, b2, W3, b3)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-4"><a aria-label="4"></a>        x <span class="op">=</span> X[i].reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)</span>
+<span id="cb3-5"><a aria-label="5"></a>        Z1, H1, Z2, H2, P <span class="op">=</span> forward(x, W1, b1, W2, b2, W3, b3)</span>
+<span id="cb3-6"><a aria-label="6"></a>        correct <span class="op">+=</span> <span class="bu">int</span>((P[<span class="dv">0</span>, <span class="dv">0</span>] <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y[i])</span>
+<span id="cb3-7"><a aria-label="7"></a>    <span class="cf">return</span> correct <span class="op">/</span> <span class="bu">len</span>(X)</span>
+<span id="cb3-8"><a aria-label="8"></a></span>
+<span id="cb3-9"><a aria-label="9"></a>data <span class="op">=</span> np.loadtxt(<span class="st">"data/moons.csv"</span>, delimiter<span class="op">=</span><span class="st">","</span>, skiprows<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb3-10"><a aria-label="10"></a>X <span class="op">=</span> data[:, :<span class="dv">2</span>]</span>
+<span id="cb3-11"><a aria-label="11"></a>y <span class="op">=</span> data[:, <span class="dv">2</span>]</span>
+<span id="cb3-12"><a aria-label="12"></a></span>
+<span id="cb3-13"><a aria-label="13"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb3-14"><a aria-label="14"></a>W1 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, (<span class="dv">8</span>, <span class="dv">2</span>))      <span class="co"># 入力2個 → 第1層のノード8個</span></span>
+<span id="cb3-15"><a aria-label="15"></a>b1 <span class="op">=</span> np.zeros((<span class="dv">8</span>, <span class="dv">1</span>))</span>
+<span id="cb3-16"><a aria-label="16"></a>W2 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, (<span class="dv">8</span>, <span class="dv">8</span>))      <span class="co"># 第1層のノード8個 → 第2層のノード8個</span></span>
+<span id="cb3-17"><a aria-label="17"></a>b2 <span class="op">=</span> np.zeros((<span class="dv">8</span>, <span class="dv">1</span>))</span>
+<span id="cb3-18"><a aria-label="18"></a>W3 <span class="op">=</span> rng.normal(<span class="dv">0</span>, <span class="fl">1.0</span>, (<span class="dv">1</span>, <span class="dv">8</span>))      <span class="co"># 第2層のノード8個 → 出力1個</span></span>
+<span id="cb3-19"><a aria-label="19"></a>b3 <span class="op">=</span> np.zeros((<span class="dv">1</span>, <span class="dv">1</span>))</span>
+<span id="cb3-20"><a aria-label="20"></a>lr <span class="op">=</span> <span class="fl">0.1</span></span>
+<span id="cb3-21"><a aria-label="21"></a></span>
+<span id="cb3-22"><a aria-label="22"></a><span class="cf">for</span> epoch <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">50</span>):</span>
+<span id="cb3-23"><a aria-label="23"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(X)):</span>
+<span id="cb3-24"><a aria-label="24"></a>        x <span class="op">=</span> X[i].reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)        <span class="co"># i 番目のデータを縦に並べる</span></span>
+<span id="cb3-25"><a aria-label="25"></a>        Z1, H1, Z2, H2, P <span class="op">=</span> forward(x, W1, b1, W2, b2, W3, b3)</span>
+<span id="cb3-26"><a aria-label="26"></a>        d_W1, d_b1, d_W2, d_b2, d_W3, d_b3 <span class="op">=</span> backward(x, y[i], Z1, H1, Z2, H2, P, W2, W3)</span>
+<span id="cb3-27"><a aria-label="27"></a>        W1, b1, W2, b2, W3, b3 <span class="op">=</span> update(W1, b1, W2, b2, W3, b3, d_W1, d_b1, d_W2, d_b2, d_W3, d_b3, lr)</span>
+<span id="cb3-28"><a aria-label="28"></a></span>
+<span id="cb3-29"><a aria-label="29"></a>    <span class="cf">if</span> epoch <span class="op">+</span> <span class="dv">1</span> <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">50</span>]:</span>
+<span id="cb3-30"><a aria-label="30"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>accuracy(X, y, W1, b1, W2, b2, W3, b3)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="ad3acaf1" class="cell" data-execution_count="6">
+<div id="baa34e3b" class="cell" data-execution_count="6">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | accuracy: 91.0%
 epoch 10 | accuracy: 99.5%
@@ -605,7 +606,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li>3層NNにおける第2層：ReLU（次の層へ渡す）</li>
 </ul></li>
 </ul>
-<div id="a1651b00" class="cell" data-execution_count="8">
+<div id="73ff1cdf" class="cell" data-execution_count="8">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -675,7 +676,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li>入力の平面に広げたとき、切り落とした角は決定境界で囲まれた菱形になって並ぶ（紙を折りたたみ、角をハサミで切ると穴が並ぶのと同じ）</li>
 </ul></li>
 </ul>
-<div id="6c77a2fb" class="cell" data-execution_count="10">
+<div id="c049cfaf" class="cell" data-execution_count="10">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -709,7 +710,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 </ul></li>
 <li><strong>勾配消失（<span class="en">vanishing gradient</span>）</strong>：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること</li>
 </ul>
-<div id="a0e7ee52" class="cell" data-execution_count="11">
+<div id="5546c3bf" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -938,11 +939,11 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li><a href="./numpy-recipes.html#peek-np-axis" class="peek"><code>axis=1</code></a>：行ごとに、全部の列を足す</li>
 </ul>
 </div>
-<div id="b2a715d9" class="cell" data-execution_count="12">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a>D <span class="op">=</span> np.array([[<span class="fl">0.2</span>, <span class="op">-</span><span class="fl">0.4</span>, <span class="fl">0.1</span>],</span>
-<span id="cb6-2"><a aria-label="2"></a>              [<span class="fl">0.0</span>, <span class="fl">0.3</span>, <span class="fl">0.5</span>]])    <span class="co"># ノード2個の delta を3データ分（1列＝1データ）</span></span>
-<span id="cb6-3"><a aria-label="3"></a><span class="bu">print</span>(np.<span class="bu">sum</span>(D, axis<span class="op">=</span><span class="dv">1</span>))                   <span class="co"># 行ごとの合計</span></span>
-<span id="cb6-4"><a aria-label="4"></a><span class="bu">print</span>(np.<span class="bu">sum</span>(D, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>))    <span class="co"># 2行1列の形のまま残す</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="716988c8" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a>delta2 <span class="op">=</span> np.array([[<span class="fl">0.2</span>, <span class="op">-</span><span class="fl">0.4</span>, <span class="fl">0.1</span>],</span>
+<span id="cb6-2"><a aria-label="2"></a>                   [<span class="fl">0.0</span>, <span class="fl">0.3</span>, <span class="fl">0.5</span>]])    <span class="co"># ノード2個の delta を3データ分（1列＝1データ）</span></span>
+<span id="cb6-3"><a aria-label="3"></a><span class="bu">print</span>(np.<span class="bu">sum</span>(delta2, axis<span class="op">=</span><span class="dv">1</span>))                   <span class="co"># 行ごとの合計</span></span>
+<span id="cb6-4"><a aria-label="4"></a><span class="bu">print</span>(np.<span class="bu">sum</span>(delta2, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>))    <span class="co"># 2行1列の形のまま残す</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[-0.1  0.8]
 [[-0.1]
@@ -957,7 +958,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <section id="peek-batch-code" class="slide level2">
 <h2>バッチ版 <code>forward_batch</code> と <code>backward_batch</code></h2>
 <div class="slide-body">
-<div id="2db15ec6" class="cell" data-execution_count="13">
+<div id="31fed01a" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a><span class="kw">def</span> forward_batch(X, W1, b1, W2, b2, W3, b3):</span>
 <span id="cb8-2"><a aria-label="2"></a>    Z1 <span class="op">=</span> W1 <span class="op">@</span> X.T <span class="op">+</span> b1   <span class="co"># 第1層の重み付き和（X.T は1列が1データ）</span></span>
 <span id="cb8-3"><a aria-label="3"></a>    H1 <span class="op">=</span> relu(Z1)</span>
@@ -1007,7 +1008,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li>ミニバッチの勾配の平均で、1回更新する</li>
 </ul></li>
 </ul>
-<div id="3e9131d9" class="cell fig-small" data-execution_count="14">
+<div id="57758929" class="cell fig-small" data-execution_count="14">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1051,9 +1052,10 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <span id="cb9-20"><a aria-label="20"></a></span>
 <span id="cb9-21"><a aria-label="21"></a>    <span class="cf">if</span> epoch <span class="op">+</span> <span class="dv">1</span> <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">50</span>]:</span>
 <span id="cb9-22"><a aria-label="22"></a>        Z1, H1, Z2, H2, P <span class="op">=</span> forward_batch(X, W1, b1, W2, b2, W3, b3)    <span class="co"># 全データをまとめて予測</span></span>
-<span id="cb9-23"><a aria-label="23"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>np<span class="sc">.</span>mean((P[<span class="dv">0</span>] <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-23"><a aria-label="23"></a>        acc <span class="op">=</span> np.mean((P[<span class="dv">0</span>] <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y)</span>
+<span id="cb9-24"><a aria-label="24"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>acc<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="5da3f27b" class="cell" data-execution_count="16">
+<div id="838d5550" class="cell" data-execution_count="16">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | accuracy: 86.5%
 epoch 10 | accuracy: 88.0%
@@ -1150,7 +1152,7 @@ epoch 50 | accuracy: 98.5%</code></pre>
 <section id="解答例隠れ層を重ねて山を増やす" class="slide level2">
 <h2>解答例：隠れ層を重ねて山を増やす</h2>
 <div class="slide-body">
-<div id="5bf5274e" class="cell" data-execution_count="17">
+<div id="5932bea0" class="cell" data-execution_count="17">
 <details class="code-fold">
 <summary>解答例を見る</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
@@ -1229,7 +1231,7 @@ epoch 50 | accuracy: 98.5%</code></pre>
 <h2>演習1：隠れ層が3つのNNを実装せよ</h2>
 <div class="slide-body">
 <p>隠れ層が3つの4層NN（隠れ層は ReLU、出力層は σ）について <code>forward</code> と <code>backward</code> を書き、次のパラメータとデータで実行せよ。</p>
-<div id="ea777a20" class="cell" data-execution_count="18">
+<div id="512e978f" class="cell" data-execution_count="18">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a>W1 <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="op">-</span><span class="fl">1.0</span>],</span>
 <span id="cb12-2"><a aria-label="2"></a>               [<span class="fl">0.5</span>, <span class="fl">1.0</span>]])</span>
 <span id="cb12-3"><a aria-label="3"></a>b1 <span class="op">=</span> np.array([[<span class="fl">0.0</span>],</span>
