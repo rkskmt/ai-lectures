@@ -130,7 +130,7 @@ H -> Z1: "" { style.stroke: "#c0392b"; style.stroke-width: 3 }
 - Forward の書き方を変えれば記録も変わるので、層を増やしても `backward` を書き直さなくてよい
 
 
-## `torch.nn` の部品は、自分で書いたコードに対応する {#peek-nn-parts}
+## `nn.Linear` や `nn.ReLU` は、自分で書いたコードに対応する {#peek-nn-parts}
 
 ```{python}
 #| echo: true
@@ -148,7 +148,7 @@ print(linear.weight @ x.T + linear.bias.reshape(-1, 1))      # W1 @ X.T + b1 と
 |---|---|
 | `nn.Linear(2, 16)` | `W1`、`b1` と `W1 @ X.T + b1` |
 | `nn.ReLU()` | `relu` |
-| `nn.Sequential(…)` | `forward`（部品を順に適用する） |
+| `nn.Sequential(…)` | `forward`（`nn.Linear` や `nn.ReLU` を順に適用する） |
 | `nn.BCEWithLogitsLoss()` | `sigmoid` と `binary_cross_entropy` の平均 |
 | `nn.CrossEntropyLoss()` | `np.mean(cross_entropy(Y, Z2))` |
 | `L.backward()` | `backward` |
@@ -201,7 +201,7 @@ print(frozen["frz-train"], end="")
 
 ::: {.caption-note .left}
 - モデルの出力は $\sigma$ に通す前の `Z2`（`Z2 >= 0` は $P \geq 0.5$ と同じ判定）
-- `torch.optim.SGD`：勾配降下法で更新する部品（`step()` で1回更新）
+- `torch.optim.SGD`：勾配降下法でパラメータを更新する（`step()` で1回更新）
 - `backward()` は勾配を `.grad` に足していくので、毎回 `zero_grad()` で 0 に戻す
 - 重みの初期値が NumPy のコードと違うので、Loss の値は一致しない
 :::
@@ -290,7 +290,7 @@ print(frozen["frz-deeper"], end="")
 
 - autograd：Forward の計算を記録し、`backward()` で連鎖律を自動で適用する
    - 求まる勾配は、自分で書いた `backward` と同じ
-- `torch.nn` と `torch.optim` の部品は、NumPy で書いた `forward`、Loss、`update` に対応する
+- `torch.nn` の層や Loss と `torch.optim.SGD` は、NumPy で書いた `forward`、Loss、`update` に対応する
 - 学習ループは Forward、`zero_grad()`、`backward()`、`step()` の繰り返し
 - 層を増やしても、書き換えるのはモデルの定義だけ
 
