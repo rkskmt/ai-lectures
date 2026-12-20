@@ -261,7 +261,7 @@
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
   <script src="attention-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="33c53469f680379a6f44bfc961eac2e8bfb7b1c0">
+  <meta name="qmd-web-source" content="13cab1c1deeee5d5a1578897ab6ab8d9e6782e11">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -343,7 +343,7 @@ rkskmt
 \mathbb{z}^{[2]} &amp;= W^{[2]}\mathbb{h}^{[1]} + \mathbb{b}^{[2]} &amp;\quad\longrightarrow\quad&amp;&amp; \mathbb{h}^{[2]} &amp;= \mathrm{ReLU}(\mathbb{z}^{[2]})\\
 z^{[3]} &amp;= W^{[3]}\mathbb{h}^{[2]} + b^{[3]} &amp;\quad\longrightarrow\quad&amp;&amp; p &amp;= \sigma(z^{[3]})
 \end{alignedat}\]</span></p>
-<div id="f61141eb" class="cell" data-execution_count="3">
+<div id="330e91f7" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a aria-label="2"></a></span>
 <span id="cb1-3"><a aria-label="3"></a><span class="kw">def</span> relu(Z):</span>
@@ -463,7 +463,7 @@ z^{[3]} &amp;= W^{[3]}\mathbb{h}^{[2]} + b^{[3]} &amp;\quad\longrightarrow\quad&
 <section id="peek-deep-backward-code" class="slide level2">
 <h2>3層NNの <code>backward</code> と <code>update</code></h2>
 <div class="slide-body">
-<div id="b63f9bcf" class="cell" data-execution_count="4">
+<div id="bbec588a" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="kw">def</span> backward(X, y, Z1, H1, Z2, H2, P, W2, W3):</span>
 <span id="cb2-2"><a aria-label="2"></a>    delta3 <span class="op">=</span> P <span class="op">-</span> y                            <span class="co"># 出力層の delta</span></span>
 <span id="cb2-3"><a aria-label="3"></a>    d_W3 <span class="op">=</span> delta3 <span class="op">@</span> H2.T</span>
@@ -535,7 +535,7 @@ z^{[3]} &amp;= W^{[3]}\mathbb{h}^{[2]} + b^{[3]} &amp;\quad\longrightarrow\quad&
 <span id="cb3-29"><a aria-label="29"></a>    <span class="cf">if</span> epoch <span class="op">+</span> <span class="dv">1</span> <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">10</span>, <span class="dv">50</span>]:</span>
 <span id="cb3-30"><a aria-label="30"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>accuracy(X, y, W1, b1, W2, b2, W3, b3)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="767ca28d" class="cell" data-execution_count="6">
+<div id="de3fe338" class="cell" data-execution_count="6">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | accuracy: 91.0%
 epoch 10 | accuracy: 99.5%
@@ -553,25 +553,24 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <div id="frz-boundary" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>決定境界を描くコード（クリックして展開）</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb5-2"><a aria-label="2"></a><span class="im">import</span> japanize_matplotlib</span>
-<span id="cb5-3"><a aria-label="3"></a></span>
-<span id="cb5-4"><a aria-label="4"></a><span class="co"># 平面の格子点ごとに P を計算し、P &gt;= 0.5 かどうかで塗り分ける</span></span>
-<span id="cb5-5"><a aria-label="5"></a>xx, yy <span class="op">=</span> np.meshgrid(np.linspace(<span class="op">-</span><span class="fl">1.6</span>, <span class="fl">2.6</span>, <span class="dv">200</span>), np.linspace(<span class="op">-</span><span class="fl">1.1</span>, <span class="fl">1.7</span>, <span class="dv">200</span>))</span>
-<span id="cb5-6"><a aria-label="6"></a>region <span class="op">=</span> np.zeros(xx.shape)</span>
-<span id="cb5-7"><a aria-label="7"></a><span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(xx.shape[<span class="dv">0</span>]):</span>
-<span id="cb5-8"><a aria-label="8"></a>    <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(xx.shape[<span class="dv">1</span>]):</span>
-<span id="cb5-9"><a aria-label="9"></a>        Z1, H1, Z2, H2, P <span class="op">=</span> forward(np.array([[xx[r, c]], [yy[r, c]]]), W1, b1, W2, b2, W3, b3)</span>
-<span id="cb5-10"><a aria-label="10"></a>        region[r, c] <span class="op">=</span> P[<span class="dv">0</span>, <span class="dv">0</span>] <span class="op">&gt;=</span> <span class="fl">0.5</span></span>
-<span id="cb5-11"><a aria-label="11"></a></span>
-<span id="cb5-12"><a aria-label="12"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">5.8</span>, <span class="fl">3.9</span>))</span>
-<span id="cb5-13"><a aria-label="13"></a>plt.contourf(xx, yy, region, levels<span class="op">=</span><span class="dv">1</span>, alpha<span class="op">=</span><span class="fl">0.25</span>, colors<span class="op">=</span>[<span class="st">"#5dade2"</span>, <span class="st">"#f5b7b1"</span>])</span>
-<span id="cb5-14"><a aria-label="14"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#2980b9"</span>, marker<span class="op">=</span><span class="st">"s"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 0"</span>)</span>
-<span id="cb5-15"><a aria-label="15"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#e74c3c"</span>, marker<span class="op">=</span><span class="st">"o"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 1"</span>)</span>
-<span id="cb5-16"><a aria-label="16"></a>plt.title(<span class="ss">f"accuracy </span><span class="sc">{</span>accuracy(X, y, W1, b1, W2, b2, W3, b3)<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
-<span id="cb5-17"><a aria-label="17"></a>plt.legend()</span>
-<span id="cb5-18"><a aria-label="18"></a>plt.tight_layout()</span>
-<span id="cb5-19"><a aria-label="19"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt    <span class="co"># pip install matplotlib</span></span>
+<span id="cb5-2"><a aria-label="2"></a></span>
+<span id="cb5-3"><a aria-label="3"></a><span class="co"># 平面の格子点ごとに P を計算し、P &gt;= 0.5 かどうかで塗り分ける</span></span>
+<span id="cb5-4"><a aria-label="4"></a>xx, yy <span class="op">=</span> np.meshgrid(np.linspace(<span class="op">-</span><span class="fl">1.6</span>, <span class="fl">2.6</span>, <span class="dv">200</span>), np.linspace(<span class="op">-</span><span class="fl">1.1</span>, <span class="fl">1.7</span>, <span class="dv">200</span>))</span>
+<span id="cb5-5"><a aria-label="5"></a>region <span class="op">=</span> np.zeros(xx.shape)</span>
+<span id="cb5-6"><a aria-label="6"></a><span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(xx.shape[<span class="dv">0</span>]):</span>
+<span id="cb5-7"><a aria-label="7"></a>    <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(xx.shape[<span class="dv">1</span>]):</span>
+<span id="cb5-8"><a aria-label="8"></a>        Z1, H1, Z2, H2, P <span class="op">=</span> forward(np.array([[xx[r, c]], [yy[r, c]]]), W1, b1, W2, b2, W3, b3)</span>
+<span id="cb5-9"><a aria-label="9"></a>        region[r, c] <span class="op">=</span> P[<span class="dv">0</span>, <span class="dv">0</span>] <span class="op">&gt;=</span> <span class="fl">0.5</span></span>
+<span id="cb5-10"><a aria-label="10"></a></span>
+<span id="cb5-11"><a aria-label="11"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">5.8</span>, <span class="fl">3.9</span>))</span>
+<span id="cb5-12"><a aria-label="12"></a>plt.contourf(xx, yy, region, levels<span class="op">=</span><span class="dv">1</span>, alpha<span class="op">=</span><span class="fl">0.25</span>, colors<span class="op">=</span>[<span class="st">"#5dade2"</span>, <span class="st">"#f5b7b1"</span>])</span>
+<span id="cb5-13"><a aria-label="13"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">0</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#2980b9"</span>, marker<span class="op">=</span><span class="st">"s"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 0"</span>)</span>
+<span id="cb5-14"><a aria-label="14"></a>plt.scatter(X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">0</span>], X[y <span class="op">==</span> <span class="dv">1</span>, <span class="dv">1</span>], c<span class="op">=</span><span class="st">"#e74c3c"</span>, marker<span class="op">=</span><span class="st">"o"</span>, s<span class="op">=</span><span class="dv">22</span>, label<span class="op">=</span><span class="st">"y = 1"</span>)</span>
+<span id="cb5-15"><a aria-label="15"></a>plt.title(<span class="ss">f"accuracy </span><span class="sc">{</span>accuracy(X, y, W1, b1, W2, b2, W3, b3)<span class="sc">:.1%}</span><span class="ss">"</span>)</span>
+<span id="cb5-16"><a aria-label="16"></a>plt.legend()</span>
+<span id="cb5-17"><a aria-label="17"></a>plt.tight_layout()</span>
+<span id="cb5-18"><a aria-label="18"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <div class="fig-medium">
@@ -606,11 +605,11 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li>3層NNにおける第2層：ReLU（次の層へ渡す）</li>
 </ul></li>
 </ul>
-<div id="3e7afd00" class="cell" data-execution_count="8">
+<div id="3db938e0" class="cell" data-execution_count="8">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="nn-deep_files/figure-revealjs/cell-9-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="nn-deep_files/figure-revealjs/cell-9-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="341"></a></p>
+<p><a href="nn-deep_files/figure-revealjs/cell-9-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="nn-deep_files/figure-revealjs/cell-9-output-1.png" class="quarto-figure quarto-figure-center" width="957" height="341"></a></p>
 </figure>
 </div>
 </div>
@@ -676,7 +675,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li>入力の平面に広げたとき、切り落とした角は決定境界で囲まれた菱形になって並ぶ（紙を折りたたみ、角をハサミで切ると穴が並ぶのと同じ）</li>
 </ul></li>
 </ul>
-<div id="df0198c3" class="cell" data-execution_count="10">
+<div id="c53e689f" class="cell" data-execution_count="10">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -710,11 +709,11 @@ epoch 50 | accuracy: 100.0%</code></pre>
 </ul></li>
 <li><strong>勾配消失（<span class="en">vanishing gradient</span>）</strong>：層が多いと入力側の層で勾配が小さくなりすぎ、学習が進まなくなること</li>
 </ul>
-<div id="51122d39" class="cell" data-execution_count="11">
+<div id="3af7fabf" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="nn-deep_files/figure-revealjs/cell-12-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="nn-deep_files/figure-revealjs/cell-12-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="304"></a></p>
+<p><a href="nn-deep_files/figure-revealjs/cell-12-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="nn-deep_files/figure-revealjs/cell-12-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="302"></a></p>
 </figure>
 </div>
 </div>
@@ -939,7 +938,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li><a href="./numpy-recipes.html#peek-np-axis" class="peek"><code>axis=1</code></a>：行ごとに、全部の列を足す</li>
 </ul>
 </div>
-<div id="e5f74db1" class="cell" data-execution_count="12">
+<div id="ca05e5fe" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a>delta2 <span class="op">=</span> np.array([[<span class="fl">0.2</span>, <span class="op">-</span><span class="fl">0.4</span>, <span class="fl">0.1</span>],</span>
 <span id="cb6-2"><a aria-label="2"></a>                   [<span class="fl">0.0</span>, <span class="fl">0.3</span>, <span class="fl">0.5</span>]])    <span class="co"># ノード2個の delta を3データ分（1列＝1データ）</span></span>
 <span id="cb6-3"><a aria-label="3"></a><span class="bu">print</span>(np.<span class="bu">sum</span>(delta2, axis<span class="op">=</span><span class="dv">1</span>))                   <span class="co"># 行ごとの合計</span></span>
@@ -958,7 +957,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <section id="peek-batch-code" class="slide level2">
 <h2>バッチ版 <code>forward_batch</code> と <code>backward_batch</code></h2>
 <div class="slide-body">
-<div id="bc786537" class="cell" data-execution_count="13">
+<div id="491ba690" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a><span class="kw">def</span> forward_batch(X, W1, b1, W2, b2, W3, b3):</span>
 <span id="cb8-2"><a aria-label="2"></a>    Z1 <span class="op">=</span> W1 <span class="op">@</span> X.T <span class="op">+</span> b1   <span class="co"># 第1層の重み付き和（X.T は1列が1データ）</span></span>
 <span id="cb8-3"><a aria-label="3"></a>    H1 <span class="op">=</span> relu(Z1)</span>
@@ -1008,11 +1007,11 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <li>ミニバッチの勾配の平均で、1回更新する</li>
 </ul></li>
 </ul>
-<div id="43646f29" class="cell fig-small" data-execution_count="14">
+<div id="80960e62" class="cell fig-small" data-execution_count="14">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="nn-deep_files/figure-revealjs/cell-15-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11"><img data-src="nn-deep_files/figure-revealjs/cell-15-output-1.png" class="quarto-figure quarto-figure-center" width="805" height="216"></a></p>
+<p><a href="nn-deep_files/figure-revealjs/cell-15-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11"><img data-src="nn-deep_files/figure-revealjs/cell-15-output-1.png" class="quarto-figure quarto-figure-center" width="813" height="216"></a></p>
 </figure>
 </div>
 </div>
@@ -1055,7 +1054,7 @@ epoch 50 | accuracy: 100.0%</code></pre>
 <span id="cb9-23"><a aria-label="23"></a>        acc <span class="op">=</span> np.mean((P[<span class="dv">0</span>] <span class="op">&gt;=</span> <span class="fl">0.5</span>) <span class="op">==</span> y)</span>
 <span id="cb9-24"><a aria-label="24"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>acc<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="e9614d27" class="cell" data-execution_count="16">
+<div id="57083c40" class="cell" data-execution_count="16">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | accuracy: 86.5%
 epoch 10 | accuracy: 88.0%
@@ -1141,7 +1140,8 @@ epoch 50 | accuracy: 98.5%</code></pre>
 <h2>練習問題：隠れ層を重ねて山を増やす</h2>
 <div class="slide-body">
 <p>入力が <span class="math inline">\(x\)</span> だけのNNを考える。隠れ層のノードが <span class="math inline">\(h_1 = \mathrm{ReLU}(x)\)</span>、<span class="math inline">\(h_2 = \mathrm{ReLU}(x - 1)\)</span> を出力し、次の層へ <span class="math inline">\(2h_1 - 4h_2\)</span> を渡すとする。次の隠れ層は、この値を <span class="math inline">\(x\)</span> の代わりに受け取り、同じ計算をする。隠れ層を1つ、2つ、3つ重ねたときに最後の隠れ層が渡す値を、それぞれグラフに描け。</p>
-<ol>
+<ol start="0">
+<li>matplotlib をインストール（<code>pip install matplotlib</code>）</li>
 <li><span class="math inline">\(x\)</span> から <span class="math inline">\(2h_1 - 4h_2\)</span> を計算する関数 <code>layer</code> を定義</li>
 <li><span class="math inline">\(-0.5 \leq x \leq 2.5\)</span> の範囲で、<code>layer</code> を1回、2回、3回適用した値を計算</li>
 <li>グラフを縦に並べて表示</li>
@@ -1152,33 +1152,32 @@ epoch 50 | accuracy: 98.5%</code></pre>
 <section id="解答例隠れ層を重ねて山を増やす" class="slide level2">
 <h2>解答例：隠れ層を重ねて山を増やす</h2>
 <div class="slide-body">
-<div id="5ca54854" class="cell" data-execution_count="17">
+<div id="0feb981b" class="cell" data-execution_count="17">
 <details class="code-fold">
 <summary>解答例を見る</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb11-2"><a aria-label="2"></a><span class="im">import</span> japanize_matplotlib</span>
-<span id="cb11-3"><a aria-label="3"></a></span>
-<span id="cb11-4"><a aria-label="4"></a><span class="kw">def</span> layer(v):</span>
-<span id="cb11-5"><a aria-label="5"></a>    h1 <span class="op">=</span> relu(v)</span>
-<span id="cb11-6"><a aria-label="6"></a>    h2 <span class="op">=</span> relu(v <span class="op">-</span> <span class="dv">1</span>)</span>
-<span id="cb11-7"><a aria-label="7"></a>    <span class="cf">return</span> <span class="dv">2</span> <span class="op">*</span> h1 <span class="op">-</span> <span class="dv">4</span> <span class="op">*</span> h2</span>
-<span id="cb11-8"><a aria-label="8"></a></span>
-<span id="cb11-9"><a aria-label="9"></a>x <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">0.5</span>, <span class="fl">2.5</span>, <span class="dv">601</span>)</span>
-<span id="cb11-10"><a aria-label="10"></a>value <span class="op">=</span> x</span>
-<span id="cb11-11"><a aria-label="11"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">3</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">5.4</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb11-12"><a aria-label="12"></a><span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
-<span id="cb11-13"><a aria-label="13"></a>    value <span class="op">=</span> layer(value)        <span class="co"># 隠れ層を1つ重ねる</span></span>
-<span id="cb11-14"><a aria-label="14"></a>    axes[n].plot(x, value, color<span class="op">=</span><span class="st">"#e74c3c"</span>)</span>
-<span id="cb11-15"><a aria-label="15"></a>    axes[n].set_title(<span class="ss">f"hidden layers: </span><span class="sc">{</span>n <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
-<span id="cb11-16"><a aria-label="16"></a>    axes[n].grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
-<span id="cb11-17"><a aria-label="17"></a>axes[<span class="dv">2</span>].set_xlabel(<span class="st">"x"</span>)</span>
-<span id="cb11-18"><a aria-label="18"></a>plt.tight_layout()</span>
-<span id="cb11-19"><a aria-label="19"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a aria-label="1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt    <span class="co"># pip install matplotlib</span></span>
+<span id="cb11-2"><a aria-label="2"></a></span>
+<span id="cb11-3"><a aria-label="3"></a><span class="kw">def</span> layer(v):</span>
+<span id="cb11-4"><a aria-label="4"></a>    h1 <span class="op">=</span> relu(v)</span>
+<span id="cb11-5"><a aria-label="5"></a>    h2 <span class="op">=</span> relu(v <span class="op">-</span> <span class="dv">1</span>)</span>
+<span id="cb11-6"><a aria-label="6"></a>    <span class="cf">return</span> <span class="dv">2</span> <span class="op">*</span> h1 <span class="op">-</span> <span class="dv">4</span> <span class="op">*</span> h2</span>
+<span id="cb11-7"><a aria-label="7"></a></span>
+<span id="cb11-8"><a aria-label="8"></a>x <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">0.5</span>, <span class="fl">2.5</span>, <span class="dv">601</span>)</span>
+<span id="cb11-9"><a aria-label="9"></a>value <span class="op">=</span> x</span>
+<span id="cb11-10"><a aria-label="10"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">3</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">6.5</span>, <span class="fl">5.4</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb11-11"><a aria-label="11"></a><span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
+<span id="cb11-12"><a aria-label="12"></a>    value <span class="op">=</span> layer(value)        <span class="co"># 隠れ層を1つ重ねる</span></span>
+<span id="cb11-13"><a aria-label="13"></a>    axes[n].plot(x, value, color<span class="op">=</span><span class="st">"#e74c3c"</span>)</span>
+<span id="cb11-14"><a aria-label="14"></a>    axes[n].set_title(<span class="ss">f"hidden layers: </span><span class="sc">{</span>n <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb11-15"><a aria-label="15"></a>    axes[n].grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb11-16"><a aria-label="16"></a>axes[<span class="dv">2</span>].set_xlabel(<span class="st">"x"</span>)</span>
+<span id="cb11-17"><a aria-label="17"></a>plt.tight_layout()</span>
+<span id="cb11-18"><a aria-label="18"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div>
 <figure>
-<p><a href="nn-deep_files/figure-revealjs/cell-18-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-12"><img data-src="nn-deep_files/figure-revealjs/cell-18-output-1.png" width="626" height="528"></a></p>
+<p><a href="nn-deep_files/figure-revealjs/cell-18-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-12"><img data-src="nn-deep_files/figure-revealjs/cell-18-output-1.png" width="624" height="525"></a></p>
 </figure>
 </div>
 </div>
@@ -1231,7 +1230,7 @@ epoch 50 | accuracy: 98.5%</code></pre>
 <h2>演習1：隠れ層が3つのNNを実装せよ</h2>
 <div class="slide-body">
 <p>隠れ層が3つの4層NN（隠れ層は ReLU、出力層は σ）について <code>forward</code> と <code>backward</code> を書き、次のパラメータとデータで実行せよ。</p>
-<div id="9e0c29d5" class="cell" data-execution_count="18">
+<div id="082d9b6e" class="cell" data-execution_count="18">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a>W1 <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="op">-</span><span class="fl">1.0</span>],</span>
 <span id="cb12-2"><a aria-label="2"></a>               [<span class="fl">0.5</span>, <span class="fl">1.0</span>]])</span>
 <span id="cb12-3"><a aria-label="3"></a>b1 <span class="op">=</span> np.array([[<span class="fl">0.0</span>],</span>

@@ -261,7 +261,7 @@
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
   <script src="attention-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="51b538107f67d102151a8f215c151e7cb217127a">
+  <meta name="qmd-web-source" content="ff051d495caa9849525dc0f348067021dfa3d065">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -284,7 +284,7 @@ rkskmt
 <h2>ここまで</h2>
 <div class="slide-body">
 <ul>
-<li>手書きの数字を読むNNを学習し、<a href="./digit-app.html#peek-app" class="peek">アプリ</a>で動かした</li>
+<li>手書きの数字を読むNNを学習し、<a href="./digit-app.html#peek-app" class="peek">JS版</a>で動かした</li>
 <li><a href="./digit-app.html#peek-augment" class="peek">回転させた字</a>や<a href="./digit-app.html#peek-own-data" class="peek">自分の字</a>を訓練データに足して、読める字を増やした</li>
 </ul>
 <div title="今回の主題">
@@ -318,106 +318,92 @@ rkskmt
 <li>数字を書き、何人のNNが正しく読むかを予想</li>
 <li>書いた数字のボタンを押して採点（正解で1点）</li>
 </ol>
-<div title="チェックポイント">
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>チェックポイント</strong></p>
-</div>
-<div class="callout-content">
-<p>自分のNNが間違えたら、次の字を書く前に答えと確率を記録せよ。履歴の「入力を保存」で、その字を保存できる。</p>
-</div>
-</div>
-</div>
-</div>
 </div>
 </section>
-<section id="読み間違いを再現する" class="slide level2">
-<h2>読み間違いを再現する</h2>
+<section id="peek-misread" class="slide level2 scrollable">
+<h2>自分のNNが読み間違える字を書く</h2>
 <div class="slide-body">
-<p>同じつもりで書き直しても、<a href="./digit-app.html#peek-shift" class="peek">数画素の違い</a>で予測が変わる。採点時の画像とNNをそのまま使う。</p>
-<ul>
-<li><a href="#/peek-arena" class="peek">採点画面</a>の「入力を保存」で得た画像は、位置と大きさをそろえた 28×28 画素
-<ul>
-<li>ファイル名の先頭が書いた数字（例：<code>6_…png</code>）</li>
-</ul></li>
-<li>画像と、採点に使った自分の <code>my_model.json</code> を <code>data</code> フォルダに置く</li>
-</ul>
-<div title="質問">
-<div class="callout callout-important callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>質問</strong></p>
-</div>
-<div class="callout-content">
-<p>28×28 画素になった字を、自分なら何と読むか？</p>
-</div>
-</div>
-</div>
-</div>
+<p>自分には読めるのに、自分のNNが読み間違える字を作れ。</p>
+<iframe src="explorer/digit-app.html" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;">
+</iframe>
+<p><a href="explorer/digit-app.html" target="_blank">JS版を別タブで開く</a></p>
+<ol>
+<li><code>my_model.json</code> をJS版にドロップ</li>
+<li>読み間違えるまで、書き方を変えて入力</li>
+<li>「学習用に保存」で書いた数字を選び、画像と <code>my_model.json</code> を <code>data</code> フォルダに配置</li>
+</ol>
 </div>
 </section>
 <section id="peek-arena-code" class="slide level2">
 <h2>調べるためのコード</h2>
 <div class="slide-body">
-<p><a href="./digit-app.html#peek-inference-code" class="peek">アプリの推論</a>と同じ計算で、見本と自分のNNを使い分ける。</p>
-<div id="93d5242d" class="cell" data-execution_count="3">
+<p><a href="./digit-app.html#peek-inference-code" class="peek">推論のコード</a>と同じ計算で、見本と自分のNNを使い分ける。</p>
+<div id="e1dfe679" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> json</span>
 <span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb1-3"><a aria-label="3"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb1-4"><a aria-label="4"></a><span class="im">import</span> japanize_matplotlib</span>
-<span id="cb1-5"><a aria-label="5"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
-<span id="cb1-6"><a aria-label="6"></a></span>
-<span id="cb1-7"><a aria-label="7"></a><span class="kw">def</span> load_model(path):</span>
-<span id="cb1-8"><a aria-label="8"></a>    <span class="cf">with</span> <span class="bu">open</span>(path, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
-<span id="cb1-9"><a aria-label="9"></a>        model <span class="op">=</span> json.load(f)</span>
-<span id="cb1-10"><a aria-label="10"></a>    <span class="cf">return</span> (np.array(model[<span class="st">"W1"</span>]), np.array(model[<span class="st">"b1"</span>]),</span>
-<span id="cb1-11"><a aria-label="11"></a>            np.array(model[<span class="st">"W2"</span>]), np.array(model[<span class="st">"b2"</span>]))</span>
-<span id="cb1-12"><a aria-label="12"></a></span>
-<span id="cb1-13"><a aria-label="13"></a><span class="kw">def</span> relu(Z):</span>
-<span id="cb1-14"><a aria-label="14"></a>    <span class="cf">return</span> np.maximum(<span class="dv">0</span>, Z)</span>
-<span id="cb1-15"><a aria-label="15"></a></span>
-<span id="cb1-16"><a aria-label="16"></a><span class="kw">def</span> softmax(Z):</span>
-<span id="cb1-17"><a aria-label="17"></a>    U <span class="op">=</span> Z <span class="op">-</span> np.<span class="bu">max</span>(Z, axis<span class="op">=</span><span class="dv">0</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb1-18"><a aria-label="18"></a>    E <span class="op">=</span> np.exp(U)</span>
-<span id="cb1-19"><a aria-label="19"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">0</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb1-20"><a aria-label="20"></a></span>
-<span id="cb1-21"><a aria-label="21"></a><span class="kw">def</span> predict(x, W1, b1, W2, b2):</span>
-<span id="cb1-22"><a aria-label="22"></a>    <span class="co">"""画像 x（N枚、0〜255）から、数字ごとの確率 P（N行10列）を計算する"""</span></span>
-<span id="cb1-23"><a aria-label="23"></a>    X <span class="op">=</span> x.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
-<span id="cb1-24"><a aria-label="24"></a>    H <span class="op">=</span> relu(W1 <span class="op">@</span> X.T <span class="op">+</span> b1)</span>
-<span id="cb1-25"><a aria-label="25"></a>    <span class="cf">return</span> softmax(W2 <span class="op">@</span> H <span class="op">+</span> b2).T    <span class="co"># 転置して、x と同じく1行を1枚にする</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-3"><a aria-label="3"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt    <span class="co"># pip install matplotlib</span></span>
+<span id="cb1-4"><a aria-label="4"></a><span class="im">from</span> PIL <span class="im">import</span> Image    <span class="co"># pip install pillow</span></span>
+<span id="cb1-5"><a aria-label="5"></a></span>
+<span id="cb1-6"><a aria-label="6"></a><span class="kw">def</span> load_model(path):</span>
+<span id="cb1-7"><a aria-label="7"></a>    <span class="cf">with</span> <span class="bu">open</span>(path, encoding<span class="op">=</span><span class="st">"utf-8"</span>) <span class="im">as</span> f:</span>
+<span id="cb1-8"><a aria-label="8"></a>        model <span class="op">=</span> json.load(f)</span>
+<span id="cb1-9"><a aria-label="9"></a>    <span class="cf">return</span> (np.array(model[<span class="st">"W1"</span>]), np.array(model[<span class="st">"b1"</span>]),</span>
+<span id="cb1-10"><a aria-label="10"></a>            np.array(model[<span class="st">"W2"</span>]), np.array(model[<span class="st">"b2"</span>]))</span>
+<span id="cb1-11"><a aria-label="11"></a></span>
+<span id="cb1-12"><a aria-label="12"></a><span class="kw">def</span> relu(Z):</span>
+<span id="cb1-13"><a aria-label="13"></a>    <span class="cf">return</span> np.maximum(<span class="dv">0</span>, Z)</span>
+<span id="cb1-14"><a aria-label="14"></a></span>
+<span id="cb1-15"><a aria-label="15"></a><span class="kw">def</span> softmax(Z):</span>
+<span id="cb1-16"><a aria-label="16"></a>    U <span class="op">=</span> Z <span class="op">-</span> np.<span class="bu">max</span>(Z, axis<span class="op">=</span><span class="dv">0</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-17"><a aria-label="17"></a>    E <span class="op">=</span> np.exp(U)</span>
+<span id="cb1-18"><a aria-label="18"></a>    <span class="cf">return</span> E <span class="op">/</span> np.<span class="bu">sum</span>(E, axis<span class="op">=</span><span class="dv">0</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-19"><a aria-label="19"></a></span>
+<span id="cb1-20"><a aria-label="20"></a><span class="kw">def</span> predict(x, W1, b1, W2, b2):</span>
+<span id="cb1-21"><a aria-label="21"></a>    <span class="co">"""画像 x（N枚、0〜255）から、数字ごとの確率 P（N行10列）を計算する"""</span></span>
+<span id="cb1-22"><a aria-label="22"></a>    X <span class="op">=</span> x.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">784</span>) <span class="op">/</span> <span class="dv">255</span></span>
+<span id="cb1-23"><a aria-label="23"></a>    H <span class="op">=</span> relu(W1 <span class="op">@</span> X.T <span class="op">+</span> b1)</span>
+<span id="cb1-24"><a aria-label="24"></a>    <span class="cf">return</span> softmax(W2 <span class="op">@</span> H <span class="op">+</span> b2).T    <span class="co"># 転置して、x と同じく1行を1枚にする</span></span>
+<span id="cb1-25"><a aria-label="25"></a></span>
+<span id="cb1-26"><a aria-label="26"></a><span class="kw">def</span> normalize_data(x):</span>
+<span id="cb1-27"><a aria-label="27"></a>    <span class="co">"""画像（N枚）を1枚ずつ、字のある範囲で切り取り、28×28 画素に拡大する"""</span></span>
+<span id="cb1-28"><a aria-label="28"></a>    out <span class="op">=</span> np.zeros((<span class="bu">len</span>(x), <span class="dv">28</span>, <span class="dv">28</span>), dtype<span class="op">=</span>np.uint8)</span>
+<span id="cb1-29"><a aria-label="29"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(x)):</span>
+<span id="cb1-30"><a aria-label="30"></a>        <span class="co"># 1. 画素が 0 でない位置の、最小と最大</span></span>
+<span id="cb1-31"><a aria-label="31"></a>        rows, cols <span class="op">=</span> np.where(x[i] <span class="op">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb1-32"><a aria-label="32"></a>        top, bottom <span class="op">=</span> rows.<span class="bu">min</span>(), rows.<span class="bu">max</span>()</span>
+<span id="cb1-33"><a aria-label="33"></a>        left, right <span class="op">=</span> cols.<span class="bu">min</span>(), cols.<span class="bu">max</span>()</span>
+<span id="cb1-34"><a aria-label="34"></a></span>
+<span id="cb1-35"><a aria-label="35"></a>        <span class="co"># 2. その4つの位置で切り取る（クロッピング）</span></span>
+<span id="cb1-36"><a aria-label="36"></a>        digit <span class="op">=</span> x[i][top:bottom <span class="op">+</span> <span class="dv">1</span>, left:right <span class="op">+</span> <span class="dv">1</span>]</span>
+<span id="cb1-37"><a aria-label="37"></a></span>
+<span id="cb1-38"><a aria-label="38"></a>        <span class="co"># 3. 元の画像サイズに拡大する</span></span>
+<span id="cb1-39"><a aria-label="39"></a>        out[i] <span class="op">=</span> np.array(Image.fromarray(digit).resize((<span class="dv">28</span>, <span class="dv">28</span>)))</span>
+<span id="cb1-40"><a aria-label="40"></a>    <span class="cf">return</span> out</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </section>
-<section id="採点時と同じ答えが出るか" class="slide level2">
-<h2>採点時と同じ答えが出るか</h2>
+<section id="読み間違えた字を読み込む" class="slide level2">
+<h2>読み間違えた字を読み込む</h2>
 <div class="slide-body">
 <p><code>filename</code> を保存した画像のファイル名に変更せよ。</p>
-<div id="f3724d84" class="cell" data-execution_count="4">
+<div id="07570328" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a>filename <span class="op">=</span> <span class="st">"6_123456789.png"</span></span>
 <span id="cb2-2"><a aria-label="2"></a>truth <span class="op">=</span> <span class="bu">int</span>(filename[<span class="dv">0</span>])</span>
 <span id="cb2-3"><a aria-label="3"></a>img <span class="op">=</span> Image.<span class="bu">open</span>(<span class="st">"data/"</span> <span class="op">+</span> filename).convert(<span class="st">"L"</span>)</span>
-<span id="cb2-4"><a aria-label="4"></a>mine <span class="op">=</span> <span class="dv">255</span> <span class="op">-</span> np.array(img)    <span class="co"># 白い背景を 0 に戻す</span></span>
-<span id="cb2-5"><a aria-label="5"></a>plt.imshow(mine, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
-<span id="cb2-6"><a aria-label="6"></a>plt.show()</span>
-<span id="cb2-7"><a aria-label="7"></a></span>
-<span id="cb2-8"><a aria-label="8"></a>my_params <span class="op">=</span> load_model(<span class="st">"data/my_model.json"</span>)</span>
-<span id="cb2-9"><a aria-label="9"></a>before <span class="op">=</span> predict(mine, <span class="op">*</span>my_params)[<span class="dv">0</span>]</span>
-<span id="cb2-10"><a aria-label="10"></a>answer <span class="op">=</span> np.argmax(before)</span>
-<span id="cb2-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="ss">f"pred: </span><span class="sc">{</span>answer<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>before[answer]<span class="sc">:.0%}</span><span class="ss">)"</span>)</span>
-<span id="cb2-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="ss">f"written: </span><span class="sc">{</span>truth<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>before[truth]<span class="sc">:.0%}</span><span class="ss">)"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-4"><a aria-label="4"></a>drawn <span class="op">=</span> <span class="dv">255</span> <span class="op">-</span> np.array(img)    <span class="co"># 白い背景を 0 に戻す</span></span>
+<span id="cb2-5"><a aria-label="5"></a>mine <span class="op">=</span> normalize_data(drawn.reshape(<span class="dv">1</span>, <span class="dv">28</span>, <span class="dv">28</span>))[<span class="dv">0</span>]    <span class="co"># 学習のときと同じ標準化</span></span>
+<span id="cb2-6"><a aria-label="6"></a>plt.imshow(mine, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
+<span id="cb2-7"><a aria-label="7"></a>plt.show()</span>
+<span id="cb2-8"><a aria-label="8"></a></span>
+<span id="cb2-9"><a aria-label="9"></a>my_params <span class="op">=</span> load_model(<span class="st">"data/my_model.json"</span>)</span>
+<span id="cb2-10"><a aria-label="10"></a>before <span class="op">=</span> predict(mine, <span class="op">*</span>my_params)[<span class="dv">0</span>]</span>
+<span id="cb2-11"><a aria-label="11"></a>answer <span class="op">=</span> np.argmax(before)</span>
+<span id="cb2-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="ss">f"pred: </span><span class="sc">{</span>answer<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>before[answer]<span class="sc">:.0%}</span><span class="ss">)"</span>)</span>
+<span id="cb2-13"><a aria-label="13"></a><span class="bu">print</span>(<span class="ss">f"written: </span><span class="sc">{</span>truth<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>before[truth]<span class="sc">:.0%}</span><span class="ss">)"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="caption-note left">
 <p><code>pred</code> はNNが選んだ数字とその確率、<code>written</code> は書いた数字とその数字にNNが出した確率</p>
 </div>
-<p>採点時の答えと確率を照合せよ。違っていたら、画像とモデルの組み合わせを見直そう。</p>
 </div>
 </section>
 <section id="section" class="slide level2 center break-slide" data-background-color="white">
@@ -430,7 +416,7 @@ rkskmt
 <h2>見本のNNと MNIST を用意する</h2>
 <div class="slide-body">
 <p><a href="data/model.json">model.json</a> と <a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> を <code>data</code> フォルダに置く。</p>
-<div id="ec5a9b61" class="cell" data-execution_count="5">
+<div id="8e543bb1" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a>W1, b1, W2, b2 <span class="op">=</span> load_model(<span class="st">"data/model.json"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div id="frz-load" class="cell" data-execution_count="6">
@@ -553,8 +539,8 @@ rkskmt
 <section id="自分のnnが読み間違えた字を調べる" class="slide level2">
 <h2>自分のNNが読み間違えた字を調べる</h2>
 <div class="slide-body">
-<p><a href="#/peek-arena" class="peek">採点時の画像</a>で、書いた数字とNNが選んだ数字の確率がどう変わるかを比べる。</p>
-<div id="1b223038" class="cell" data-execution_count="10">
+<p><a href="#/peek-misread" class="peek">読み間違えた字</a>で、書いた数字とNNが選んだ数字の確率がどう変わるかを比べる。</p>
+<div id="ce58287a" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a>after <span class="op">=</span> erase_map(mine, my_params)</span>
 <span id="cb6-2"><a aria-label="2"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">3</span>))</span>
 <span id="cb6-3"><a aria-label="3"></a>axes[<span class="dv">0</span>].imshow(mine, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
@@ -637,7 +623,7 @@ rkskmt
 <span id="cb7-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"threshold </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss"> | answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(answered)<span class="sc">:.1%}</span><span class="ss"> "</span></span>
 <span id="cb7-7"><a aria-label="7"></a>          <span class="ss">f"| accuracy on answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(correct[answered])<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="dca379bd" class="cell" data-execution_count="13">
+<div id="4f4cda01" class="cell" data-execution_count="13">
 <div class="cell-output cell-output-stdout">
 <pre><code>threshold 0.5 | answered: 99.3% | accuracy on answered: 97.57%
 threshold 0.7 | answered: 96.9% | accuracy on answered: 98.58%
@@ -674,11 +660,11 @@ threshold 0.99 | answered: 77.1% | accuracy on answered: 99.88%</code></pre>
 <section id="peek-ambiguous" class="slide level2">
 <h2>画像だけでは決められない字</h2>
 <div class="slide-body">
-<div id="92adfcf3" class="cell" data-execution_count="14">
+<div id="ed71ea35" class="cell" data-execution_count="14">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="digit-arena_files/figure-revealjs/cell-15-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="digit-arena_files/figure-revealjs/cell-15-output-1.png" class="quarto-figure quarto-figure-center" width="947" height="360"></a></p>
+<p><a href="digit-arena_files/figure-revealjs/cell-15-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="digit-arena_files/figure-revealjs/cell-15-output-1.png" class="quarto-figure quarto-figure-center" width="947" height="359"></a></p>
 </figure>
 </div>
 </div>
@@ -796,7 +782,7 @@ threshold 0.99 | answered: 77.1% | accuracy on answered: 99.88%</code></pre>
 <section id="peek-quant-bytes" class="slide level2">
 <h2>重みは1個64ビット</h2>
 <div class="slide-body">
-<div id="22733e12" class="cell" data-execution_count="15">
+<div id="a5cdd78e" class="cell" data-execution_count="15">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a aria-label="1"></a>n_params <span class="op">=</span> W1.size <span class="op">+</span> b1.size <span class="op">+</span> W2.size <span class="op">+</span> b2.size    <span class="co"># パラメータの個数</span></span>
 <span id="cb9-2"><a aria-label="2"></a><span class="bu">print</span>(W1.dtype, <span class="st">"|"</span>, n_params, <span class="st">"parameters |"</span>, n_params <span class="op">*</span> <span class="dv">8</span>, <span class="st">"bytes"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -833,11 +819,11 @@ threshold 0.99 | answered: 77.1% | accuracy on answered: 99.88%</code></pre>
 <li>重みが取りうる範囲を等分して段階を作り、各重みを一番近い段階に丸める</li>
 <li>段階は「刻み <span class="math inline">\(s\)</span> × 整数 <span class="math inline">\(q\)</span>」なので、保存するのは整数 <span class="math inline">\(q\)</span> と刻み <span class="math inline">\(s\)</span></li>
 </ul>
-<div id="2fbade38" class="cell" data-execution_count="16">
+<div id="92e4a3b0" class="cell" data-execution_count="16">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="digit-arena_files/figure-revealjs/cell-17-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="digit-arena_files/figure-revealjs/cell-17-output-1.png" class="quarto-figure quarto-figure-center" width="887" height="288"></a></p>
+<p><a href="digit-arena_files/figure-revealjs/cell-17-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="digit-arena_files/figure-revealjs/cell-17-output-1.png" class="quarto-figure quarto-figure-center" width="886" height="286"></a></p>
 </figure>
 </div>
 </div>
@@ -850,7 +836,7 @@ threshold 0.99 | answered: 77.1% | accuracy on answered: 99.88%</code></pre>
 <section id="peek-quant-int" class="slide level2">
 <h2>重みを刻みと整数で表す</h2>
 <div class="slide-body">
-<div id="a802cc63" class="cell" data-execution_count="17">
+<div id="dd80a055" class="cell" data-execution_count="17">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a aria-label="1"></a><span class="kw">def</span> quantize(w, n):</span>
 <span id="cb11-2"><a aria-label="2"></a>    <span class="co">"""w を、刻み s と −n〜n の整数 q で表す（w はおよそ s * q）"""</span></span>
 <span id="cb11-3"><a aria-label="3"></a>    s <span class="op">=</span> np.<span class="bu">max</span>(np.<span class="bu">abs</span>(w)) <span class="op">/</span> n    <span class="co"># 絶対値が最大の重みが、ちょうど n 刻み目になる</span></span>
@@ -909,7 +895,7 @@ s * q: [-0.0355 -0.0419  0.0484  0.0226]</code></pre>
 <span id="cb13-10"><a aria-label="10"></a>    <span class="bu">print</span>(<span class="ss">f"bits: </span><span class="sc">{</span>bits<span class="sc">}</span><span class="ss"> | bytes: </span><span class="sc">{</span>n_params <span class="op">*</span> bits <span class="op">//</span> <span class="dv">8</span><span class="sc">:6d}</span><span class="ss"> | W1 zeros: </span><span class="sc">{</span>zeros<span class="sc">:5.1%}</span><span class="ss"> "</span></span>
 <span id="cb13-11"><a aria-label="11"></a>          <span class="ss">f"| val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="6cd8aee6" class="cell" data-execution_count="19">
+<div id="e7959a9c" class="cell" data-execution_count="19">
 <div class="cell-output cell-output-stdout">
 <pre><code>bits: 8 | bytes: 101770 | W1 zeros:  7.2% | val accuracy: 97.13%
 bits: 4 | bytes:  50885 | W1 zeros: 72.2% | val accuracy: 97.04%
@@ -917,7 +903,7 @@ bits: 3 | bytes:  38163 | W1 zeros: 90.4% | val accuracy: 95.68%
 bits: 2 | bytes:  25442 | W1 zeros: 99.6% | val accuracy: 26.44%</code></pre>
 </div>
 </div>
-<div id="48767768" class="cell" data-execution_count="20">
+<div id="c305c830" class="cell" data-execution_count="20">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -976,7 +962,7 @@ bits: 2 | bytes:  25442 | W1 zeros: 99.6% | val accuracy: 26.44%</code></pre>
 <span id="cb15-17"><a aria-label="17"></a>        accs.append(np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val))</span>
 <span id="cb15-18"><a aria-label="18"></a>    <span class="bu">print</span>(<span class="ss">f"bits: </span><span class="sc">{</span>bits<span class="sc">}</span><span class="ss"> | one step per array: </span><span class="sc">{</span>accs[<span class="dv">0</span>]<span class="sc">:.2%}</span><span class="ss"> | per 32 weights: </span><span class="sc">{</span>accs[<span class="dv">1</span>]<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="755f27b6" class="cell" data-execution_count="22">
+<div id="65412c47" class="cell" data-execution_count="22">
 <div class="cell-output cell-output-stdout">
 <pre><code>bits: 8 | one step per array: 97.13% | per 32 weights: 97.14%
 bits: 4 | one step per array: 97.03% | per 32 weights: 97.12%
@@ -1084,7 +1070,7 @@ bits: 2 | one step per array: 25.14% | per 32 weights: 89.62%</code></pre>
 <span id="cb17-5"><a aria-label="5"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val)</span>
 <span id="cb17-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"zeros in W1: </span><span class="sc">{</span>ratio<span class="sc">:.0%}</span><span class="ss"> | val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="6722d0ce" class="cell" data-execution_count="24">
+<div id="fd2edb5b" class="cell" data-execution_count="24">
 <div class="cell-output cell-output-stdout">
 <pre><code>zeros in W1: 50% | val accuracy: 97.11%
 zeros in W1: 80% | val accuracy: 97.10%
@@ -1181,7 +1167,7 @@ zeros in W1: 99% | val accuracy: 57.69%</code></pre>
 <span id="cb19-9"><a aria-label="9"></a>        accs.append(np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val))</span>
 <span id="cb19-10"><a aria-label="10"></a>    <span class="bu">print</span>(<span class="ss">f"removed: </span><span class="sc">{</span>k<span class="sc">:2d}</span><span class="ss"> of 128 | weakest first: </span><span class="sc">{</span>accs[<span class="dv">0</span>]<span class="sc">:.2%}</span><span class="ss"> | random: </span><span class="sc">{</span>accs[<span class="dv">1</span>]<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="47bc2726" class="cell" data-execution_count="27">
+<div id="9304a447" class="cell" data-execution_count="27">
 <div class="cell-output cell-output-stdout">
 <pre><code>removed: 16 of 128 | weakest first: 97.13% | random: 96.24%
 removed: 32 of 128 | weakest first: 97.01% | random: 94.08%
@@ -1218,7 +1204,7 @@ removed: 96 of 128 | weakest first: 80.63% | random: 49.20%</code></pre>
 <section id="peek-pruning" class="slide level2">
 <h2>枝刈り（<span class="en">Pruning</span>）</h2>
 <div class="slide-body">
-<div id="bd8c701f" class="cell" data-execution_count="28">
+<div id="b47f0125" class="cell" data-execution_count="28">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
