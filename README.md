@@ -63,14 +63,13 @@ quarto publish gh-pages --id gh-pages --no-render  # 今ある _site/ を GitHub
 
 ```bash
 quarto render                                   # まず _site/ をビルド
-TOOL=../quarto-cleanslidekit-revealjs/tools/qmd2pdf
-for f in _site/*.html; do
-  name=$(basename "${f%.html}"); [ "$name" = index ] && continue
-  "$TOOL" "$f" --no-render -o "pdf/$name.pdf"
-done
+tools/handouts                                  # 全講義
+# tools/handouts digit-app.qmd digit-arena.qmd   # 指定した回だけ作る場合
 ```
 
-`pdf/*.pdf` が出力される。`index.qmd` は各回に `[PDF](pdf/<name>.pdf)` のリンクを張ってあり、`_quarto.yml` の `resources: pdf/**` で `_site/` にコピーされて配信される。1枚=1ページ版が要るときは `--mode slides`。
+`tools/handouts` は `qmd2pdf` に `--base-url https://rkskmt.github.io/ai-lectures/` を渡す。省略すると、PDF内のアプリやデータへのリンクが印刷用の一時サーバーを指す。
+
+`handouts.qmd` から各回の `pdf/<name>.pdf` を開ける。上の手順では生成後すぐに `_site/pdf/` にもコピーする。次回以降のレンダリングでは `_quarto.yml` の `resources: pdf/**` でコピーされる。1枚=1ページ版が要るときは `qmd2pdf` に `--mode slides` も渡す。
 
 ### 公開と更新
 

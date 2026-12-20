@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Print rendered lectures with links to their public destinations.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+tool=../quarto-cleanslidekit-revealjs/tools/qmd2pdf
+base_url=https://rkskmt.github.io/ai-lectures/
+mkdir -p pdf _site/pdf
+
+if (( $# == 0 )); then
+  set -- _site/*.html
+fi
+for deck in "$@"; do
+  name=$(basename "$deck")
+  name=${name%.qmd}
+  name=${name%.html}
+  case "$name" in index|handouts) continue ;; esac
+  "$tool" "_site/$name.html" --no-render --base-url "$base_url" -o "pdf/$name.pdf"
+  cp "pdf/$name.pdf" _site/pdf/
+done
