@@ -63,13 +63,12 @@
     <div id="cards"></div>
   </div>
 </div>
-<script src="data_ai.js"></script>
 <script src="data_more.js"></script>
 <script src="digit-model.js"></script>
 <script>
 "use strict";
 // Every entrant is a model.json saved by the students' Python code (see digit-model.js).
-const players = [];      // a parsed model plus {score, rounds, P}
+const players = [];      // a parsed model plus {id, label, score, rounds, P}
 let input = null;        // the 784 values of the digit on the pad
 let judged = false;      // the digit on the pad has been scored
 const $ = id => document.getElementById(id);
@@ -77,8 +76,12 @@ const pad = $("pad"), ctx = pad.getContext("2d", { willReadFrequently: true });
 const N = pad.width;
 ctx.lineWidth = N * 18 / 280; ctx.lineCap = ctx.lineJoin = "round";
 
-function addPlayers(models) {
-  for (const m of models) players.push({ ...m, score: 0, rounds: 0, P: null });
+// The submitted files carry no name, so each entrant gets an id here; the card shows its first 8 characters.
+function addPlayers(models, prefix = "") {
+  for (const m of models) {
+    const id = crypto.randomUUID();
+    players.push({ ...m, id, label: prefix + id.slice(0, 8), score: 0, rounds: 0, P: null });
+  }
   if (judged) clearPad(); else { think(); draw(); }
 }
 
@@ -88,14 +91,14 @@ function think() {
 
 function draw(truth = null) {
   const open = judged || ($("live").checked && input !== null);
-  players.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "ja"));
+  players.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   const cards = $("cards");
   cards.textContent = "";
   for (const p of players) {
     const best = p.P === null ? null : p.P.indexOf(Math.max(...p.P));
     const card = document.createElement("div");
     card.className = "card" + (judged ? (best === truth ? " ok" : " ng") : "");
-    const name = document.createElement("div"); name.className = "name"; name.textContent = p.name; name.title = p.name;
+    const name = document.createElement("div"); name.className = "name"; name.textContent = p.label; name.title = p.id;
     const answer = document.createElement("div"); answer.className = "answer";
     answer.textContent = best === null ? "" : open ? best : "？";
     const bar = document.createElement("div"); bar.className = "p";
@@ -153,7 +156,7 @@ pad.onpointermove = e => {
   ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke();
   last = p;
 };
-pad.onpointerup = pad.onpointercancel = () => { if (last === null) return; last = null; input = DigitModel.read(pad); think(); draw(); };
+pad.onpointerup = pad.onpointercancel = () => { if (last === null) return; last = null; const drawn = DigitModel.shrink(pad); input = drawn === null ? null : DigitModel.normalize(drawn); think(); draw(); };
 
 for (let k = 0; k < 10; k++) {
   const b = document.createElement("button");
@@ -162,7 +165,7 @@ for (let k = 0; k < 10; k++) {
 }
 $("clear").onclick = clearPad;
 $("live").onchange = () => { if (!judged) draw(); };
-$("sample").onclick = () => addPlayers([DigitModel.check(EXPLORER_DATA.mnist.model, "見本"), DigitModel.check(MORE_MODEL, "見本")]);
+$("sample").onclick = () => addPlayers([DigitModel.check(NORMALIZED_MODEL, "見本"), DigitModel.check(MORE_MODEL, "見本")], "見本 ");
 $("reset").onclick = () => { for (const p of players) { p.score = 0; p.rounds = 0; } $("log").textContent = ""; clearPad(); };
 DigitModel.acceptFiles({
   button: $("pick"), multiple: true, onModels: addPlayers,

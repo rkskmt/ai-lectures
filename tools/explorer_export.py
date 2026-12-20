@@ -217,7 +217,7 @@ def forward(X, W1, b1, W2, b2):
 
 
 def student_model(name, W1, b1, W2, b2):
-    """The dictionary the student code saves as model.json."""
+    """The dictionary the student code saves as model.json, rounded, plus the name the pages show for a sample."""
     return {"name": name, "W1": W1.round(ND).tolist(), "b1": b1.round(ND).tolist(),
             "W2": W2.round(ND).tolist(), "b2": b2.round(ND).tolist()}
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>手書き数字アプリ</title>
+<title>JSで推定</title>
 <style>
   body { font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; color: #2c3e50; background: #fdfefe;
     margin: 0; padding: 16px; min-height: 100vh; box-sizing: border-box; }
@@ -20,7 +20,7 @@
   button:hover { border-color: #2980b9; }
   .under { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .under[hidden] { display: none; }
-  #labels { max-width: 284px; font-size: 14px; }
+  #labels, #switches { max-width: 284px; font-size: 14px; }
   #labels button { padding: 4px 10px; }
   #answer { font-size: 64px; font-weight: bold; height: 84px; line-height: 84px; }
   .row { display: flex; align-items: center; gap: 8px; font-size: 14px; height: 22px; }
@@ -40,6 +40,7 @@
   <div>
     <canvas id="pad" width="280" height="280"></canvas>
     <div class="under"><button id="clear">消す</button><button id="save">学習用に保存</button></div>
+    <div class="under" id="switches" hidden><label><input type="checkbox" id="normalize"> 標準化する</label></div>
     <div class="under" id="labels" hidden><span>書いた数字：</span><button id="cancel">やめる</button></div>
   </div>
   <div>
@@ -48,14 +49,25 @@
   </div>
 </main>
 <script src="data_ai.js"></script>
+<script src="data_more.js"></script>
 <script src="digit-model.js"></script>
 <script>
 "use strict";
-let model = DigitModel.check(EXPLORER_DATA.mnist.model, "見本");   // the sample, until a model.json is read
 const $ = id => document.getElementById(id);
 const pad = $("pad"), ctx = pad.getContext("2d", { willReadFrequently: true });
 ctx.lineWidth = 18;
 ctx.lineCap = ctx.lineJoin = "round";
+
+// The drawing is shrunk to 28x28 pixels and normalized as in the deck. #align=off leaves the normalization
+// out and starts with the network trained on MNIST as it is; #align=choose puts it behind a switch. Only
+// the plain page saves digits for training.
+const mode = new URLSearchParams(location.hash.slice(1)).get("align");
+if (mode !== null && mode !== "off" && mode !== "choose") throw new Error(`unknown #align=${mode}`);
+let normalized = mode === null;
+let model = DigitModel.check(mode === "off" ? EXPLORER_DATA.mnist.model : NORMALIZED_MODEL, "見本");   // the sample, until a model.json is read
+$("save").hidden = mode !== null;
+$("switches").hidden = mode !== "choose";
+$("normalize").onchange = () => { normalized = $("normalize").checked; show(); };
 
 function clearPad() { ctx.clearRect(0, 0, pad.width, pad.height); show(); }
 
@@ -63,9 +75,9 @@ function show() {
   $("name").textContent = model.name;
   $("answer").textContent = "";
   $("probs").textContent = "";
-  const x = DigitModel.read(pad);
-  if (x === null) return;
-  const P = DigitModel.forward(model, x);
+  const drawn = DigitModel.shrink(pad);
+  if (drawn === null) return;
+  const P = DigitModel.forward(model, normalized ? DigitModel.normalize(drawn) : drawn);
   const best = P.indexOf(Math.max(...P));
   $("answer").textContent = best;
   $("probs").innerHTML = P.map((p, k) => `<div class="row ${k === best ? "top" : ""}"><b>${k}</b>` +
@@ -95,12 +107,12 @@ for (let d = 0; d < 10; d++) {
   b.onclick = () => saveAs(d);
   $("labels").insertBefore(b, $("cancel"));
 }
-$("save").onclick = () => { if (DigitModel.read(pad) !== null) $("labels").hidden = false; };
+$("save").onclick = () => { if (DigitModel.shrink(pad) !== null) $("labels").hidden = false; };
 $("cancel").onclick = () => { $("labels").hidden = true; };
 
 function saveAs(label) {
   $("labels").hidden = true;
-  const x = DigitModel.read(pad);
+  const x = DigitModel.shrink(pad);    // as drawn: the Python code normalizes it
   if (x === null) return;
   const small = document.createElement("canvas");
   DigitModel.paint(small, x);

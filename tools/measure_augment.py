@@ -8,38 +8,33 @@
 #   stroke     + one copy each, thinner or thicker strokes (chosen at random)
 #   both       + one turned copy (+-30) and one thinner/thicker copy
 #   finetune   the +-30 data again, starting from the saved parameters, 1 and 2 epochs
-#   sample     not a measurement: writes explorer/data_more.js, the second sample
-#              entrant of explorer/arena.html (the network of `both`); run by name
 #
 # Training uses the first 50,000 training images; every comparison is made on
-# the last 10,000 (the validation data), as in the decks. Only `sample` reports
-# a test accuracy, for the network it ships.
+# the last 10,000 (the validation data), as in the decks.
 # Changed copies and changed validation images are centred again by their
 # centre of mass; the original images are used as they are.
 # The lying 6 is data/lying-six.png, a digit written in the app.
 #
 # Log the printed numbers in doc/measured-log.md before a slide states them.
 #
-# Usage (repo root): python tools/measure_augment.py [arm ...]   (no arm: all but sample)
+# Usage (repo root): python tools/measure_augment.py [arm ...]   (no arm: all)
 
-import json
 import sys
 
 import numpy as np
 from PIL import Image, ImageFilter
 
-from explorer_export import MNIST, ROOT, backward, forward, load_model, one_hot, student_model, update
+from explorer_export import MNIST, ROOT, backward, forward, load_model, one_hot, update
 
 data = np.load(MNIST)
 x_train, y_train = data["x_train"], data["y_train"]
-x_test, y_test = data["x_test"], data["y_test"]
 x_val, y_val = x_train[50000:], y_train[50000:]
 x_train, y_train = x_train[:50000], y_train[:50000]
 six = np.array(Image.open(ROOT / "data" / "lying-six.png").convert("L"))
 
 
 def center(x):
-    """As in digit-app.qmd."""
+    """Move the centre of mass to the middle, as in the MNIST images."""
     ys, xs = np.mgrid[0:28, 0:28]
     out = np.zeros_like(x)
     for i in range(len(x)):
@@ -154,17 +149,7 @@ def arm_finetune():
                train(*with_copies(turned_copies(30)), params=load_model(), epochs=epochs))
 
 
-def arm_sample():
-    W1, b1, W2, b2 = train(*with_copies(turned_copies(30), stroke_copies(x_train, np.random.default_rng(1))))
-    out = ROOT / "explorer" / "data_more.js"
-    model = student_model("見本（データ拡張）", W1, b1, W2, b2)
-    out.write_text("const MORE_MODEL = " + json.dumps(model, ensure_ascii=False, separators=(",", ":")) + ";\n",
-                   encoding="utf-8", newline="\n")
-    print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1024:.0f} KB), "
-          f"test accuracy {np.mean(np.argmax(predict(x_test, (W1, b1, W2, b2)), axis=1) == y_test):.2%}")
-
-
 if __name__ == "__main__":
     arms = {"baseline": arm_baseline, "rotate": arm_rotate, "stroke": arm_stroke, "both": arm_both, "finetune": arm_finetune}
     for arm in sys.argv[1:] or arms:
-        arm_sample() if arm == "sample" else arms[arm]()
+        arms[arm]()

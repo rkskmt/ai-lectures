@@ -10,7 +10,6 @@ subtitle: "作ったNNを確かめる"
 # Shared setup of the hidden figure cells
 import numpy as np
 import matplotlib.pyplot as plt
-import japanize_matplotlib
 plt.rcParams["font.size"] = 11
 plt.rcParams["figure.dpi"] = 100
 ```
@@ -22,7 +21,7 @@ import json
 frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
 ```
 
-- 手書きの数字を読むNNを学習し、[アプリ](digit-app.qmd#peek-app){.peek}で動かした
+- 手書きの数字を読むNNを学習し、[JS版](digit-app.qmd#peek-app){.peek}で動かした
 - [回転させた字](digit-app.qmd#peek-augment){.peek}や[自分の字](digit-app.qmd#peek-own-data){.peek}を訓練データに足して、読める字を増やした
 
 ::: {.callout-note title="今回の主題"}
@@ -41,35 +40,30 @@ frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
 2. 数字を書き、何人のNNが正しく読むかを予想
 3. 書いた数字のボタンを押して採点（正解で1点）
 
-::: {.callout-tip title="チェックポイント"}
-自分のNNが間違えたら、次の字を書く前に答えと確率を記録せよ。履歴の「入力を保存」で、その字を保存できる。
-:::
 
+## 自分のNNが読み間違える字を書く {#peek-misread}
 
-## 読み間違いを再現する
+自分には読めるのに、自分のNNが読み間違える字を作れ。
 
-同じつもりで書き直しても、[数画素の違い](digit-app.qmd#peek-shift){.peek}で予測が変わる。採点時の画像とNNをそのまま使う。
+<iframe src="explorer/digit-app.html" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 
-- [採点画面](#peek-arena){.peek}の「入力を保存」で得た画像は、位置と大きさをそろえた 28×28 画素
-   - ファイル名の先頭が書いた数字（例：`6_…png`）
-- 画像と、採点に使った自分の `my_model.json` を `data` フォルダに置く
+[JS版を別タブで開く](explorer/digit-app.html){target="_blank"}
 
-::: {.callout-important title="質問"}
-28×28 画素になった字を、自分なら何と読むか？
-:::
+1. `my_model.json` をJS版にドロップ
+2. 読み間違えるまで、書き方を変えて入力
+3. 「学習用に保存」で書いた数字を選び、画像と `my_model.json` を `data` フォルダに配置
 
 
 ## 調べるためのコード {#peek-arena-code}
 
-[アプリの推論](digit-app.qmd#peek-inference-code){.peek}と同じ計算で、見本と自分のNNを使い分ける。
+[推論のコード](digit-app.qmd#peek-inference-code){.peek}と同じ計算で、見本と自分のNNを使い分ける。
 
 ```{python}
 #| echo: true
 import json
 import numpy as np
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-from PIL import Image
+import matplotlib.pyplot as plt    # pip install matplotlib
+from PIL import Image    # pip install pillow
 
 def load_model(path):
     with open(path, encoding="utf-8") as f:
@@ -90,10 +84,26 @@ def predict(x, W1, b1, W2, b2):
     X = x.reshape(-1, 784) / 255
     H = relu(W1 @ X.T + b1)
     return softmax(W2 @ H + b2).T    # 転置して、x と同じく1行を1枚にする
+
+def normalize_data(x):
+    """画像（N枚）を1枚ずつ、字のある範囲で切り取り、28×28 画素に拡大する"""
+    out = np.zeros((len(x), 28, 28), dtype=np.uint8)
+    for i in range(len(x)):
+        # 1. 画素が 0 でない位置の、最小と最大
+        rows, cols = np.where(x[i] > 0)
+        top, bottom = rows.min(), rows.max()
+        left, right = cols.min(), cols.max()
+
+        # 2. その4つの位置で切り取る（クロッピング）
+        digit = x[i][top:bottom + 1, left:right + 1]
+
+        # 3. 元の画像サイズに拡大する
+        out[i] = np.array(Image.fromarray(digit).resize((28, 28)))
+    return out
 ```
 
 
-## 採点時と同じ答えが出るか
+## 読み間違えた字を読み込む
 
 `filename` を保存した画像のファイル名に変更せよ。
 
@@ -103,7 +113,8 @@ def predict(x, W1, b1, W2, b2):
 filename = "6_123456789.png"
 truth = int(filename[0])
 img = Image.open("data/" + filename).convert("L")
-mine = 255 - np.array(img)    # 白い背景を 0 に戻す
+drawn = 255 - np.array(img)    # 白い背景を 0 に戻す
+mine = normalize_data(drawn.reshape(1, 28, 28))[0]    # 学習のときと同じ標準化
 plt.imshow(mine, cmap="gray_r")
 plt.show()
 
@@ -117,8 +128,6 @@ print(f"written: {truth} ({before[truth]:.0%})")
 ::: {.caption-note .left}
 `pred` はNNが選んだ数字とその確率、`written` は書いた数字とその数字にNNが出した確率
 :::
-
-採点時の答えと確率を照合せよ。違っていたら、画像とモデルの組み合わせを見直そう。
 
 
 ## {background-color="white" .center .break-slide}
@@ -261,7 +270,7 @@ plt.show()
 
 ## 自分のNNが読み間違えた字を調べる
 
-[採点時の画像](#peek-arena){.peek}で、書いた数字とNNが選んだ数字の確率がどう変わるかを比べる。
+[読み間違えた字](#peek-misread){.peek}で、書いた数字とNNが選んだ数字の確率がどう変わるかを比べる。
 
 ```{python}
 #| echo: true

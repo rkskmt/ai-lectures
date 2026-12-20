@@ -1,6 +1,6 @@
 ---
-title: "手書き数字アプリ"
-subtitle: "学習したNNを使い、読める字を増やす"
+title: "フロントエンドでインタラクティブな推定"
+subtitle: "データのノーマライズと書き出し/読み込み"
 ---
 
 ## ここまで：手書きの数字を読むNNを学習するコード {#peek-mnist-all-code}
@@ -122,39 +122,34 @@ print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 #| eval: false
 import json
 
-def save_model(path, name, W1, b1, W2, b2):
-    """名前とパラメータを、JSON ファイルに保存する"""
-    model = {"name": name,
-             "W1": W1.round(4).tolist(), "b1": b1.round(4).tolist(),
-             "W2": W2.round(4).tolist(), "b2": b2.round(4).tolist()}
+def save_model(path, W1, b1, W2, b2):
+    """パラメータを、JSON ファイルに保存する"""
+    model = {"W1": W1.tolist(), "b1": b1.tolist(),
+             "W2": W2.tolist(), "b2": b2.tolist()}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(model, f)
 
-save_model("data/model.json", "見本", W1, b1, W2, b2)
+save_model("data/model.json", W1, b1, W2, b2)
 ```
 
 ::: {.caption-note .left}
-- `round(4)`：小数点以下4桁に丸める
 - `tolist()`：array を、Python のリストに変える
 - `json.dump(model, f)`：辞書を、JSON 形式でファイルに書き込む
-- `"見本"` の場所には、アプリに表示する名前（ニックネームでよい）を書く
 :::
 
 - 保存した `model.json` を読み込めば、学習し直さずに予測を計算できる
-   - Python からも、Web のアプリからも読み込める
+   - Python からも JavaScript からも読み込める
 
 
-## 自分の字をNNに読ませる {#peek-app}
+## 保存したパラメータをJS版で読み込む {#peek-app}
 
-「6」を少しずつ傾けて書いてみよう。自分にはまだ 6 に見えるのに、NNが読み間違えることはあるか？
+[保存した `model.json`](#peek-save-model){.peek} を、JS版（`forward` を JavaScript で書き、ブラウザで動かすもの）にドロップせよ。
 
-[保存した `model.json`](#peek-save-model){.peek} があれば、書く前にアプリにドロップ（なければ見本のNNを使う）
+数字を大きく書いたり、隅に小さく書いたりしてみよう。自分には読めるのに、NNが読み間違えることはあるか？
 
-<iframe src="explorer/digit-app.html" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
+<iframe src="explorer/digit-app.html#align=off" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 
-[アプリを別タブで開く](explorer/digit-app.html){target="_blank"}
-
-「学習用に保存」→ 書いた数字を選ぶと、28×28 画素の画像が保存される。
+[JS版を別タブで開く](explorer/digit-app.html#align=off){target="_blank"}
 
 ::: {.caption-note .left}
 読み込んだファイルはブラウザの中だけで使われ、どこにも送られない
@@ -165,7 +160,6 @@ save_model("data/model.json", "見本", W1, b1, W2, b2)
 # Shared setup of the hidden figure cells
 import numpy as np
 import matplotlib.pyplot as plt
-import japanize_matplotlib
 plt.rcParams["font.size"] = 11
 plt.rcParams["figure.dpi"] = 100
 ```
@@ -191,7 +185,7 @@ T: "学習" {
 M: "W₁, b₁, W₂, b₂" { style.fill: "#f5eef8"; style.font-size: 26 }
 I: "推論" {
   style.font-size: 28
-  X: "アプリに書いた数字" { style.fill: "#e1f5ff"; style.font-size: 24 }
+  X: "書いた数字" { style.fill: "#e1f5ff"; style.font-size: 24 }
   F: "forward" { style.fill: "#fff4e1"; style.font-size: 24 }
   P: "予測" { style.fill: "#d5f5e3"; style.font-size: 24 }
   X -> F -> P
@@ -205,7 +199,7 @@ T.L -> M -> I.F
 
 ## 推論のコード {#peek-inference-code}
 
-新しい Python ファイルで、アプリと同じ `data/model.json` を読み込む（見本を使った場合は [model.json](data/model.json) を `data` フォルダに置く）。
+新しい Python ファイルで、JS版と同じ `data/model.json` を読み込む（学習していない場合は、見本の [model.json](data/model.json) を `data` フォルダに置く）。
 
 ```{python}
 #| echo: true
@@ -265,11 +259,101 @@ MNIST ではこれだけ読めるのに、同じNNが自分の字を読み間違
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-データを整形してそろえる
+入力データは大抵汚い
+:::
+::: {.break-subtitle}
+位置と大きさを揃えて標準化する
+:::
+
+## 文字を小さく書くとどうなる？
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-shrink-images
+from PIL import Image
+fig, axes = plt.subplots(1, 5, figsize=(11, 2.7))
+_x8 = data["x_train"][50001]    # the validation image used on the next slides
+for ax, size in zip(axes, [28, 24, 20, 16, 12]):
+    _small = np.zeros_like(_x8)
+    _start = (28 - size) // 2
+    _small[_start:_start + size, _start:_start + size] = np.array(Image.fromarray(_x8).resize((size, size)))
+    ax.imshow(_small, cmap="gray_r")
+    ax.set_title(f"{size} px"); ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+![](frozen/digit-app-frz-shrink-images-1.png){fig-align="center"}
+
+
+::: {.takeaway}
+人間には余裕で認識できるが。。。
 :::
 
 
-## 画像を右へずらすと認識できるか
+## 小さく書くと、NNは読めない {#peek-write-small}
+
+::: {.fig-medium}
+![](frozen/digit-app-frz-shrink-1.png){fig-align="center"}
+:::
+
+::: {.caption-note}
+[検証データ](mnist-project.qmd#peek-mnist-val){.peek}（訓練データの最後の1万枚）の正答率。28 px がもとの大きさ
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+#| code-fold: true
+#| code-summary: "コードを見る"
+#| label: frz-shrink-print
+from PIL import Image    # pip install pillow
+
+x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証データ
+
+def write_small(x, size):
+    """画像（N枚）の字を、小さく書いたとしたときの画像にする（size×size 画素にして中央に置く）"""
+    out = np.zeros_like(x)
+    start = (28 - size) // 2
+    for i in range(len(x)):
+        small = Image.fromarray(x[i]).resize((size, size))
+        out[i, start:start + size, start:start + size] = np.array(small)
+    return out
+
+sizes = [28, 24, 20, 16, 12]
+for size in sizes:
+    x_small = write_small(x_val, size)
+    P = predict(x_small, W1, b1, W2, b2)
+    pred = np.argmax(P, axis=1)
+    print(f"{size} px | val accuracy: {np.mean(pred == y_val):.2%}")
+```
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-shrink
+_accs = [np.mean(np.argmax(predict(write_small(x_val, _v), W1, b1, W2, b2), axis=1) == y_val) for _v in sizes]
+plt.figure(figsize=(6.0, 3.2))
+plt.plot(sizes, _accs, "o-")
+plt.xticks(sizes)
+plt.gca().invert_xaxis()    # large to small, as on the slide before
+plt.ylim(0, 1)
+plt.xlabel("Image size (px)")
+plt.ylabel("Val accuracy")
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-shrink-print"], end="")
+```
+
+
+## 文字を右に寄せて書くとどうなる？
 
 ```{python}
 #| echo: false
@@ -290,23 +374,26 @@ plt.show()
 
 
 ::: {.takeaway}
-検証データの画像を 4 画素だけ右へずらしても人間には余裕で認識できるが。。。
+人間には余裕で認識できるが。。。
 :::
 
 
-## ずらした画像の正答率 {#peek-shift}
+## 右に寄せて書くと、NNは読めない {#peek-shift}
 
-- 比べる実験には、[検証データ](mnist-project.qmd#peek-mnist-val){.peek}（訓練データの最後の1万枚）を使う
+::: {.fig-medium}
+![](frozen/digit-app-frz-shift-1.png){fig-align="center"}
+:::
+
+::: {.caption-note}
+検証データの正答率。0 px がもとの位置
+:::
 
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-shift
-import matplotlib.pyplot as plt
-import japanize_matplotlib
-
-x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証データ
-
+#| code-fold: true
+#| code-summary: "コードを見る"
+#| label: frz-shift-print
 def shift_right(x, s):
     """画像（N枚）を全部、右へ s 画素ずらす（右端からはみ出た部分は捨てる）"""
     out = np.zeros_like(x)
@@ -314,16 +401,20 @@ def shift_right(x, s):
     return out
 
 shifts = [0, 2, 4, 6, 8]
-accs = []
 for s in shifts:
     x_moved = shift_right(x_val, s)
     P = predict(x_moved, W1, b1, W2, b2)
     pred = np.argmax(P, axis=1)
-    accs.append(np.mean(pred == y_val))
-    print(f"{s} px | val accuracy: {accs[-1]:.2%}")
+    print(f"{s} px | val accuracy: {np.mean(pred == y_val):.2%}")
+```
 
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-shift
+_accs = [np.mean(np.argmax(predict(shift_right(x_val, _v), W1, b1, W2, b2), axis=1) == y_val) for _v in shifts]
 plt.figure(figsize=(6.0, 3.2))
-plt.plot(shifts, accs, "o-")
+plt.plot(shifts, _accs, "o-")
 plt.xticks(shifts)
 plt.ylim(0, 1)
 plt.xlabel("Shift to the right (px)")
@@ -336,12 +427,8 @@ plt.show()
 ```{python}
 #| echo: false
 # frozen display: output of the cell above
-print(frozen["frz-shift"], end="")
+print(frozen["frz-shift-print"], end="")
 ```
-
-::: {.fig-medium}
-![](frozen/digit-app-frz-shift-1.png){fig-align="center"}
-:::
 
 ::: {.caption-note .left}
 `out[:, :, s:] = x[:, :, :28 - s]`：どの画像も、左から `28 - s` 列を `s` 列目から先へ写す（左の `s` 列は 0 のまま）
@@ -382,195 +469,70 @@ plt.show()
 :::
 
 - 同じ字でも、ずらすと別の重みが掛かり、重み付き和が変わる
-- MNIST の字は、重心が画像の中央に来るようにそろえてある
-   - 訓練データにずれた字がないので、ずれた字の読み方は学習されていない
+- MNIST の字は、大きさと位置がそろえてある
+   - 訓練データに小さい字やずれた字がないので、その読み方は学習されていない
 
 
-## 位置合わせ（[Alignment]{.en}） {#peek-center}
+## データの標準化：大きさと位置をそろえる {#peek-normalize}
 
-- 入力する前に、訓練データと同じ位置へ字を動かす
+データの[基準化](clustering-kmeans.qmd#peek-standardization){.peek}でやったように、全てのデータをなるべく同じ仕組みで測れるようにしてから学習をする。このために、字の大きさと位置を揃える。
+
+
+::: {.takeaway}
+【方針】
+:::
+
+- 画素が0でない位置の最小最大をそれぞれ取る
+- その4つの位置で画像を切り取る
+   - クロッピング
+- 切り取った画像を元の画像サイズに拡大する
 
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-center
-def center(x):
-    """画像（N枚）を1枚ずつ、字の重心が画像の中央に来るようにずらす"""
-    ys, xs = np.mgrid[0:28, 0:28]    # 画素ごとの、行の番号と列の番号
-    out = np.zeros_like(x)
+#| label: frz-normalize
+def normalize_data(x):
+    """画像（N枚）を1枚ずつ、字のある範囲で切り取り、28×28 画素に拡大する"""
+    out = np.zeros((len(x), 28, 28), dtype=np.uint8)
     for i in range(len(x)):
-        total = np.sum(x[i])
-        dy = round(14 - np.sum(x[i] * ys) / total)    # 重心から中央まで、縦に何画素か
-        dx = round(14 - np.sum(x[i] * xs) / total)    # 横に何画素か
-        out[i] = np.roll(x[i], (dy, dx), axis=(0, 1))
+        # 1. 画素が 0 でない位置の、最小と最大
+        rows, cols = np.where(x[i] > 0)
+        top, bottom = rows.min(), rows.max()
+        left, right = cols.min(), cols.max()
+
+        # 2. その4つの位置で切り取る（クロッピング）
+        digit = x[i][top:bottom + 1, left:right + 1]
+
+        # 3. 元の画像サイズに拡大する
+        out[i] = np.array(Image.fromarray(digit).resize((28, 28)))
     return out
-
-x_moved = shift_right(x_val, 4)
-for name, x in [("shifted", x_moved), ("centered", center(x_moved))]:
-    P = predict(x, W1, b1, W2, b2)
-    pred = np.argmax(P, axis=1)
-    print(f"{name} | val accuracy: {np.mean(pred == y_val):.2%}")
-```
-
-```{python}
-#| echo: false
-# frozen display: output of the cell above
-print(frozen["frz-center"], end="")
 ```
 
 ::: {.caption-note .left}
-- 重心：画素の位置を、値（筆跡の濃さ）で重み付けして平均した位置
-- `np.roll(a, (dy, dx), axis=(0, 1))`：array の値を、縦に `dy` 個、横に `dx` 個ずらす（はみ出た値は反対側に入る）
+`np.where(条件)`：条件が成り立つ画素の、行の番号と列の番号
 :::
-
-::: {.takeaway}
-**位置合わせ（[alignment]{.en}）**：入力する字を、訓練データと同じ位置へ動かすこと
-
-位置合わせのように、入力するデータを訓練データと同じ形にそろえることを**前処理（[preprocessing]{.en}）**という
-:::
-
-
-## 紙に書いた字を読ませる {#peek-own-digit}
-
-- 紙に数字を書いて撮影し、`my_digit.png` として保存する
-- MNIST と同じ形にそろえてから読ませる
-
-```{python}
-#| echo: true
-#| eval: false
-from PIL import Image
-
-def load_digit(path):
-    """白い背景に黒い字の画像を読み込み、MNIST と同じ形（28×28）にそろえる"""
-    # 1. 白黒で読み込み、背景が 0、字が 255 になるように変換
-    a = np.array(Image.open(path).convert("L"), dtype=float)
-    a = (a.max() - a) / (a.max() - a.min()) * 255
-
-    # 2. 字のある範囲を切り出し、長い辺を 20 画素に縮小
-    rows, cols = np.where(a > 80)
-    a = a[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
-    h, w = a.shape
-    s = 20 / max(h, w)
-    img = Image.fromarray(a.astype(np.uint8))
-    new_w = max(1, round(w * s))
-    new_h = max(1, round(h * s))
-    small = np.array(img.resize((new_w, new_h)))    # resize は (幅, 高さ) の順
-
-    # 3. 28×28 の画像に置き、重心をそろえる
-    h, w = small.shape
-    x = np.zeros((1, 28, 28), dtype=np.uint8)
-    top, left = (28 - h) // 2, (28 - w) // 2
-    x[0, top:top + h, left:left + w] = small
-    return center(x)[0]
-
-x = load_digit("my_digit.png")
-P = predict(x, W1, b1, W2, b2)
-print("pred:", np.argmax(P[0]))
-print("prob:", P[0].round(2))
-```
-
-::: {.callout-tip title="うまく読めないとき"}
-- 太いペンで大きく書く（MNIST の字は線が太い）
-- 白い紙に書き、明るい場所で撮影する
-- `plt.imshow(x, cmap="gray_r")` で、NNに入力した画像を確かめる
-:::
-
-
-## {background-color="white" .center .break-slide}
-
-::: {.break-title}
-訓練データを増やす
-:::
-
-
-## 位置をそろえても読めない字 {#peek-lying-six}
-
-- アプリで書いた字 [lying-six.png](data/lying-six.png) を `data` フォルダに置いて読ませる
-
-```{python}
-#| echo: true
-from PIL import Image
-
-six = np.array(Image.open("data/lying-six.png"))    # 重心はそろえてある
-P = predict(six, W1, b1, W2, b2)
-print("pred:", np.argmax(P[0]), " prob:", np.max(P[0]).round(3))
-```
 
 ```{python}
 #| echo: false
-#| fig-align: center
-#| classes: fig-small
-plt.figure(figsize=(3.2, 3.2))
-plt.imshow(six, cmap="gray_r")
-plt.xticks([]); plt.yticks([])
+#| eval: false
+#| label: frz-normalize-images
+_dirty = shift_right(write_small(x_val[:8], 16), 4)
+fig, axes = plt.subplots(2, 8, figsize=(11, 3.0))
+for row, x, name in [(0, _dirty, "before"), (1, normalize_data(_dirty), "after")]:
+    for k in range(8):
+        axes[row, k].imshow(x[k], cmap="gray_r")
+        axes[row, k].set_xticks([]); axes[row, k].set_yticks([])
+    axes[row, 0].set_ylabel(name, fontsize=11)
 plt.tight_layout()
 plt.show()
 ```
 
-::: {.callout-important title="質問"}
-書いた人は 6 のつもりで書いた。重心をそろえても 6 と読めないのはなぜか？
-:::
+![](frozen/digit-app-frz-normalize-images-1.png){fig-align="center"}
 
 
-## 回転させた画像の正答率 {#peek-turn}
+## 標準化したデータで学習し直す {#peek-train-normalized}
 
-- 検証データの画像を全部同じ角度だけ回転させて、正答率を測る
-
-```{python}
-#| echo: true
-#| eval: false
-#| label: frz-turned
-def turn(x, angles):
-    """画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回転させ、重心をそろえる"""
-    out = np.zeros_like(x)
-    for i in range(len(x)):
-        img = Image.fromarray(x[i])
-        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))
-    return center(out)
-
-for deg in [0, 15, 30, 45]:
-    x = turn(x_val, np.full(len(x_val), deg))
-    P = predict(x, W1, b1, W2, b2)
-    pred = np.argmax(P, axis=1)
-    print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
-```
-
-```{python}
-#| echo: false
-# frozen display: output of the cell above
-print(frozen["frz-turned"], end="")
-```
-
-::: {.caption-note .left}
-`np.full(n, deg)`：`deg` を n 個並べた array
-:::
-
-::: {.callout-note title="結果"}
-- 回転角が大きいほど、正答率が下がる
-- 訓練データには大きく傾いた字がほとんどないので、NNは傾いた字の読み方を学んでいない
-:::
-
-
-## 傾いた字を読めるようにするには
-
-- 人が書く字は傾く。少し傾いただけでも、読み間違いが増える
-- 位置と同じように、傾きもそろえられるか？
-   - 寝た 6 は、回転させる向きによって 6 にも 9 にも見える
-   - どちらへ戻すかは、何の数字かが分からないと決められない
-- そろえられないので、傾いた字の読み方をNNに学ばせる
-
-::: {.callout-important title="質問"}
-傾いた字を、どうやって訓練データに入れるか？
-:::
-
-
-## データ拡張（[Data Augmentation]{.en}） {#peek-augment}
-
-- 傾いた字を新しく集めるには、何万枚も書いてもらい、1枚ずつ正解を付けなければならない
-- 手元の字を少し回転させても、何の数字かは変わらない（少し傾いた 3 も 3）
-   - 回転させた字を作れば、正解を付け直さずに訓練データを増やせる
-- 訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回転させた画像を作る
-- もとの画像と合わせた10万枚で、はじめから学習する
+今のNNは、標準化する前の字で学習した。訓練データも `normalize_data` に通して、はじめから学習する。
 
 ```{python}
 #| echo: true
@@ -618,17 +580,204 @@ def train(x, y):
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-augment
-x_train, y_train = data["x_train"][:50000], data["y_train"][:50000]    # 学習に使う5万枚
+#| label: frz-train-normalized
+# 学習に使う5万枚
+x_train, y_train = data["x_train"][:50000], data["y_train"][:50000]
+params = train(normalize_data(x_train), y_train)
 
-angles = np.random.default_rng(1).uniform(-30, 30, len(x_train))    # 1枚ごとの角度
-x_more = np.concatenate([x_train, turn(x_train, angles)])
-y_more = np.concatenate([y_train, y_train])
-W1_more, b1_more, W2_more, b2_more = train(x_more, y_more)
+x_dirty = shift_right(write_small(x_val, 16), 4)    # 小さく、右に寄せて書いたとしたら
+for name, x in [("as is", x_val), ("small and right", x_dirty)]:
+    for nn, nn_params in [("old NN", (W1, b1, W2, b2)), ("new NN", params)]:
+        pred = np.argmax(predict(normalize_data(x), *nn_params), axis=1)
+        print(f"{name:15} | {nn} | val accuracy: {np.mean(pred == y_val):.2%}")
+
+W1, b1, W2, b2 = params    # ここから先は、学習し直したNNを使う
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above, without train()'s progress lines
+print("".join(l for l in frozen["frz-train-normalized"].splitlines(keepends=True) if not (l.startswith("epoch ") and l.rstrip().endswith(" done"))), end="")
+```
+
+::: {.caption-note .left}
+`predict(x, *params)`：`params` に入っている4つの値を、順に引数として渡す書き方
+:::
+
+::: {.callout-note title="結果"}
+- 入力だけを標準化しても、標準化する前の字で学習したNN（old NN）は読めない
+- 訓練データも標準化して学習したNN（new NN）は、小さく右に寄せて書いた字も読める
+:::
+
+::: {.takeaway}
+**前処理（[preprocessing]{.en}）**：標準化のように、NNに入力する前にデータを整えること
+
+学習でも推論でも、同じ前処理をする
+:::
+
+
+## 学習し直したNNをJS版で試す {#peek-app-align}
+
+```{python}
+#| echo: true
+#| eval: false
+def save_model(path, W1, b1, W2, b2):
+    """パラメータを、JSON ファイルに保存する"""
+    model = {"W1": W1.tolist(), "b1": b1.tolist(),
+             "W2": W2.tolist(), "b2": b2.tolist()}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(model, f)
+
+save_model("data/model_normalized.json", W1, b1, W2, b2)
+```
+
+`model_normalized.json` をJS版にドロップし、[読み間違えられた書き方](#peek-app){.peek}でもう一度書け。「標準化する」を入れると、予測はどう変わるか？
+
+<iframe src="explorer/digit-app.html#align=choose" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
+
+[JS版を別タブで開く](explorer/digit-app.html#align=choose){target="_blank"}
+
+
+## {background-color="white" .center .break-slide}
+
+::: {.break-title}
+訓練データを増やす
+:::
+
+
+## 傾いた字を読ませる {#peek-lying-six}
+
+[JS版](explorer/digit-app.html){target="_blank"}で「6」を少しずつ傾けると、次第に6と識別しなくなる
+
+```{python}
+#| echo: false
+#| fig-align: center
+#| classes: fig-small
+from PIL import Image
+plt.figure(figsize=(3.2, 3.2))
+plt.imshow(np.array(Image.open("data/lying-six.png")), cmap="gray_r")
+plt.xticks([]); plt.yticks([])
+plt.tight_layout()
+plt.show()
+```
+
+::: {.caption-note}
+JS版で書いた 6（[lying-six.png](data/lying-six.png)）
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-six
+x_six = np.array(Image.open("data/lying-six.png")).reshape(1, 28, 28)
+six = normalize_data(x_six)
+P = predict(six, W1, b1, W2, b2)
+print("pred:", np.argmax(P[0]), " prob:", np.max(P[0]).round(3))
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-six"], end="")
+```
+
+::: {.callout-important title="質問"}
+6 と読めたが、確率は低い。大きさと位置をそろえたのに、なぜか？
+:::
+
+
+## 回転させた画像の正答率 {#peek-rotate}
+
+- 検証データの画像を全部同じ角度だけ回転させて、正答率を測る
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-turned
+def rotate(x, angles):
+    """画像（N枚）を1枚ずつ、angles の角度だけ反時計回りに回転させ、標準化する"""
+    out = np.zeros((len(x), 44, 44), dtype=np.uint8)
+    for i in range(len(x)):
+        img = Image.fromarray(np.pad(x[i], 8))    # 字がはみ出さないように、余白を足す
+        out[i] = np.array(img.rotate(angles[i], resample=Image.BILINEAR))
+    return normalize_data(out)
 
 for deg in [0, 15, 30, 45]:
-    x = turn(x_val, np.full(len(x_val), deg))
-    P = predict(x, W1_more, b1_more, W2_more, b2_more)
+    x = rotate(x_val, np.full(len(x_val), deg))
+    P = predict(x, W1, b1, W2, b2)
+    pred = np.argmax(P, axis=1)
+    print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
+```
+
+```{python}
+#| echo: false
+# frozen display: output of the cell above
+print(frozen["frz-turned"], end="")
+```
+
+::: {.caption-note .left}
+- `np.pad(a, 8)`：上下左右に、値が 0 の画素を 8 個ずつ足す
+- `np.full(n, deg)`：`deg` を n 個並べた array
+:::
+
+::: {.callout-note title="結果"}
+- 回転角が大きいほど、正答率が下がる
+- 訓練データには大きく傾いた字がほとんどないので、NNは傾いた字の読み方を学んでいない
+:::
+
+
+## 傾いた字を読めるようにするには
+
+- 人が書く字は傾く。少し傾いただけでも、読み間違いが増える
+- 大きさや位置と同じように、傾きもそろえられるか？
+   - 寝た 6 は、回転させる向きによって 6 にも 9 にも見える
+   - どちらへ戻すかは、何の数字かが分からないと決められない
+- そろえられないので、傾いた字の読み方をNNに学ばせる
+
+::: {.callout-important title="質問"}
+傾いた字を、どうやって訓練データに入れるか？
+:::
+
+
+## データ拡張（[Data Augmentation]{.en}） {#peek-augment}
+
+- 傾いた字を新しく集めるには、何万枚も書いてもらい、1枚ずつ正解を付けなければならない
+- 手元の字を少し回転させても、何の数字かは変わらない（少し傾いた 3 も 3）
+   - 回転させた字を作れば、正解を付け直さずに訓練データを増やせる
+- 訓練データの画像を1枚ずつ、−30〜30 度の乱数の角度で回転させ、もとの画像の後ろにつなげる（合わせて10万枚）
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-rotate-random
+def rotate_random(x, limit):
+    """画像（N枚）を1枚ずつ、−limit〜limit 度の乱数の角度で回転させる"""
+    # 1枚ごとの角度
+    angles = np.random.default_rng(1).uniform(-limit, limit, len(x))
+    return rotate(x, angles)
+
+x_more = np.concatenate([normalize_data(x_train), rotate_random(x_train, 30)])
+y_more = np.concatenate([y_train, y_train])    # 回転させても正解は同じ
+```
+
+::: {.takeaway}
+**データ拡張（[data augmentation]{.en}）**：もとの画像を少し変えた画像を作り、訓練データを増やすこと
+:::
+
+
+## 拡張したデータで学習する {#peek-augment-train}
+
+- もとの画像と回転させた画像を合わせた10万枚で、はじめから学習する
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-augment
+params = train(x_more, y_more)
+
+for deg in [0, 15, 30, 45]:
+    x = rotate(x_val, np.full(len(x_val), deg))
+    P = predict(x, *params)
     pred = np.argmax(P, axis=1)
     print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
@@ -640,12 +789,9 @@ print("".join(l for l in frozen["frz-augment"].splitlines(keepends=True) if not 
 ```
 
 ::: {.callout-note title="結果"}
-- 回転させた画像だけでなく、回転させていない画像の正答率も上がる
+- 傾いた字の正答率が上がる
+   - 傾いていない字の正答率は、わずかに下がる
 - `forward`、`backward`、`update` は変えず、訓練データだけを変えた
-:::
-
-::: {.takeaway}
-**データ拡張（[data augmentation]{.en}）**：もとの画像を少し変えた画像を作り、訓練データを増やすこと
 :::
 
 
@@ -658,15 +804,12 @@ print("".join(l for l in frozen["frz-augment"].splitlines(keepends=True) if not 
 #| eval: false
 #| label: frz-limit
 for limit in [15, 30, 45, 90, 180]:
-    angles = np.random.default_rng(1).uniform(-limit, limit, len(x_train))
-    x_more = np.concatenate([x_train, turn(x_train, angles)])
+    x_more = np.concatenate([normalize_data(x_train),
+                             rotate_random(x_train, limit)])
     params = train(x_more, y_more)
 
-    pred = np.argmax(predict(x_val, *params), axis=1)
-    six_to_nine = np.mean(pred[y_val == 6] == 9)
-    answer = np.argmax(predict(six, *params))
-    print(f"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%} "
-          f"| 6 read as 9: {six_to_nine:.2%} | pred for the sideways 6: {answer}")
+    pred = np.argmax(predict(normalize_data(x_val), *params), axis=1)
+    print(f"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
 ```{python}
@@ -675,13 +818,9 @@ for limit in [15, 30, 45, 90, 180]:
 print("".join(l for l in frozen["frz-limit"].splitlines(keepends=True) if not (l.startswith("epoch ") and l.rstrip().endswith(" done"))), end="")
 ```
 
-::: {.caption-note .left}
-`predict(x, *params)`：`params` に入っている4つの値を、順に引数として渡す書き方
-:::
-
 ::: {.callout-note title="結果"}
-- ±30 度より広く回転させるほど、回転させていない画像の正答率は下がる
-- 180 度まで回転させると、6 を回転させた形と 9 の区別がなくなり、回転させていない 6 まで 9 と読み始める
+- ±180 度まで広げると、回転させていない画像の正答率が下がる
+   - 6 を逆さにした 9 の形にも、正解として 6 が付く
 :::
 
 ::: {.takeaway}
@@ -746,89 +885,54 @@ plt.show()
 :::
 
 
-## 訓練データが少ないとき {#peek-augment-few}
+## 自分の字を読み込む
 
-集められる画像が少ないこともある（自分で書いた字など）。ここでは、訓練データが最初の1000枚しかないとする。
-
-1000枚をそれぞれ50回くり返した5万枚と、くり返した画像をそれぞれ違う角度で回転させた5万枚で学習し、正答率を比べる。
-
-::: {.callout-important title="質問"}
-訓練データの1000枚と検証データで、正答率はそれぞれどうなるか？
-:::
-
-```{python}
-#| echo: true
-#| eval: false
-#| label: frz-few
-x_few, y_few = x_train[:1000], y_train[:1000]
-x_rep = np.repeat(x_few, 50, axis=0)    # 1枚ずつ50回くり返す
-y_rep = np.repeat(y_few, 50)
-angles = np.random.default_rng(1).uniform(-30, 30, len(x_rep))
-
-for name, x in [("repeated", x_rep), ("turned", turn(x_rep, angles))]:
-    params = train(x, y_rep)
-    acc_few = np.mean(np.argmax(predict(x_few, *params), axis=1) == y_few)
-    acc_val = np.mean(np.argmax(predict(x_val, *params), axis=1) == y_val)
-    print(f"{name:8} | train accuracy: {acc_few:.2%} | val accuracy: {acc_val:.2%}")
-```
-
-```{python}
-#| echo: false
-# frozen display: output of the cell above, without train()'s progress lines
-print("".join(l for l in frozen["frz-few"].splitlines(keepends=True) if not (l.startswith("epoch ") and l.rstrip().endswith(" done"))), end="")
-```
-
-::: {.caption-note .left}
-`np.repeat(x, 50, axis=0)`：1枚ずつを50回くり返す
-:::
-
-::: {.callout-note title="結果"}
-- どちらも、訓練データの1000枚は全部読める
-- 回転させた画像で学習したほうが、検証データの正答率が高い
-:::
-
-::: {.takeaway}
-少しずつ違う画像で学習したNNは、[過学習](classification-evaluation.qmd#peek-overfitting){.peek}しにくい
-:::
-
-
-## 自分の字を訓練データに足す {#peek-own-data}
-
-- 自分の字の画像を `my_digits` フォルダに集める
-   - ファイル名の1文字目を、書いた数字にする（`6_01.png` など）
-   - [アプリ](#peek-app){.peek}の「学習用に保存」で作った画像は、ファイル名を変えずに使える
+- [JS版](explorer/digit-app.html){target="_blank"}の「学習用に保存」で自分の字の画像を作り、2つのフォルダに分けて置く
+   - `my_digits/train`：訓練データに足す字
+   - `my_digits/test`：正答率を測る字
+- ファイル名の先頭が書いた数字（例：`6_…png`）
 
 ```{python}
 #| echo: true
 #| eval: false
 from pathlib import Path
 
-x_mine, y_mine = [], []
-for path in sorted(Path("my_digits").glob("*.png")):    # フォルダの中の png を順に読む
-    x_mine.append(load_digit(path))
-    y_mine.append(int(path.name[0]))                    # ファイル名の1文字目が正解
-x_mine, y_mine = np.array(x_mine), np.array(y_mine)
+def load_my_digits(folder):
+    """フォルダの中の png を全部読み込み、画像と正解を返す"""
+    x, y = [], []
+    for path in sorted(Path(folder).glob("*.png")):
+        img = Image.open(path).convert("L")
+        x.append(255 - np.array(img))    # 白い背景を 0 に戻す
+        y.append(int(path.name[0]))      # ファイル名の1文字目が正解
+    return np.array(x), np.array(y)
 
-# 半分を訓練に使い、残りは正答率を測るために取っておく
-idx = np.random.default_rng(0).permutation(len(x_mine))
-half = len(x_mine) // 2
-tr, te = idx[:half], idx[half:]
+x_mine, y_mine = load_my_digits("my_digits/train")
+x_mine_test, y_mine_test = load_my_digits("my_digits/test")
+```
 
-x_copies = np.repeat(x_mine[tr], 100, axis=0)
-angles = np.random.default_rng(1).uniform(-30, 30, len(x_copies))
-x_more = np.concatenate([x_train, turn(x_copies, angles)])    # くり返した字を回転させて足す
-y_more = np.concatenate([y_train, np.repeat(y_mine[tr], 100)])
+
+## 自分の字を足して学習する {#peek-own-data}
+
+`my_digits/train` の字を訓練データに足して学習し、`my_digits/test` の字で正答率を測る。
+
+```{python}
+#| echo: true
+#| eval: false
+x_copies = np.repeat(x_mine, 100, axis=0)
+y_copies = np.repeat(y_mine, 100)
+# くり返した字を回転させて足す
+x_more = np.concatenate([normalize_data(x_train), rotate_random(x_copies, 30)])
+y_more = np.concatenate([y_train, y_copies])
 params = train(x_more, y_more)
 
 for name, nn_params in [("original NN", (W1, b1, W2, b2)), ("NN with my digits", params)]:
-    pred = np.argmax(predict(x_mine[te], *nn_params), axis=1)
-    print(f"{name} | accuracy on my digits: {np.mean(pred == y_mine[te]):.2%}")
+    pred = np.argmax(predict(normalize_data(x_mine_test), *nn_params), axis=1)
+    print(f"{name} | accuracy on my digits: {np.mean(pred == y_mine_test):.2%}")
 ```
 
 ::: {.caption-note .left}
-- `permutation(n)`：0 から n−1 までの番号を、ランダムに並べ替えた array
 - `np.repeat(x, 100, axis=0)`：1枚ずつを100回くり返す（5万枚の中に数十枚では、学習への影響が小さいため）
-- くり返した字は、そのまま足さずに[回転させてから足す](#peek-augment-few){.peek}
+- くり返した字は、そのまま足さずに[回転させてから足す](#peek-augment){.peek}
 :::
 
 ::: {.callout-important title="重要ポイント"}
@@ -843,19 +947,7 @@ for name, nn_params in [("original NN", (W1, b1, W2, b2)), ("NN with my digits",
 ```{python}
 #| echo: true
 #| eval: false
-def save_model(path, name, W1, b1, W2, b2):
-    """名前とパラメータを、JSON ファイルに保存する"""
-    model = {"name": name,
-             "W1": W1.round(4).tolist(), "b1": b1.round(4).tolist(),
-             "W2": W2.round(4).tolist(), "b2": b2.round(4).tolist()}
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(model, f)
-```
-
-```{python}
-#| echo: true
-#| eval: false
-save_model("my_model.json", "nickname", *params)    # 自分の字を足したNN
+save_model("my_model.json", *params)    # 自分の字を足したNN
 ```
 
 ::: {.caption-note .left}
@@ -863,25 +955,16 @@ save_model("my_model.json", "nickname", *params)    # 自分の字を足したNN
 :::
 
 ::: {.callout-important title="重要ポイント"}
-学習し直しても、アプリに新しいファイルを読み込むまでは前のNNのまま
+学習し直しても、JS版に新しいファイルを読み込むまでは前のNNのまま
 :::
 
-[アプリを開き](explorer/digit-app.html){target="_blank"}、`my_model.json` をドロップせよ。名前が変わったら、最初に試した書き方で「6」を読ませよ。
+[JS版を開き](explorer/digit-app.html){target="_blank"}、`my_model.json` をドロップせよ。表示が `my_model` に変わったら、自分の字を読ませよ。
 
 
 ## **Tweak** 読める字を増やす {.badge-practice}
 
-1. [回転させた字を足すコード](#peek-augment){.peek}を**書き換えて実行**
-2. 学習したパラメータを保存：`save_model("my_model.json", "nickname", W1_more, b1_more, W2_more, b2_more)`
-3. 保存した `my_model.json` を[アプリ](#peek-app){.peek}にドロップする
-
-::: {.tweak}
-| やりたいこと | コード |
-|--|--|
-| 回転角の範囲を変える | `-30, 30` を `-15, 15` に |
-| 線を太くした画像も足す | `x_more` に `thicken(x_train)` を、`y_more` に `y_train` を足す |
-| 隠れ層の幅を増やす | `train` の `W1`、`b1`、`W2` の `128` を `256` に |
-:::
+1. `x_more` に並べる画像を**書き換えて実行**（`y_more` には、同じ順に正解を並べる）
+2. 保存した `my_model.json` を[JS版](explorer/digit-app.html){target="_blank"}にドロップする
 
 ```{python}
 #| echo: true
@@ -895,10 +978,38 @@ def thicken(x):
         img = Image.fromarray(x[i])
         out[i] = np.array(img.filter(ImageFilter.MaxFilter(3)))
     return out
+
+x_more = np.concatenate([normalize_data(x_train),
+                         rotate_random(x_train, 30),           # 回転
+                         normalize_data(thicken(x_train)),     # 線を太く
+                         rotate_random(x_copies, 30)])         # 自分の字
+y_more = np.concatenate([y_train, y_train, y_train, y_copies])
+params = train(x_more, y_more)
+
+for name, x, y in [("as is", normalize_data(x_val), y_val),
+                   ("rotated 30 deg", rotate(x_val, np.full(len(x_val), 30)), y_val),
+                   ("thicker", normalize_data(thicken(x_val)), y_val),
+                   ("my digits", normalize_data(x_mine_test), y_mine_test)]:
+    pred = np.argmax(predict(x, *params), axis=1)
+    print(f"{name} | accuracy: {np.mean(pred == y):.2%}")
+
+save_model("my_model.json", *params)
 ```
 
+::: {.caption-note .left}
+`x_copies`、`y_copies`：[100回ずつくり返した自分の字と、その正解](#peek-own-data){.peek}
+:::
+
+::: {.tweak}
+| やりたいこと | コード |
+|--|--|
+| 回転角の範囲を変える | `rotate_random(x_train, 30)` の `30` を `15` に |
+| 太くした画像を足さない | `x_more` の `normalize_data(thicken(x_train))` と、`y_more` の3つ目の `y_train` を消す |
+| 隠れ層の幅を増やす | `train` の `W1`、`b1`、`W2` の `128` を `256` に |
+:::
+
 ::: {.callout-tip title="チェックポイント"}
-- 太くした画像を足すと、`thicken(x_val)` と `x_val` の正答率はそれぞれどう変わるか？
+- 太くした画像を足すと、太い字（thicker）とそのままの字（as is）の正答率はそれぞれどう変わるか？
 - 隣の人の `my_model.json` を読み込んで字を書き、読めない書き方を探せ
    - 読めなかった字を「学習用に保存」で集め、訓練データに足すと読めるようになるか？
 :::
@@ -908,12 +1019,12 @@ def thicken(x):
 
 - 推論：学習したパラメータを使って、新しいデータの予測を計算すること
    - 必要なのは、パラメータ（`model.json`）と `forward`
-- 前処理：入力するデータを、訓練データと同じ形にそろえること
-   - 位置合わせ：字の位置を、訓練データと同じ場所へ動かす
+- 前処理：NNに入力する前にデータを整えること
+   - 標準化（ノーマライズ）：字のある範囲で切り取り、元の画像サイズに拡大して、大きさと位置をそろえる
+   - 学習でも推論でも、同じ前処理をする
 - データ拡張：もとの画像を少し変えた画像を作り、訓練データを増やすこと
-   - 変えすぎると、区別していた字（6 と 9）が区別できなくなる
+   - 変えすぎると、6 を逆さにした 9 の形にも、正解として 6 が付く
    - 足してよいのは、正解が変わらない変え方だけ
-   - 訓練データが少ないときは、同じ画像をくり返すより過学習しにくい
 - 自分の字を訓練データに足すときは、足さなかった字で正答率を測る
 
 
@@ -921,7 +1032,7 @@ def thicken(x):
 
 テスト画像を180度回転させ、どの数字がどの数字と読まれるかを調べよ。
 
-0. `x_turned = x_test[:, ::-1, ::-1]` で、全部の画像を180度回転させた array を用意
+0. `x_rotated = x_test[:, ::-1, ::-1]` で、全部の画像を180度回転させた array を用意
 1. 180度回転させた画像の正答率を計算
 2. 正解が 0〜9 の画像それぞれについて、最も多く予測された数字とその割合を計算（10行で表示）
 3. 回転させても同じ数字に読める数字と、別の数字に読める数字を、2 の結果から特定
@@ -935,8 +1046,8 @@ def thicken(x):
 #| code-fold: true
 #| code-summary: "解答例を見る"
 #| label: frz-turn
-x_turned = x_test[:, ::-1, ::-1]
-P = predict(x_turned, W1, b1, W2, b2)
+x_rotated = x_test[:, ::-1, ::-1]
+P = predict(normalize_data(x_rotated), W1, b1, W2, b2)
 pred = np.argmax(P, axis=1)
 print(f"accuracy: {np.mean(pred == y_test):.2%}")
 
@@ -955,9 +1066,9 @@ print(frozen["frz-turn"], end="")
 ```
 
 ::: {.callout-note title="結果"}
-- 0、1、2、4、5、8 は、回転させても同じ数字と読まれることが最も多い
+- 0、1、4、5、8 は、回転させても同じ数字と読まれることが最も多い
 - 6 は 9、9 は 6 と読まれることが最も多い
-- 3、7 を回転させた形の数字はないが、NNは別の数字を答える
+- 2、3 は 8、7 は 6 と読まれることが最も多い
 :::
 
 
