@@ -133,13 +133,9 @@ NumPy では ==@== が内積の演算子
 
 `[a @ b]{.hl}` も使用できる。数式や比較演算子の `a == b` はハイライトにならない。
 
-### Matplotlib で日本語
+### Matplotlib の図の文字
 
-```python
-import japanize_matplotlib  # これだけでOK
-```
-
-`rcParams['font.family']` は使わない（動作が不安定）。
+タイトル・軸ラベル・凡例は英語で書く。日本語フォントの設定は要らない。
 
 ### D2 図（ダイアグラム）
 

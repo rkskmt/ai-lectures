@@ -2,8 +2,7 @@
 
 ## Matplotlib
 
-- **Whenever using matplotlib, `import japanize_matplotlib`** — even if the current plot has no Japanese text, for consistency.
-- **Do not use `rcParams['font.family']`** for Japanese — it never works reliably. `japanize_matplotlib` is the only reliable approach.
+- **Figure text is English** ([language.md](language.md)), in hidden cells too. No deck imports a Japanese font package, so a figure on a slide has the font the student's own run shows.
 - The size and color limit of displayed figures (`tools/fig_cap.py`): [tools/README.md](../tools/README.md)
 
 ## Sizing
