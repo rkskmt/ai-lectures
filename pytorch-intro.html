@@ -261,7 +261,7 @@
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
   <script src="attention-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="da3fb38b91cbf1e1c6634d9678e13de27e1b7f09">
+  <meta name="qmd-web-source" content="708558e4b62a7a9af7109b5750a74fbf5d565da3">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -286,7 +286,7 @@ rkskmt
 <ul>
 <li><a href="./mnist-project.html#peek-mnist-train" class="peek">手書きの数字を読むNN</a>の <a href="./mnist-project.html#peek-mnist-backward" class="peek"><code>backward</code></a> では、2か所の式を手で導いて書いた</li>
 </ul>
-<div id="933ae983" class="cell" data-execution_count="1">
+<div id="9438c19d" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a aria-label="2"></a></span>
 <span id="cb1-3"><a aria-label="3"></a><span class="kw">def</span> backward(nn, P, Y):</span>
@@ -299,7 +299,7 @@ rkskmt
 <li>活性化関数や Loss を変えると、この2か所の式を導くところからやり直す</li>
 </ul>
 <div class="takeaway">
-<p><a href="./nn-multilayer.html#peek-backprop" class="peek">連鎖律を出力側から順に使う</a>作業は決まった手順なので、プログラムに任せられる</p>
+<p><a href="./nn-deep.html#peek-backprop" class="peek">連鎖律を出力側から順に使う</a>作業は決まった手順なので、プログラムに任せられる</p>
 </div>
 </div>
 </section>
@@ -322,7 +322,7 @@ rkskmt
 <ul>
 <li><span class="math inline">\(y = x^2\)</span> を <span class="math inline">\(x = 3\)</span> で微分すると <span class="math inline">\(2x = 6\)</span></li>
 </ul>
-<div id="211d110f" class="cell" data-execution_count="3">
+<div id="9d49a2a4" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="im">import</span> torch</span>
 <span id="cb2-2"><a aria-label="2"></a></span>
 <span id="cb2-3"><a aria-label="3"></a>x <span class="op">=</span> torch.tensor(<span class="fl">3.0</span>, requires_grad<span class="op">=</span><span class="va">True</span>)    <span class="co"># 勾配を求めたい値に付ける印</span></span>
@@ -351,7 +351,7 @@ tensor([2., 4., 6.])</code></pre>
 <ul>
 <li><a href="./nn-multilayer.html#peek-two-layer-forward-hand" class="peek">勾配を計算した例</a>と同じNN、同じデータで、Forward だけを書く</li>
 </ul>
-<div id="f537be5c" class="cell" data-execution_count="4">
+<div id="3fbb42b7" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a>X <span class="op">=</span> torch.tensor([[<span class="fl">1.0</span>, <span class="fl">0.5</span>]])                  <span class="co"># 1行＝1データ</span></span>
 <span id="cb4-2"><a aria-label="2"></a>Y <span class="op">=</span> torch.tensor([[<span class="fl">1.0</span>]])</span>
 <span id="cb4-3"><a aria-label="3"></a>W1 <span class="op">=</span> torch.tensor([[<span class="fl">0.3</span>, <span class="op">-</span><span class="fl">0.2</span>],</span>
@@ -391,7 +391,7 @@ tensor([[-0.4875]])</code></pre>
 <p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
-<p><a href="./nn-multilayer.html#peek-all-gradients" class="peek">行列で計算した勾配</a>、<a href="./nn-multilayer.html#peek-matrix-backward" class="peek"><code>backward</code> の出力</a>と一致する（自分のコードでは、各層の勾配の最後の列が <code>b1.grad</code>、<code>b2.grad</code> に当たる）</p>
+<p><a href="./nn-multilayer.html#peek-all-gradients" class="peek">行列で計算した勾配</a>、<a href="./nn-multilayer.html#peek-matrix-backward" class="peek"><code>delta</code> から求めた <code>d_W1</code>、<code>d_W2</code></a>と一致する（<code>d_W1</code>、<code>d_W2</code> の最後の列が <code>b1.grad</code>、<code>b2.grad</code> に当たる）</p>
 </div>
 </div>
 </div>
@@ -415,7 +415,7 @@ tensor([[-0.4875]])</code></pre>
 <section id="peek-nn-parts" class="slide level2">
 <h2><code>nn.Linear</code> や <code>nn.ReLU</code> は、自分で書いたコードに対応する</h2>
 <div class="slide-body">
-<div id="b47641dd" class="cell" data-execution_count="5">
+<div id="7040447f" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
 <span id="cb6-2"><a aria-label="2"></a></span>
 <span id="cb6-3"><a aria-label="3"></a>torch.manual_seed(<span class="dv">0</span>)           <span class="co"># 乱数の種</span></span>
@@ -512,7 +512,7 @@ tensor([[ 0.7393],
 <span id="cb8-22"><a aria-label="22"></a>        acc <span class="op">=</span> torch.mean(((Z2 <span class="op">&gt;=</span> <span class="dv">0</span>) <span class="op">==</span> (Y <span class="op">==</span> <span class="dv">1</span>)).<span class="bu">float</span>())</span>
 <span id="cb8-23"><a aria-label="23"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | loss: </span><span class="sc">{</span>L<span class="sc">:.4f}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>acc<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="9f319a3f" class="cell" data-execution_count="7">
+<div id="d1d3bf26" class="cell" data-execution_count="7">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | loss: 0.6807 | accuracy: 50.0%
 epoch 10 | loss: 0.4715 | accuracy: 81.5%
@@ -568,7 +568,7 @@ epoch 4000 | loss: 0.0024 | accuracy: 100.0%</code></pre>
 <span id="cb10-28"><a aria-label="28"></a>)</span>
 <span id="cb10-29"><a aria-label="29"></a>train(model)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="8b522f4b" class="cell" data-execution_count="9">
+<div id="30182750" class="cell" data-execution_count="9">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | val accuracy: 95.05%
 epoch 2 | val accuracy: 96.78%
@@ -599,7 +599,7 @@ epoch 5 | val accuracy: 97.57%</code></pre>
 <span id="cb12-8"><a aria-label="8"></a>)</span>
 <span id="cb12-9"><a aria-label="9"></a>train(deeper)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="0dda8227" class="cell" data-execution_count="11">
+<div id="1c92328b" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | val accuracy: 95.66%
 epoch 2 | val accuracy: 96.36%
@@ -619,7 +619,7 @@ epoch 5 | val accuracy: 97.62%</code></pre>
 <ul>
 <li>autograd：Forward の計算を記録し、<code>backward()</code> で連鎖律を自動で適用する
 <ul>
-<li>求まる勾配は、自分で書いた <code>backward</code> と同じ</li>
+<li>求まる勾配は、自分のコードで <code>delta</code> から求めた勾配と同じ</li>
 </ul></li>
 <li><code>torch.nn</code> の層や Loss と <code>torch.optim.SGD</code> は、NumPy で書いた <code>forward</code>、Loss、<code>update</code> に対応する</li>
 <li>学習ループは Forward、<code>zero_grad()</code>、<code>backward()</code>、<code>step()</code> の繰り返し</li>
@@ -634,14 +634,14 @@ epoch 5 | val accuracy: 97.62%</code></pre>
 <ol>
 <li><a href="#/peek-autograd-check" class="peek">autograd で勾配を求めたコード</a>の <code>X</code> と <code>Y</code> を、データAの値に変更</li>
 <li><code>W1</code>、<code>b1</code>、<code>W2</code>、<code>b2</code> の勾配を表示し、Aの手計算と照合</li>
-<li><code>X</code> と <code>Y</code> をデータBの値に変更し、<code>b1.grad</code> の各成分を NumPy で求めた <code>d_b1</code> と照合</li>
+<li><code>X</code> と <code>Y</code> をデータBの値に変更し、<code>b1.grad</code> の各成分を NumPy で求めた隠れ層の <code>delta</code>（<code>nn[0]["delta"]</code>）と照合</li>
 </ol>
 </div>
 </section>
 <section id="解答例autograd-で自分の計算を確かめる" class="slide level2">
 <h2>解答例：autograd で自分の計算を確かめる</h2>
 <div class="slide-body">
-<div id="7c695077" class="cell" data-execution_count="12">
+<div id="e5e7582f" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>解答例を見る</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a><span class="kw">def</span> gradients(X, Y):</span>
@@ -696,7 +696,7 @@ tensor([[0.4514]])</code></pre>
 </div>
 <div class="callout-content">
 <ul>
-<li><a href="./nn-multilayer.html#peek-backprop-exercise" class="peek">NumPy の <code>backward</code> で求めた勾配</a>と一致する</li>
+<li><a href="./nn-multilayer.html#peek-backprop-exercise" class="peek">NumPy で求めた勾配や <code>delta</code></a>と一致する</li>
 <li>データAでは、ReLU で 0 になったノード（<span class="math inline">\(h_1\)</span>）の行の勾配が 0 になる</li>
 </ul>
 </div>

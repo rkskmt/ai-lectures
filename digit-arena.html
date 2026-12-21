@@ -261,7 +261,7 @@
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
   <script src="attention-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="ce573e2acba79bc6dfbcb3da207c86fe3c67ca29">
+  <meta name="qmd-web-source" content="396131f5af1a16228e77b9c1f4d2dedac62817e2">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -330,7 +330,7 @@ rkskmt
 <ol>
 <li><code>my_model.json</code> をJS版にドロップ</li>
 <li>読み間違えるまで、書き方を変えて入力</li>
-<li>「学習用に保存」で書いた数字を選び、画像と <code>my_model.json</code> を <code>data</code> フォルダに配置</li>
+<li>「学習用に保存」で書いた数字を選び、画像と <code>my_model.json</code> を作業フォルダに配置</li>
 </ol>
 </div>
 </section>
@@ -338,7 +338,7 @@ rkskmt
 <h2>調べるためのコード</h2>
 <div class="slide-body">
 <p><a href="./digit-app.html#peek-inference-code" class="peek">推論のコード</a>と同じ計算で、見本と自分のNNを使い分ける。</p>
-<div id="ea8a1b96" class="cell" data-execution_count="3">
+<div id="e6dde8fc" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> json</span>
 <span id="cb1-2"><a aria-label="2"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-3"><a aria-label="3"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt    <span class="co"># pip install matplotlib</span></span>
@@ -397,16 +397,16 @@ rkskmt
 <h2>読み間違えた字を読み込む</h2>
 <div class="slide-body">
 <p><code>filename</code> を保存した画像のファイル名に変更せよ。</p>
-<div id="c8cd3afb" class="cell" data-execution_count="4">
+<div id="880cc877" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a>filename <span class="op">=</span> <span class="st">"6_123456789.png"</span></span>
 <span id="cb2-2"><a aria-label="2"></a>truth <span class="op">=</span> <span class="bu">int</span>(filename[<span class="dv">0</span>])</span>
-<span id="cb2-3"><a aria-label="3"></a>img <span class="op">=</span> Image.<span class="bu">open</span>(<span class="st">"data/"</span> <span class="op">+</span> filename).convert(<span class="st">"L"</span>)</span>
+<span id="cb2-3"><a aria-label="3"></a>img <span class="op">=</span> Image.<span class="bu">open</span>(filename).convert(<span class="st">"L"</span>)</span>
 <span id="cb2-4"><a aria-label="4"></a>drawn <span class="op">=</span> <span class="dv">255</span> <span class="op">-</span> np.array(img)    <span class="co"># 白い背景を 0 に戻す</span></span>
 <span id="cb2-5"><a aria-label="5"></a>mine <span class="op">=</span> normalize_data(drawn.reshape(<span class="dv">1</span>, <span class="dv">28</span>, <span class="dv">28</span>))[<span class="dv">0</span>]    <span class="co"># 学習のときと同じ標準化</span></span>
 <span id="cb2-6"><a aria-label="6"></a>plt.imshow(mine, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
 <span id="cb2-7"><a aria-label="7"></a>plt.show()</span>
 <span id="cb2-8"><a aria-label="8"></a></span>
-<span id="cb2-9"><a aria-label="9"></a>my_nn <span class="op">=</span> load_model(<span class="st">"data/my_model.json"</span>)</span>
+<span id="cb2-9"><a aria-label="9"></a>my_nn <span class="op">=</span> load_model(<span class="st">"my_model.json"</span>)</span>
 <span id="cb2-10"><a aria-label="10"></a>before <span class="op">=</span> predict(mine, my_nn)[<span class="dv">0</span>]</span>
 <span id="cb2-11"><a aria-label="11"></a>answer <span class="op">=</span> np.argmax(before)</span>
 <span id="cb2-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="ss">f"pred: </span><span class="sc">{</span>answer<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>before[answer]<span class="sc">:.0%}</span><span class="ss">)"</span>)</span>
@@ -426,14 +426,16 @@ rkskmt
 <section id="見本のnnと-mnist-を用意する" class="slide level2">
 <h2>見本のNNと MNIST を用意する</h2>
 <div class="slide-body">
-<p><a href="data/model.json">model.json</a> と <a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> を <code>data</code> フォルダに置く。</p>
-<div id="865130c2" class="cell" data-execution_count="5">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a>nn <span class="op">=</span> load_model(<span class="st">"data/model.json"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<p><a href="data/model.json">model.json</a> と <a href="https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz">mnist.npz</a> を作業フォルダに置く。</p>
+<div id="ba044fb9" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a aria-label="1"></a>nn <span class="op">=</span> load_model(<span class="st">"model.json"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="frz-load" class="cell" data-execution_count="6">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a>data <span class="op">=</span> np.load(<span class="st">"data/mnist.npz"</span>)</span>
-<span id="cb4-2"><a aria-label="2"></a>x_test, y_test <span class="op">=</span> data[<span class="st">"x_test"</span>], data[<span class="st">"y_test"</span>]</span>
-<span id="cb4-3"><a aria-label="3"></a>x_val, y_val <span class="op">=</span> data[<span class="st">"x_train"</span>][<span class="dv">50000</span>:], data[<span class="st">"y_train"</span>][<span class="dv">50000</span>:]    <span class="co"># 検証データ</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="84d193a4" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a>data <span class="op">=</span> np.load(<span class="st">"mnist.npz"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="frz-load" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a>x_test, y_test <span class="op">=</span> data[<span class="st">"x_test"</span>], data[<span class="st">"y_test"</span>]</span>
+<span id="cb5-2"><a aria-label="2"></a>x_val, y_val <span class="op">=</span> data[<span class="st">"x_train"</span>][<span class="dv">50000</span>:], data[<span class="st">"y_train"</span>][<span class="dv">50000</span>:]    <span class="co"># 検証データ</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="caption-note">
 <p>自分のNNは <code>my_nn</code> に残っている</p>
@@ -470,29 +472,29 @@ rkskmt
 <h2>消した場所と確率の関係</h2>
 <div class="slide-body">
 <p>7×7 画素を消す場所を1画素ずつ動かし、消すたびに「8」の確率を記録する。</p>
-<div id="frz-occlusion" class="cell" data-execution_count="8">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a aria-label="1"></a><span class="kw">def</span> erase_map(x, nn):</span>
-<span id="cb5-2"><a aria-label="2"></a>    probs <span class="op">=</span> np.zeros((<span class="dv">10</span>, <span class="dv">28</span>, <span class="dv">28</span>))    <span class="co"># 数字ごとに1枚の地図</span></span>
-<span id="cb5-3"><a aria-label="3"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">28</span>):</span>
-<span id="cb5-4"><a aria-label="4"></a>        <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">28</span>):</span>
-<span id="cb5-5"><a aria-label="5"></a>            erased <span class="op">=</span> x.copy()</span>
-<span id="cb5-6"><a aria-label="6"></a>            erased[<span class="bu">max</span>(r <span class="op">-</span> <span class="dv">3</span>, <span class="dv">0</span>):r <span class="op">+</span> <span class="dv">4</span>, <span class="bu">max</span>(c <span class="op">-</span> <span class="dv">3</span>, <span class="dv">0</span>):c <span class="op">+</span> <span class="dv">4</span>] <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb5-7"><a aria-label="7"></a>            probs[:, r, c] <span class="op">=</span> predict(erased, nn)[<span class="dv">0</span>]</span>
-<span id="cb5-8"><a aria-label="8"></a>    <span class="cf">return</span> probs</span>
-<span id="cb5-9"><a aria-label="9"></a></span>
-<span id="cb5-10"><a aria-label="10"></a>x <span class="op">=</span> x_test[<span class="dv">61</span>]    <span class="co"># 8 の画像</span></span>
-<span id="cb5-11"><a aria-label="11"></a>prob_map <span class="op">=</span> erase_map(x, nn)[<span class="dv">8</span>]</span>
-<span id="cb5-12"><a aria-label="12"></a></span>
-<span id="cb5-13"><a aria-label="13"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">8.5</span>, <span class="fl">3.6</span>))</span>
-<span id="cb5-14"><a aria-label="14"></a>plt.subplot(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>)</span>
-<span id="cb5-15"><a aria-label="15"></a>plt.imshow(x, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
-<span id="cb5-16"><a aria-label="16"></a>plt.title(<span class="st">"Input image"</span>)</span>
-<span id="cb5-17"><a aria-label="17"></a>plt.subplot(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>)</span>
-<span id="cb5-18"><a aria-label="18"></a>plt.imshow(prob_map, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb5-19"><a aria-label="19"></a>plt.title(<span class="st">"Prob of 8 with the surroundings erased"</span>)</span>
-<span id="cb5-20"><a aria-label="20"></a>plt.colorbar()</span>
-<span id="cb5-21"><a aria-label="21"></a>plt.tight_layout()</span>
-<span id="cb5-22"><a aria-label="22"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-occlusion" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a><span class="kw">def</span> erase_map(x, nn):</span>
+<span id="cb6-2"><a aria-label="2"></a>    probs <span class="op">=</span> np.zeros((<span class="dv">10</span>, <span class="dv">28</span>, <span class="dv">28</span>))    <span class="co"># 数字ごとに1枚の地図</span></span>
+<span id="cb6-3"><a aria-label="3"></a>    <span class="cf">for</span> r <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">28</span>):</span>
+<span id="cb6-4"><a aria-label="4"></a>        <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">28</span>):</span>
+<span id="cb6-5"><a aria-label="5"></a>            erased <span class="op">=</span> x.copy()</span>
+<span id="cb6-6"><a aria-label="6"></a>            erased[<span class="bu">max</span>(r <span class="op">-</span> <span class="dv">3</span>, <span class="dv">0</span>):r <span class="op">+</span> <span class="dv">4</span>, <span class="bu">max</span>(c <span class="op">-</span> <span class="dv">3</span>, <span class="dv">0</span>):c <span class="op">+</span> <span class="dv">4</span>] <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb6-7"><a aria-label="7"></a>            probs[:, r, c] <span class="op">=</span> predict(erased, nn)[<span class="dv">0</span>]</span>
+<span id="cb6-8"><a aria-label="8"></a>    <span class="cf">return</span> probs</span>
+<span id="cb6-9"><a aria-label="9"></a></span>
+<span id="cb6-10"><a aria-label="10"></a>x <span class="op">=</span> x_test[<span class="dv">61</span>]    <span class="co"># 8 の画像</span></span>
+<span id="cb6-11"><a aria-label="11"></a>prob_map <span class="op">=</span> erase_map(x, nn)[<span class="dv">8</span>]</span>
+<span id="cb6-12"><a aria-label="12"></a></span>
+<span id="cb6-13"><a aria-label="13"></a>plt.figure(figsize<span class="op">=</span>(<span class="fl">8.5</span>, <span class="fl">3.6</span>))</span>
+<span id="cb6-14"><a aria-label="14"></a>plt.subplot(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>)</span>
+<span id="cb6-15"><a aria-label="15"></a>plt.imshow(x, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
+<span id="cb6-16"><a aria-label="16"></a>plt.title(<span class="st">"Input image"</span>)</span>
+<span id="cb6-17"><a aria-label="17"></a>plt.subplot(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>)</span>
+<span id="cb6-18"><a aria-label="18"></a>plt.imshow(prob_map, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb6-19"><a aria-label="19"></a>plt.title(<span class="st">"Prob of 8 with the surroundings erased"</span>)</span>
+<span id="cb6-20"><a aria-label="20"></a>plt.colorbar()</span>
+<span id="cb6-21"><a aria-label="21"></a>plt.tight_layout()</span>
+<span id="cb6-22"><a aria-label="22"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -551,17 +553,17 @@ rkskmt
 <h2>自分のNNが読み間違えた字を調べる</h2>
 <div class="slide-body">
 <p><a href="#/peek-misread" class="peek">読み間違えた字</a>で、書いた数字とNNが選んだ数字の確率がどう変わるかを比べる。</p>
-<div id="9395878c" class="cell" data-execution_count="10">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a>after <span class="op">=</span> erase_map(mine, my_nn)</span>
-<span id="cb6-2"><a aria-label="2"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">3</span>))</span>
-<span id="cb6-3"><a aria-label="3"></a>axes[<span class="dv">0</span>].imshow(mine, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
-<span id="cb6-4"><a aria-label="4"></a>axes[<span class="dv">0</span>].set_title(<span class="st">"Input"</span>)</span>
-<span id="cb6-5"><a aria-label="5"></a><span class="cf">for</span> ax, k <span class="kw">in</span> <span class="bu">zip</span>(axes[<span class="dv">1</span>:], [truth, answer]):</span>
-<span id="cb6-6"><a aria-label="6"></a>    change <span class="op">=</span> after[k] <span class="op">-</span> before[k]    <span class="co"># 消したあとの確率 − 消す前の確率</span></span>
-<span id="cb6-7"><a aria-label="7"></a>    im <span class="op">=</span> ax.imshow(change, cmap<span class="op">=</span><span class="st">"RdBu_r"</span>, vmin<span class="op">=-</span><span class="dv">1</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb6-8"><a aria-label="8"></a>    ax.set_title(<span class="ss">f"Change for </span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb6-9"><a aria-label="9"></a>fig.colorbar(im, ax<span class="op">=</span>axes[<span class="dv">1</span>:])</span>
-<span id="cb6-10"><a aria-label="10"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="1e917d98" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a aria-label="1"></a>after <span class="op">=</span> erase_map(mine, my_nn)</span>
+<span id="cb7-2"><a aria-label="2"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">3</span>))</span>
+<span id="cb7-3"><a aria-label="3"></a>axes[<span class="dv">0</span>].imshow(mine, cmap<span class="op">=</span><span class="st">"gray_r"</span>)</span>
+<span id="cb7-4"><a aria-label="4"></a>axes[<span class="dv">0</span>].set_title(<span class="st">"Input"</span>)</span>
+<span id="cb7-5"><a aria-label="5"></a><span class="cf">for</span> ax, k <span class="kw">in</span> <span class="bu">zip</span>(axes[<span class="dv">1</span>:], [truth, answer]):</span>
+<span id="cb7-6"><a aria-label="6"></a>    change <span class="op">=</span> after[k] <span class="op">-</span> before[k]    <span class="co"># 消したあとの確率 − 消す前の確率</span></span>
+<span id="cb7-7"><a aria-label="7"></a>    im <span class="op">=</span> ax.imshow(change, cmap<span class="op">=</span><span class="st">"RdBu_r"</span>, vmin<span class="op">=-</span><span class="dv">1</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb7-8"><a aria-label="8"></a>    ax.set_title(<span class="ss">f"Change for </span><span class="sc">{</span>k<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb7-9"><a aria-label="9"></a>fig.colorbar(im, ax<span class="op">=</span>axes[<span class="dv">1</span>:])</span>
+<span id="cb7-10"><a aria-label="10"></a>plt.show()</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="caption-note">
 <p>中央は正解、右は誤答の確率の変化。各点の周りを消して確率が上がると赤、下がると青</p>
@@ -625,16 +627,16 @@ rkskmt
 <li>最大の確率が閾値（<span class="en">threshold</span>）に届かない画像には答えず、人に確認を任せる</li>
 <li>MNIST の<a href="./mnist-project.html#peek-mnist-val" class="peek">検証データ</a>で、答えた割合と、そのうち何割が正解かを比べる</li>
 </ul>
-<div id="frz-reject" class="cell" data-execution_count="12">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a aria-label="1"></a>P <span class="op">=</span> predict(x_val, nn)</span>
-<span id="cb7-2"><a aria-label="2"></a>correct <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val</span>
-<span id="cb7-3"><a aria-label="3"></a>top <span class="op">=</span> np.<span class="bu">max</span>(P, axis<span class="op">=</span><span class="dv">1</span>)            <span class="co"># 画像ごとの、最大の確率</span></span>
-<span id="cb7-4"><a aria-label="4"></a><span class="cf">for</span> t <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">0.7</span>, <span class="fl">0.9</span>, <span class="fl">0.99</span>]:</span>
-<span id="cb7-5"><a aria-label="5"></a>    answered <span class="op">=</span> top <span class="op">&gt;=</span> t</span>
-<span id="cb7-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"threshold </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss"> | answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(answered)<span class="sc">:.1%}</span><span class="ss"> "</span></span>
-<span id="cb7-7"><a aria-label="7"></a>          <span class="ss">f"| accuracy on answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(correct[answered])<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-reject" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a aria-label="1"></a>P <span class="op">=</span> predict(x_val, nn)</span>
+<span id="cb8-2"><a aria-label="2"></a>correct <span class="op">=</span> np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val</span>
+<span id="cb8-3"><a aria-label="3"></a>top <span class="op">=</span> np.<span class="bu">max</span>(P, axis<span class="op">=</span><span class="dv">1</span>)            <span class="co"># 画像ごとの、最大の確率</span></span>
+<span id="cb8-4"><a aria-label="4"></a><span class="cf">for</span> t <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">0.7</span>, <span class="fl">0.9</span>, <span class="fl">0.99</span>]:</span>
+<span id="cb8-5"><a aria-label="5"></a>    answered <span class="op">=</span> top <span class="op">&gt;=</span> t</span>
+<span id="cb8-6"><a aria-label="6"></a>    <span class="bu">print</span>(<span class="ss">f"threshold </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss"> | answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(answered)<span class="sc">:.1%}</span><span class="ss"> "</span></span>
+<span id="cb8-7"><a aria-label="7"></a>          <span class="ss">f"| accuracy on answered: </span><span class="sc">{</span>np<span class="sc">.</span>mean(correct[answered])<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="f01369d6" class="cell" data-execution_count="13">
+<div id="562b265e" class="cell" data-execution_count="16">
 <div class="cell-output cell-output-stdout">
 <pre><code>threshold 0.5 | answered: 99.2% | accuracy on answered: 97.68%
 threshold 0.7 | answered: 96.7% | accuracy on answered: 98.57%
@@ -671,11 +673,11 @@ threshold 0.99 | answered: 77.7% | accuracy on answered: 99.90%</code></pre>
 <section id="peek-ambiguous" class="slide level2">
 <h2>画像だけでは決められない字</h2>
 <div class="slide-body">
-<div id="94defba8" class="cell" data-execution_count="14">
+<div id="45d89410" class="cell" data-execution_count="17">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="digit-arena_files/figure-revealjs/cell-15-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="digit-arena_files/figure-revealjs/cell-15-output-1.png" class="quarto-figure quarto-figure-center" width="947" height="359"></a></p>
+<p><a href="digit-arena_files/figure-revealjs/cell-18-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img data-src="digit-arena_files/figure-revealjs/cell-18-output-1.png" class="quarto-figure quarto-figure-center" width="947" height="359"></a></p>
 </figure>
 </div>
 </div>
@@ -793,11 +795,11 @@ threshold 0.99 | answered: 77.7% | accuracy on answered: 99.90%</code></pre>
 <section id="peek-quant-bytes" class="slide level2">
 <h2>重みは1個64ビット</h2>
 <div class="slide-body">
-<div id="9010d8a9" class="cell" data-execution_count="15">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a aria-label="1"></a>n_params <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb9-2"><a aria-label="2"></a><span class="cf">for</span> layer <span class="kw">in</span> nn:</span>
-<span id="cb9-3"><a aria-label="3"></a>    n_params <span class="op">+=</span> layer[<span class="st">"W"</span>].size              <span class="co"># 重みと b の個数</span></span>
-<span id="cb9-4"><a aria-label="4"></a><span class="bu">print</span>(nn[<span class="dv">0</span>][<span class="st">"W"</span>].dtype, <span class="st">"|"</span>, n_params, <span class="st">"parameters |"</span>, n_params <span class="op">*</span> <span class="dv">8</span>, <span class="st">"bytes"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="07dd3f83" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a aria-label="1"></a>n_params <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb10-2"><a aria-label="2"></a><span class="cf">for</span> layer <span class="kw">in</span> nn:</span>
+<span id="cb10-3"><a aria-label="3"></a>    n_params <span class="op">+=</span> layer[<span class="st">"W"</span>].size              <span class="co"># 重みと b の個数</span></span>
+<span id="cb10-4"><a aria-label="4"></a><span class="bu">print</span>(nn[<span class="dv">0</span>][<span class="st">"W"</span>].dtype, <span class="st">"|"</span>, n_params, <span class="st">"parameters |"</span>, n_params <span class="op">*</span> <span class="dv">8</span>, <span class="st">"bytes"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>float64 | 101770 parameters | 814160 bytes</code></pre>
 </div>
@@ -832,11 +834,11 @@ threshold 0.99 | answered: 77.7% | accuracy on answered: 99.90%</code></pre>
 <li>重みが取りうる範囲を等分して段階を作り、各重みを一番近い段階に丸める</li>
 <li>段階は「刻み <span class="math inline">\(s\)</span> × 整数 <span class="math inline">\(q\)</span>」なので、保存するのは整数 <span class="math inline">\(q\)</span> と刻み <span class="math inline">\(s\)</span></li>
 </ul>
-<div id="d8b6deed" class="cell" data-execution_count="16">
+<div id="627f4504" class="cell" data-execution_count="19">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="digit-arena_files/figure-revealjs/cell-17-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="digit-arena_files/figure-revealjs/cell-17-output-1.png" class="quarto-figure quarto-figure-center" width="886" height="286"></a></p>
+<p><a href="digit-arena_files/figure-revealjs/cell-20-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img data-src="digit-arena_files/figure-revealjs/cell-20-output-1.png" class="quarto-figure quarto-figure-center" width="886" height="286"></a></p>
 </figure>
 </div>
 </div>
@@ -849,19 +851,19 @@ threshold 0.99 | answered: 77.7% | accuracy on answered: 99.90%</code></pre>
 <section id="peek-quant-int" class="slide level2">
 <h2>重みを刻みと整数で表す</h2>
 <div class="slide-body">
-<div id="b0f834b8" class="cell" data-execution_count="17">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a aria-label="1"></a><span class="kw">def</span> quantize(w, n):</span>
-<span id="cb11-2"><a aria-label="2"></a>    <span class="co">"""w を、刻み s と −n〜n の整数 q で表す（w はおよそ s * q）"""</span></span>
-<span id="cb11-3"><a aria-label="3"></a>    s <span class="op">=</span> np.<span class="bu">max</span>(np.<span class="bu">abs</span>(w)) <span class="op">/</span> n    <span class="co"># 絶対値が最大の重みが、ちょうど n 刻み目になる</span></span>
-<span id="cb11-4"><a aria-label="4"></a>    q <span class="op">=</span> np.<span class="bu">round</span>(w <span class="op">/</span> s).astype(<span class="bu">int</span>)</span>
-<span id="cb11-5"><a aria-label="5"></a>    <span class="cf">return</span> q, s</span>
-<span id="cb11-6"><a aria-label="6"></a></span>
-<span id="cb11-7"><a aria-label="7"></a>W <span class="op">=</span> nn[<span class="dv">0</span>][<span class="st">"W"</span>][:, :<span class="op">-</span><span class="dv">1</span>]        <span class="co"># 隠れ層の重み（最後の列の b を除く）</span></span>
-<span id="cb11-8"><a aria-label="8"></a>q, s <span class="op">=</span> quantize(W, <span class="dv">127</span>)       <span class="co"># 8ビットの整数で表す</span></span>
-<span id="cb11-9"><a aria-label="9"></a><span class="bu">print</span>(<span class="st">"s:"</span>, s.<span class="bu">round</span>(<span class="dv">5</span>))</span>
-<span id="cb11-10"><a aria-label="10"></a><span class="bu">print</span>(<span class="st">"w:    "</span>, W[<span class="dv">7</span>, <span class="dv">403</span>:<span class="dv">407</span>])    <span class="co"># ノード7へ入る重みから4個</span></span>
-<span id="cb11-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="st">"q:    "</span>, q[<span class="dv">7</span>, <span class="dv">403</span>:<span class="dv">407</span>])</span>
-<span id="cb11-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="st">"s * q:"</span>, (s <span class="op">*</span> q[<span class="dv">7</span>, <span class="dv">403</span>:<span class="dv">407</span>]).<span class="bu">round</span>(<span class="dv">4</span>))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="31b30a80" class="cell" data-execution_count="20">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a aria-label="1"></a><span class="kw">def</span> quantize(w, n):</span>
+<span id="cb12-2"><a aria-label="2"></a>    <span class="co">"""w を、刻み s と −n〜n の整数 q で表す（w はおよそ s * q）"""</span></span>
+<span id="cb12-3"><a aria-label="3"></a>    s <span class="op">=</span> np.<span class="bu">max</span>(np.<span class="bu">abs</span>(w)) <span class="op">/</span> n    <span class="co"># 絶対値が最大の重みが、ちょうど n 刻み目になる</span></span>
+<span id="cb12-4"><a aria-label="4"></a>    q <span class="op">=</span> np.<span class="bu">round</span>(w <span class="op">/</span> s).astype(<span class="bu">int</span>)</span>
+<span id="cb12-5"><a aria-label="5"></a>    <span class="cf">return</span> q, s</span>
+<span id="cb12-6"><a aria-label="6"></a></span>
+<span id="cb12-7"><a aria-label="7"></a>W <span class="op">=</span> nn[<span class="dv">0</span>][<span class="st">"W"</span>][:, :<span class="op">-</span><span class="dv">1</span>]        <span class="co"># 隠れ層の重み（最後の列の b を除く）</span></span>
+<span id="cb12-8"><a aria-label="8"></a>q, s <span class="op">=</span> quantize(W, <span class="dv">127</span>)       <span class="co"># 8ビットの整数で表す</span></span>
+<span id="cb12-9"><a aria-label="9"></a><span class="bu">print</span>(<span class="st">"s:"</span>, s.<span class="bu">round</span>(<span class="dv">5</span>))</span>
+<span id="cb12-10"><a aria-label="10"></a><span class="bu">print</span>(<span class="st">"w:    "</span>, W[<span class="dv">7</span>, <span class="dv">403</span>:<span class="dv">407</span>])    <span class="co"># ノード7へ入る重みから4個</span></span>
+<span id="cb12-11"><a aria-label="11"></a><span class="bu">print</span>(<span class="st">"q:    "</span>, q[<span class="dv">7</span>, <span class="dv">403</span>:<span class="dv">407</span>])</span>
+<span id="cb12-12"><a aria-label="12"></a><span class="bu">print</span>(<span class="st">"s * q:"</span>, (s <span class="op">*</span> q[<span class="dv">7</span>, <span class="dv">403</span>:<span class="dv">407</span>]).<span class="bu">round</span>(<span class="dv">4</span>))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>s: 0.00323
 w:     [ 0.0407 -0.0724  0.1412  0.0414]
@@ -896,22 +898,22 @@ s * q: [ 0.042  -0.071   0.1421  0.042 ]</code></pre>
 </div>
 </div>
 </div>
-<div id="frz-quant-bits" class="cell" data-execution_count="18">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a aria-label="1"></a><span class="cf">for</span> bits <span class="kw">in</span> [<span class="dv">8</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">2</span>]:</span>
-<span id="cb13-2"><a aria-label="2"></a>    n <span class="op">=</span> <span class="dv">2</span> <span class="op">**</span> (bits <span class="op">-</span> <span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span>    <span class="co"># 8ビットなら 127</span></span>
-<span id="cb13-3"><a aria-label="3"></a>    nn_q <span class="op">=</span> []</span>
-<span id="cb13-4"><a aria-label="4"></a>    <span class="cf">for</span> layer <span class="kw">in</span> nn:</span>
-<span id="cb13-5"><a aria-label="5"></a>        Wq <span class="op">=</span> layer[<span class="st">"W"</span>].copy()</span>
-<span id="cb13-6"><a aria-label="6"></a>        q, s <span class="op">=</span> quantize(Wq[:, :<span class="op">-</span><span class="dv">1</span>], n)</span>
-<span id="cb13-7"><a aria-label="7"></a>        Wq[:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> s <span class="op">*</span> q                   <span class="co"># 整数から重みに戻す（b は小数のまま）</span></span>
-<span id="cb13-8"><a aria-label="8"></a>        nn_q.append({<span class="st">"W"</span>: Wq})</span>
-<span id="cb13-9"><a aria-label="9"></a>    zeros <span class="op">=</span> np.mean(nn_q[<span class="dv">0</span>][<span class="st">"W"</span>][:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">==</span> <span class="dv">0</span>)    <span class="co"># 隠れ層の重みのうち 0 になった割合</span></span>
-<span id="cb13-10"><a aria-label="10"></a>    P <span class="op">=</span> predict(x_val, nn_q)</span>
-<span id="cb13-11"><a aria-label="11"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val)</span>
-<span id="cb13-12"><a aria-label="12"></a>    <span class="bu">print</span>(<span class="ss">f"bits: </span><span class="sc">{</span>bits<span class="sc">}</span><span class="ss"> | bytes: </span><span class="sc">{</span>n_params <span class="op">*</span> bits <span class="op">//</span> <span class="dv">8</span><span class="sc">:6d}</span><span class="ss"> | W zeros: </span><span class="sc">{</span>zeros<span class="sc">:5.1%}</span><span class="ss"> "</span></span>
-<span id="cb13-13"><a aria-label="13"></a>          <span class="ss">f"| val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-quant-bits" class="cell" data-execution_count="21">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a><span class="cf">for</span> bits <span class="kw">in</span> [<span class="dv">8</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">2</span>]:</span>
+<span id="cb14-2"><a aria-label="2"></a>    n <span class="op">=</span> <span class="dv">2</span> <span class="op">**</span> (bits <span class="op">-</span> <span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span>    <span class="co"># 8ビットなら 127</span></span>
+<span id="cb14-3"><a aria-label="3"></a>    nn_q <span class="op">=</span> []</span>
+<span id="cb14-4"><a aria-label="4"></a>    <span class="cf">for</span> layer <span class="kw">in</span> nn:</span>
+<span id="cb14-5"><a aria-label="5"></a>        Wq <span class="op">=</span> layer[<span class="st">"W"</span>].copy()</span>
+<span id="cb14-6"><a aria-label="6"></a>        q, s <span class="op">=</span> quantize(Wq[:, :<span class="op">-</span><span class="dv">1</span>], n)</span>
+<span id="cb14-7"><a aria-label="7"></a>        Wq[:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> s <span class="op">*</span> q                   <span class="co"># 整数から重みに戻す（b は小数のまま）</span></span>
+<span id="cb14-8"><a aria-label="8"></a>        nn_q.append({<span class="st">"W"</span>: Wq})</span>
+<span id="cb14-9"><a aria-label="9"></a>    zeros <span class="op">=</span> np.mean(nn_q[<span class="dv">0</span>][<span class="st">"W"</span>][:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">==</span> <span class="dv">0</span>)    <span class="co"># 隠れ層の重みのうち 0 になった割合</span></span>
+<span id="cb14-10"><a aria-label="10"></a>    P <span class="op">=</span> predict(x_val, nn_q)</span>
+<span id="cb14-11"><a aria-label="11"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val)</span>
+<span id="cb14-12"><a aria-label="12"></a>    <span class="bu">print</span>(<span class="ss">f"bits: </span><span class="sc">{</span>bits<span class="sc">}</span><span class="ss"> | bytes: </span><span class="sc">{</span>n_params <span class="op">*</span> bits <span class="op">//</span> <span class="dv">8</span><span class="sc">:6d}</span><span class="ss"> | W zeros: </span><span class="sc">{</span>zeros<span class="sc">:5.1%}</span><span class="ss"> "</span></span>
+<span id="cb14-13"><a aria-label="13"></a>          <span class="ss">f"| val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="42acf647" class="cell" data-execution_count="19">
+<div id="36f07120" class="cell" data-execution_count="22">
 <div class="cell-output cell-output-stdout">
 <pre><code>bits: 8 | bytes: 101770 | W zeros:  2.2% | val accuracy: 97.24%
 bits: 4 | bytes:  50885 | W zeros: 37.4% | val accuracy: 97.00%
@@ -919,11 +921,11 @@ bits: 3 | bytes:  38163 | W zeros: 73.7% | val accuracy: 95.44%
 bits: 2 | bytes:  25442 | W zeros: 99.2% | val accuracy: 50.34%</code></pre>
 </div>
 </div>
-<div id="b72cef47" class="cell" data-execution_count="20">
+<div id="991d7044" class="cell" data-execution_count="23">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="digit-arena_files/figure-revealjs/cell-21-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="digit-arena_files/figure-revealjs/cell-21-output-1.png" class="quarto-figure quarto-figure-center" width="957" height="263"></a></p>
+<p><a href="digit-arena_files/figure-revealjs/cell-24-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img data-src="digit-arena_files/figure-revealjs/cell-24-output-1.png" class="quarto-figure quarto-figure-center" width="957" height="263"></a></p>
 </figure>
 </div>
 </div>
@@ -956,30 +958,30 @@ bits: 2 | bytes:  25442 | W zeros: 99.2% | val accuracy: 50.34%</code></pre>
 <h2>32個ごとに刻みを持つ</h2>
 <div class="slide-body">
 <p><a href="#/peek-quant-bits" class="peek">Q2 で正答率が大きく下がった</a>のは、配列全体で刻みを1つにしたため。重みを32個ずつのグループに分け、グループごとに刻みを持たせる。</p>
-<div id="frz-quant-blocks" class="cell" data-execution_count="21">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a aria-label="1"></a><span class="kw">def</span> quantize_blocks(w, n, size<span class="op">=</span><span class="dv">32</span>):</span>
-<span id="cb15-2"><a aria-label="2"></a>    <span class="co">"""w を並んだ size 個ずつのグループに分け、グループごとに刻みを決める"""</span></span>
-<span id="cb15-3"><a aria-label="3"></a>    blocks <span class="op">=</span> w.reshape(<span class="op">-</span><span class="dv">1</span>, size)    <span class="co"># 各行がグループ</span></span>
-<span id="cb15-4"><a aria-label="4"></a>    s <span class="op">=</span> np.<span class="bu">max</span>(np.<span class="bu">abs</span>(blocks), axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> n    <span class="co"># グループごとの刻み（縦1列）</span></span>
-<span id="cb15-5"><a aria-label="5"></a>    q <span class="op">=</span> np.<span class="bu">round</span>(blocks <span class="op">/</span> s).astype(<span class="bu">int</span>)</span>
-<span id="cb15-6"><a aria-label="6"></a>    <span class="cf">return</span> q, s</span>
-<span id="cb15-7"><a aria-label="7"></a></span>
-<span id="cb15-8"><a aria-label="8"></a><span class="cf">for</span> bits <span class="kw">in</span> [<span class="dv">8</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">2</span>]:</span>
-<span id="cb15-9"><a aria-label="9"></a>    n <span class="op">=</span> <span class="dv">2</span> <span class="op">**</span> (bits <span class="op">-</span> <span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span></span>
-<span id="cb15-10"><a aria-label="10"></a>    accs <span class="op">=</span> []</span>
-<span id="cb15-11"><a aria-label="11"></a>    <span class="cf">for</span> f <span class="kw">in</span> [quantize, quantize_blocks]:</span>
-<span id="cb15-12"><a aria-label="12"></a>        nn_q <span class="op">=</span> []</span>
-<span id="cb15-13"><a aria-label="13"></a>        <span class="cf">for</span> layer <span class="kw">in</span> nn:</span>
-<span id="cb15-14"><a aria-label="14"></a>            Wq <span class="op">=</span> layer[<span class="st">"W"</span>].copy()</span>
-<span id="cb15-15"><a aria-label="15"></a>            w <span class="op">=</span> Wq[:, :<span class="op">-</span><span class="dv">1</span>]                   <span class="co"># 重み（b を除く）</span></span>
-<span id="cb15-16"><a aria-label="16"></a>            q, s <span class="op">=</span> f(w, n)</span>
-<span id="cb15-17"><a aria-label="17"></a>            Wq[:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> (s <span class="op">*</span> q).reshape(w.shape)    <span class="co"># 重みに戻し、もとの形にする</span></span>
-<span id="cb15-18"><a aria-label="18"></a>            nn_q.append({<span class="st">"W"</span>: Wq})</span>
-<span id="cb15-19"><a aria-label="19"></a>        P <span class="op">=</span> predict(x_val, nn_q)</span>
-<span id="cb15-20"><a aria-label="20"></a>        accs.append(np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val))</span>
-<span id="cb15-21"><a aria-label="21"></a>    <span class="bu">print</span>(<span class="ss">f"bits: </span><span class="sc">{</span>bits<span class="sc">}</span><span class="ss"> | one step per array: </span><span class="sc">{</span>accs[<span class="dv">0</span>]<span class="sc">:.2%}</span><span class="ss"> | per 32 weights: </span><span class="sc">{</span>accs[<span class="dv">1</span>]<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-quant-blocks" class="cell" data-execution_count="24">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a aria-label="1"></a><span class="kw">def</span> quantize_blocks(w, n, size<span class="op">=</span><span class="dv">32</span>):</span>
+<span id="cb16-2"><a aria-label="2"></a>    <span class="co">"""w を並んだ size 個ずつのグループに分け、グループごとに刻みを決める"""</span></span>
+<span id="cb16-3"><a aria-label="3"></a>    blocks <span class="op">=</span> w.reshape(<span class="op">-</span><span class="dv">1</span>, size)    <span class="co"># 各行がグループ</span></span>
+<span id="cb16-4"><a aria-label="4"></a>    s <span class="op">=</span> np.<span class="bu">max</span>(np.<span class="bu">abs</span>(blocks), axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> n    <span class="co"># グループごとの刻み（縦1列）</span></span>
+<span id="cb16-5"><a aria-label="5"></a>    q <span class="op">=</span> np.<span class="bu">round</span>(blocks <span class="op">/</span> s).astype(<span class="bu">int</span>)</span>
+<span id="cb16-6"><a aria-label="6"></a>    <span class="cf">return</span> q, s</span>
+<span id="cb16-7"><a aria-label="7"></a></span>
+<span id="cb16-8"><a aria-label="8"></a><span class="cf">for</span> bits <span class="kw">in</span> [<span class="dv">8</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">2</span>]:</span>
+<span id="cb16-9"><a aria-label="9"></a>    n <span class="op">=</span> <span class="dv">2</span> <span class="op">**</span> (bits <span class="op">-</span> <span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span></span>
+<span id="cb16-10"><a aria-label="10"></a>    accs <span class="op">=</span> []</span>
+<span id="cb16-11"><a aria-label="11"></a>    <span class="cf">for</span> f <span class="kw">in</span> [quantize, quantize_blocks]:</span>
+<span id="cb16-12"><a aria-label="12"></a>        nn_q <span class="op">=</span> []</span>
+<span id="cb16-13"><a aria-label="13"></a>        <span class="cf">for</span> layer <span class="kw">in</span> nn:</span>
+<span id="cb16-14"><a aria-label="14"></a>            Wq <span class="op">=</span> layer[<span class="st">"W"</span>].copy()</span>
+<span id="cb16-15"><a aria-label="15"></a>            w <span class="op">=</span> Wq[:, :<span class="op">-</span><span class="dv">1</span>]                   <span class="co"># 重み（b を除く）</span></span>
+<span id="cb16-16"><a aria-label="16"></a>            q, s <span class="op">=</span> f(w, n)</span>
+<span id="cb16-17"><a aria-label="17"></a>            Wq[:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> (s <span class="op">*</span> q).reshape(w.shape)    <span class="co"># 重みに戻し、もとの形にする</span></span>
+<span id="cb16-18"><a aria-label="18"></a>            nn_q.append({<span class="st">"W"</span>: Wq})</span>
+<span id="cb16-19"><a aria-label="19"></a>        P <span class="op">=</span> predict(x_val, nn_q)</span>
+<span id="cb16-20"><a aria-label="20"></a>        accs.append(np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val))</span>
+<span id="cb16-21"><a aria-label="21"></a>    <span class="bu">print</span>(<span class="ss">f"bits: </span><span class="sc">{</span>bits<span class="sc">}</span><span class="ss"> | one step per array: </span><span class="sc">{</span>accs[<span class="dv">0</span>]<span class="sc">:.2%}</span><span class="ss"> | per 32 weights: </span><span class="sc">{</span>accs[<span class="dv">1</span>]<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="6e4f383d" class="cell" data-execution_count="22">
+<div id="a2cf7a4e" class="cell" data-execution_count="25">
 <div class="cell-output cell-output-stdout">
 <pre><code>bits: 8 | one step per array: 97.24% | per 32 weights: 97.21%
 bits: 4 | one step per array: 97.00% | per 32 weights: 97.29%
@@ -1079,16 +1081,16 @@ bits: 2 | one step per array: 50.34% | per 32 weights: 85.79%</code></pre>
 </div>
 </div>
 </div>
-<div id="frz-prune" class="cell" data-execution_count="23">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a aria-label="1"></a><span class="cf">for</span> ratio <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">0.8</span>, <span class="fl">0.9</span>, <span class="fl">0.95</span>, <span class="fl">0.99</span>]:</span>
-<span id="cb17-2"><a aria-label="2"></a>    threshold <span class="op">=</span> np.quantile(np.<span class="bu">abs</span>(W), ratio)        <span class="co"># 絶対値が小さい方から ratio の位置の値</span></span>
-<span id="cb17-3"><a aria-label="3"></a>    Wp <span class="op">=</span> nn[<span class="dv">0</span>][<span class="st">"W"</span>].copy()</span>
-<span id="cb17-4"><a aria-label="4"></a>    Wp[:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> np.where(np.<span class="bu">abs</span>(W) <span class="op">&lt;</span> threshold, <span class="dv">0</span>, W)    <span class="co"># 閾値より小さい重みを 0 にする（b はそのまま）</span></span>
-<span id="cb17-5"><a aria-label="5"></a>    P <span class="op">=</span> predict(x_val, [{<span class="st">"W"</span>: Wp}, nn[<span class="dv">1</span>]])</span>
-<span id="cb17-6"><a aria-label="6"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val)</span>
-<span id="cb17-7"><a aria-label="7"></a>    <span class="bu">print</span>(<span class="ss">f"zeros in W: </span><span class="sc">{</span>ratio<span class="sc">:.0%}</span><span class="ss"> | val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-prune" class="cell" data-execution_count="26">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a aria-label="1"></a><span class="cf">for</span> ratio <span class="kw">in</span> [<span class="fl">0.5</span>, <span class="fl">0.8</span>, <span class="fl">0.9</span>, <span class="fl">0.95</span>, <span class="fl">0.99</span>]:</span>
+<span id="cb18-2"><a aria-label="2"></a>    threshold <span class="op">=</span> np.quantile(np.<span class="bu">abs</span>(W), ratio)        <span class="co"># 絶対値が小さい方から ratio の位置の値</span></span>
+<span id="cb18-3"><a aria-label="3"></a>    Wp <span class="op">=</span> nn[<span class="dv">0</span>][<span class="st">"W"</span>].copy()</span>
+<span id="cb18-4"><a aria-label="4"></a>    Wp[:, :<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> np.where(np.<span class="bu">abs</span>(W) <span class="op">&lt;</span> threshold, <span class="dv">0</span>, W)    <span class="co"># 閾値より小さい重みを 0 にする（b はそのまま）</span></span>
+<span id="cb18-5"><a aria-label="5"></a>    P <span class="op">=</span> predict(x_val, [{<span class="st">"W"</span>: Wp}, nn[<span class="dv">1</span>]])</span>
+<span id="cb18-6"><a aria-label="6"></a>    acc <span class="op">=</span> np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val)</span>
+<span id="cb18-7"><a aria-label="7"></a>    <span class="bu">print</span>(<span class="ss">f"zeros in W: </span><span class="sc">{</span>ratio<span class="sc">:.0%}</span><span class="ss"> | val accuracy: </span><span class="sc">{</span>acc<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="72202c04" class="cell" data-execution_count="24">
+<div id="4ffbb95b" class="cell" data-execution_count="27">
 <div class="cell-output cell-output-stdout">
 <pre><code>zeros in W: 50% | val accuracy: 97.11%
 zeros in W: 80% | val accuracy: 96.44%
@@ -1173,21 +1175,21 @@ zeros in W: 99% | val accuracy: 56.95%</code></pre>
 </div>
 </div>
 </div>
-<div id="frz-prune-nodes" class="cell" data-execution_count="26">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a aria-label="1"></a>strength <span class="op">=</span> np.<span class="bu">sum</span>(np.<span class="bu">abs</span>(nn[<span class="dv">1</span>][<span class="st">"W"</span>][:, :<span class="op">-</span><span class="dv">1</span>]), axis<span class="op">=</span><span class="dv">0</span>)    <span class="co"># ノードごとの、出力層への重み（b を除く）の絶対値の合計</span></span>
-<span id="cb19-2"><a aria-label="2"></a>orders <span class="op">=</span> [np.argsort(strength),                         <span class="co"># 合計が小さい順のノード番号</span></span>
-<span id="cb19-3"><a aria-label="3"></a>          np.random.default_rng(<span class="dv">0</span>).permutation(<span class="dv">128</span>)]    <span class="co"># ランダムな順</span></span>
-<span id="cb19-4"><a aria-label="4"></a><span class="cf">for</span> k <span class="kw">in</span> [<span class="dv">16</span>, <span class="dv">32</span>, <span class="dv">64</span>, <span class="dv">96</span>]:</span>
-<span id="cb19-5"><a aria-label="5"></a>    accs <span class="op">=</span> []</span>
-<span id="cb19-6"><a aria-label="6"></a>    <span class="cf">for</span> order <span class="kw">in</span> orders:</span>
-<span id="cb19-7"><a aria-label="7"></a>        keep <span class="op">=</span> order[k:]    <span class="co"># 先頭の k 個を除いたノード</span></span>
-<span id="cb19-8"><a aria-label="8"></a>        nn_kept <span class="op">=</span> [{<span class="st">"W"</span>: nn[<span class="dv">0</span>][<span class="st">"W"</span>][keep]},                       <span class="co"># 残すノードの行</span></span>
-<span id="cb19-9"><a aria-label="9"></a>                   {<span class="st">"W"</span>: nn[<span class="dv">1</span>][<span class="st">"W"</span>][:, np.append(keep, <span class="dv">128</span>)]}]     <span class="co"># 残すノードの列と、最後の b の列</span></span>
-<span id="cb19-10"><a aria-label="10"></a>        P <span class="op">=</span> predict(x_val, nn_kept)</span>
-<span id="cb19-11"><a aria-label="11"></a>        accs.append(np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val))</span>
-<span id="cb19-12"><a aria-label="12"></a>    <span class="bu">print</span>(<span class="ss">f"removed: </span><span class="sc">{</span>k<span class="sc">:2d}</span><span class="ss"> of 128 | weakest first: </span><span class="sc">{</span>accs[<span class="dv">0</span>]<span class="sc">:.2%}</span><span class="ss"> | random: </span><span class="sc">{</span>accs[<span class="dv">1</span>]<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="frz-prune-nodes" class="cell" data-execution_count="29">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a aria-label="1"></a>strength <span class="op">=</span> np.<span class="bu">sum</span>(np.<span class="bu">abs</span>(nn[<span class="dv">1</span>][<span class="st">"W"</span>][:, :<span class="op">-</span><span class="dv">1</span>]), axis<span class="op">=</span><span class="dv">0</span>)    <span class="co"># ノードごとの、出力層への重み（b を除く）の絶対値の合計</span></span>
+<span id="cb20-2"><a aria-label="2"></a>orders <span class="op">=</span> [np.argsort(strength),                         <span class="co"># 合計が小さい順のノード番号</span></span>
+<span id="cb20-3"><a aria-label="3"></a>          np.random.default_rng(<span class="dv">0</span>).permutation(<span class="dv">128</span>)]    <span class="co"># ランダムな順</span></span>
+<span id="cb20-4"><a aria-label="4"></a><span class="cf">for</span> k <span class="kw">in</span> [<span class="dv">16</span>, <span class="dv">32</span>, <span class="dv">64</span>, <span class="dv">96</span>]:</span>
+<span id="cb20-5"><a aria-label="5"></a>    accs <span class="op">=</span> []</span>
+<span id="cb20-6"><a aria-label="6"></a>    <span class="cf">for</span> order <span class="kw">in</span> orders:</span>
+<span id="cb20-7"><a aria-label="7"></a>        keep <span class="op">=</span> order[k:]    <span class="co"># 先頭の k 個を除いたノード</span></span>
+<span id="cb20-8"><a aria-label="8"></a>        nn_kept <span class="op">=</span> [{<span class="st">"W"</span>: nn[<span class="dv">0</span>][<span class="st">"W"</span>][keep]},                       <span class="co"># 残すノードの行</span></span>
+<span id="cb20-9"><a aria-label="9"></a>                   {<span class="st">"W"</span>: nn[<span class="dv">1</span>][<span class="st">"W"</span>][:, np.append(keep, <span class="dv">128</span>)]}]     <span class="co"># 残すノードの列と、最後の b の列</span></span>
+<span id="cb20-10"><a aria-label="10"></a>        P <span class="op">=</span> predict(x_val, nn_kept)</span>
+<span id="cb20-11"><a aria-label="11"></a>        accs.append(np.mean(np.argmax(P, axis<span class="op">=</span><span class="dv">1</span>) <span class="op">==</span> y_val))</span>
+<span id="cb20-12"><a aria-label="12"></a>    <span class="bu">print</span>(<span class="ss">f"removed: </span><span class="sc">{</span>k<span class="sc">:2d}</span><span class="ss"> of 128 | weakest first: </span><span class="sc">{</span>accs[<span class="dv">0</span>]<span class="sc">:.2%}</span><span class="ss"> | random: </span><span class="sc">{</span>accs[<span class="dv">1</span>]<span class="sc">:.2%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="b8c909a2" class="cell" data-execution_count="27">
+<div id="1361d231" class="cell" data-execution_count="30">
 <div class="cell-output cell-output-stdout">
 <pre><code>removed: 16 of 128 | weakest first: 97.22% | random: 96.64%
 removed: 32 of 128 | weakest first: 96.86% | random: 94.72%
@@ -1225,11 +1227,11 @@ removed: 96 of 128 | weakest first: 75.30% | random: 41.78%</code></pre>
 <section id="peek-pruning" class="slide level2">
 <h2>枝刈り（<span class="en">Pruning</span>）</h2>
 <div class="slide-body">
-<div id="3605b40a" class="cell" data-execution_count="28">
+<div id="eff0d0ae" class="cell" data-execution_count="31">
 <div class="cell-output cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><a href="digit-arena_files/figure-revealjs/cell-29-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="digit-arena_files/figure-revealjs/cell-29-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="287"></a></p>
+<p><a href="digit-arena_files/figure-revealjs/cell-32-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9"><img data-src="digit-arena_files/figure-revealjs/cell-32-output-1.png" class="quarto-figure quarto-figure-center" width="956" height="287"></a></p>
 </figure>
 </div>
 </div>
@@ -1326,28 +1328,28 @@ removed: 96 of 128 | weakest first: 75.30% | random: 41.78%</code></pre>
 <div class="columns">
 <div class="column" style="width:42%;">
 <h3 id="pythonnumpy">Python（NumPy）</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a aria-label="1"></a>H <span class="op">=</span> relu(weighted_sum(nn[<span class="dv">0</span>], X.T))</span>
-<span id="cb21-2"><a aria-label="2"></a></span>
-<span id="cb21-3"><a aria-label="3"></a>P <span class="op">=</span> softmax(weighted_sum(nn[<span class="dv">1</span>], H))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a aria-label="1"></a>H <span class="op">=</span> relu(weighted_sum(nn[<span class="dv">0</span>], X.T))</span>
+<span id="cb22-2"><a aria-label="2"></a></span>
+<span id="cb22-3"><a aria-label="3"></a>P <span class="op">=</span> softmax(weighted_sum(nn[<span class="dv">1</span>], H))</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div><div class="column" style="width:58%;">
 <h3 id="javascript">JavaScript</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript"><span id="cb22-1"><a aria-label="1"></a><span class="kw">const</span> H <span class="op">=</span> []<span class="op">,</span> Z2 <span class="op">=</span> []<span class="op">;</span></span>
-<span id="cb22-2"><a aria-label="2"></a><span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> b1<span class="op">.</span><span class="at">length</span><span class="op">;</span> j<span class="op">++</span>) {</span>
-<span id="cb22-3"><a aria-label="3"></a>  <span class="kw">let</span> z <span class="op">=</span> b1[j]<span class="op">;</span></span>
-<span id="cb22-4"><a aria-label="4"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> x<span class="op">.</span><span class="at">length</span><span class="op">;</span> i<span class="op">++</span>)</span>
-<span id="cb22-5"><a aria-label="5"></a>    z <span class="op">+=</span> W1[j][i] <span class="op">*</span> x[i]<span class="op">;</span></span>
-<span id="cb22-6"><a aria-label="6"></a>  H<span class="op">.</span><span class="fu">push</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> z))<span class="op">;</span></span>
-<span id="cb22-7"><a aria-label="7"></a>}</span>
-<span id="cb22-8"><a aria-label="8"></a><span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;</span> b2<span class="op">.</span><span class="at">length</span><span class="op">;</span> k<span class="op">++</span>) {</span>
-<span id="cb22-9"><a aria-label="9"></a>  <span class="kw">let</span> z <span class="op">=</span> b2[k]<span class="op">;</span></span>
-<span id="cb22-10"><a aria-label="10"></a>  <span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> H<span class="op">.</span><span class="at">length</span><span class="op">;</span> j<span class="op">++</span>)</span>
-<span id="cb22-11"><a aria-label="11"></a>    z <span class="op">+=</span> W2[k][j] <span class="op">*</span> H[j]<span class="op">;</span></span>
-<span id="cb22-12"><a aria-label="12"></a>  Z2<span class="op">.</span><span class="fu">push</span>(z)<span class="op">;</span></span>
-<span id="cb22-13"><a aria-label="13"></a>}</span>
-<span id="cb22-14"><a aria-label="14"></a><span class="kw">const</span> top <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">...</span>Z2)<span class="op">;</span></span>
-<span id="cb22-15"><a aria-label="15"></a><span class="kw">const</span> <span class="cn">E</span> <span class="op">=</span> Z2<span class="op">.</span><span class="fu">map</span>(z <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(z <span class="op">-</span> top))<span class="op">;</span></span>
-<span id="cb22-16"><a aria-label="16"></a><span class="kw">const</span> sum <span class="op">=</span> <span class="cn">E</span><span class="op">.</span><span class="fu">reduce</span>((a<span class="op">,</span> e) <span class="kw">=&gt;</span> a <span class="op">+</span> e<span class="op">,</span> <span class="dv">0</span>)<span class="op">;</span></span>
-<span id="cb22-17"><a aria-label="17"></a><span class="cf">return</span> <span class="cn">E</span><span class="op">.</span><span class="fu">map</span>(e <span class="kw">=&gt;</span> e <span class="op">/</span> sum)<span class="op">;</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource js number-lines code-with-copy"><code class="sourceCode javascript"><span id="cb23-1"><a aria-label="1"></a><span class="kw">const</span> H <span class="op">=</span> []<span class="op">,</span> Z2 <span class="op">=</span> []<span class="op">;</span></span>
+<span id="cb23-2"><a aria-label="2"></a><span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> b1<span class="op">.</span><span class="at">length</span><span class="op">;</span> j<span class="op">++</span>) {</span>
+<span id="cb23-3"><a aria-label="3"></a>  <span class="kw">let</span> z <span class="op">=</span> b1[j]<span class="op">;</span></span>
+<span id="cb23-4"><a aria-label="4"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> x<span class="op">.</span><span class="at">length</span><span class="op">;</span> i<span class="op">++</span>)</span>
+<span id="cb23-5"><a aria-label="5"></a>    z <span class="op">+=</span> W1[j][i] <span class="op">*</span> x[i]<span class="op">;</span></span>
+<span id="cb23-6"><a aria-label="6"></a>  H<span class="op">.</span><span class="fu">push</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> z))<span class="op">;</span></span>
+<span id="cb23-7"><a aria-label="7"></a>}</span>
+<span id="cb23-8"><a aria-label="8"></a><span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;</span> b2<span class="op">.</span><span class="at">length</span><span class="op">;</span> k<span class="op">++</span>) {</span>
+<span id="cb23-9"><a aria-label="9"></a>  <span class="kw">let</span> z <span class="op">=</span> b2[k]<span class="op">;</span></span>
+<span id="cb23-10"><a aria-label="10"></a>  <span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> H<span class="op">.</span><span class="at">length</span><span class="op">;</span> j<span class="op">++</span>)</span>
+<span id="cb23-11"><a aria-label="11"></a>    z <span class="op">+=</span> W2[k][j] <span class="op">*</span> H[j]<span class="op">;</span></span>
+<span id="cb23-12"><a aria-label="12"></a>  Z2<span class="op">.</span><span class="fu">push</span>(z)<span class="op">;</span></span>
+<span id="cb23-13"><a aria-label="13"></a>}</span>
+<span id="cb23-14"><a aria-label="14"></a><span class="kw">const</span> top <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">...</span>Z2)<span class="op">;</span></span>
+<span id="cb23-15"><a aria-label="15"></a><span class="kw">const</span> <span class="cn">E</span> <span class="op">=</span> Z2<span class="op">.</span><span class="fu">map</span>(z <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(z <span class="op">-</span> top))<span class="op">;</span></span>
+<span id="cb23-16"><a aria-label="16"></a><span class="kw">const</span> sum <span class="op">=</span> <span class="cn">E</span><span class="op">.</span><span class="fu">reduce</span>((a<span class="op">,</span> e) <span class="kw">=&gt;</span> a <span class="op">+</span> e<span class="op">,</span> <span class="dv">0</span>)<span class="op">;</span></span>
+<span id="cb23-17"><a aria-label="17"></a><span class="cf">return</span> <span class="cn">E</span><span class="op">.</span><span class="fu">map</span>(e <span class="kw">=&gt;</span> e <span class="op">/</span> sum)<span class="op">;</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
 <ul>
 <li>JS は読み込み時に、各層の <code>W</code> を、重み（<code>W1</code>、<code>W2</code>）と最後の列の b（<code>b1</code>、<code>b2</code>）に分けて持つ</li>
