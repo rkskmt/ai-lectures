@@ -64,11 +64,13 @@ class Diagram:
                           f'rx="5" fill="{fill}" stroke="{BLUE}" stroke-width="2.5"/>')
         self.text(x, y, label)
 
-    def tap(self, x, y, label, side=-1, backward=False, size=24, label_color=None, distance=58, op="×"):
+    def tap(self, x, y, label, side=-1, backward=False, size=24, distance=58, op="×"):
         self.parts.append(f'<circle cx="{x}" cy="{y}" r="11" fill="white" stroke="{BLUE}" stroke-width="2"/>')
         self.text(x, y, op, 20, BLUE)
         self.path(f"M{x} {y+side*(distance-18)}V{y+side*13}", RED if backward else GREEN, "start" if backward else "end")
-        self.text(x, y+side*distance, label, size, label_color or (RED if backward else GREEN))
+        if backward:
+            label = "∂ℓ/∂" + label
+        self.text(x, y+side*distance, label, size, RED if backward else GREEN)
 
     def wire(self, before, after, backward=False, propagate=False, color=BLUE):
         # The input value is retained when only the parameter derivative is needed.
@@ -89,25 +91,29 @@ def neuron(view):
     g.node(62, 338, "1")
     g.node(412, 207, "p" if compact else "Σ", OUTPUT, 49, 32)
     rows = [
-        (84, "M104 74Q154 74 201 84", "M229 86Q314 96 377 170", "w₁", "0.3", "1.0", "−0.4256"),
+        (84, "M104 74Q154 74 201 84", "M229 86Q351 89 377 170", "w₁", "0.3", "1.0", "−0.4256"),
         (207, "M105 207H201", "M229 207H361", "w₂", "−0.2", "0.5", "−0.2128"),
-        (328, "M91 338Q154 338 201 328", "M229 326Q314 316 377 244", "b", "0.1", "1", "−0.4256"),
+        (328, "M91 338Q154 338 201 328", "M229 326Q351 323 377 244", "b", "0.1", "1", "−0.4256"),
     ]
     for y, before, after, name, weight, value, grad in rows:
         sign = 1 if name == "b" else -1
         g.wire(before, after, back)
-        g.tap(215, y, name if view != "forward" else f"{name} = {weight}", sign, back, label_color=GREEN)
+        label = name
         if back:
-            if name == "w₂":
-                g.text(187, y-68, f"{value} × δ = {grad}", 18, RED, "end")
-            else:
-                g.text(245, y+sign*58, f"{value} × δ = {grad}", 20, RED, "start")
+            label += f" = {value} × δ = {grad}"
+        elif numeric:
+            label += f" = {weight}"
+        g.tap(215, y, label, sign, back, 19 if back else 24)
+        if back:
+            g.text(274, y-20 if name == "w₂" else y+sign*14, "δ", 21, RED)
     if not compact:
         g.node(603, 207, "σ", OUTPUT, 43, 32)
         g.path("M463 207H558", RED if back else BLUE, "start" if back else "end")
         g.text(510, 183, "δ" if back else "z", 25, RED if back else INK)
         if numeric:
             g.box(869, 207, "Loss ℓ")
+            g.text(869, 102, "y = 1", 21)
+            g.path("M869 122V172")
             g.path("M648 207H805", RED if back else BLUE, "start" if back else "end")
             g.text(725, 181, "∂ℓ/∂p" if back else "p", 24, RED if back else INK)
             if back:
@@ -140,10 +146,15 @@ def two_layers(view):
         "relu": ("h₁", "h₂", "p"),
         "parameters": ("h₁", "h₂", "p"),
     }[view]
+
     def parameter(index, x, y, side):
-        label = gradients[index] if view == "gradients" else weights[index] if values else names[index]
-        g.tap(x, y, label, side, back, 23 if view == "gradients" else 27,
-              GREEN if view == "deltas" else None, distance=46 if index < 6 else 58)
+        label = names[index]
+        if index == 8 and (values or back):
+            label = "b[2]"
+        if values:
+            number = gradients[index] if back else weights[index]
+            label += f" = {number}"
+        g.tap(x, y, label, side, back, 21 if back else 24, distance=46 if index < 6 else 58)
 
     inputs = ("x₁\n1.0", "x₂\n0.5", "1") if values else ("x₁", "x₂", "1")
     if not parallel:
@@ -164,7 +175,8 @@ def two_layers(view):
                 before = f"M{92 if i==2 else 105} {source+side*10}Q155 {y} 194 {y}"
             end = target + (i-1)*36
             edge = 482 if i == 1 else 492
-            after = f"M222 {y}C315 {y} 385 {end} {edge} {end}"
+            # Keep the initial segment level until it clears the derivative label.
+            after = f"M222 {y}C388 {y} 371 {end} {edge} {end}"
             g.wire(before, after, back, color=color)
             parameter(3*j+i, 208, y, side)
         g.node(550, target, labels[j], HIDDEN, 66, 23 if values else 30, RED if back else INK)
@@ -173,15 +185,42 @@ def two_layers(view):
         g.wire(f"M{left} {y}H727", f"M755 {y}Q840 {y} {915 if i!=1 else 900} {end}",
                back, propagate=back and i!=2)
         parameter(6+i, 741, y, side)
+        if back and i < 2:
+            g.text(670, y-19, ("∂ℓ/∂h₁", "∂ℓ/∂h₂")[i], 20, RED)
+            if values:
+                g.text(670, y+21, ("−0.2438", "0.1463")[i], 20, RED)
     g.node(977, 300, labels[2], OUTPUT, 75, 20 if values else 30, RED if back else INK)
     if not parallel:
         g.text(550, 28, "Hidden · σ" if view == "sigmoid" else "Hidden · ReLU", 24)
     g.text(963, 28, "Output · σ", 24)
     if back or view == "values":
         g.box(977, 108, "Loss ℓ")
+        g.text(856, 55, "y", 22)
+        g.path("M856 70V108H913")
         g.path("M977 143V222", RED if back else BLUE, "end" if back else "start")
         g.text(958, 178, "∂ℓ/∂p" if back else "p", 22, RED if back else INK, "end")
     g.save(view)
+
+
+def branch():
+    """Expand the second output connection to distinguish its two derivatives."""
+    g = Diagram(1000, 280)
+    g.text(467, 24, "∂ℓ/∂w₂ = h₂ × δ[2] = 0", 24, RED)
+    g.path("M467 125V48", RED)
+    g.text(489, 91, "w₂ = −0.3", 22, GREEN, "start")
+    g.box(845, 140, "δ[2] = −0.4875", 241, OUTPUT)
+    g.path("M723 140H482", RED)
+    g.parts.append('<circle cx="467" cy="140" r="13" fill="white" stroke="#123ba2" stroke-width="2"/>')
+    g.text(467, 140, "×", 22, BLUE)
+    g.path("M452 140H197", RED)
+    g.text(324, 112, "∂ℓ/∂h₂ ≈ 0.1463", 23, RED)
+    g.text(324, 169, "h₂ = 0", 22, INK)
+    g.box(118, 140, "ReLU", 152, HIDDEN)
+    g.text(118, 86, "z₂ = −0.1", 22)
+    g.path("M118 176V220", RED)
+    g.text(118, 248, "δ₂[1] = 0", 24, RED)
+    g.text(146, 202, "× ReLU′(z₂)", 21, RED, "start")
+    g.save("branch")
 
 
 def paths():
@@ -206,9 +245,10 @@ def paths():
 
 def layers(name, activations, *, backward=False, shapes=()):
     """Vector view. A packed W already includes its bias column."""
-    loss = name in ("deep", "deep-backward")
+    mnist = name in ("mnist", "mnist-backward")
+    loss = not shapes and name != "matrix"
     g = Diagram((175 if loss else 110)+320*len(activations), 232)
-    g.box(66, 119, "784" if name == "mnist" else "Input", 115, INPUT)
+    g.box(66, 119, "784" if mnist else "Input", 115, INPUT)
     for k, activation in enumerate(activations, 1):
         x = 320*k-124
         output = k == len(activations)
@@ -216,13 +256,15 @@ def layers(name, activations, *, backward=False, shapes=()):
         end = x+94 if shapes else x+43
         g.wire(f"M{start} 119H{x-14}", f"M{x+14} 119H{end}", backward, backward and k>1)
         label = shapes[k-1] if shapes else f"W[{k}]"
-        g.tap(x, 119, label, -1, backward, 22, GREEN)
+        g.tap(x, 119, label, -1, backward, 22)
         if not shapes:
-            bias = "b" if output and name != "mnist" else "𝕓"
-            g.tap(x+56, 119, f"{bias}[{k}]", 1, backward, 22, GREEN, op="+")
+            bias = "b" if output and not mnist else "𝕓"
+            g.tap(x+56, 119, f"{bias}[{k}]", 1, backward, 22, op="+")
             g.path(f"M{x+69} 119H{x+94}", RED if backward else BLUE, "start" if backward else "end")
         g.box(x+155, 119, f"δ[{k}]" if backward else activation, 118, OUTPUT if output else HIDDEN)
-        heading = ("128", "10")[k-1] if name == "mnist" else f"Layer {k}"
+        if backward and k > 1:
+            g.text(x-60, 149, f"∂ℓ/∂𝕙[{k-1}]", 19, RED)
+        heading = ("128", "10")[k-1] if mnist else f"Layer {k}"
         g.text(x+155, 34, heading, 20)
     if loss:
         g.text(x+256, 119, "ℓ", 27)
@@ -236,8 +278,10 @@ if __name__ == "__main__":
     for view in ("parallel", "sigmoid", "relu", "parameters", "values", "deltas", "gradients"):
         two_layers(view)
     paths()
+    branch()
     layers("matrix", ("ReLU", "σ"))
     layers("deep", ("ReLU", "ReLU", "σ"))
     layers("deep-backward", ("ReLU", "ReLU", "σ"), backward=True)
     layers("mnist", ("ReLU", "softmax"))
+    layers("mnist-backward", ("ReLU", "softmax"), backward=True)
     layers("packed", ("ReLU", "ReLU", "σ"), shapes=("W  4 × 3", "W  4 × 5", "W  1 × 5"))

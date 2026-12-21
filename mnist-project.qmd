@@ -422,9 +422,10 @@ plt.tight_layout(pad=0.1)
 plt.show()
 ```
 
-::: {.callout-note title="（今まで通り）Loss は更新には不要"}
+::: {.callout-note title="Loss の値と更新に使う勾配"}
 - **表示**：Loss の値は、学習の進み具合を見る目安
-- **更新**：Loss を重み付き和で微分した出力層の誤差（デルタ）だけで計算できる。[何故か](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}、このデルタの計算にはLossが不要。
+- **更新**：[出力層の誤差](#peek-softmax-delta){.peek}を確率とラベルから求め、隠れ層の誤差も計算する
+   - 各層の誤差と、その層に入力した値から[パラメータの勾配](#peek-mnist-backward){.peek}を求める
 :::
 
 
@@ -577,11 +578,11 @@ $$\frac{\partial\ell}{\partial z_k}
 =p_k=p_k-0=p_k-y_k$$
 
 ::: {.caption-note}
-[$y_k$ はクラス $k$ がラベルなら 1、違えば 0](#peek-multi-cross-entropy){.peek}なので $y_c=1$、$y_k=0$
+[正解クラスの成分は 1、それ以外は 0](#peek-multi-cross-entropy){.peek} なので、$y_c=1$、$k \neq c$ のとき $y_k=0$
 :::
 
 ::: {.takeaway}
-すべて「予測確率 − 正解」なので、全データをそれぞれ行列として積むと `delta2 = P - Y.T`。つまり、いつも通り Loss は使わずに delta を計算可能
+各画像の「予測確率 − 正解」を列に並べると、出力層の誤差は `nn[-1]["delta"] = P - Y.T`
 :::
 
 
@@ -674,7 +675,7 @@ _draw_architecture()
 :::
 
 ::: {.caption-note}
-学習で更新するのは、この表のパラメータ
+図の $W^{[1]}, W^{[2]}$ は重みだけを並べた行列で、表の `W` はその右端にバイアスの列を追加したもの
 :::
 
 各層の `W` は、[層のノード数から学習前のNNを作る関数](nn-deep.qmd#peek-make-nn){.peek}で用意する
@@ -727,7 +728,17 @@ _show("onehot_lines")
 
 ## 多クラスの `backward` と `update` {#peek-mnist-backward}
 
-[出力層の誤差](#peek-softmax-delta){.peek}は `P` と `Y.T` の各列で求める。
+::: {.fig width="88%"}
+![](imgs/nn-mnist-backward.svg){fig-align="center" fig-alt="画像1枚の出力層から隠れ層に勾配を伝え、各層で重み行列とバイアスの勾配を求める"}
+:::
+
+::: {.caption-note}
+[Forward](#peek-mnist-forward){.peek} と同じ画像1枚分の計算で、上の矢印が重みの勾配、下の矢印がバイアスの勾配
+:::
+
+- [出力層の誤差](#peek-softmax-delta){.peek}は `P` と `Y.T` の各列で求める
+- 隠れ層へ勾配を渡すときは、出力層の `W` からバイアスの列を除く
+- 更新するときは、[画像ごとの勾配を平均](nn-deep.qmd#peek-batch-average){.peek}し、バイアスの列も更新する
 
 ```{python}
 #| echo: true

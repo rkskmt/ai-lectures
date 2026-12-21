@@ -120,7 +120,7 @@ nn = [
 :::
 
 ::: {.caption-note}
-各層で入力の末尾に $1$ を加え、バイアスを最後の列に含む `W` を掛ける
+各層で入力の末尾に $1$ を付け足し、バイアスを最後の列に含む `W` を掛ける
 :::
 
 ::: {.caption-note .left}
@@ -169,22 +169,22 @@ def forward(nn, H):
 ## Backward：層が増えても、同じ計算の繰り返し {#peek-deep-backward}
 
 ::: {.fig width="96%"}
-![](imgs/nn-deep-backward.svg){fig-align="center" fig-alt="出力層から順に誤差を求め、縦の赤い矢印に沿って各層のパラメータの勾配を計算"}
+![](imgs/nn-deep-backward.svg){fig-align="center" fig-alt="横に隠れ層の出力への勾配、上に重み行列の勾配、下にバイアスの勾配を表示"}
 :::
 
 ::: {.caption-note}
-横の赤い矢印は手前の層に渡す勾配、縦の赤い矢印は緑で示したパラメータの勾配
+第2層の掛け算から、上に $W^{[2]}$ の勾配、左に $\mathbb{h}^{[1]}$ の勾配が出る
 :::
 
 | Backward の計算 | [2層NN](nn-multilayer.qmd#peek-backprop){.peek} | 3層NN |
 |---|---|---|
 | 出力層の `delta` | $\delta^{[2]} = p - y$ | $\delta^{[3]} = p - y$ |
-| 手前の層へ渡す `delta` | $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [\mathbb{z}^{[1]} > 0]$ | 同じ式で $\delta^{[2]}$、$\delta^{[1]}$ の順に計算 |
+| 手前の層の `delta` | $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [\mathbb{z}^{[1]} > 0]$ | 同じ式で $\delta^{[2]}$、$\delta^{[1]}$ の順に計算 |
 | パラメータの勾配 | `delta` × 接続元の値 | 同じ規則 |
 
-- `delta` を手前の層へ渡す式は、どの層でも同じ
+- 隠れ層の出力に対する勾配に、活性化関数の微分を掛ける
 
-$$\delta^{[k]} = ((W^{[k+1]})^{\mathsf T}\delta^{[k+1]}) \odot f'(\mathbb{z}^{[k]})$$
+$$\delta^{[k]} = \underbrace{(W^{[k+1]})^{\mathsf T}\delta^{[k+1]}}_{\partial\ell/\partial\mathbb{h}^{[k]}} \odot f'(\mathbb{z}^{[k]})$$
 
 ::: {.caption-note}
 - $k$：層の番号
@@ -194,6 +194,25 @@ $$\delta^{[k]} = ((W^{[k+1]})^{\mathsf T}\delta^{[k+1]}) \odot f'(\mathbb{z}^{[k
 
 ::: {.callout-important title="重要ポイント"}
 層を1つ足すごとに、`delta` を手前の層へ渡す計算が1回増える
+:::
+
+
+## 各層の重みとバイアスの勾配 {#peek-layer-gradients}
+
+[Backward の図](#peek-deep-backward){.peek}で、掛け算から上に出るのが重みの勾配、足し算から下に出るのがバイアスの勾配
+
+| 層 | 重みの勾配 | バイアスの勾配 |
+|---|---|---|
+| 出力層 | $\dfrac{\partial\ell}{\partial W^{[3]}} = \delta^{[3]} (\mathbb{h}^{[2]})^{\mathsf T}$ | $\dfrac{\partial\ell}{\partial b^{[3]}} = \delta^{[3]}$ |
+| 第2層 | $\dfrac{\partial\ell}{\partial W^{[2]}} = \delta^{[2]} (\mathbb{h}^{[1]})^{\mathsf T}$ | $\dfrac{\partial\ell}{\partial \mathbb{b}^{[2]}} = \delta^{[2]}$ |
+| 第1層 | $\dfrac{\partial\ell}{\partial W^{[1]}} = \delta^{[1]} \mathbb{x}^{\mathsf T}$ | $\dfrac{\partial\ell}{\partial \mathbb{b}^{[1]}} = \delta^{[1]}$ |
+
+::: {.caption-note}
+重みの勾配は、その層の `delta` を縦に、[Forward](#peek-deep-forward){.peek} でその層に入った値を横に並べて掛けた行列
+:::
+
+::: {.takeaway}
+[コードの `W`](#peek-deep-backward-code){.peek} にはバイアスも含むので、勾配の行列の最後の列に各ノードの `delta` が並ぶ
 :::
 
 
@@ -215,6 +234,7 @@ $$\begin{aligned}
 - $w^{[3]}_j$：第2層 $h_j$ から出力層への重み
 :::
 
+- 図には第1層の $h_1$ から出力までの道筋だけを表示（ほかの入力とバイアスは省略）
 - 各項は、道筋1本で通る段ごとの微分を、出力側から掛けたもの
    - 出力層：$p-y$
    - 接続：重み $w$
@@ -626,8 +646,8 @@ $$\mathcal{L} = \frac{1}{\mathcal{N}}\sum_{i} \left(-\log q^{(i)}\right)$$
 ::: {.table-style widths="45%,55%"}
 | 計算 | コード |
 |---|---|
-| $\dfrac{\partial \mathcal{L}}{\partial W^{[k]}} = \dfrac{1}{\mathcal{N}}\delta^{[k]}(H^{[k-1]})^{\mathsf T}$ | `layer["delta"] @ layer["H"].T / N` |
-| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[k]}}$：$\delta^{[k]}$ の行ごとの平均 | 上の積で、最後の列 |
+| $\dfrac{\partial \mathcal{L}}{\partial W^{[k]}} = \dfrac{1}{\mathcal{N}}\delta^{[k]}(H^{[k-1]})^{\mathsf T}$ | `layer["delta"] @ layer["H"].T / N` の最後の列を除いた部分 |
+| $\dfrac{\partial \mathcal{L}}{\partial \mathbb{b}^{[k]}}$：$\delta^{[k]}$ の行ごとの平均 | 上のコードで求めた行列の最後の列 |
 | $\delta^{[k]} = ((W^{[k+1]})^{\mathsf T}\delta^{[k+1]}) \odot [Z^{[k]} > 0]$ | [`backward`](#peek-deep-backward-code){.peek} のまま |
 :::
 
@@ -802,7 +822,7 @@ for layer in nn:
 |---|---|---|
 | 層の計算 | 重み付き和 → 活性化関数 | 同じ |
 | パラメータの勾配 | `delta` × 接続元の値 | 同じ |
-| 手前の層へ渡す `delta` | `delta` に重みを掛け、活性化関数の微分を掛ける | 同じ式を、層ごとに繰り返す |
+| 手前の層の `delta` | `delta` に重みを掛け、活性化関数の微分を掛ける | 同じ式を、層ごとに繰り返す |
 | 学習の1回分 | `forward` → `backward` → `update` | 同じ |
 | 出力層が組み合わせる線 | 直線 | 曲がった線 |
 | `delta` に掛かる活性化関数の微分 | 1回 | 入力側の層ほど多い |

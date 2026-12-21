@@ -173,10 +173,9 @@ plt.show()
 
 ::::
 
-1. 2つのロジスティック回帰は$x_1$、$x_2$が入力であるため統合
-2. $p_1$、$p_2$ を縦に並べる（縦にならべたんだから**層**と呼ぼう）
-3. 外からは $x$ と $p$ しかみえてないから、内部の層は**隠れ層**と呼ぼう
-4. pは$h$（[hidden]{.en} の頭文字）と改名
+- 左右の図で $x_1, x_2$ は同じ入力なので、右の図ではそれぞれの入力から接続を2本に分ける
+- 例えば $x_2$ に掛ける重みは、上の接続で $w_{12}$、下の接続で $w_{22}$
+- **隠れ層**は入力層と出力層の間にある層で、左の $p_1, p_2$ を右では $h_1, h_2$ と書く
 
 
 ## 直線2本による決定境界
@@ -499,7 +498,8 @@ p = \sigma(0.05) = 0.5125$$
 :::
 
 ::: {.caption-note}
-隠れ層と出力層の丸の中：上段は重み付き和、下段は出力
+- 隠れ層と出力層の丸の中：上段は重み付き和、下段は出力
+- $b_1, b_2$ は隠れ層のバイアス、$b^{[2]}$ は出力層のバイアス
 :::
 
 
@@ -523,7 +523,7 @@ nn = [
 - オレンジの接続で $h_2$ を求めるときの緑の数：隠れ層の `W` の2行目
 :::
 
-重みとバイアスは、[行列で計算した例](#peek-two-layer-forward-hand){.peek}と同じ値（図の緑の数）
+緑の数は、[隠れ層](#peek-two-layer-forward-hand){.peek}と[出力層](#peek-two-layer-output-hand){.peek}で使った重みとバイアス
 
 ::: {.caption-note .left}
 - `nn` の1要素が1層（`nn[0]` が隠れ層、`nn[1]` が出力層）
@@ -568,11 +568,12 @@ print(P.round(4))
 ## 求めるのは、出力層と隠れ層の `delta` {#peek-backward-plan}
 
 ::: {.fig width="85%"}
-![](imgs/nn-deltas.svg){fig-align="center" fig-alt="出力層と隠れ層の誤差から、緑で示した各パラメータに向かって勾配を計算"}
+![](imgs/nn-deltas.svg){fig-align="center" fig-alt="出力層から隠れ層へ勾配を伝え、各層の重みとバイアスの勾配を計算"}
 :::
 
 ::: {.caption-note}
-緑の文字はパラメータ、縦の赤い矢印はその勾配
+- 縦の赤い矢印：重みとバイアスに対する勾配
+- $h_1, h_2$ への赤い矢印：隠れ層の出力に対する勾配
 :::
 
 - $p$、$z_1$、$z_2$：Forward で求めた値
@@ -585,19 +586,19 @@ print(P.round(4))
 :::
 
 
-## 出力層における `delta`：いつものp-y {#peek-output-delta}
+## 出力層の `delta` は $p-y$ {#peek-output-delta}
 
 - 出力層は、[1層NN](nn-logistic.qmd#peek-backward){.peek}なので、`delta`の計算も同じ（[導出](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
 
 $$\delta^{[2]} = \frac{\partial \ell}{\partial z^{[2]}} = p - y$$
 
-- 例：ラベルを $y = 1$ とする（データは [Forward の例](#peek-two-layer-forward-hand){.peek}と同じ）
+- 例：ラベルを $y = 1$ とする（入力とパラメータは [Forward の例](#peek-two-layer-output-hand){.peek}と同じ）
 
 $$\delta^{[2]} = 0.5125 - 1 = -0.4875$$
 
 - 出力層のパラメータ（$W^{[2]}$、$b^{[2]}$）の勾配には $\delta^{[2]}$ を使う
    - パラメータの勾配 ＝ **接続の先のノード**の `delta` × 接続の元のノードの値
-- $h_1$ に向かう赤い矢印では $\delta^{[2]}$ に $w_1$ を掛け、[隠れ層の `delta`](#peek-relu-derivative){.peek} の計算に使う
+- [図の $h_1$ に向かう赤い矢印](#peek-backward-plan){.peek}では $\delta^{[2]}$ に $w_1$ を掛け、[隠れ層の `delta`](#peek-relu-derivative){.peek} の計算に使う
 
 
 ## 出力層における勾配 {#peek-output-gradient}
@@ -621,6 +622,24 @@ $$\frac{\partial \ell}{\partial W^{[2]}} = -0.4875\times(0.3\ \ \ 0) = (-0.1463\
 
 ::: {.caption-note}
 $h_2 = 0$ なので、$h_2$ から出る接続のパラメータは勾配が 0
+:::
+
+
+## 掛け算で分かれる2つの勾配 {#peek-product-gradients}
+
+[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h_2$ と $w_2$ を掛けた部分
+
+::: {.fig width="90%"}
+![](imgs/nn-branch.svg){fig-align="center" fig-alt="重みの勾配は0、隠れ層の出力に対する勾配は0.1463。ReLUの微分を掛けると誤差は0"}
+:::
+
+| 勾配を求める対象 | もう一方の入力 | 計算 |
+|---|---|---|
+| 重み $w_2$ | $h_2 = 0$ | $\dfrac{\partial\ell}{\partial w_2} = \delta^{[2]} h_2 = 0$ |
+| 隠れ層の出力 $h_2$ | $w_2 = -0.3$ | $\dfrac{\partial\ell}{\partial h_2} = \delta^{[2]} w_2 \approx 0.1463$ |
+
+::: {.takeaway}
+$h_2$ に届く勾配は正でも、$z_2=-0.1$ では [ReLU の微分](#peek-relu-derivative){.peek} が 0 なので、$\delta^{[1]}_2 = 0$
 :::
 
 
@@ -666,7 +685,7 @@ plt.show()
 ```
 
 
-## 隠れ層におけるdelta {#peek-hidden-delta-example}
+## 隠れ層の `delta` を計算 {#peek-hidden-delta-example}
 
 - 3つの微分を掛けると（$h_2$ も同じ）
 
@@ -675,7 +694,7 @@ $$\delta^{[1]}_1 = \delta^{[2]} \times w_1 \times \mathrm{ReLU}'(z_1),
 \delta^{[1]}_2 = \delta^{[2]} \times w_2 \times \mathrm{ReLU}'(z_2)$$
 
 - 例の値を入れる
-   - $w_1 = 0.5$、$w_2 = -0.3$ は、[Forward](#peek-two-layer-forward-hand){.peek}で $h_1$、$h_2$ に掛けたパラメータ
+   - $w_1 = 0.5$、$w_2 = -0.3$ は、[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h_1$、$h_2$ に掛けたパラメータ
    - $z_1 = 0.3 > 0$、$z_2 = -0.1 < 0$ なので、ReLU の微分は 1 と 0
 
 $$\delta^{[1]}_1 = -0.4875 \times 0.5 \times 1 = -0.2438$$
@@ -708,12 +727,12 @@ $$\small\frac{\partial \ell}{\partial W^{[1]}}
 \frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$$
 
 ::: {.fig width="85%"}
-![](imgs/nn-gradients.svg){fig-align="center" fig-alt="各乗算点から赤の矢印の先にパラメータの勾配を表示"}
+![](imgs/nn-gradients.svg){fig-align="center" fig-alt="縦の矢印に各パラメータの勾配、横の矢印に隠れ層の出力への勾配を表示"}
 :::
 
 ::: {.caption-note}
-- 丸の中：出力層と隠れ層の `delta`
-- 縦の赤い矢印の先：[Forward の図](#peek-two-layer-output-hand){.peek}で同じ位置にあるパラメータの勾配
+- 縦の赤い矢印：[Forward の図](#peek-two-layer-output-hand){.peek}で同じ位置にあるパラメータの勾配
+- 隠れ層に届く $\partial\ell/\partial h_j$ に ReLU の微分を掛けた値が、丸の中の $\delta^{[1]}_j$
 :::
 
 ::: {.takeaway}
