@@ -249,27 +249,6 @@ def two_layers(view):
     g.save(view)
 
 
-def branch():
-    """Expand the second output connection to distinguish its two derivatives."""
-    g = Diagram(1000, 280)
-    g.text(467, 24, "∂ℓ/∂w₂[2] = h₂[1] × δ[2] = 0", 24, RED)
-    g.path("M467 125V48", RED)
-    g.text(489, 91, "w₂[2] = −0.3", 22, GREEN, "start")
-    g.box(845, 140, "δ[2] ≈ −0.4875", 241, OUTPUT)
-    g.path("M723 140H482", RED)
-    g.parts.append('<circle cx="467" cy="140" r="13" fill="white" stroke="#123ba2" stroke-width="2"/>')
-    g.text(467, 140, "×", 22, BLUE)
-    g.path("M452 140H197", RED)
-    g.text(324, 112, "∂ℓ/∂h₂[1] ≈ 0.1463", 23, RED)
-    g.text(324, 169, "h₂[1] = 0", 22, INK)
-    g.box(118, 140, "ReLU", 152, HIDDEN)
-    g.text(118, 86, "z₂[1] = −0.1", 22)
-    g.path("M118 176V220", RED)
-    g.text(118, 248, "δ₂[1] = 0", 24, RED)
-    g.text(146, 202, "× ReLU′(z₂[1])", 21, RED, "start")
-    g.save("branch")
-
-
 def paths():
     g = Diagram(1040, 353)
     for y, side, color, middle, first, last in (
@@ -357,31 +336,6 @@ def structure(deep):
     g.save("three-layers" if deep else "connected")
 
 
-def summary():
-    """As in the two-layer views, an arrow carries the gradient of the value it
-    leads back to, and the hidden δ multiplies it by the ReLU derivative."""
-    g = Diagram(1050, 290)
-    for y, depth, delta in ((69, "1 layer", "δ"), (199, "2 layers", "δ[2]")):
-        g.text(80, y, depth)
-        g.box(930, y, "Loss ℓ")
-        g.node(680, y, delta, OUTPUT, 45)
-        g.path(f"M866 {y}H728", RED)
-        g.text(797, y-25, "∂ℓ/∂p", 21, RED)
-        g.text(680, y+57, "Output", 18)
-    g.node(210, 199, "δ[1]", HIDDEN, 45)
-    g.text(210, 256, "Hidden", 18)
-    g.path("M633 199H332", RED)
-    g.text(482, 171, "∂ℓ/∂𝕙[1] = (W[2])ᵀ δ[2]", 21, RED)
-    # The ReLU derivative comes from Forward's z, so it enters in Forward's colour.
-    # A dot in the junction circle makes ⊙, as the × and + junctions are circled operators.
-    g.parts.append(f'<circle cx="318" cy="199" r="11" fill="white" stroke="{BLUE}" stroke-width="2"/>')
-    g.parts.append(f'<circle cx="318" cy="199" r="2.6" fill="{BLUE}"/>')
-    g.path("M318 239V212")
-    g.text(318, 257, "[𝕫[1] > 0]", 21)
-    g.path("M305 199H258", RED)
-    g.save("backprop")
-
-
 def depth():
     g = Diagram(1040, 132)
     g.box(78, 77, "Input", 136, INPUT)
@@ -402,10 +356,8 @@ if __name__ == "__main__":
         two_layers(view)
     structure(False)
     structure(True)
-    summary()
     depth()
     paths()
-    branch()
     layers("matrix", ("ReLU", "σ"))
     layers("deep", ("ReLU", "ReLU", "σ"))
     layers("deep-backward", ("ReLU", "ReLU", "σ"), backward=True)

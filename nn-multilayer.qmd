@@ -289,7 +289,6 @@ plt.show()
 
 - 隠れ層のノードには、σ の代わりに ReLU（[Rectified Linear Unit]{.en}）がよく使われる
   - 読み方：「レルゥ / レリュー」（reh-loo / rel-you）
-- $z = 0$ の1点だけは微分できない問題があるが0とすることで回避可能（[ReLU の微分](#peek-relu-derivative){.peek}）
 
 $$\mathrm{ReLU}(z) = \max(0,\ z)$$
 
@@ -300,14 +299,20 @@ $$\mathrm{ReLU}(z) = \max(0,\ z)$$
 zz = np.linspace(-4, 4, 200)
 plt.figure(figsize=(5.2, 2.8))
 plt.plot(zz, np.maximum(0, zz), color="#e74c3c", lw=2.5)
+plt.plot([0], [0], "o", color="#2c3e50", ms=6, zorder=3)
 plt.axhline(0, color="gray", lw=0.5); plt.axvline(0, color="gray", lw=0.5)
-plt.text(-2.3, 0.35, "0 if negative", ha="center", fontsize=10)
-plt.text(2.0, 2.9, "unchanged if positive", ha="right", fontsize=10)
+plt.text(-2.3, 0.45, "0 if negative\n(slope 0)", ha="center", va="bottom", fontsize=10)
+plt.text(2.0, 2.6, "unchanged if positive\n(slope 1)", ha="right", va="bottom", fontsize=10)
+plt.text(0.4, 0.05, "not differentiable", va="bottom", fontsize=9)
 plt.xlabel("$z$"); plt.ylabel("ReLU($z$)")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
+
+::: {.caption-note}
+$z = 0$ の1点だけは微分できないので、実装ではそこの傾きを 0 とする
+:::
 
 ```{python}
 #| echo: true
@@ -567,15 +572,17 @@ print(P.round(4))
 :::
 
 
-## 求めるのは、出力層と隠れ層の `delta` {#peek-backward-plan}
+## まず求めるべきは「出力層」と「隠れ層」におけるそれぞれの `delta` {#peek-backward-plan}
+
+deltaさえ求めれば、あとは勾配にして更新するだけ
 
 ::: {.fig width="85%"}
-![](imgs/nn-deltas.svg){fig-align="center" fig-alt="出力層から隠れ層へ勾配を伝え、各層の重みとバイアスの勾配を計算"}
+![](imgs/nn-deltas.svg){fig-align="center" fig-alt="δ[2] から δ[1] を求め、層ごとに重みとバイアスの勾配を計算"}
 :::
 
 ::: {.caption-note}
 - 縦の赤い矢印：重みとバイアスに対する勾配
-- $h^{[1]}_1, h^{[1]}_2$ への赤い矢印：隠れ層の出力に対する勾配
+- $h^{[1]}_1, h^{[1]}_2$ への赤い矢印：出力層から渡す値（隠れ層で `delta` を求めるために使う）
 :::
 
 - $p$、$z^{[1]}_1$、$z^{[1]}_2$：Forward で求めた値
@@ -588,7 +595,7 @@ print(P.round(4))
 :::
 
 
-## 出力層の `delta` は $p-y$ {#peek-output-delta}
+## まず出力層の `delta`（$\delta^{[2]}$） は $p-y$で簡単に求まる {#peek-output-delta}
 
 - 出力層は、[1層NN](nn-logistic.qmd#peek-backward){.peek}なので、`delta`の計算も同じ（[導出](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
 
@@ -598,58 +605,12 @@ $$\delta^{[2]} = \frac{\partial \ell}{\partial z^{[2]}} = p - y$$
 
 $$\delta^{[2]} \approx 0.5125 - 1 = -0.4875$$
 
-- 出力層のパラメータ（$W^{[2]}$、$b^{[2]}$）の勾配には $\delta^{[2]}$ を使う
-   - パラメータの勾配 ＝ **接続の先のノード**の `delta` × 接続の元のノードの値
-- [図の $h^{[1]}_1$ に向かう赤い矢印](#peek-backward-plan){.peek}では $\delta^{[2]}$ に $w^{[2]}_1$ を掛け、[隠れ層の `delta`](#peek-relu-derivative){.peek} の計算に使う
+[図の $h^{[1]}_1$ に向かう赤い矢印](#peek-backward-plan){.peek}では $\delta^{[2]}$ に $w^{[2]}_1$ を掛け、隠れ層で `delta` を求めるのに使う
 
 
-## 出力層における勾配 {#peek-output-gradient}
+## 隠れ層の `delta`（$\delta^{[1]}_1$） は、$\delta^{[2]} \times w^{[2]}_j \times$ ReLU の微分 {#peek-relu-derivative}
 
-パラメータの勾配は、[1層NN](nn-logistic.qmd#peek-backward){.peek}と同じく `delta` × 接続元の値
-
-$$\frac{\partial \ell}{\partial w^{[2]}_1} = \delta^{[2]}h^{[1]}_1, \qquad
-\frac{\partial \ell}{\partial w^{[2]}_2} = \delta^{[2]}h^{[1]}_2, \qquad
-\frac{\partial \ell}{\partial b^{[2]}} = \delta^{[2]}$$
-
-- $w^{[2]}_1$、$w^{[2]}_2$ の勾配を横に並べると $\dfrac{\partial \ell}{\partial W^{[2]}} = \delta^{[2]}(\mathbb{h}^{[1]})^{\mathsf T}$
-
-::: {.caption-note}
-$(\mathbb{h}^{[1]})^{\mathsf T}$：$\mathbb{h}^{[1]}$ の[転置](notation.qmd#peek-transpose){.peek}（縦に並んだ値を横に並べる）
-:::
-
-- 例の値を入れる
-
-$$\frac{\partial \ell}{\partial W^{[2]}} \approx -0.4875\times(0.3\ \ \ 0) \approx (-0.1463\ \ \ 0)$$
-
-$$\frac{\partial \ell}{\partial b^{[2]}} \approx -0.4875$$
-
-::: {.caption-note}
-$h^{[1]}_2 = 0$ なので、$h^{[1]}_2$ から出る接続のパラメータは勾配が 0
-:::
-
-
-## 掛け算で分かれる2つの勾配 {#peek-product-gradients}
-
-[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h^{[1]}_2$ と $w^{[2]}_2$ を掛けた部分
-
-::: {.fig width="90%"}
-![](imgs/nn-branch.svg){fig-align="center" fig-alt="重みの勾配は0、隠れ層の出力に対する勾配は0.1463。ReLUの微分を掛けると誤差は0"}
-:::
-
-| 勾配を求める対象 | もう一方の入力 | 計算 |
-|---|---|---|
-| 重み $w^{[2]}_2$ | $h^{[1]}_2 = 0$ | $\dfrac{\partial\ell}{\partial w^{[2]}_2} = \delta^{[2]} h^{[1]}_2 = 0$ |
-| 隠れ層の出力 $h^{[1]}_2$ | $w^{[2]}_2 = -0.3$ | $\dfrac{\partial\ell}{\partial h^{[1]}_2} = \delta^{[2]} w^{[2]}_2 \approx 0.1463$ |
-
-::: {.takeaway}
-$h^{[1]}_2$ に届く勾配は正でも、$z^{[1]}_2=-0.1$ では [ReLU の微分](#peek-relu-derivative){.peek} が 0 なので、$\delta^{[1]}_2 = 0$
-:::
-
-
-## 隠れ層の `delta` は、$\delta^{[2]} \times w^{[2]}_j \times$ ReLU の微分 {#peek-relu-derivative}
-
-- $\delta^{[1]}$ も、[出力層の `delta`](#peek-output-delta){.peek}と同じく、Loss を重み付き和で微分したもの
-- [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、出力層から順に微分の積に分ける
+$\delta^{[1]}$ も [NN の図](#peek-backward-plan){.peek}にある $\delta^{[2]}$ と同じく Loss を重み付き和で微分したもので、[連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で微分の積に分けられる
 
 $$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z^{[1]}_1}
 = \frac{\partial \ell}{\partial z^{[2]}}\,\frac{\partial z^{[2]}}{\partial h^{[1]}_1}\,\frac{\partial h^{[1]}_1}{\partial z^{[1]}_1}$$
@@ -658,83 +619,100 @@ $$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z^{[1]}_1}
 $z^{[1]}_1$：$h^{[1]}_1$ の重み付き和（$\mathbb{z}^{[1]}$ の上の要素）、$h^{[1]}_1 = \mathrm{ReLU}(z^{[1]}_1)$
 :::
 
-- 1つ目は、出力層の `delta`
+- 左の項：出力層の `delta`（$\delta^{[2]}$）そのもの
 
 $$\frac{\partial \ell}{\partial z^{[2]}} = \delta^{[2]}$$
 
-- 2つ目は、$W^{[2]} = (w^{[2]}_1\ \ \ w^{[2]}_2)$ と書くと
+- 中の項：$W^{[2]} = (w^{[2]}_1\ \ \ w^{[2]}_2)$ と書くと
 
 $$z^{[2]} = w^{[2]}_1h^{[1]}_1 + w^{[2]}_2h^{[1]}_2 + b^{[2]}$$
 
 $$\frac{\partial z^{[2]}}{\partial h^{[1]}_1} = w^{[2]}_1$$
 
-- 3つ目は、ReLU の微分：$z^{[1]}_1 > 0$ なら 1、$z^{[1]}_1 < 0$ なら 0
-   - $z^{[1]}_1 = 0$ は微分できないが実装では 0 とする
-
-```{python}
-#| echo: false
-#| fig-align: center
-#| classes: fig-small
-zz = np.linspace(-4, 4, 200)
-plt.figure(figsize=(5.2, 2.6))
-plt.plot(zz, np.maximum(0, zz), color="#e74c3c", lw=2.5)
-plt.axhline(0, color="gray", lw=0.5); plt.axvline(0, color="gray", lw=0.5)
-plt.text(-2.2, 0.4, "slope 0", ha="center", fontsize=11)
-plt.text(1.9, 2.9, "slope 1", ha="right", fontsize=11)
-plt.xlabel("$z^{[1]}_1$"); plt.ylabel("$h^{[1]}_1 = \\mathrm{ReLU}(z^{[1]}_1)$")
-plt.grid(True, alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
+- 右の項：[ReLU の微分](#peek-relu-definition){.peek}：$z^{[1]}_1 > 0$ なら 1、$z^{[1]}_1 < 0$ なら 0
 
 
-## 隠れ層の `delta` を計算 {#peek-hidden-delta-example}
 
-- 3つの微分を掛けると（$h^{[1]}_2$ も同じ）
+## 隠れ層の `delta`（$\delta^{[1]}_1$） を実際に計算 {#peek-hidden-delta-example}
+前ページの3項の微分を掛けると（$h^{[1]}_2$ も同じ）以下のような単純な式になる。
 
 $$\begin{aligned}
 \delta^{[1]}_1 &= \delta^{[2]} \times w^{[2]}_1 \times \mathrm{ReLU}'(z^{[1]}_1) \\
 \delta^{[1]}_2 &= \delta^{[2]} \times w^{[2]}_2 \times \mathrm{ReLU}'(z^{[1]}_2)
 \end{aligned}$$
 
-- 例の値を入れる
-   - $w^{[2]}_1 = 0.5$、$w^{[2]}_2 = -0.3$ は、[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h^{[1]}_1$、$h^{[1]}_2$ に掛けたパラメータ
-   - $z^{[1]}_1 = 0.3 > 0$、$z^{[1]}_2 = -0.1 < 0$ なので、ReLU の微分は 1 と 0
+実際に値（[Forward の図](#peek-two-layer-output-hand){.peek}）を入れてみると
+
+- $w^{[2]}_1 = 0.5$、$w^{[2]}_2 = -0.3$、$z^{[1]}_1 = 0.3$、$z^{[1]}_2 = -0.1$
+- $z^{[1]}_1 > 0$、$z^{[1]}_2 < 0$ なので、ReLU の微分は 1 と 0
 
 $$\delta^{[1]}_1 \approx -0.4875 \times 0.5 \times 1 \approx -0.2438$$
 
 $$\delta^{[1]}_2 = \delta^{[2]} \times (-0.3) \times 0 = 0$$
 
+
+## deltaが全て求まったので、いよいよ勾配の計算（簡単）
+
+[1層NN](nn-logistic.qmd#peek-backward){.peek}と同じように、同じ層のパラメータと `delta` を掛けるだけ。
+
+$$\frac{\partial \ell}{\partial w^{[k]}} = \delta^{[k]} \times \text{接続元の値}$$
+
 ::: {.caption-note}
-- 縦に並べると：$\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [\mathbb{z}^{[1]} > 0] \approx \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$
-- $\odot$：同じ位置の要素どうしの掛け算
-- $[\mathbb{z}^{[1]} > 0]$：$\mathbb{z}^{[1]}$ の要素が正の位置は 1、それ以外は 0
-- ギリシャ文字は、縦に並んだ値でも細字の小文字で書く
+$[k]$：層の番号
+:::
+
+- 出力層：接続元は、隠れ層の出力 $h^{[1]}_1$、$h^{[1]}_2$
+
+$$\frac{\partial \ell}{\partial w^{[2]}_1} = \delta^{[2]}h^{[1]}_1, \qquad
+\frac{\partial \ell}{\partial w^{[2]}_2} = \delta^{[2]}h^{[1]}_2, \qquad
+\frac{\partial \ell}{\partial b^{[2]}} = \delta^{[2]}$$
+
+- 隠れ層：接続元は、入力 $x_1$、$x_2$
+
+$$\frac{\partial \ell}{\partial w^{[1]}_{j1}} = \delta^{[1]}_j x_1, \qquad
+\frac{\partial \ell}{\partial w^{[1]}_{j2}} = \delta^{[1]}_j x_2, \qquad
+\frac{\partial \ell}{\partial b^{[1]}_j} = \delta^{[1]}_j$$
+
+::: {.caption-note}
+- $w^{[1]}_{j1}$、$w^{[1]}_{j2}$：[NN の図](#peek-backward-plan){.peek}にある $w^{[1]}_{11}$〜$w^{[1]}_{22}$（$j$ はノードの番号）
+- [$b$ は、常に 1 の入力に掛かる重み](logistic-regression.qmd#peek-bias-as-input){.peek}なので、$b$ の勾配は `delta` × 1
 :::
 
 
+## 各層の勾配を行列で計算 {#peek-all-gradients}
 
+パラメータと同じ位置に勾配を並べる
 
-## 隠れ層における勾配：$\delta^{[1]}$ × 接続元の値 {#peek-all-gradients}
+$$\frac{\partial \ell}{\partial W^{[2]}} = \delta^{[2]}(\mathbb{h}^{[1]})^{\mathsf T}, \qquad
+\frac{\partial \ell}{\partial W^{[1]}} = \delta^{[1]}\mathbb{x}^{\mathsf T}$$
 
-- パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
+::: {.caption-note}
+$(\mathbb{h}^{[1]})^{\mathsf T}$、$\mathbb{x}^{\mathsf T}$：[転置](notation.qmd#peek-transpose){.peek}（縦に並んだ値を横に並べる）
+:::
 
-$$\frac{\partial \ell}{\partial w^{[1]}_{jk}} = \delta^{[1]}_j x_k, \qquad
-\frac{\partial \ell}{\partial b^{[1]}_j} = \delta^{[1]}_j$$
+- 値を代入して計算してみる
 
-$W^{[1]}$ の各要素と同じ位置に勾配を並べる。バイアスの勾配はノードごとの誤差に等しい。
+$$\frac{\partial \ell}{\partial W^{[2]}} \approx -0.4875\times(0.3\ \ \ 0) \approx (-0.1463\ \ \ 0)$$
+
+$$\frac{\partial \ell}{\partial b^{[2]}} \approx -0.4875$$
 
 $$\begin{aligned}
 \frac{\partial \ell}{\partial W^{[1]}}
-&= \delta^{[1]}\mathbb{x}^{\mathsf T} \\
 &\approx \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}(1.0\ \ \ 0.5)
 = \begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix} \\[0.5em]
 \frac{\partial \ell}{\partial \mathbb{b}^{[1]}}
 &= \delta^{[1]} \approx \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}
 \end{aligned}$$
 
+::: {.caption-note}
+勾配 ＝ `delta` × 接続元の値 なので、片方が 0 なら勾配も 0
+
+- $w^{[2]}_2$：接続元の値 $h^{[1]}_2$ が 0
+- $w^{[1]}_{21}$、$w^{[1]}_{22}$、$b^{[1]}_2$：`delta` の $\delta^{[1]}_2$ が 0
+:::
+
 ::: {.fig width="85%"}
-![](imgs/nn-gradients.svg){fig-align="center" fig-alt="縦の矢印に各パラメータの勾配、横の矢印に隠れ層の出力への勾配を表示"}
+![](imgs/nn-gradients.svg){fig-align="center" fig-alt="縦の矢印に各パラメータの勾配、横の矢印に隠れ層へ渡す値を表示"}
 :::
 
 ::: {.caption-note}
@@ -744,27 +722,6 @@ $$\begin{aligned}
 
 ::: {.takeaway}
 勾配は、パラメータと同じ形の行列になる
-:::
-
-
-## バックプロパゲーション（[Backpropagation]{.en}） {#peek-backprop}
-
-::: {.fig width="84%"}
-![](imgs/nn-backprop.svg){fig-align="center" fig-alt="出力層の誤差から隠れ層の出力への勾配を求めて、ReLUの微分を掛ける"}
-:::
-
-| Backward の計算 | [1層NN](nn-logistic.qmd#peek-backward){.peek} | 2層NN |
-|---|---|---|
-| 出力層の `delta` | $\delta = p - y$ | $\delta^{[2]} = p - y$ |
-| パラメータの勾配 | `delta` × 接続の元のノードの値 | 同じ規則 |
-| 手前の層の `delta` | なし（手前は入力層） | $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [\mathbb{z}^{[1]} > 0]$ |
-
-::: {.callout-important title="重要ポイント"}
-1層NNの Backward に加わるのは、`delta` を手前の層へ渡す計算
-:::
-
-::: {.takeaway}
-**バックプロパゲーション（[backpropagation]{.en}、誤差逆伝播法）**：出力側から順に[連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}を使い、すべてのパラメータの勾配を求める方法
 :::
 
 
@@ -806,10 +763,22 @@ $p$ がラベルの $y = 1$ に近づき、Loss が下がった
 :::
 
 
+## （まとめ）2層NNの Backward と Update の流れ {#peek-backward-flow}
+
+1. [出力層の `delta`](#peek-output-delta){.peek}：$\delta^{[2]} = p - y$
+2. [隠れ層の `delta`](#peek-relu-derivative){.peek}：$\delta^{[1]}_j = \delta^{[2]} \times w^{[2]}_j \times \mathrm{ReLU}'(z^{[1]}_j)$
+3. パラメータの勾配：どの層も `delta` × 接続元の値
+4. [Update](#peek-update-check){.peek}：各層で $W \leftarrow W - \alpha\dfrac{\partial \ell}{\partial W}$（$b$ も同じ）
+
+::: {.takeaway}
+更新は最後：$\delta^{[1]}$ は、更新前の $W^{[2]}$ で求める
+:::
+
+
 ## {background-color="white" .center .break-slide}
 
 ::: {.break-title}
-`backward` を実装して学習する
+`backward` の実装
 :::
 
 
@@ -981,7 +950,7 @@ plt.show()
 
 ::: {.caption-note}
 - 灰色の線：ノードごとの直線（$z = 0$）
-- パラメータは勾配降下法で学習した値（勾配の求め方：[バックプロパゲーション](#peek-backprop){.peek}）
+- パラメータは勾配降下法で学習した値（勾配の求め方：[Backward](#peek-backward-flow){.peek}）
 - 乱数で決めた重みの初期値は、幅ごとに異なる
 :::
 
@@ -1073,10 +1042,10 @@ DNN（[Deep Neural Network]{.en}）：隠れ層を2つ以上重ねたNN
 - 2層NNの Forward：$\mathbb{z}^{[1]} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}$ → $\mathbb{h}^{[1]} = \mathrm{ReLU}(\mathbb{z}^{[1]})$ → $z^{[2]} = W^{[2]}\mathbb{h}^{[1]} + b^{[2]}$ → $p = \sigma(z^{[2]})$
    - 右肩の $[1]$、$[2]$ は層の番号
    - 行列の行はノード
-- バックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
-   - 出力層の `delta2` は、1層NNと同じ $p - y$
-   - 隠れ層の `delta1`：`delta2` に出力層のパラメータを掛け、ReLU の微分（0 か 1）を掛ける
-   - パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
+- 2層NNの Backward：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める
+   - 出力層の $\delta^{[2]}$ は、1層NNと同じ $p - y$
+   - 隠れ層の $\delta^{[1]}$：$\delta^{[2]}$ に出力層の重みを掛け、ReLU の微分（0 か 1）を掛ける
+   - パラメータの勾配 ＝ 同じ層の `delta` × 接続元の値
 - ReLU を使う隠れ層では、ノードを増やすと、より多くの線分を組み合わせた決定境界を表せる
 - 幅：同じ層に並ぶノードの数
 
