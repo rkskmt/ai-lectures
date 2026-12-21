@@ -668,6 +668,8 @@ def update(nn, lr):
 - [1件ずつの `weighted_sum`](#peek-deep-forward){.peek}からの変更点：1を1つ足す代わりに、件数分の1を並べた行を足す
 - [1件ずつの `update`](#peek-deep-backward-code){.peek}からの変更点：`delta @ H.T` で各データの勾配を足し、件数で割って平均にする
 - `forward` と `backward` はそのままでOK
+- この2つで置き換えた後は、1件だけ計算するときも1列の行列を `forward` に渡す
+   - `X[i]`（形 `(2,)`）ではなく `X[i:i + 1].T`（形 `(2, 1)`）
 :::
 
 
@@ -866,12 +868,12 @@ nn = [
                     [1.0, -0.5, 0.0]])},    # 第3層
     {"W": np.array([[1.0, -1.0, 0.0]])},    # 出力層
 ]
-x = np.array([1.0, 2.0])
-y = 0    # ラベル
+Xb = np.array([[1.0, 2.0]])    # 1件だけのバッチ（1行が1データ）
+yb = np.array([0])             # ラベル
 ```
 
-1. 1件ずつの [`forward`](#peek-deep-forward){.peek} と [`backward`](#peek-deep-backward-code){.peek} を実行し、各層の `Z` と `delta` を表示
-2. 各層の勾配（`delta` × 接続元の値）を表示し、0 になった行を特定
+1. [`forward`](#peek-deep-forward){.peek} と [`backward`](#peek-deep-backward-code){.peek} を実行し（`Xb.T`、[バッチ版の `weighted_sum`](#peek-batch-code){.peek} を使う）、各層の `Z` と `delta` を表示
+2. 各層の勾配（[`delta` × 接続元の値](#peek-batch-average){.peek}）を表示し、0 になった行を特定
 3. 手順2の行が 0 になった理由を、各隠れ層の `Z` の符号から説明
 4. ある隠れ層のノードがすべて $z \le 0$ になったとき、それより入力側の層の勾配がどうなるかを、`backward` の式から説明
 
