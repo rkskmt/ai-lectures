@@ -1,5 +1,5 @@
 ---
-title: "手書き文字分類"
+title: "多クラス分類"
 subtitle: "NumPy で書いたNNで手書きの数字を読む"
 ---
 
@@ -140,12 +140,10 @@ X_test = to_matrix(x_test)      # 1万行784列
 import json
 
 with open("data/model.json", encoding="utf-8") as model_file:
-    demo_model = json.load(model_file)
-demo_W1, demo_b1, demo_W2, demo_b2 = (
-    np.array(demo_model[key]) for key in ("W1", "b1", "W2", "b2")
-)
-demo_h = np.maximum(0, demo_W1 @ (img0.reshape(-1, 1) / 255) + demo_b1)
-demo_z = (demo_W2 @ demo_h + demo_b2).ravel()
+    demo_nn = json.load(model_file)
+demo_hidden, demo_output = (np.array(layer["W"]) for layer in demo_nn)    # each W ends with its b column
+demo_h = np.maximum(0, demo_hidden @ np.append(img0.reshape(-1) / 255, 1.0))
+demo_z = demo_output @ np.append(demo_h, 1.0)
 digit = int(frozen["first16_label"][0])
 
 fig, ax = plt.subplots(figsize=(11.4, 4.9))
@@ -355,26 +353,31 @@ H -> O: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28 }
 O -> P: "softmax"
 ```
 
-[出力層の各ノード](#peek-mnist-structure){.peek}に重みが128個ずつあるので、10個のノードの重みを行ごとに並べた `W2` の形は $(10,\ 128)$。
+[出力層の各ノード](#peek-mnist-structure){.peek}に重みが128個ずつと b が1個あるので、10個のノードの分を行ごとに並べた出力層の `W` の形は $(10,\ 129)$。
 
 ```{python}
 #| echo: true
 def relu(Z):
     return np.maximum(0, Z)
 
-def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）
-    H = relu(Z1)         # 隠れ層の出力
-    Z2 = W2 @ H + b2     # 出力層の重み付き和
-    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）
-    return Z1, H, Z2, P    # Z2 は Loss、P は予測と逆伝播に使う
+def weighted_sum(layer, H):
+    ones = np.ones((1, H.shape[1]))          # 1 を横に並べた1行（データの件数だけ）
+    layer["H"] = np.vstack([H, ones])        # H の下に、b に掛ける1の行を足す
+    layer["Z"] = layer["W"] @ layer["H"]
+    return layer["Z"]
+
+def forward(nn, H):
+    for layer in nn[:-1]:                    # 隠れ層：重み付き和 → ReLU
+        H = relu(weighted_sum(layer, H))
+    return softmax(weighted_sum(nn[-1], H))  # 出力層：重み付き和 → softmax（σ から書き換えた）
 ```
 
 ::: {.caption-note .left}
-[3層NNのバッチ版](nn-deep.qmd#peek-batch-code){.peek}から隠れ層を1つ減らす。出力層では10個の重み付き和から確率を求める
+- [`weighted_sum`](nn-deep.qmd#peek-batch-code){.peek}は、データをまとめて計算するバッチ版
+- [`forward`](nn-deep.qmd#peek-deep-forward){.peek}は、出力層の σ を softmax に替えただけ
 :::
 
-- `Z2` と `P` はともに「クラス数 × 件数」。各列が1件分
+- `P` と出力層の `Z` はともに「クラス数 × 件数」。各列が1件分
 
 
 ## {background-color="white" .center .break-slide}
@@ -668,15 +671,29 @@ _draw_architecture()
 ::: {.table-style widths="16%,18%,66%"}
 | パラメータ | 形 | 中身 |
 |---|---|---|
-| `W1` | (128, 784) | 隠れ層のノード1個につき、784個の重みを1行に並べる |
-| `b1` | (128, 1) | 隠れ層のノード1個につき、バイアス1個 |
-| `W2` | (10, 128) | 出力層のノード1個につき、128個の重みを1行に並べる |
-| `b2` | (10, 1) | 出力層のノード1個につき、バイアス1個 |
+| 隠れ層の `W` | (128, 785) | 隠れ層のノード1個につき、784個の重みと b を1行に並べる |
+| 出力層の `W` | (10, 129) | 出力層のノード1個につき、128個の重みと b を1行に並べる |
 :::
 
 ::: {.caption-note}
 学習で更新するのは、この表のパラメータ
 :::
+
+各層の `W` は、[層のノード数から学習前のNNを作る関数](nn-deep.qmd#peek-make-nn){.peek}で用意する
+
+```{python}
+#| echo: true
+def make_nn(sizes):                      # sizes：各層のノード数（入力から出力まで）
+    rng = np.random.default_rng(0)
+    nn = []
+    for k in range(len(sizes) - 1):
+        n_in = sizes[k]
+        n_out = sizes[k + 1]
+        W = np.zeros((n_out, n_in + 1))                               # 最後の列は b（0 のまま）
+        W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in), (n_out, n_in))   # 入力が多い層ほど小さい乱数にする
+        nn.append({"W": W})
+    return nn
+```
 
 
 ## ラベルを one-hot にする {#peek-one-hot}
@@ -716,23 +733,20 @@ _show("onehot_lines")
 
 ```{python}
 #| echo: true
-def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y.T                          # 出力層の delta（Y.T は1列が1データ）
-    d_W2 = delta2 @ H.T / len(X)              # まとめたデータの平均
-    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
+def backward(nn, P, Y):
+    nn[-1]["delta"] = P - Y.T                # 出力層の delta（Y.T は1列が1データ）
+    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す
+        nn[-i - 1]["delta"] = (nn[-i]["W"][:, :-1].T @ nn[-i]["delta"]) * (nn[-i - 1]["Z"] > 0)
 
-    delta1 = (W2.T @ delta2) * (Z1 > 0)       # 隠れ層の delta（Z1 > 0 の位置だけ残す）
-    d_W1 = delta1 @ X / len(X)                # 第1層の入力 X.T を転置すると X に戻る
-    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
-    return d_W1, d_b1, d_W2, d_b2
-
-def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
-    W1 = W1 - lr * d_W1
-    b1 = b1 - lr * d_b1
-    W2 = W2 - lr * d_W2
-    b2 = b2 - lr * d_b2
-    return W1, b1, W2, b2
+def update(nn, lr):
+    for layer in nn:
+        N = layer["H"].shape[1]              # まとめたデータの数（H の列数）
+        layer["W"] = layer["W"] - lr * layer["delta"] @ layer["H"].T / N
 ```
+
+::: {.caption-note .left}
+[`backward`](nn-deep.qmd#peek-deep-backward-code){.peek}と[バッチ版の `update`](nn-deep.qmd#peek-batch-code){.peek}から、変わるのは出力層の `delta` の1行だけ（`y` が one-hot の `Y` になる）
+:::
 
 
 ## 予測：確率が最大のクラスを選ぶ {#peek-argmax}
@@ -835,42 +849,6 @@ $\sum_j e^{u_j}$ は 1 以上なので、どのクラスの $\log p_k$ も有限
 :::
 
 
-## 重みの初期値：標準偏差 1 と 0.01 を比べる {#peek-mnist-init}
-
-- [2クラスの点のNN](nn-multilayer.qmd#peek-numpy-nn-train){.peek}と同じ標準偏差 1 の乱数と、標準偏差 0.01 の乱数で初期化し、学習前の Forward を比べる
-
-```{python}
-#| echo: true
-#| eval: false
-for scale in [1.0, 0.01]:
-    rng = np.random.default_rng(0)
-    W1 = rng.normal(0, scale, (128, 784))    # 入力784個 → 隠れ層128個
-    b1 = np.zeros((128, 1))
-    W2 = rng.normal(0, scale, (10, 128))     # 隠れ層128個 → 出力10個
-    b2 = np.zeros((10, 1))
-
-    Xb, Yb = X_train[:128], Y_train[:128]
-    Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-    print(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
-          f"| loss: {np.mean(cross_entropy(Yb, Z2)):.2f}")
-```
-
-```{python}
-#| echo: false
-_show("init_lines")
-```
-
-::: {.callout-note title="結果"}
-- 標準偏差 1：ノード1個が数百個の入力を足すので、重み付き和が大きくなる
-   - ソフトマックスが 0 か 1 に近い確率を出し、外れたデータの Loss が大きい
-- 標準偏差 0.01：Loss は $\log 10 \approx 2.30$（10クラスに同じ確率を出したときの値）とほぼ同じ
-:::
-
-::: {.takeaway}
-入力の数が多い層では、重みを小さい乱数で初期化する
-:::
-
-
 ## ミニバッチで学習する {#peek-mnist-train}
 
 - 学習に使う画像は5万枚あり、フルバッチでは1エポックに1回しか更新できない
@@ -879,28 +857,22 @@ _show("init_lines")
 ```{python}
 #| echo: true
 #| eval: false
-rng = np.random.default_rng(0)
-W1 = rng.normal(0, 0.01, (128, 784))
-b1 = np.zeros((128, 1))
-W2 = rng.normal(0, 0.01, (10, 128))
-b2 = np.zeros((10, 1))
+nn = make_nn([784, 128, 10])                 # 入力784個 → 隠れ層128個 → 出力10個
 lr = 0.5
 batch_size = 128
-idx = np.arange(len(X_train))                    # 画像の番号 0〜49999
 
 for epoch in range(5):
-    rng.shuffle(idx)                             # 番号をランダムに並べ替える
     loss_sum = 0.0
     for start in range(0, len(X_train), batch_size):
-        batch = idx[start:start + batch_size]    # 128枚分の番号
-        Xb, Yb = X_train[batch], Y_train[batch]
-        Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-        loss_sum += np.sum(cross_entropy(Yb, Z2))
-        d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
-        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+        Xb = X_train[start:start + batch_size]   # 128枚ずつ順に取り出す
+        Yb = Y_train[start:start + batch_size]
+        P = forward(nn, Xb.T)                    # Xb.T：1列が1枚
+        loss_sum += np.sum(cross_entropy(Yb, nn[-1]["Z"]))   # 表示用（更新には使わない）
+        backward(nn, P, Yb)
+        update(nn, lr)
 
     # 学習に使っていない検証データで正答率を測る
-    Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
+    P = forward(nn, X_val.T)
     acc = np.mean(np.argmax(P, axis=0) == y_val)
     print(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
 ```
@@ -929,7 +901,7 @@ _show("epoch_lines")
 ```{python}
 #| echo: true
 #| eval: false
-Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
+P = forward(nn, X_test.T)
 pred = np.argmax(P, axis=0)
 print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 ```
@@ -1010,8 +982,8 @@ plt.show()
 ```
 
 ::: {.callout-note title="結果"}
-- 9 を 4 と読む間違いが最も多く、次に 7 を 2 と読む間違いが多い
-   - 逆向き（4 を 9 と読む）の間違いは起きていない
+- 8 を 3 と読む間違いが最も多く、次に 8 を 5 と読む間違いが多い
+   - 逆向き（3 を 8 と読む）の間違いは少ない
 - 間違いはどの組にも同じように起きるのではなく、形の似た組に集まる
 :::
 
@@ -1088,13 +1060,13 @@ plt.show()
 
 ## 学習した重みを画像にする {#peek-mnist-weights}
 
-- `W1` の1行は、隠れ層のノード1個が持つ784個の重み
+- 隠れ層の `W` の1行は、隠れ層のノード1個が持つ784個の重みと b
    - 28×28 に並べ直すと、画素ごとの重みを画像として表示できる
 
 ```{python}
 #| echo: true
 #| eval: false
-w = W1[0].reshape(28, 28)       # 隠れ層の1個目のノードの重み
+w = nn[0]["W"][0, :-1].reshape(28, 28)    # 隠れ層の1個目のノードの重み（最後の b は除く）
 plt.imshow(w, cmap="RdBu_r")    # 赤：正の重み、青：負の重み
 plt.colorbar()
 plt.show()
@@ -1133,7 +1105,7 @@ plt.show()
 
 ::: {.callout-tip title="チェックポイント"}
 - 1マスが、隠れ層のノード1個の重み（クリックで拡大）
-- 右の棒：選んだノードから出力層へ向かう重み `W2`（10個）
+- 右の棒：選んだノードから出力層へ向かう重み（10個）
    - 赤い棒の数字は、選んだノードの出力が大きいほど、その数字の重み付き和が増える
 - 1個選び、どんな筆跡で出力が大きくなるノードかを、隣の人に説明せよ
 :::
@@ -1146,7 +1118,7 @@ plt.show()
 [エクスプローラを別タブで開く](explorer/index.html#view=draw){target="_blank"}
 
 ::: {.callout-tip title="チェックポイント"}
-- 学習した `W1`、`b1`、`W2`、`b2` で、ブラウザが Forward を計算している
+- 学習した各層の `W` で、ブラウザが Forward を計算している
 - 赤い枠は、NNが読み間違える画像（見本では、[高い確率を出して間違えた画像](#peek-confident-mistakes){.peek}）
 :::
 
@@ -1178,7 +1150,7 @@ plt.show()
 #| eval: false
 #| code-fold: true
 #| code-summary: "解答例を見る"
-Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
+P = forward(nn, X_test.T)
 pred = np.argmax(P, axis=0)
 
 for d in range(10):
@@ -1192,9 +1164,9 @@ _show("digit_lines")
 ```
 
 ::: {.callout-note title="結果"}
-- 正答率が最も低い数字は 5
-- 混同行列の 5 の行で、対角線の次に大きいのは 3 の列
-   - 5 は 3 と最も多く間違えられる
+- 正答率が最も低い数字は 8
+- 混同行列の 8 の行で、対角線の次に大きいのは 3 の列
+   - 8 は 3 と最も多く間違えられる
 :::
 
 
@@ -1203,7 +1175,7 @@ _show("digit_lines")
 [ミニバッチで学習するコード](#peek-mnist-train){.peek}の設定を1つずつ変えて（ほかは元のまま）学習し、最終エポックの検証正答率が元の設定と比べてどう変わったかを、設定ごとに説明せよ。
 
 0. 元の設定のまま実行（エポックごとの train loss と検証正答率を表示）
-1. 重みを初期化する乱数の標準偏差を 1 に変更
+1. `make_nn` で重みを初期化する乱数の標準偏差を 1 に変更
 2. バッチサイズを 50000 に変更（フルバッチ）
 3. 隠れ層のノード数を 8 に変更、次に 512 に変更
 4. エポック数を 20 に変更

@@ -7,6 +7,9 @@
 #          apart; checked against the student-visible X of the same deck
 #   lines: the vertical threshold (brightness 5.5) and the slanted line
 #          weight = 120 * brightness + 1050 that the deck draws by hand
+#   loop : the slide that trains one data point at a time and prints the mean
+#          Loss over all fish after each update (standardized fish, Salmon and
+#          Sea bass interleaved, w = 0, b = 0, lr 0.5), for 10 and 80 updates
 #
 # Usage: python tools/measure_logistic_regression.py    (from the repo root)
 
@@ -53,5 +56,29 @@ def main():
     assert not np.any(f == 0), "a fish lies on the slanted line"
 
 
+def monitor_loop(X, y):
+    X_norm = (X - X.mean(axis=0)) / X.std(axis=0)
+    order = np.empty(80, dtype=int)
+    order[0::2] = np.arange(0, 40)
+    order[1::2] = np.arange(40, 80)
+    X_norm, y = X_norm[order], y[order]
+
+    def mean_loss(w, b):
+        p = np.clip(1 / (1 + np.exp(-(X_norm @ w + b))), 1e-10, 1 - 1e-10)
+        return np.mean(-(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+    w, b, losses = np.zeros(2), 0.0, []
+    for i in range(80):
+        p = 1 / (1 + np.exp(-(w @ X_norm[i] + b)))
+        w, b = w - 0.5 * (p - y[i]) * X_norm[i], b - 0.5 * (p - y[i])
+        losses.append(mean_loss(w, b))
+    rises10 = int(np.sum(np.diff([np.log(2)] + losses[:10]) > 0))
+    rises80 = int(np.sum(np.diff(losses) > 0))
+    print("\nmonitor loop: mean Loss after each of the first 10 updates: " + ", ".join(f"{v:.4f}" for v in losses[:10])
+          + f" (rises {rises10})")
+    print(f"80 updates: the Loss rises in {rises80} of 79 steps, lowest {min(losses):.4f}, last {losses[-1]:.4f}")
+
+
 if __name__ == "__main__":
     main()
+    monitor_loop(*load_fish())

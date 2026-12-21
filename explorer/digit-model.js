@@ -15,21 +15,23 @@ const DigitModel = (() => {
     return rows.map(row => numbers(row, width, name));
   }
 
-  // A model as the NumPy code saves it: {W1 (m x 784), b1 (m x 1), W2 (10 x m), b2 (10 x 1)},
-  // one row per node and the biases as columns; the width m is free. Returned with b1 and b2 as
-  // plain lists of numbers. Files saved before the decks used this layout (W1 784 x m, b1 a plain
-  // list) are refused with a message, not converted. The samples also carry a "name" to display;
-  // a file without one is displayed under its file name.
-  function check(d, fallbackName) {
-    if (d === null || typeof d !== "object") throw new Error("JSON の中身が辞書ではありません");
-    for (const key of ["W1", "b1", "W2", "b2"]) if (!Array.isArray(d[key])) throw new Error(`${key} がありません`);
-    const m = d.b1.length;
-    if (m === 0) throw new Error("b1 が空です");
-    if (typeof d.b1[0] === "number") throw new Error("古い形の model.json です（W1 が 784 行）。今のスライドのコードで学習し、保存し直してください");
+  // A model as the NumPy code saves it: the network itself, a list of two layers
+  // [{W: m x 785}, {W: 10 x (m + 1)}], one row per node and the bias b as the last column; the
+  // width m is free. Returned split into the weights W1, W2 and the biases b1, b2 (plain lists of
+  // numbers), which the forward pass below uses. Files in an older layout are refused with a
+  // message, not converted. A sample is displayed under the name the caller passes.
+  function check(d, name) {
+    if (d !== null && typeof d === "object" && !Array.isArray(d) && "W1" in d)
+      throw new Error("古い形の model.json です（W1、b1、W2、b2）。今のスライドのコードで学習し、保存し直してください");
+    if (!Array.isArray(d) || d.length !== 2) throw new Error("JSON の中身が、2層分の W を並べたリストではありません");
+    for (const layer of d) if (layer === null || typeof layer !== "object" || !Array.isArray(layer.W)) throw new Error("W がない層があります");
+    const m = d[0].W.length;
+    if (m === 0) throw new Error("隠れ層の W が空です");
+    const hidden = matrix(d[0].W, m, 785, "隠れ層の W"), output = matrix(d[1].W, 10, m + 1, "出力層の W");
     return {
-      name: typeof d.name === "string" && d.name.trim() !== "" ? d.name.trim() : fallbackName,
-      W1: matrix(d.W1, m, 784, "W1"), b1: matrix(d.b1, m, 1, "b1").map(row => row[0]),
-      W2: matrix(d.W2, 10, m, "W2"), b2: matrix(d.b2, 10, 1, "b2").map(row => row[0]),
+      name,
+      W1: hidden.map(row => row.slice(0, 784)), b1: hidden.map(row => row[784]),
+      W2: output.map(row => row.slice(0, m)), b2: output.map(row => row[m]),
     };
   }
 

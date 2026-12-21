@@ -67,9 +67,10 @@ from PIL import Image    # pip install pillow
 
 def load_model(path):
     with open(path, encoding="utf-8") as f:
-        model = json.load(f)
-    return (np.array(model["W1"]), np.array(model["b1"]),
-            np.array(model["W2"]), np.array(model["b2"]))
+        nn = json.load(f)
+    for layer in nn:
+        layer["W"] = np.array(layer["W"])    # リストを array に戻す
+    return nn
 
 def relu(Z):
     return np.maximum(0, Z)
@@ -79,11 +80,21 @@ def softmax(Z):
     E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)
 
-def predict(x, W1, b1, W2, b2):
+def weighted_sum(layer, H):
+    ones = np.ones((1, H.shape[1]))          # 1 を横に並べた1行（データの件数だけ）
+    layer["H"] = np.vstack([H, ones])        # H の下に、b に掛ける1の行を足す
+    layer["Z"] = layer["W"] @ layer["H"]
+    return layer["Z"]
+
+def forward(nn, H):
+    for layer in nn[:-1]:                    # 隠れ層：重み付き和 → ReLU
+        H = relu(weighted_sum(layer, H))
+    return softmax(weighted_sum(nn[-1], H))  # 出力層：重み付き和 → softmax
+
+def predict(x, nn):
     """画像 x（N枚、0〜255）から、数字ごとの確率 P（N行10列）を計算する"""
     X = x.reshape(-1, 784) / 255
-    H = relu(W1 @ X.T + b1)
-    return softmax(W2 @ H + b2).T    # 転置して、x と同じく1行を1枚にする
+    return forward(nn, X.T).T                # 転置して、x と同じく1行を1枚にする
 
 def normalize_data(x):
     """画像（N枚）を1枚ずつ、字のある範囲で切り取り、28×28 画素に拡大する"""
@@ -118,8 +129,8 @@ mine = normalize_data(drawn.reshape(1, 28, 28))[0]    # 学習のときと同じ
 plt.imshow(mine, cmap="gray_r")
 plt.show()
 
-my_params = load_model("data/my_model.json")
-before = predict(mine, *my_params)[0]
+my_nn = load_model("data/my_model.json")
+before = predict(mine, my_nn)[0]
 answer = np.argmax(before)
 print(f"pred: {answer} ({before[answer]:.0%})")
 print(f"written: {truth} ({before[truth]:.0%})")
@@ -143,7 +154,7 @@ print(f"written: {truth} ({before[truth]:.0%})")
 
 ```{python}
 #| echo: true
-W1, b1, W2, b2 = load_model("data/model.json")
+nn = load_model("data/model.json")
 ```
 
 ```{python}
@@ -156,7 +167,7 @@ x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証デ�
 ```
 
 ::: {.caption-note}
-自分のNNのパラメータは `my_params` に残っている
+自分のNNは `my_nn` に残っている
 :::
 
 
@@ -169,14 +180,14 @@ x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証デ�
 #| eval: false
 #| label: frz-erase
 # For each case: the first correctly read image of that digit whose answer changes to the given digit
-_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
+_pred = np.argmax(predict(x_test, nn), axis=1)
 _cases = [(8, 3, "left half", np.s_[:, :, :14]), (9, 7, "bottom half", np.s_[:, 14:, :]),
           (3, 5, "top right", np.s_[:, :14, 14:]), (0, 6, "top right", np.s_[:, :14, 14:])]
 fig, axes = plt.subplots(2, 4, figsize=(10.5, 5.4))
 for k, (d, to, name, region) in enumerate(_cases):
     _e = x_test.copy()
     _e[region] = 0
-    _pe = predict(_e, W1, b1, W2, b2)
+    _pe = predict(_e, nn)
     i = int(np.where((y_test == d) & (_pred == d) & (np.argmax(_pe, axis=1) == to))[0][0])
     axes[0, k].imshow(x_test[i], cmap="gray_r"); axes[0, k].set_title(f"pred {_pred[i]}", fontsize=13)
     axes[1, k].imshow(_e[i], cmap="gray_r")
@@ -202,17 +213,17 @@ plt.show()
 #| echo: true
 #| eval: false
 #| label: frz-occlusion
-def erase_map(x, params):
+def erase_map(x, nn):
     probs = np.zeros((10, 28, 28))    # 数字ごとに1枚の地図
     for r in range(28):
         for c in range(28):
             erased = x.copy()
             erased[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
-            probs[:, r, c] = predict(erased, *params)[0]
+            probs[:, r, c] = predict(erased, nn)[0]
     return probs
 
 x = x_test[61]    # 8 の画像
-prob_map = erase_map(x, (W1, b1, W2, b2))[8]
+prob_map = erase_map(x, nn)[8]
 
 plt.figure(figsize=(8.5, 3.6))
 plt.subplot(1, 2, 1)
@@ -240,7 +251,7 @@ plt.show()
 #| eval: false
 #| label: frz-occlusion-all
 # First correctly read test image of each digit; the same 7x7 erasure as the student cell
-_pred = np.argmax(predict(x_test, W1, b1, W2, b2), axis=1)
+_pred = np.argmax(predict(x_test, nn), axis=1)
 fig, axes = plt.subplots(2, 10, figsize=(15, 3.4))
 for d in range(10):
     i = int(np.where((y_test == d) & (_pred == d))[0][0])
@@ -249,7 +260,7 @@ for d in range(10):
         r, c = divmod(k, 28)
         _b[k, max(r - 3, 0):r + 4, max(c - 3, 0):c + 4] = 0
     axes[0, d].imshow(x_test[i], cmap="gray_r")
-    axes[1, d].imshow(predict(_b, W1, b1, W2, b2)[:, d].reshape(28, 28), vmin=0, vmax=1)
+    axes[1, d].imshow(predict(_b, nn)[:, d].reshape(28, 28), vmin=0, vmax=1)
 for ax in axes.flat:
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
@@ -275,7 +286,7 @@ plt.show()
 ```{python}
 #| echo: true
 #| eval: false
-after = erase_map(mine, my_params)
+after = erase_map(mine, my_nn)
 fig, axes = plt.subplots(1, 3, figsize=(10, 3))
 axes[0].imshow(mine, cmap="gray_r")
 axes[0].set_title("Input")
@@ -326,7 +337,7 @@ _items = [("noise", _noise), ("all black", np.full((28, 28), 255, np.uint8)), ("
           ("letter A", _center(_letter("A"))), ("letter K", _center(_letter("K")))]
 fig, axes = plt.subplots(1, 5, figsize=(12.5, 3.3))
 for ax, (name, img) in zip(axes, _items):
-    p = predict(img, W1, b1, W2, b2)[0]
+    p = predict(img, nn)[0]
     ax.imshow(img, cmap="gray_r", vmin=0, vmax=255)
     ax.set_title(f"{name}\npred {p.argmax()} (prob {p.max():.1%})", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
@@ -353,7 +364,7 @@ plt.show()
 #| echo: true
 #| eval: false
 #| label: frz-reject
-P = predict(x_val, W1, b1, W2, b2)
+P = predict(x_val, nn)
 correct = np.argmax(P, axis=1) == y_val
 top = np.max(P, axis=1)            # 画像ごとの、最大の確率
 for t in [0.5, 0.7, 0.9, 0.99]:
@@ -371,7 +382,7 @@ print(frozen["frz-reject"], end="")
 ::: {.callout-note title="結果"}
 - MNIST では、閾値を上げるほど答える割合が下がり、答えた画像の正答率は上がった
    - どこで止めるかは、[間違いの損失と人手のコスト](classification-basics-1d.qmd#peek-cost){.peek}で決まる
-- 閾値が 70% なら [A は保留、K には回答](#peek-not-digit){.peek}
+- 閾値が 70% なら、[A にも K にも回答してしまう](#peek-not-digit){.peek}
    - 確率の高さだけでは、数字以外の画像を見分けられない
 :::
 
@@ -396,7 +407,7 @@ for ax, deg, name in zip(axes, [-60, 0, 120], ["rotated clockwise", "as written"
     x = np.roll(x, (round(14 - (x * ys).sum() / t), round(14 - (x * xs).sum() / t)), axis=(0, 1))
     if deg == 0:
         x = np.array(_six)
-    p = predict(x, W1, b1, W2, b2)[0]
+    p = predict(x, nn)[0]
     ax.imshow(x, cmap="gray_r")
     ax.set_title(f"{name}\npred {p.argmax()} (prob {p.max():.1%})", fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
@@ -462,13 +473,15 @@ Q に続く数字は、重み1個をおよそ何ビットで表すか（パラ�
 
 ```{python}
 #| echo: true
-n_params = W1.size + b1.size + W2.size + b2.size    # パラメータの個数
-print(W1.dtype, "|", n_params, "parameters |", n_params * 8, "bytes")
+n_params = 0
+for layer in nn:
+    n_params += layer["W"].size              # 重みと b の個数
+print(nn[0]["W"].dtype, "|", n_params, "parameters |", n_params * 8, "bytes")
 ```
 
 ::: {.caption-note .left}
 - `float64`：64ビット（8バイト）の小数。NumPy の小数はこの型
-- `W1.size`：array に入っている値の個数
+- `layer["W"].size`：array に入っている値の個数
 :::
 
 ::: {.callout-important title="質問"}
@@ -484,18 +497,19 @@ print(W1.dtype, "|", n_params, "parameters |", n_params * 8, "bytes")
 ```{python}
 #| echo: false
 #| fig-align: center
-_s = np.abs(W1).max() / 7
+_W = nn[0]["W"][:, :-1]    # hidden-layer weights without the b column
+_s = np.abs(_W).max() / 7
 fig, ax = plt.subplots(figsize=(9, 3.0))
-ax.hist(W1.reshape(-1), bins=np.arange(-0.45, 0.451, 0.005), color="#5dade2")
+ax.hist(_W.reshape(-1), bins=np.arange(-0.45, 0.451, 0.005), color="#5dade2")
 for v in np.arange(-7, 8) * _s:
     ax.axvline(v, color="#c0392b", lw=1)
-ax.set_xlim(-0.45, 0.45); ax.set_xlabel("value of W1"); ax.set_ylabel("count")
+ax.set_xlim(-0.45, 0.45); ax.set_xlabel("weight of the hidden layer"); ax.set_ylabel("count")
 plt.tight_layout()
 plt.show()
 ```
 
 ::: {.caption-note}
-青は `W1` に含まれる値の分布、赤い線が段階（15段階の例）
+青は隠れ層の重み（b を除く）の分布、赤い線が段階（15段階の例）
 :::
 
 
@@ -509,15 +523,16 @@ def quantize(w, n):
     q = np.round(w / s).astype(int)
     return q, s
 
-q, s = quantize(W1, 127)    # 8ビットの整数で表す
+W = nn[0]["W"][:, :-1]        # 隠れ層の重み（最後の列の b を除く）
+q, s = quantize(W, 127)       # 8ビットの整数で表す
 print("s:", s.round(5))
-print("w:    ", W1[7, 403:407])    # ノード7へ入る重みから4個
+print("w:    ", W[7, 403:407])    # ノード7へ入る重みから4個
 print("q:    ", q[7, 403:407])
 print("s * q:", (s * q[7, 403:407]).round(4))
 ```
 
 ::: {.caption-note .left}
-- `quantize(W1, 127)`：8ビットの整数は −128〜127。正と負で同じ数にするため −127〜127 を使う
+- `quantize(W, 127)`：8ビットの整数は −128〜127。正と負で同じ数にするため −127〜127 を使う
 - `np.round(w / s)`：刻みいくつ分かを、一番近い整数にする
 - `astype(int)`：整数の array に変える
 :::
@@ -535,14 +550,16 @@ print("s * q:", (s * q[7, 403:407]).round(4))
 #| label: frz-quant-bits
 for bits in [8, 4, 3, 2]:
     n = 2 ** (bits - 1) - 1    # 8ビットなら 127
-    params = []
-    for w in [W1, b1, W2, b2]:
-        q, s = quantize(w, n)
-        params.append(s * q)    # 整数から重みに戻す
-    zeros = np.mean(params[0] == 0)    # W1 のうち 0 になった割合
-    P = predict(x_val, *params)
+    nn_q = []
+    for layer in nn:
+        Wq = layer["W"].copy()
+        q, s = quantize(Wq[:, :-1], n)
+        Wq[:, :-1] = s * q                   # 整数から重みに戻す（b は小数のまま）
+        nn_q.append({"W": Wq})
+    zeros = np.mean(nn_q[0]["W"][:, :-1] == 0)    # 隠れ層の重みのうち 0 になった割合
+    P = predict(x_val, nn_q)
     acc = np.mean(np.argmax(P, axis=1) == y_val)
-    print(f"bits: {bits} | bytes: {n_params * bits // 8:6d} | W1 zeros: {zeros:5.1%} "
+    print(f"bits: {bits} | bytes: {n_params * bits // 8:6d} | W zeros: {zeros:5.1%} "
           f"| val accuracy: {acc:.2%}")
 ```
 
@@ -555,11 +572,11 @@ print(frozen["frz-quant-bits"], end="")
 ```{python}
 #| echo: false
 #| fig-align: center
-w = W1[7].reshape(28, 28)
+w = W[7].reshape(28, 28)
 v = np.abs(w).max()
 fig, axes = plt.subplots(1, 4, figsize=(10, 3.0))
 for ax, bits in zip(axes, [8, 4, 3, 2]):
-    _q, _s = quantize(W1, 2 ** (bits - 1) - 1)
+    _q, _s = quantize(W, 2 ** (bits - 1) - 1)
     ax.imshow((_s * _q)[7].reshape(28, 28), cmap="RdBu_r", vmin=-v, vmax=v)
     ax.set_title(f"{bits} bits"); ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
@@ -567,13 +584,13 @@ plt.show()
 ```
 
 ::: {.caption-note}
-`W1[7]`：隠れ層のノード7へ入る重み（赤が正、青が負、白が 0）
+`W[7]`：隠れ層のノード7へ入る重み（赤が正、青が負、白が 0）
 :::
 
 ::: {.callout-note title="結果"}
 - Q4 までは正答率がほとんど変わらない（大きさは64ビットと比べて 1/16）
-   - `W1` は大半が 0 になる
-- Q2 では `W1` のほぼすべてが 0 になり、正答率が大きく下がる
+- Q3 では隠れ層の重みの大半が 0 になるが、正答率の下がり方は小さい
+- Q2 では隠れ層の重みのほぼすべてが 0 になり、正答率が大きく下がる
 :::
 
 
@@ -596,11 +613,14 @@ for bits in [8, 4, 3, 2]:
     n = 2 ** (bits - 1) - 1
     accs = []
     for f in [quantize, quantize_blocks]:
-        q1, s1 = f(W1, n)
-        q2, s2 = f(W2, n)
-        W1q = (s1 * q1).reshape(W1.shape)    # 重みに戻し、もとの形にする
-        W2q = (s2 * q2).reshape(W2.shape)
-        P = predict(x_val, W1q, b1, W2q, b2)
+        nn_q = []
+        for layer in nn:
+            Wq = layer["W"].copy()
+            w = Wq[:, :-1]                   # 重み（b を除く）
+            q, s = f(w, n)
+            Wq[:, :-1] = (s * q).reshape(w.shape)    # 重みに戻し、もとの形にする
+            nn_q.append({"W": Wq})
+        P = predict(x_val, nn_q)
         accs.append(np.mean(np.argmax(P, axis=1) == y_val))
     print(f"bits: {bits} | one step per array: {accs[0]:.2%} | per 32 weights: {accs[1]:.2%}")
 ```
@@ -612,12 +632,12 @@ print(frozen["frz-quant-blocks"], end="")
 ```
 
 ::: {.caption-note .left}
-- `s * q`：`s` は縦1列なので、行ごとの刻みが同じ行の32個に掛かる（`W1 @ X.T + b1` の `+ b1` と同じ）
+- `s * q`：`s` は縦1列なので、行ごとの刻みが同じ行の32個に掛かる（[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}）
 - バイアスは数が少ないので、どちらも小数のまま
 :::
 
 ::: {.callout-note title="結果"}
-32個ごとに刻みを持てば、Q2 でも正答率は大きく下がらない
+32個ごとに刻みを持てば、Q2 での正答率の下がり方が小さくなる
 :::
 
 ::: {.takeaway}
@@ -646,10 +666,10 @@ LLM の配布ファイル（GGUF 形式）でよく見る名前（大きい順�
 
 ## 小さい重みを 0 にする {#peek-prune}
 
-[4ビットでは `W1` の大半が 0 になっても、正答率はほとんど変わらなかった](#peek-quant-bits){.peek}。そこで、重みの大半を占める `W1` を、絶対値の小さい順に 0 にする。
+[3ビットで隠れ層の重みの大半が 0 になっても、正答率の下がり方は小さかった](#peek-quant-bits){.peek}。そこで、重みの大半を占める隠れ層の重みを、絶対値の小さい順に 0 にする。
 
 ::: {.callout-important title="質問"}
-`W1` の何割まで 0 にしても、正答率を保てるか？
+隠れ層の重みの何割まで 0 にしても、正答率を保てるか？
 :::
 
 ```{python}
@@ -657,11 +677,12 @@ LLM の配布ファイル（GGUF 形式）でよく見る名前（大きい順�
 #| eval: false
 #| label: frz-prune
 for ratio in [0.5, 0.8, 0.9, 0.95, 0.99]:
-    threshold = np.quantile(np.abs(W1), ratio)       # 絶対値が小さい方から ratio の位置の値
-    W1p = np.where(np.abs(W1) < threshold, 0, W1)    # 閾値より小さい重みを 0 にする
-    P = predict(x_val, W1p, b1, W2, b2)
+    threshold = np.quantile(np.abs(W), ratio)        # 絶対値が小さい方から ratio の位置の値
+    Wp = nn[0]["W"].copy()
+    Wp[:, :-1] = np.where(np.abs(W) < threshold, 0, W)    # 閾値より小さい重みを 0 にする（b はそのまま）
+    P = predict(x_val, [{"W": Wp}, nn[1]])
     acc = np.mean(np.argmax(P, axis=1) == y_val)
-    print(f"zeros in W1: {ratio:.0%} | val accuracy: {acc:.2%}")
+    print(f"zeros in W: {ratio:.0%} | val accuracy: {acc:.2%}")
 ```
 
 ```{python}
@@ -672,7 +693,7 @@ print(frozen["frz-prune"], end="")
 
 ::: {.caption-note .left}
 - `np.quantile(a, r)`：`a` の値を小さい順に並べ、割合 `r` の位置にある値
-- `np.where(条件, 0, W1)`：条件が成り立つ場所は 0、成り立たない場所は `W1` の値
+- `np.where(条件, 0, W)`：条件が成り立つ場所は 0、成り立たない場所は `W` の値
 :::
 
 ::: {.callout-note title="結果"}
@@ -688,7 +709,7 @@ print(frozen["frz-prune"], end="")
 #| eval: false
 #| label: frz-prune-map
 _ink = np.mean(data["x_train"][:50000] > 0, axis=0)    # share of training images with ink per pixel
-_W1p = np.where(np.abs(W1) < np.quantile(np.abs(W1), 0.9), 0, W1)
+_W1p = np.where(np.abs(W) < np.quantile(np.abs(W), 0.9), 0, W)
 _kept = np.sum(_W1p != 0, axis=0).reshape(28, 28)          # weights kept per pixel
 fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.6))
 fig.colorbar(axes[0].imshow(_ink, cmap="viridis"), ax=axes[0])
@@ -704,7 +725,7 @@ plt.show()
 ![](frozen/digit-arena-frz-prune-map-1.png){fig-align="center"}
 
 ::: {.caption-note}
-左は画素ごとに、訓練データで字がかかる（0 でない）画像の割合。右は `W1` の9割を 0 にした後、画素ごとに残った重みの数（最大128）
+左は画素ごとに、訓練データで字がかかる（0 でない）画像の割合。右は隠れ層の重みの9割を 0 にした後、画素ごとに残った重みの数（最大128）
 :::
 
 ::: {.callout-note title="結果"}
@@ -718,7 +739,7 @@ plt.show()
 
 ## ノードごと取り除く {#peek-prune-nodes}
 
-0 にした重みも配列には 0 として残り、行列の大きさは変わらない。隠れ層のノードを取り除けば、`W1` と `b1` の行、`W2` の列が消える。
+0 にした重みも配列には 0 として残り、行列の大きさは変わらない。隠れ層のノードを取り除けば、隠れ層の `W` の行と、出力層の `W` の列が消える。
 
 ::: {.callout-important title="質問"}
 出力層への重みが小さいノードから取り除くのと、ランダムに選んで取り除くのとで、正答率はどう違うか？
@@ -728,14 +749,16 @@ plt.show()
 #| echo: true
 #| eval: false
 #| label: frz-prune-nodes
-strength = np.sum(np.abs(W2), axis=0)    # ノードごとの、出力層への重みの絶対値の合計
+strength = np.sum(np.abs(nn[1]["W"][:, :-1]), axis=0)    # ノードごとの、出力層への重み（b を除く）の絶対値の合計
 orders = [np.argsort(strength),                         # 合計が小さい順のノード番号
           np.random.default_rng(0).permutation(128)]    # ランダムな順
 for k in [16, 32, 64, 96]:
     accs = []
     for order in orders:
         keep = order[k:]    # 先頭の k 個を除いたノード
-        P = predict(x_val, W1[keep], b1[keep], W2[:, keep], b2)
+        nn_kept = [{"W": nn[0]["W"][keep]},                       # 残すノードの行
+                   {"W": nn[1]["W"][:, np.append(keep, 128)]}]     # 残すノードの列と、最後の b の列
+        P = predict(x_val, nn_kept)
         accs.append(np.mean(np.argmax(P, axis=1) == y_val))
     print(f"removed: {k:2d} of 128 | weakest first: {accs[0]:.2%} | random: {accs[1]:.2%}")
 ```
@@ -748,12 +771,13 @@ print(frozen["frz-prune-nodes"], end="")
 
 ::: {.caption-note .left}
 - `np.argsort(a)`：`a` を小さい順に並べたときの番号
-- `W1[keep]`、`b1[keep]`：`keep` に入っている番号の行だけを取り出す（`W2[:, keep]` は同じ番号の列）
+- `nn[0]["W"][keep]`：`keep` に入っている番号の行だけを取り出す（出力層の `W` からは同じ番号の列）
+- `np.append(keep, 128)`：番号の最後に、b の列の番号 128 を足す
 :::
 
 ::: {.callout-note title="結果"}
 - 出力層への重みが小さいノードから取り除けば、4分の1を取り除いても正答率はほとんど変わらない
-- ランダムに選んだ場合は、同じ数でも正答率が大きく下がる
+- ランダムに選んだ場合は、同じ数でも正答率の下がり方が大きい
 :::
 
 
@@ -805,13 +829,13 @@ plt.show()
    - 訓練データにない画像には、高い確率で間違えることがある
 - 画像だけでは区別できない字も、書いた順番が分かれば区別できることがある
 - Q8 や Q4 は、重みを少ない段階で表したもの（量子化）
-   - 32個ごとに刻みを持てば、Q2 でも正答率は大きく下がらない
+   - 32個ごとに刻みを持てば、Q2 での正答率の下がり方が小さくなる
 - 答えへの影響が小さい重みやノードは、取り除いても正答率がほとんど変わらない（枝刈り）
 
 
 ## この先
 
-- 層を増やすと、`backward` に層の数だけ式を書き足すことになる
+- 活性化関数や Loss を変えると、`backward` の式を導き直すことになる
    - 勾配の計算を自動で行う道具がある（[PyTorch入門](pytorch-intro.qmd)）
 - 画像が大きく複雑なとき：近くの画素だけをつなぐ**畳み込みニューラルネットワーク（CNN、[Convolutional Neural Network]{.en}）**
 - 入力が文章のとき：単語どうしの関係に重みを付ける **Attention**、それを重ねた **Transformer**、**大規模言語モデル（LLM、[Large Language Model]{.en}）**
@@ -847,9 +871,9 @@ plt.show()
 ### Python（NumPy）
 
 ```python
-H = relu(W1 @ X.T + b1)
+H = relu(weighted_sum(nn[0], X.T))
 
-P = softmax(W2 @ H + b2)
+P = softmax(weighted_sum(nn[1], H))
 ```
 :::
 
@@ -879,7 +903,7 @@ return E.map(e => e / sum);
 
 ::::
 
-- 読み込み時に、縦1列のバイアスを `b1.map(row => row[0])` で1次元にする。`b2` も同じ
+- JS は読み込み時に、各層の `W` を、重み（`W1`、`W2`）と最後の列の b（`b1`、`b2`）に分けて持つ
 - 行列の積は、`for` の2重ループで「重み × 値」を足す計算
 - `top` を引くのは、`exp` の値が大きくなりすぎるのを防ぐため（確率は変わらない）
 - 言語が変わっても、パラメータと計算が同じなら予測も同じ

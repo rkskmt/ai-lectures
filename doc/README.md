@@ -13,6 +13,7 @@ Find the row for what you are doing and read that file. Know-how that ordinary e
 | writing a 練習問題 or a 演習 | [exercises.md](exercises.md) |
 | writing a number, a result or an observation callout into slide text | [numbers.md](numbers.md); the measured values are in [measured-log.md](measured-log.md) |
 | writing a code cell | [code-cells.md](code-cells.md) |
+| writing or reviewing student-visible code: its structure, names, comments | [code-design.md](code-design.md) |
 | writing any code (deck cells, `tools/`) | [error-handling.md](error-handling.md) |
 | showing printed output or a table from a cell | [printed-output.md](printed-output.md) |
 | reading a data file in a cell, or plotting data | [data-files.md](data-files.md) |

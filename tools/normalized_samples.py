@@ -16,7 +16,7 @@ import json
 import numpy as np
 from PIL import Image, ImageFilter
 
-from explorer_export import MNIST, ROOT, backward, forward, one_hot, student_model, update
+from explorer_export import MNIST, ROOT, backward, forward, make_nn, one_hot, student_model, update
 
 OUT = ROOT / "explorer" / "data_more.js"
 
@@ -43,18 +43,17 @@ def thicken(x):
 
 def train(x, y):
     X, Y = x.reshape(-1, 784) / 255, one_hot(y)
+    nn = make_nn([784, 128, 10])
     rng = np.random.default_rng(0)
-    W1, b1 = rng.normal(0, 0.01, (128, 784)), np.zeros((128, 1))
-    W2, b2 = rng.normal(0, 0.01, (10, 128)), np.zeros((10, 1))
     idx = np.arange(len(X))
     for epoch in range(5):
         rng.shuffle(idx)
         for start in range(0, len(X), 128):
-            batch = idx[start:start + 128]
-            Xb, Yb = X[batch], Y[batch]
-            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-            W1, b1, W2, b2 = update(W1, b1, W2, b2, *backward(Xb, Yb, Z1, H, P, W2), 0.5)
-    return W1, b1, W2, b2
+            Xb, Yb = X[idx[start:start + 128]], Y[idx[start:start + 128]]
+            P = forward(nn, Xb.T)
+            backward(nn, P, Yb)
+            update(nn, 0.5)
+    return nn
 
 
 def main():
@@ -67,10 +66,10 @@ def main():
     lines = []
     for const, name, x, y in [("NORMALIZED_MODEL", "見本", plain, y_train),
                               ("MORE_MODEL", "見本（データ拡張）", more, np.concatenate([y_train] * 3))]:
-        params = train(x, y)
-        pred = np.argmax(forward(x_test.reshape(-1, 784) / 255, *params)[3], axis=0)
-        print(f"{const}: test accuracy {np.mean(pred == y_test):.2%}")
-        model = json.dumps(student_model(name, *params), ensure_ascii=False, separators=(",", ":"))
+        nn = train(x, y)
+        pred = np.argmax(forward(nn, (x_test.reshape(-1, 784) / 255).T), axis=0)
+        print(f"{const} ({name}): test accuracy {np.mean(pred == y_test):.2%}")
+        model = json.dumps(student_model(nn), ensure_ascii=False, separators=(",", ":"))
         lines.append(f"const {const} = {model};\n")
     OUT.write_text("".join(lines), encoding="utf-8", newline="\n")
     print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1024:.0f} KB)")

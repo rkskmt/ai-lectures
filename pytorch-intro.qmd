@@ -3,31 +3,22 @@ title: "PyTorch入門"
 subtitle: "自分で書いた backward を自動で計算する"
 ---
 
-## 隠れ層を増やすと、`backward` を書き直すことになる
+## 活性化関数や Loss を変えると、`backward` を書き直すことになる
 
-- [手書きの数字を読むNN](mnist-project.qmd#peek-mnist-train){.peek}の隠れ層を2つに増やすと、[`backward`](mnist-project.qmd#peek-mnist-backward){.peek} は次のようになる
+- [手書きの数字を読むNN](mnist-project.qmd#peek-mnist-train){.peek}の [`backward`](mnist-project.qmd#peek-mnist-backward){.peek} では、2か所の式を手で導いて書いた
 
 ```{python}
 #| echo: true
 import numpy as np
 
-def backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):
-    delta3 = P - Y                             # 出力層の delta
-    d_W3 = delta3 @ H2.T / len(X)
-    d_b3 = np.sum(delta3, axis=1, keepdims=True) / len(X)
-
-    delta2 = (W3.T @ delta3) * (Z2 > 0)        # 2つ目の隠れ層の delta
-    d_W2 = delta2 @ H1.T / len(X)
-    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
-
-    delta1 = (W2.T @ delta2) * (Z1 > 0)        # 1つ目の隠れ層の delta
-    d_W1 = delta1 @ X / len(X)                 # 第1層の入力 X.T を転置すると X に戻る
-    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
-    return d_W1, d_b1, d_W2, d_b2, d_W3, d_b3
+def backward(nn, P, Y):
+    nn[-1]["delta"] = P - Y.T                # softmax と交差エントロピーから導いた式
+    for i in range(1, len(nn)):
+        nn[-i - 1]["delta"] = (nn[-i]["W"][:, :-1].T @ nn[-i]["delta"]) * (nn[-i - 1]["Z"] > 0)   # (Z > 0) は ReLU の微分
 ```
 
-- `forward` と `update` も、層の数に合わせて書き直す
-- 活性化関数や損失関数を変えると、微分の式を導くところからやり直す
+- 隠れ層を増やすだけなら、層を並べたリストに層を足すだけで、関数は書き換えない
+- 活性化関数や Loss を変えると、この2か所の式を導くところからやり直す
 
 ::: {.takeaway}
 [連鎖律を出力側から順に使う](nn-multilayer.qmd#peek-backprop){.peek}作業は決まった手順なので、プログラムに任せられる
@@ -103,7 +94,7 @@ print(b2.grad)
 ```
 
 ::: {.callout-note title="結果"}
-[行列で計算した勾配](nn-multilayer.qmd#peek-all-gradients){.peek}、[`backward` の出力](nn-multilayer.qmd#peek-matrix-backward){.peek}と一致する
+[行列で計算した勾配](nn-multilayer.qmd#peek-all-gradients){.peek}、[`backward` の出力](nn-multilayer.qmd#peek-matrix-backward){.peek}と一致する（自分のコードでは、各層の勾配の最後の列が `b1.grad`、`b2.grad` に当たる）
 :::
 
 
@@ -141,22 +132,22 @@ linear = nn.Linear(2, 3)       # 入力2個、ノード3個の層（重みは乱
 x = torch.tensor([[1.0, 2.0]])
 
 print(linear(x))                                             # 1行＝1データ
-print(linear.weight @ x.T + linear.bias.reshape(-1, 1))      # W1 @ X.T + b1 と同じ重み付き和（1列＝1データ）
+print(linear.weight @ x.T + linear.bias.reshape(-1, 1))      # 自分のコードの weighted_sum と同じ重み付き和（1列＝1データ）
 ```
 
 | PyTorch | 自分で書いたコード |
 |---|---|
-| `nn.Linear(2, 16)` | `W1`、`b1` と `W1 @ X.T + b1` |
+| `nn.Linear(2, 16)` | 1層分の `W`（重みと b）と `weighted_sum` |
 | `nn.ReLU()` | `relu` |
-| `nn.Sequential(…)` | `forward`（`nn.Linear` や `nn.ReLU` を順に適用する） |
+| `nn.Sequential(…)` | 層を並べたリストと `forward`（層を順に計算する） |
 | `nn.BCEWithLogitsLoss()` | `sigmoid` と `binary_cross_entropy` の平均 |
-| `nn.CrossEntropyLoss()` | `np.mean(cross_entropy(Y, Z2))` |
+| `nn.CrossEntropyLoss()` | `np.mean(cross_entropy(Y, Z))`（`Z` は出力層の重み付き和） |
 | `L.backward()` | `backward` |
 | `optimizer.step()` | `update` |
 
 ::: {.caption-note .left}
-- `linear.weight`：自分のコードの `W1` と同じ（ノードの数, 入力の数）の形
-- `linear(x)`：重み付き和を1行に1データで返す（自分のコードの `Z1` の行と列を入れ替えた形）
+- `linear.weight`：自分のコードの `W` から最後の列（b）を除いた部分と同じ（ノードの数, 入力の数）の形（b は `linear.bias` に分かれる）
+- `linear(x)`：重み付き和を1行に1データで返す（自分のコードの `Z` の行と列を入れ替えた形）
 :::
 
 

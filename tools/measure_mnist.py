@@ -1,17 +1,19 @@
 # Measures what mnist-project.qmd claims beyond its own printed output (that
 # output and the explorer's weights come from tools/explorer_export.py).
 #
-# The functions repeat the deck's student code line for line (column layout:
-# W1 is hidden x 784, biases are columns, P has one column per image): 784-128-10,
-# ReLU, softmax + cross entropy, mini-batch gradient descent with
-# np.random.default_rng(seed), weights N(0, scale), biases 0. It trains on the
-# first 50,000 training images and reports the accuracy on the last 10,000
-# (the validation data) after every epoch; the test accuracy after the last
-# epoch is printed for the log only, as the deck reads the test data once.
+# The network code is imported from tools/explorer_export.py, which repeats the
+# deck's student code line for line (a list of layers, each W with b as its last
+# column; weighted_sum, forward, backward, update, make_nn): 784-128-10, ReLU,
+# softmax + cross entropy, mini-batches of 128 taken in data order, lr 0.5, 5
+# epochs. It trains on the first 50,000 training images and reports the accuracy
+# on the last 10,000 (the validation data) after every epoch; the test accuracy
+# after the last epoch is printed for the log only, as the deck reads the test
+# data once.
 #
-#   recipe   the deck's run (scale 0.01, lr 0.5, batch 128, 5 epochs, seed 0)
-#   init     weighted sums and Loss before training for scale 1.0 and 0.01,
-#            and 5 epochs with scale 0.1 / 0.01 for seeds 0-2
+#   recipe   the deck's run (make_nn: default_rng(0), weights N(0, 2 / inputs), b 0)
+#   init     before training: the output layer's weighted sums and the Loss with
+#            make_nn's scale and with standard deviation 1; and 5 epochs from
+#            make_nn's scale with the seeds 1 and 2
 #
 # The deck's 演習 (handed in) changes the training settings; its results are
 # not measured or logged here, because the repository is public.
@@ -27,6 +29,8 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 ROOT = Path(__file__).resolve().parents[1]
 MNIST = ROOT / "data" / "mnist.npz"
 MNIST_URL = "https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz"
@@ -41,104 +45,57 @@ x_val, y_val = x_train[50000:], y_train[50000:]
 x_train, y_train = x_train[:50000], y_train[:50000]
 
 
-def relu(Z):
-    return np.maximum(0, Z)
+from explorer_export import backward, cross_entropy, forward, one_hot, update  # noqa: E402
 
 
-def softmax(Z):
-    U = Z - np.max(Z, axis=0, keepdims=True)
-    E = np.exp(U)
-    return E / np.sum(E, axis=0, keepdims=True)
-
-
-def one_hot(y):
-    Y = np.zeros((len(y), 10))
-    for i in range(len(y)):
-        Y[i, y[i]] = 1
-    return Y
-
-
-def cross_entropy(Y, Z):
-    U = Z - np.max(Z, axis=0, keepdims=True)
-    log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
-    return -np.sum(Y.T * log_P, axis=0)
-
-
-def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1
-    H = relu(Z1)
-    Z2 = W2 @ H + b2
-    P = softmax(Z2)
-    return Z1, H, Z2, P
-
-
-def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y.T
-    d_W2 = delta2 @ H.T / len(X)
-    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
-    delta1 = (W2.T @ delta2) * (Z1 > 0)
-    d_W1 = delta1 @ X / len(X)
-    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
-    return d_W1, d_b1, d_W2, d_b2
-
-
-def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
-    W1 = W1 - lr * d_W1
-    b1 = b1 - lr * d_b1
-    W2 = W2 - lr * d_W2
-    b2 = b2 - lr * d_b2
-    return W1, b1, W2, b2
+def make_nn_seeded(sizes, seed, std=None):
+    """make_nn of the deck with another seed, or with one standard deviation for every layer."""
+    rng = np.random.default_rng(seed)
+    nn = []
+    for k in range(len(sizes) - 1):
+        n_in, n_out = sizes[k], sizes[k + 1]
+        W = np.zeros((n_out, n_in + 1))
+        W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in) if std is None else std, (n_out, n_in))
+        nn.append({"W": W})
+    return nn
 
 
 Y_train = one_hot(y_train)
 
 
-def run(scale=0.01, lr=0.5, seed=0, width=128, batch_size=128, epochs=5, divide=255, label=""):
-    X_train = x_train.reshape(-1, 784) / divide
-    X_val = x_val.reshape(-1, 784) / divide
-    X_test = x_test.reshape(-1, 784) / divide
-    rng = np.random.default_rng(seed)
-    W1 = rng.normal(0, scale, (width, 784))
-    b1 = np.zeros((width, 1))
-    W2 = rng.normal(0, scale, (10, width))
-    b2 = np.zeros((10, 1))
-    idx = np.arange(len(X_train))
-    z2_max, rows = 0.0, []
-    for epoch in range(epochs):
-        rng.shuffle(idx)
+def run(seed=0, label=""):
+    X_train = x_train.reshape(-1, 784) / 255
+    X_val = x_val.reshape(-1, 784) / 255
+    X_test = x_test.reshape(-1, 784) / 255
+    nn = make_nn_seeded([784, 128, 10], seed)
+    z_max, rows = 0.0, []
+    for epoch in range(5):
         loss_sum = 0.0
-        for start in range(0, len(X_train), batch_size):
-            batch = idx[start:start + batch_size]
-            Xb, Yb = X_train[batch], Y_train[batch]
-            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-            z2_max = max(z2_max, float(np.max(np.abs(Z2))))
-            loss_sum += np.sum(cross_entropy(Yb, Z2))
-            d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
-            W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
-        Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
+        for start in range(0, len(X_train), 128):
+            Xb, Yb = X_train[start:start + 128], Y_train[start:start + 128]
+            P = forward(nn, Xb.T)
+            z_max = max(z_max, float(np.max(np.abs(nn[-1]["Z"]))))
+            loss_sum += np.sum(cross_entropy(Yb, nn[-1]["Z"]))
+            backward(nn, P, Yb)
+            update(nn, 0.5)
+        P = forward(nn, X_val.T)
         rows.append((loss_sum / len(X_train), np.mean(np.argmax(P, axis=0) == y_val)))
-    Z1, H, Z2, P = forward(X_train, W1, b1, W2, b2)
-    train_acc = np.mean(np.argmax(P, axis=0) == y_train)
-    Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
-    test_acc = np.mean(np.argmax(P, axis=0) == y_test)
-    shown = rows if epochs <= 5 else [rows[i] for i in (0, 4, 9, 14, 19)]
-    print(f"[{label or 'run'}] scale={scale} lr={lr} seed={seed} width={width} batch={batch_size} "
-          f"epochs={epochs} divide={divide}\n"
-          f"    train Loss {' '.join(f'{r[0]:.4f}' for r in shown)}\n"
-          f"    val acc    {' '.join(f'{r[1]:.2%}' for r in shown)}"
-          f"   final train acc {train_acc:.2%}   final test acc {test_acc:.2%}   max|Z2| {z2_max:.1f}", flush=True)
+    train_acc = np.mean(np.argmax(forward(nn, X_train.T), axis=0) == y_train)
+    test_acc = np.mean(np.argmax(forward(nn, X_test.T), axis=0) == y_test)
+    print(f"[{label or 'run'}] seed={seed}\n"
+          f"    train Loss {' '.join(f'{r[0]:.4f}' for r in rows)}\n"
+          f"    val acc    {' '.join(f'{r[1]:.2%}' for r in rows)}"
+          f"   final train acc {train_acc:.2%}   final test acc {test_acc:.2%}   max|Z| of the output {z_max:.1f}", flush=True)
 
 
-def before_training(scale):
+def before_training(std):
     """Weighted sums and Loss of the untrained network on the first 128 training images."""
     X = x_train.reshape(-1, 784)[:128] / 255
-    rng = np.random.default_rng(0)
-    W1, b1 = rng.normal(0, scale, (128, 784)), np.zeros((128, 1))
-    W2, b2 = rng.normal(0, scale, (10, 128)), np.zeros((10, 1))
-    Z1, H, Z2, P = forward(X, W1, b1, W2, b2)
-    print(f"[init] scale={scale}: max|Z1| {np.max(np.abs(Z1)):.1f}, max|Z2| {np.max(np.abs(Z2)):.1f}, "
-          f"largest probability of the first image {np.max(P[:, 0]):.4f}, "
-          f"Loss {np.mean(cross_entropy(Y_train[:128], Z2)):.4f} (ln 10 = {np.log(10):.4f})")
+    nn = make_nn_seeded([784, 128, 10], 0, std)
+    P = forward(nn, X.T)
+    print(f"[init] {'make_nn' if std is None else f'std {std}'}: max|Z| hidden {np.max(np.abs(nn[0]['Z'])):.1f}, "
+          f"output {np.max(np.abs(nn[1]['Z'])):.1f}, largest probability of the first image {np.max(P[:, 0]):.4f}, "
+          f"Loss {np.mean(cross_entropy(Y_train[:128], nn[1]['Z'])):.4f} (ln 10 = {np.log(10):.4f})")
 
 
 def arm_recipe():
@@ -146,11 +103,10 @@ def arm_recipe():
 
 
 def arm_init():
-    for scale in (1.0, 0.01):
-        before_training(scale)
-    for scale in (0.1, 0.01):
-        for seed in range(3):
-            run(scale=scale, seed=seed, label="init")
+    for std in (None, 1.0):
+        before_training(std)
+    for seed in (1, 2):
+        run(seed=seed, label="init")
 
 
 if __name__ == "__main__":

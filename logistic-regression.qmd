@@ -668,7 +668,7 @@ y = np.array([1]*40 + [0]*40)   # X と同じ魚の順。1=Salmon, 0=Sea bass
 # スケールを揃える
 X_norm = (X - X.mean(axis=0)) / X.std(axis=0)
 
-# Salmon, Sea bass, Salmon, ... と交互に並べ替えておく
+# 1データずつ順に更新するので、同じクラスが続かないよう Salmon, Sea bass, ... と交互に並べ替える
 order = np.empty(80, dtype=int)
 order[0::2] = np.arange(0, 40)
 order[1::2] = np.arange(40, 80)
@@ -681,16 +681,16 @@ y      = y[order]
 def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 
-w = np.array([0.0, 0.0])   # 係数は 0 から始める
+w = np.array([0.0, 0.0])
 b = 0.0
 lr = 0.5                   # 学習率
 
 for i in range(10):
-    xi, yi = X_norm[i], y[i]
+    x = X_norm[i]
     # このデータの損失 ℓ の勾配で、パラメータを更新する
-    p_i   = sigmoid(xi @ w + b)   # 1データだけ予測
-    delta = p_i - yi
-    d_w = delta * xi
+    p = sigmoid(w @ x + b)   # 1データだけ予測
+    delta = p - y[i]
+    d_w = delta * x
     d_b = delta
     w = w - lr * d_w
     b = b - lr * d_b
@@ -745,46 +745,54 @@ plt.show()
 :::
 
 
-## 学習しながら正答率を表示する {#peek-monitor-loop}
+## 学習しながら Loss を表示する {#peek-monitor-loop}
 
-[1データずつ学習するループ](#peek-one-at-a-time){.peek}と同様に更新し、更新のたびに全データで正答率を測る
-
-- 正答率：$p \geq 0.5$ を Salmon と判定し、ラベルと一致したデータの割合
+[1データずつ学習するループ](#peek-one-at-a-time){.peek}と同様に更新し、更新のたびに全データで [Loss](#peek-binary-cross-entropy){.peek} の平均を測る
 
 ```{python}
 #| echo: true
-def accuracy(X, y, w, b):
-    """全データを1件ずつ判定し、ラベルと一致した割合を返す"""
-    correct = 0
+def binary_cross_entropy(y, p):
+    """ラベル y と確率 p から Loss ℓ を計算する"""
+    eps = 1e-10
+    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする
+    p = np.clip(p, eps, 1 - eps)
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+def mean_loss(X, y, w, b):
+    """全データの Loss ℓ を平均する"""
+    loss = 0
     for i in range(len(X)):
-        p_i = sigmoid(X[i] @ w + b)
-        correct += int((p_i >= 0.5) == y[i])
-    return correct / len(X)
+        loss += binary_cross_entropy(y[i], sigmoid(w @ X[i] + b))
+    return loss / len(X)
 
 w = np.array([0.0, 0.0])
 b = 0.0
 lr = 0.5
 
 for i in range(10):
-    xi, yi = X_norm[i], y[i]
-    p_i   = sigmoid(xi @ w + b)
-    delta = p_i - yi
-    d_w = delta * xi
+    x = X_norm[i]
+    p = sigmoid(w @ x + b)
+    delta = p - y[i]
+    d_w = delta * x
     d_b = delta
     w = w - lr * d_w
     b = b - lr * d_b
 
-    print(f"sample {i+1} | accuracy: {accuracy(X_norm, y, w, b):.1%}")
+    print(f"sample {i+1} | Loss: {mean_loss(X_norm, y, w, b):.4f}")   # 表示用（更新には使わない）
 ```
 
+::: {.caption-note .left}
+`np.clip(p, eps, 1 - eps)`：`p` を `eps` 以上 `1 - eps` 以下に収める
+:::
+
 ::: {.callout-note title="結果"}
-正答率は、更新のたびに上がるとは限らない
+この10回では、全データの Loss は更新のたびに下がる
 :::
 
 ::: {.callout-note title="更新に使う値と、表示する値は別"}
 - **更新**：いま見ている1データの `delta`（誤差）と、勾配 `d_w`、`d_b` を使う
-- **表示**：更新後に、全データの正答率を計算する
-   - 表示した正答率を更新式へ代入するわけではない
+- **表示**：更新後に、Loss を全データで平均する
+   - 表示した Loss を更新式へ代入するわけではない
 :::
 
 
@@ -799,8 +807,8 @@ for i in range(10):
 :::
 
 ::: {.callout-tip title="チェックポイント"}
-- 80件全部で更新すると、正答率はどこまで上がる？
-   - 途中で**下がる瞬間**が何度もある（間違えたデータ点に境界が引っ張られるため）
+- 80件全部で更新すると Loss はどこまで下がる？
+   - 途中で**上がる瞬間**が何度もある（間違えたデータ点に境界が引っ張られるため）
 :::
 
 
@@ -917,11 +925,11 @@ $b$ の分だけズレるので加法性を満たさない
 
 ## $+b$ を入力の1つと読み替えると線形になる {#peek-bias-as-input}
 
-- $b$ を「**常に 1 が入っている入力** $x_0$ の係数 $w_0$」と読み替える
+- $b$ を「**常に 1 が入っている入力**に掛かる重み」と読み替える
 
-$$z = w_0 \underbrace{x_0}_{=\,1} + w_1 x_1 + w_2 x_2$$
+$$z = w_1 x_1 + w_2 x_2 + b \times \underbrace{1}_{\text{常に 1 の入力}}$$
 
-- 入力を $(1, x_1, x_2)$ の3次元と見れば、$f(0,0,0) = 0$
+- 入力を $(x_1, x_2, 1)$ の3次元と見れば、$f(0,0,0) = 0$
    - これは**線形結合**
 - 統計学では、データ表に「全部 1 の列」を足すのが定番の手法（**切片項**、[intercept]{.en}）
 - 実装でも広く使われる
@@ -929,7 +937,7 @@ $$z = w_0 \underbrace{x_0}_{=\,1} + w_1 x_1 + w_2 x_2$$
 
 ::: {.callout-important title="重要ポイント"}
 - 世の中の説明の多くは $+b$ 込みでも「線形」と書く
-   - $x_0 = 1$ を補って読めば、その呼び方でも辻褄が合う
+   - 常に 1 の入力を補って読めば、その呼び方でも辻褄が合う
 :::
 
 
@@ -962,7 +970,7 @@ $$z = w_0 \underbrace{x_0}_{=\,1} + w_1 x_1 + w_2 x_2$$
   - 「小さすぎず大きすぎないものだけ A」という、直線1本では分けられない分類が可能
 - **$w$ について1次なので、学習の仕方に変化なし**
   - $x^2$ を新しい入力の列としてデータ表に足す
-     - $x_0 = 1$ の列を足すのと同じ
+     - 常に 1 の列を足すのと同じ
   - 損失はお椀型のままで、ローカルミニマムがない
      - そのままロジスティック回帰で学習できる
 
@@ -1071,7 +1079,7 @@ print("(d) f(0,0) =", f_d(0, 0), "| f(1+3, 2+1) =", f_d(1 + 3, 2 + 1),
 - 「線形」は直線の見た目ではなく、「**定数倍と足し算だけ**」という性質
    - $f(0) \neq 0$ なら線形ではない
 - $+b$ があると厳密には線形ではない（**アフィン**）
-   - 「常に 1 の入力 $x_0$」と読み替えれば線形結合に収まる
+   - $b$ を「常に 1 の入力に掛かる重み」と読み替えれば線形結合に収まる
 
 
 ## 演習1：損失を計算する {.badge-practice}

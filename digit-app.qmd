@@ -52,12 +52,16 @@ def softmax(Z):
     E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)    # 列ごとの合計で割る
 
-def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1   # 隠れ層の重み付き和（X.T は1列が1データ）
-    H = relu(Z1)         # 隠れ層の出力
-    Z2 = W2 @ H + b2     # 出力層の重み付き和
-    P = softmax(Z2)      # 出力（sigmoid を softmax に書き換えた）
-    return Z1, H, Z2, P    # Z2 は Loss、P は予測と逆伝播に使う
+def weighted_sum(layer, H):
+    ones = np.ones((1, H.shape[1]))          # 1 を横に並べた1行（データの件数だけ）
+    layer["H"] = np.vstack([H, ones])        # H の下に、b に掛ける1の行を足す
+    layer["Z"] = layer["W"] @ layer["H"]
+    return layer["Z"]
+
+def forward(nn, H):
+    for layer in nn[:-1]:                    # 隠れ層：重み付き和 → ReLU
+        H = relu(weighted_sum(layer, H))
+    return softmax(weighted_sum(nn[-1], H))  # 出力層：重み付き和 → softmax
 
 def cross_entropy(Y, Z):
     U = Z - np.max(Z, axis=0, keepdims=True)
@@ -65,51 +69,49 @@ def cross_entropy(Y, Z):
     log_P = U - np.log(np.sum(np.exp(U), axis=0, keepdims=True))
     return -np.sum(Y.T * log_P, axis=0)    # Y.T は1列が1データ（Z と同じ向き）
 
-def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y.T                          # 出力層の delta（Y.T は1列が1データ）
-    d_W2 = delta2 @ H.T / len(X)              # まとめたデータの平均
-    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
+def backward(nn, P, Y):
+    nn[-1]["delta"] = P - Y.T                # 出力層の delta（Y.T は1列が1データ）
+    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す
+        nn[-i - 1]["delta"] = (nn[-i]["W"][:, :-1].T @ nn[-i]["delta"]) * (nn[-i - 1]["Z"] > 0)
 
-    delta1 = (W2.T @ delta2) * (Z1 > 0)       # 隠れ層の delta（Z1 > 0 の位置だけ残す）
-    d_W1 = delta1 @ X / len(X)                # 第1層の入力 X.T を転置すると X に戻る
-    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
-    return d_W1, d_b1, d_W2, d_b2
+def update(nn, lr):
+    for layer in nn:
+        N = layer["H"].shape[1]              # まとめたデータの数（H の列数）
+        layer["W"] = layer["W"] - lr * layer["delta"] @ layer["H"].T / N
 
-def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
-    W1 = W1 - lr * d_W1
-    b1 = b1 - lr * d_b1
-    W2 = W2 - lr * d_W2
-    b2 = b2 - lr * d_b2
-    return W1, b1, W2, b2
+def make_nn(sizes):                      # sizes：各層のノード数（入力から出力まで）
+    rng = np.random.default_rng(0)
+    nn = []
+    for k in range(len(sizes) - 1):
+        n_in = sizes[k]
+        n_out = sizes[k + 1]
+        W = np.zeros((n_out, n_in + 1))                               # 最後の列は b（0 のまま）
+        W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in), (n_out, n_in))   # 入力が多い層ほど小さい乱数にする
+        nn.append({"W": W})
+    return nn
 
 # ミニバッチで学習する
-rng = np.random.default_rng(0)
-W1 = rng.normal(0, 0.01, (128, 784))
-b1 = np.zeros((128, 1))
-W2 = rng.normal(0, 0.01, (10, 128))
-b2 = np.zeros((10, 1))
+nn = make_nn([784, 128, 10])                 # 入力784個 → 隠れ層128個 → 出力10個
 lr = 0.5
 batch_size = 128
-idx = np.arange(len(X_train))                    # 画像の番号 0〜49999
 
 for epoch in range(5):
-    rng.shuffle(idx)                             # 番号をランダムに並べ替える
     loss_sum = 0.0
     for start in range(0, len(X_train), batch_size):
-        batch = idx[start:start + batch_size]    # 128枚分の番号
-        Xb, Yb = X_train[batch], Y_train[batch]
-        Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-        loss_sum += np.sum(cross_entropy(Yb, Z2))
-        d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
-        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+        Xb = X_train[start:start + batch_size]   # 128枚ずつ順に取り出す
+        Yb = Y_train[start:start + batch_size]
+        P = forward(nn, Xb.T)                    # Xb.T：1列が1枚
+        loss_sum += np.sum(cross_entropy(Yb, nn[-1]["Z"]))   # 表示用（更新には使わない）
+        backward(nn, P, Yb)
+        update(nn, lr)
 
     # 学習に使っていない検証データで正答率を測る
-    Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
+    P = forward(nn, X_val.T)
     acc = np.mean(np.argmax(P, axis=0) == y_val)
     print(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
 
 # テストデータの正答率
-Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
+P = forward(nn, X_test.T)
 pred = np.argmax(P, axis=0)
 print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 ```
@@ -122,19 +124,20 @@ print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 #| eval: false
 import json
 
-def save_model(path, W1, b1, W2, b2):
-    """パラメータを、JSON ファイルに保存する"""
-    model = {"W1": W1.tolist(), "b1": b1.tolist(),
-             "W2": W2.tolist(), "b2": b2.tolist()}
+def save_model(path, nn):
+    """各層の W を、JSON ファイルに保存する"""
+    model = []
+    for layer in nn:
+        model.append({"W": layer["W"].tolist()})
     with open(path, "w", encoding="utf-8") as f:
         json.dump(model, f)
 
-save_model("data/model.json", W1, b1, W2, b2)
+save_model("data/model.json", nn)
 ```
 
 ::: {.caption-note .left}
 - `tolist()`：array を、Python のリストに変える
-- `json.dump(model, f)`：辞書を、JSON 形式でファイルに書き込む
+- `json.dump(model, f)`：リストや辞書を、JSON 形式でファイルに書き込む
 :::
 
 - 保存した `model.json` を読み込めば、学習し直さずに予測を計算できる
@@ -182,7 +185,7 @@ T: "学習" {
   L: "forward\nbackward\nupdate" { style.fill: "#fff4e1"; style.font-size: 24 }
   D -> L
 }
-M: "W₁, b₁, W₂, b₂" { style.fill: "#f5eef8"; style.font-size: 26 }
+M: "各層の W" { style.fill: "#f5eef8"; style.font-size: 26 }
 I: "推論" {
   style.font-size: 28
   X: "書いた数字" { style.fill: "#e1f5ff"; style.font-size: 24 }
@@ -207,9 +210,9 @@ import json
 import numpy as np
 
 with open("data/model.json", encoding="utf-8") as f:
-    model = json.load(f)
-W1, b1 = np.array(model["W1"]), np.array(model["b1"])
-W2, b2 = np.array(model["W2"]), np.array(model["b2"])
+    nn = json.load(f)
+for layer in nn:
+    layer["W"] = np.array(layer["W"])        # リストを array に戻す
 
 def relu(Z):
     return np.maximum(0, Z)
@@ -219,13 +222,24 @@ def softmax(Z):
     E = np.exp(U)
     return E / np.sum(E, axis=0, keepdims=True)
 
-def predict(x, W1, b1, W2, b2):
+def weighted_sum(layer, H):
+    ones = np.ones((1, H.shape[1]))          # 1 を横に並べた1行（データの件数だけ）
+    layer["H"] = np.vstack([H, ones])        # H の下に、b に掛ける1の行を足す
+    layer["Z"] = layer["W"] @ layer["H"]
+    return layer["Z"]
+
+def forward(nn, H):
+    for layer in nn[:-1]:                    # 隠れ層：重み付き和 → ReLU
+        H = relu(weighted_sum(layer, H))
+    return softmax(weighted_sum(nn[-1], H))  # 出力層：重み付き和 → softmax
+
+def predict(x, nn):
     """画像 x（N枚、0〜255）から、数字ごとの確率 P（N行10列）を計算する"""
     X = x.reshape(-1, 784) / 255
-    H = relu(W1 @ X.T + b1)
-    return softmax(W2 @ H + b2).T    # 転置して、x と同じく1行を1枚にする
+    return forward(nn, X.T).T                # 転置して、x と同じく1行を1枚にする
 
-print(W1.shape, b1.shape, W2.shape, b2.shape)
+for layer in nn:
+    print(layer["W"].shape)
 ```
 
 
@@ -240,7 +254,7 @@ print(W1.shape, b1.shape, W2.shape, b2.shape)
 data = np.load("data/mnist.npz")
 x_test, y_test = data["x_test"], data["y_test"]
 
-P = predict(x_test, W1, b1, W2, b2)
+P = predict(x_test, nn)
 pred = np.argmax(P, axis=1)    # 各行（各画像）で確率が最大になる列の番号
 print(f"test accuracy: {np.mean(pred == y_test):.2%}")
 ```
@@ -324,7 +338,7 @@ def write_small(x, size):
 sizes = [28, 24, 20, 16, 12]
 for size in sizes:
     x_small = write_small(x_val, size)
-    P = predict(x_small, W1, b1, W2, b2)
+    P = predict(x_small, nn)
     pred = np.argmax(P, axis=1)
     print(f"{size} px | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
@@ -333,7 +347,7 @@ for size in sizes:
 #| echo: false
 #| eval: false
 #| label: frz-shrink
-_accs = [np.mean(np.argmax(predict(write_small(x_val, _v), W1, b1, W2, b2), axis=1) == y_val) for _v in sizes]
+_accs = [np.mean(np.argmax(predict(write_small(x_val, _v), nn), axis=1) == y_val) for _v in sizes]
 plt.figure(figsize=(6.0, 3.2))
 plt.plot(sizes, _accs, "o-")
 plt.xticks(sizes)
@@ -403,7 +417,7 @@ def shift_right(x, s):
 shifts = [0, 2, 4, 6, 8]
 for s in shifts:
     x_moved = shift_right(x_val, s)
-    P = predict(x_moved, W1, b1, W2, b2)
+    P = predict(x_moved, nn)
     pred = np.argmax(P, axis=1)
     print(f"{s} px | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
@@ -412,7 +426,7 @@ for s in shifts:
 #| echo: false
 #| eval: false
 #| label: frz-shift
-_accs = [np.mean(np.argmax(predict(shift_right(x_val, _v), W1, b1, W2, b2), axis=1) == y_val) for _v in shifts]
+_accs = [np.mean(np.argmax(predict(shift_right(x_val, _v), nn), axis=1) == y_val) for _v in shifts]
 plt.figure(figsize=(6.0, 3.2))
 plt.plot(shifts, _accs, "o-")
 plt.xticks(shifts)
@@ -444,18 +458,18 @@ print(frozen["frz-shift-print"], end="")
 # The 8 shown on the previous slides, and the hidden neuron whose weighted sum falls most
 _i = 1
 _xs = [shift_right(x_val[_i:_i + 1], s)[0] / 255 for s in (0, 4)]
-_pred = [int(np.argmax(predict(x * 255, W1, b1, W2, b2)[0])) for x in _xs]
+_pred = [int(np.argmax(predict(x * 255, nn)[0])) for x in _xs]
 assert _pred[0] == y_val[_i] and _pred[1] != y_val[_i], \
     "this image must be read correctly as is and misread after a 4 px shift; pick another one"
-_z = [W1 @ x.reshape(784, 1) + b1 for x in _xs]
+_z = [nn[0]["W"] @ np.append(x.reshape(-1), 1.0) for x in _xs]
 _j = int(np.argmax(_z[0] - _z[1]))
-_w = W1[_j].reshape(28, 28)
+_w = nn[0]["W"][_j, :-1].reshape(28, 28)
 _v = np.abs(_w).max()
 fig, axes = plt.subplots(1, 2, figsize=(8.4, 4.0))
 for ax, s, x, z, p in zip(axes, (0, 4), _xs, _z, _pred):
     ax.imshow(_w, cmap="RdBu_r", vmin=-_v, vmax=_v)
     ax.contour(x, levels=[0.5], colors="black", linewidths=2)
-    ax.set_title(("as is" if s == 0 else f"{s} px right") + f" | weighted sum {z[_j, 0]:.2f}"
+    ax.set_title(("as is" if s == 0 else f"{s} px right") + f" | weighted sum {z[_j]:.2f}"
                  + f" | pred {p}")
     ax.set_xticks([]); ax.set_yticks([])
 plt.tight_layout()
@@ -538,43 +552,48 @@ plt.show()
 #| echo: true
 #| eval: false
 #| label: frz-train-def
+def backward(nn, P, Y):
+    nn[-1]["delta"] = P - Y.T                # 出力層の delta（Y.T は1列が1データ）
+    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す
+        nn[-i - 1]["delta"] = (nn[-i]["W"][:, :-1].T @ nn[-i]["delta"]) * (nn[-i - 1]["Z"] > 0)
+
+def update(nn, lr):
+    for layer in nn:
+        N = layer["H"].shape[1]              # まとめたデータの数（H の列数）
+        layer["W"] = layer["W"] - lr * layer["delta"] @ layer["H"].T / N
+
+def make_nn(sizes):                      # sizes：各層のノード数（入力から出力まで）
+    rng = np.random.default_rng(0)
+    nn = []
+    for k in range(len(sizes) - 1):
+        n_in = sizes[k]
+        n_out = sizes[k + 1]
+        W = np.zeros((n_out, n_in + 1))                               # 最後の列は b（0 のまま）
+        W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in), (n_out, n_in))   # 入力が多い層ほど小さい乱数にする
+        nn.append({"W": W})
+    return nn
+
 def train(x, y):
-    """画像 x と正解 y から、パラメータ W1, b1, W2, b2 を学習する"""
+    """画像 x と正解 y から、NN を学習する"""
     X = x.reshape(-1, 784) / 255
     Y = np.zeros((len(y), 10))
     for i in range(len(y)):
         Y[i, y[i]] = 1
-
-    rng = np.random.default_rng(0)
-    W1 = rng.normal(0, 0.01, (128, 784))
-    b1 = np.zeros((128, 1))
-    W2 = rng.normal(0, 0.01, (10, 128))
-    b2 = np.zeros((10, 1))
+    nn = make_nn([784, 128, 10])
     lr = 0.5
+    rng = np.random.default_rng(0)
     idx = np.arange(len(X))
     for epoch in range(5):
-        rng.shuffle(idx)
+        rng.shuffle(idx)                     # 種類ごとにつなげたデータでも、どのミニバッチにもいろいろな画像が入るよう、番号を混ぜる
         for start in range(0, len(X), 128):
             batch = idx[start:start + 128]
-            Xb, Yb = X[batch], Y[batch]
-            # Forward
-            Z1 = W1 @ Xb.T + b1
-            H = relu(Z1)
-            P = softmax(W2 @ H + b2)
-            # Backward
-            delta2 = P - Yb.T    # Yb.T は1列が1データ
-            d_W2 = delta2 @ H.T / len(Xb)
-            d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(Xb)
-            delta1 = (W2.T @ delta2) * (Z1 > 0)
-            d_W1 = delta1 @ Xb / len(Xb)
-            d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(Xb)
-            # Update
-            W1 = W1 - lr * d_W1
-            b1 = b1 - lr * d_b1
-            W2 = W2 - lr * d_W2
-            b2 = b2 - lr * d_b2
+            Xb = X[batch]
+            Yb = Y[batch]
+            P = forward(nn, Xb.T)
+            backward(nn, P, Yb)
+            update(nn, lr)
         print(f"epoch {epoch + 1} done")
-    return W1, b1, W2, b2
+    return nn
 ```
 
 ```{python}
@@ -583,15 +602,15 @@ def train(x, y):
 #| label: frz-train-normalized
 # 学習に使う5万枚
 x_train, y_train = data["x_train"][:50000], data["y_train"][:50000]
-params = train(normalize_data(x_train), y_train)
+nn_new = train(normalize_data(x_train), y_train)
 
 x_dirty = shift_right(write_small(x_val, 16), 4)    # 小さく、右に寄せて書いたとしたら
 for name, x in [("as is", x_val), ("small and right", x_dirty)]:
-    for nn, nn_params in [("old NN", (W1, b1, W2, b2)), ("new NN", params)]:
-        pred = np.argmax(predict(normalize_data(x), *nn_params), axis=1)
-        print(f"{name:15} | {nn} | val accuracy: {np.mean(pred == y_val):.2%}")
+    for label, net in [("old NN", nn), ("new NN", nn_new)]:
+        pred = np.argmax(predict(normalize_data(x), net), axis=1)
+        print(f"{name:15} | {label} | val accuracy: {np.mean(pred == y_val):.2%}")
 
-W1, b1, W2, b2 = params    # ここから先は、学習し直したNNを使う
+nn = nn_new    # ここから先は、学習し直したNNを使う
 ```
 
 ```{python}
@@ -599,10 +618,6 @@ W1, b1, W2, b2 = params    # ここから先は、学習し直したNNを使う
 # frozen display: output of the cell above, without train()'s progress lines
 print("".join(l for l in frozen["frz-train-normalized"].splitlines(keepends=True) if not (l.startswith("epoch ") and l.rstrip().endswith(" done"))), end="")
 ```
-
-::: {.caption-note .left}
-`predict(x, *params)`：`params` に入っている4つの値を、順に引数として渡す書き方
-:::
 
 ::: {.callout-note title="結果"}
 - 入力だけを標準化しても、標準化する前の字で学習したNN（old NN）は読めない
@@ -621,14 +636,15 @@ print("".join(l for l in frozen["frz-train-normalized"].splitlines(keepends=True
 ```{python}
 #| echo: true
 #| eval: false
-def save_model(path, W1, b1, W2, b2):
-    """パラメータを、JSON ファイルに保存する"""
-    model = {"W1": W1.tolist(), "b1": b1.tolist(),
-             "W2": W2.tolist(), "b2": b2.tolist()}
+def save_model(path, nn):
+    """各層の W を、JSON ファイルに保存する"""
+    model = []
+    for layer in nn:
+        model.append({"W": layer["W"].tolist()})
     with open(path, "w", encoding="utf-8") as f:
         json.dump(model, f)
 
-save_model("data/model_normalized.json", W1, b1, W2, b2)
+save_model("data/model_normalized.json", nn)
 ```
 
 `model_normalized.json` をJS版にドロップし、[読み間違えられた書き方](#peek-app){.peek}でもう一度書け。「標準化する」を入れると、予測はどう変わるか？
@@ -671,7 +687,7 @@ JS版で書いた 6（[lying-six.png](data/lying-six.png)）
 #| label: frz-six
 x_six = np.array(Image.open("data/lying-six.png")).reshape(1, 28, 28)
 six = normalize_data(x_six)
-P = predict(six, W1, b1, W2, b2)
+P = predict(six, nn)
 print("pred:", np.argmax(P[0]), " prob:", np.max(P[0]).round(3))
 ```
 
@@ -682,7 +698,7 @@ print(frozen["frz-six"], end="")
 ```
 
 ::: {.callout-important title="質問"}
-6 と読めたが、確率は低い。大きさと位置をそろえたのに、なぜか？
+大きさと位置をそろえたのに、6 と読めない。なぜか？
 :::
 
 
@@ -704,7 +720,7 @@ def rotate(x, angles):
 
 for deg in [0, 15, 30, 45]:
     x = rotate(x_val, np.full(len(x_val), deg))
-    P = predict(x, W1, b1, W2, b2)
+    P = predict(x, nn)
     pred = np.argmax(P, axis=1)
     print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
@@ -773,11 +789,11 @@ y_more = np.concatenate([y_train, y_train])    # 回転させても正解は同�
 #| echo: true
 #| eval: false
 #| label: frz-augment
-params = train(x_more, y_more)
+nn_new = train(x_more, y_more)
 
 for deg in [0, 15, 30, 45]:
     x = rotate(x_val, np.full(len(x_val), deg))
-    P = predict(x, *params)
+    P = predict(x, nn_new)
     pred = np.argmax(P, axis=1)
     print(f"{deg} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
@@ -790,7 +806,7 @@ print("".join(l for l in frozen["frz-augment"].splitlines(keepends=True) if not 
 
 ::: {.callout-note title="結果"}
 - 傾いた字の正答率が上がる
-   - 傾いていない字の正答率は、わずかに下がる
+   - 傾いていない字の正答率も下がらない
 - `forward`、`backward`、`update` は変えず、訓練データだけを変えた
 :::
 
@@ -806,9 +822,9 @@ print("".join(l for l in frozen["frz-augment"].splitlines(keepends=True) if not 
 for limit in [15, 30, 45, 90, 180]:
     x_more = np.concatenate([normalize_data(x_train),
                              rotate_random(x_train, limit)])
-    params = train(x_more, y_more)
+    nn_new = train(x_more, y_more)
 
-    pred = np.argmax(predict(normalize_data(x_val), *params), axis=1)
+    pred = np.argmax(predict(normalize_data(x_val), nn_new), axis=1)
     print(f"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%}")
 ```
 
@@ -923,10 +939,10 @@ y_copies = np.repeat(y_mine, 100)
 # くり返した字を回転させて足す
 x_more = np.concatenate([normalize_data(x_train), rotate_random(x_copies, 30)])
 y_more = np.concatenate([y_train, y_copies])
-params = train(x_more, y_more)
+nn_new = train(x_more, y_more)
 
-for name, nn_params in [("original NN", (W1, b1, W2, b2)), ("NN with my digits", params)]:
-    pred = np.argmax(predict(normalize_data(x_mine_test), *nn_params), axis=1)
+for name, net in [("original NN", nn), ("NN with my digits", nn_new)]:
+    pred = np.argmax(predict(normalize_data(x_mine_test), net), axis=1)
     print(f"{name} | accuracy on my digits: {np.mean(pred == y_mine_test):.2%}")
 ```
 
@@ -947,11 +963,11 @@ for name, nn_params in [("original NN", (W1, b1, W2, b2)), ("NN with my digits",
 ```{python}
 #| echo: true
 #| eval: false
-save_model("my_model.json", *params)    # 自分の字を足したNN
+save_model("my_model.json", nn_new)    # 自分の字を足したNN
 ```
 
 ::: {.caption-note .left}
-`*params`：[自分の字を足して学習した](#peek-own-data){.peek}4つのパラメータを、順に引数として渡す
+`nn_new`：[自分の字を足して学習した](#peek-own-data){.peek}NN
 :::
 
 ::: {.callout-important title="重要ポイント"}
@@ -984,16 +1000,16 @@ x_more = np.concatenate([normalize_data(x_train),
                          normalize_data(thicken(x_train)),     # 線を太く
                          rotate_random(x_copies, 30)])         # 自分の字
 y_more = np.concatenate([y_train, y_train, y_train, y_copies])
-params = train(x_more, y_more)
+nn_new = train(x_more, y_more)
 
 for name, x, y in [("as is", normalize_data(x_val), y_val),
                    ("rotated 30 deg", rotate(x_val, np.full(len(x_val), 30)), y_val),
                    ("thicker", normalize_data(thicken(x_val)), y_val),
                    ("my digits", normalize_data(x_mine_test), y_mine_test)]:
-    pred = np.argmax(predict(x, *params), axis=1)
+    pred = np.argmax(predict(x, nn_new), axis=1)
     print(f"{name} | accuracy: {np.mean(pred == y):.2%}")
 
-save_model("my_model.json", *params)
+save_model("my_model.json", nn_new)
 ```
 
 ::: {.caption-note .left}
@@ -1005,7 +1021,7 @@ save_model("my_model.json", *params)
 |--|--|
 | 回転角の範囲を変える | `rotate_random(x_train, 30)` の `30` を `15` に |
 | 太くした画像を足さない | `x_more` の `normalize_data(thicken(x_train))` と、`y_more` の3つ目の `y_train` を消す |
-| 隠れ層の幅を増やす | `train` の `W1`、`b1`、`W2` の `128` を `256` に |
+| 隠れ層の幅を増やす | `train` の `make_nn([784, 128, 10])` の `128` を `256` に |
 :::
 
 ::: {.callout-tip title="チェックポイント"}
@@ -1047,7 +1063,7 @@ save_model("my_model.json", *params)
 #| code-summary: "解答例を見る"
 #| label: frz-turn
 x_rotated = x_test[:, ::-1, ::-1]
-P = predict(normalize_data(x_rotated), W1, b1, W2, b2)
+P = predict(normalize_data(x_rotated), nn)
 pred = np.argmax(P, axis=1)
 print(f"accuracy: {np.mean(pred == y_test):.2%}")
 

@@ -1,6 +1,6 @@
 # Code cells
 
-Error-handling rules for all code: [error-handling.md](error-handling.md). Frozen cells and the figure limit: [tools/README.md](../tools/README.md).
+Error-handling rules for all code: [error-handling.md](error-handling.md). Structure, names and comments of student-visible code: [code-design.md](code-design.md). Frozen cells and the figure limit: [tools/README.md](../tools/README.md).
 
 - Code cells use `jupyter: python3`
 - **NumPy is the only library the course asks students to install up front.** The course is meant to be followed with NumPy alone.

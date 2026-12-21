@@ -28,7 +28,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image, ImageFilter
 
-from explorer_export import MNIST, backward, forward, one_hot, update
+from explorer_export import MNIST, backward, make_nn, one_hot, softmax, update
+from explorer_export import forward as forward_nn
 
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -42,21 +43,31 @@ Y_train = one_hot(y_train)
 
 
 def train(seed=0):
-    """The training cell of mnist-project.qmd."""
-    rng = np.random.default_rng(seed)
-    W1 = rng.normal(0, 0.01, (128, 784))
-    b1 = np.zeros((128, 1))
-    W2 = rng.normal(0, 0.01, (10, 128))
-    b2 = np.zeros((10, 1))
-    idx = np.arange(len(X_train))
+    """The training cell of mnist-project.qmd (make_nn; seed 0 is the deck's start), returned
+    split into the weights and biases (W1, b1, W2, b2) that the analyses below work on."""
+    if seed == 0:
+        nn = make_nn([784, 128, 10])
+    else:
+        rng = np.random.default_rng(seed)
+        nn = []
+        for n_in, n_out in ((784, 128), (128, 10)):
+            W = np.zeros((n_out, n_in + 1))
+            W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in), (n_out, n_in))
+            nn.append({"W": W})
     for epoch in range(5):
-        rng.shuffle(idx)
         for start in range(0, len(X_train), 128):
-            batch = idx[start:start + 128]
-            Xb, Yb = X_train[batch], Y_train[batch]
-            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-            W1, b1, W2, b2 = update(W1, b1, W2, b2, *backward(Xb, Yb, Z1, H, P, W2), 0.5)
-    return W1, b1, W2, b2
+            P = forward_nn(nn, X_train[start:start + 128].T)
+            backward(nn, P, Y_train[start:start + 128])
+            update(nn, 0.5)
+    return (nn[0]["W"][:, :-1], nn[0]["W"][:, -1:], nn[1]["W"][:, :-1], nn[1]["W"][:, -1:])
+
+
+def forward(X, W1, b1, W2, b2):
+    """The same calculation as the deck's forward, on the split parameters (X one row per image)."""
+    Z1 = W1 @ X.T + b1
+    H = np.maximum(0, Z1)
+    Z2 = W2 @ H + b2
+    return Z1, H, Z2, softmax(Z2)
 
 
 def probs(X, params):

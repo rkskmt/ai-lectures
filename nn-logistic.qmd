@@ -262,7 +262,8 @@ $$\begin{aligned}
 \end{aligned}$$
 
 ::: {.caption-note}
-$\delta$、$\dfrac{\partial \ell}{\partial \mathbb{w}}$、$\dfrac{\partial \ell}{\partial b}$：コードの `delta`、`d_w`、`d_b`
+- $\delta$：コードの `delta`
+- $\dfrac{\partial \ell}{\partial \mathbb{w}}$ と $\dfrac{\partial \ell}{\partial b}$：並べるとコードの `d_w`
 :::
 
 ::: {.takeaway}
@@ -305,7 +306,7 @@ $$p:\ 0.5744 \longrightarrow 0.6854,
 ```{.d2 sketch="true" width="92%"}
 direction: right
 F: "Forward\n現在の w, b で p と Loss を計算" { style.fill: "#e1f5ff"; style.font-size: 22 }
-B: "Backward\n勾配 d_w, d_b を計算" { style.fill: "#fdebd0"; style.font-size: 22 }
+B: "Backward\n勾配 d_w を計算" { style.fill: "#fdebd0"; style.font-size: 22 }
 U: "Update\nw, b を更新" { style.fill: "#d5f5e3"; style.font-size: 22 }
 F -> B -> U
 U -> F: "繰り返す"
@@ -338,20 +339,25 @@ def binary_cross_entropy(y, p):
     p = np.clip(p, eps, 1 - eps)
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
-def forward(x, y, w, b):
-    z = w @ x + b                        # 重み付き和 z = w1*x1 + w2*x2 + b
+def forward(x, w):
+    z = w @ x                            # 重み付き和 z = w1*x1 + w2*x2 + b*1
     p = sigmoid(z)                       # 確率 p
-    loss = binary_cross_entropy(y, p)    # Loss ℓ
-    return p, loss
+    return p
 
-x = np.array([1.0, 0.5])     # 入力
-y = 1                        # ラベル
-w = np.array([0.3, -0.2])    # 重み
-b = 0.1                      # バイアス
+x = np.array([1.0, 0.5, 1.0])     # 入力2個と、b に掛ける1
+y = 1                             # ラベル
+w = np.array([0.3, -0.2, 0.1])    # 重み2個と、b
 
-p, loss = forward(x, y, w, b)
+p = forward(x, w)
+loss = binary_cross_entropy(y, p)
 print(f"p = {p:.4f}, Loss = {loss:.4f}")
 ```
+
+::: {.caption-note .left}
+- `w`：最後の要素が b（[b は、常に 1 の入力に掛かる重み](logistic-regression.qmd#peek-bias-as-input){.peek}）
+- `x`：最後の要素が、b に掛ける1
+- [Loss は更新に使わない](#peek-nn-learning-cycle){.peek}ので、`forward` は確率 `p` までを計算し、Loss は表示するときに別に計算する
+:::
 
 
 ## Backward を実装 {#peek-backward-code}
@@ -360,12 +366,11 @@ print(f"p = {p:.4f}, Loss = {loss:.4f}")
 #| echo: true
 def backward(x, y, p):
     delta = p - y      # Loss ℓ を z で微分した値
-    d_w = delta * x    # 重みの勾配：delta × 入力
-    d_b = delta        # バイアスの勾配：delta
-    return d_w, d_b
+    d_w = delta * x    # 勾配：delta × 接続元の値（最後の要素は b に対する勾配で、接続元は1）
+    return d_w
 
-d_w, d_b = backward(x, y, p)
-print(f"d_w = {d_w.round(4)}, d_b = {d_b:.4f}")
+d_w = backward(x, y, p)
+print(f"d_w = {d_w.round(4)}")
 ```
 
 
@@ -373,14 +378,13 @@ print(f"d_w = {d_w.round(4)}, d_b = {d_b:.4f}")
 
 ```{python}
 #| echo: true
-def update(w, b, d_w, d_b, lr):
+def update(w, d_w, lr):
     w = w - lr * d_w    # 勾配の逆向きに動かす
-    b = b - lr * d_b
-    return w, b
+    return w
 
 lr = 0.5    # 学習率
-w, b = update(w, b, d_w, d_b, lr)
-print(f"after update: w = {w.round(4)}, b = {b:.4f}")
+w = update(w, d_w, lr)
+print(f"after update: w = {w.round(4)}")
 ```
 
 
@@ -388,15 +392,14 @@ print(f"after update: w = {w.round(4)}, b = {b:.4f}")
 
 ```{python}
 #| echo: true
-w = np.array([0.3, -0.2])    # 重み
-b = 0.1                      # バイアス
+w = np.array([0.3, -0.2, 0.1])    # update のセルで書き換わったので、更新前の値に戻す
 
-p, loss = forward(x, y, w, b)
-d_w, d_b = backward(x, y, p)
-w, b = update(w, b, d_w, d_b, lr)
+p = forward(x, w)
+d_w = backward(x, y, p)
+w = update(w, d_w, lr)
 
-p, loss = forward(x, y, w, b)
-print(f"after update: p = {p:.4f}, Loss = {loss:.4f}")
+p = forward(x, w)
+print(f"after update: p = {p:.4f}, Loss = {binary_cross_entropy(y, p):.4f}")
 ```
 
 ::: {.takeaway}
@@ -446,7 +449,7 @@ plt.show()
 ## 1件ずつ全データを更新するコード {#peek-one-by-one}
 
 - [データ1件の学習](#peek-one-step-code){.peek}を、全データで1件ずつ繰り返す
-  - ついでに更新のたびに、全データの正答率を記録してグラフにした
+  - 更新のたびに、Loss を全データで平均してグラフにする
 
 ```{python}
 #| echo: true
@@ -454,29 +457,29 @@ plt.show()
 #| label: frz-one-by-one
 import matplotlib.pyplot as plt    # pip install matplotlib
 
-def accuracy(X, y, w, b):
-    """全データを1件ずつ判定し、ラベルと一致した割合を返す"""
-    correct = 0
+def mean_loss(X, y, w):
+    """全データの Loss ℓ を平均する"""
+    loss = 0
     for i in range(len(X)):
-        p, loss = forward(X[i], y[i], w, b)
-        correct += int((p >= 0.5) == y[i])
-    return correct / len(X)
+        x = np.array([X[i, 0], X[i, 1], 1.0])
+        loss += binary_cross_entropy(y[i], forward(x, w))
+    return loss / len(X)
 
-w = np.array([0.0, 0.0])
-b = 0.0
+w = np.array([0.0, 0.0, 0.0])
 lr = 0.5
-accuracies = []    # 全データの正答率を入れていく
+losses = []
 
 for i in range(len(X)):
-    accuracies.append(accuracy(X, y, w, b))
-    p, loss = forward(X[i], y[i], w, b)      # i 番目の1件だけで Forward
-    d_w, d_b = backward(X[i], y[i], p)
-    w, b = update(w, b, d_w, d_b, lr)
+    x = np.array([X[i, 0], X[i, 1], 1.0])    # i 番目のデータと、b に掛ける1
+    p = forward(x, w)
+    d_w = backward(x, y[i], p)
+    w = update(w, d_w, lr)
+    losses.append(mean_loss(X, y, w))   # 表示用（更新には使わない）
 
 plt.figure(figsize=(6.5, 3.2))
-plt.plot(accuracies)
+plt.plot(range(1, len(X) + 1), losses)
 plt.xlabel("Number of updates")
-plt.ylabel("Accuracy")
+plt.ylabel("Loss (mean over all data)")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -487,7 +490,7 @@ plt.show()
 :::
 
 ::: {.callout-note title="結果"}
-- 正答率は全体としては上がるが、更新のたびに上下する
+- 全データの Loss は全体としては下がるが、更新のたびに上下する
    - 更新に使ったデータの Loss $\ell$ は下がる
    - ほかのデータの Loss は、上がることもある
 :::
@@ -504,18 +507,18 @@ plt.show()
 #| echo: true
 #| eval: false
 #| label: frz-epochs
-w = np.array([0.0, 0.0])
-b = 0.0
+w = np.array([0.0, 0.0, 0.0])
 lr = 0.5
 
 for epoch in range(10):
+    loss = 0
     for i in range(len(X)):
-        p, loss = forward(X[i], y[i], w, b)
-        d_w, d_b = backward(X[i], y[i], p)
-        w, b = update(w, b, d_w, d_b, lr)
-
-    if epoch + 1 in [1, 5, 10]:
-        print(f"epoch {epoch + 1} | accuracy: {accuracy(X, y, w, b):.1%}")
+        x = np.array([X[i, 0], X[i, 1], 1.0])
+        p = forward(x, w)
+        loss += binary_cross_entropy(y[i], p)   # 表示用（更新には使わない）
+        d_w = backward(x, y[i], p)
+        w = update(w, d_w, lr)
+    print(f"epoch {epoch + 1} | Loss: {loss / len(X):.4f}")
 ```
 
 ```{python}
@@ -538,13 +541,12 @@ xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 200), np.linspace(-1.1, 1.7, 200))
 region = np.zeros(xx.shape)
 for r in range(xx.shape[0]):
     for c in range(xx.shape[1]):
-        region[r, c] = sigmoid(w @ np.array([xx[r, c], yy[r, c]]) + b) >= 0.5
+        region[r, c] = forward(np.array([xx[r, c], yy[r, c], 1.0]), w) >= 0.5
 
 plt.figure(figsize=(5.8, 3.9))
 plt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
 plt.scatter(X[y == 0, 0], X[y == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
 plt.scatter(X[y == 1, 0], X[y == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
-plt.title(f"accuracy {accuracy(X, y, w, b):.1%}")
 plt.legend()
 plt.tight_layout()
 plt.show()

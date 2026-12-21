@@ -641,7 +641,7 @@ $$\mathbb{z}^{[1]} = \begin{pmatrix} 0.3\times1.0 + (-0.2)\times0.5 + 0.1 \\ (-0
 $$\mathbb{h} = \mathrm{ReLU}(\mathbb{z}^{[1]}) = \begin{pmatrix} 0.3 \\ 0 \end{pmatrix}$$
 
 
-## 隠れ層出力から出力までのForward
+## 隠れ層出力から出力までのForward {#peek-two-layer-output-hand}
 
 出力層：隠れ層の出力 $\mathbb{h}$ を入力とする[1層NN](nn-logistic.qmd#peek-neuron){.peek}
 
@@ -681,62 +681,83 @@ plt.show()
 :::
 
 
-## 1件の入力を2行1列にする理由 {#peek-column-input}
-
-- [1層NN](nn-logistic.qmd#peek-forward){.peek}では、重みと入力の内積に数1つのバイアスを足した
-- 隠れ層では2個のバイアスを縦に並べる
+## 2層NNを実装 {#peek-multilayer-nn}
 
 ```{python}
 #| echo: true
-x = np.array([1.0, 0.5])
-W1 = np.array([[0.3, -0.2], [-0.4, 0.6]])
-b1 = np.array([[0.1], [0.0]])
-X = x.reshape(-1, 1)
-print((W1 @ x + b1).shape)
-print((W1 @ X + b1).shape)
+nn = [
+    {"W": np.array([[0.3, -0.2, 0.1],     # h₁ に入る矢印
+                    [-0.4, 0.6, 0.0]])},  # h₂ に入る矢印
+    {"W": np.array([[0.5, -0.3, -0.1]])}, # p に入る矢印
+]
 ```
 
-- `W1 @ x` は `(2,)`。`b1` を足すと[ブロードキャスト](notation.qmd#peek-broadcasting){.peek}で2行2列になる
-- `W1 @ X` は `b1` と同じ2行1列。各行に対応する値が足される
+```{.d2 sketch="true" width="92%"}
+direction: right
+I: "入力層" {
+  style.font-size: 28
+  X1: "x₁ = 1.0" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 24 }
+  X2: "x₂ = 0.5" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 24 }
+}
+One1: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
+H: "隠れ層（第1層）\n重み付き和 → ReLU" {
+  style.font-size: 26
+  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
+}
+One2: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
+O: "出力層（第2層）\n重み付き和 → σ" {
+  style.font-size: 26
+  P: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
+}
+I.X1 -> H.H1: "0.3" { style.font-size: 26; style.font-color: "#0d32b2"; style.stroke-width: 3 }
+I.X2 -> H.H1: "−0.2" { style.font-size: 26; style.font-color: "#0d32b2"; style.stroke-width: 3 }
+One1 -> H.H1: "0.1" { style.font-size: 26; style.font-color: "#0d32b2"; style.stroke-width: 3 }
+I.X1 -> H.H2: "−0.4" { style.font-size: 26; style.font-color: "#d35400"; style.stroke: "#d35400"; style.stroke-width: 3 }
+I.X2 -> H.H2: "0.6" { style.font-size: 26; style.font-color: "#d35400"; style.stroke: "#d35400"; style.stroke-width: 3 }
+One1 -> H.H2: "0" { style.font-size: 26; style.font-color: "#d35400"; style.stroke: "#d35400"; style.stroke-width: 3 }
+H.H1 -> O.P: "0.5" { style.font-size: 26 }
+H.H2 -> O.P: "−0.3" { style.font-size: 26 }
+One2 -> O.P: "−0.1" { style.font-size: 26 }
+```
+
+::: {.caption-note}
+- 青の矢印：隠れ層の `W` の1行目（$h_1$ に入る重み $0.3$、$-0.2$ と、b の $0.1$）
+- オレンジの矢印：隠れ層の `W` の2行目
+:::
+
+重みとバイアスは、[行列で計算した例](#peek-two-layer-forward-hand){.peek}と同じ値（図の矢印の値）
+
+::: {.caption-note .left}
+- `nn` の1要素が1層（`nn[0]` が隠れ層、`nn[1]` が出力層）
+- `W`：1行がノード1個（重みと、最後の列に b）（[b は、常に 1 の入力に掛かる重み](logistic-regression.qmd#peek-bias-as-input){.peek}）
+:::
 
 
 ## 2層NNの `forward` を実装 {#peek-multilayer-forward}
-
-$$\begin{alignedat}{3}
-\mathbb{z}^{[1]} &= W^{[1]}\mathbb{x} + \mathbb{b}^{[1]} &\quad\longrightarrow\quad&& \mathbb{h} &= \mathrm{ReLU}(\mathbb{z}^{[1]})\\
-z^{[2]} &= W^{[2]}\mathbb{h} + b^{[2]} &\quad\longrightarrow\quad&& p &= \sigma(z^{[2]})
-\end{alignedat}$$
 
 ```{python}
 #| echo: true
 def sigmoid(Z):
     return 1 / (1 + np.exp(-Z))
 
-def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X + b1     # 隠れ層の重み付き和
-    H = relu(Z1)         # 隠れ層の出力
-    Z2 = W2 @ H + b2     # 出力層の重み付き和
-    P = sigmoid(Z2)      # 出力
-    return Z1, H, P
+def weighted_sum(layer, H):
+    layer["H"] = np.append(H, 1.0)           # 受け取った値の最後に、b に掛ける1を足して残す
+    layer["Z"] = layer["W"] @ layer["H"]
+    return layer["Z"]
 
-X = np.array([[1.0],             # 入力 x1、x2 を縦に並べる
-              [0.5]])
-W1 = np.array([[0.3, -0.2],     # 1行＝隠れ層のノード1個の重み
-               [-0.4, 0.6]])
-b1 = np.array([[0.1],           # 縦に並べる
-               [0.0]])
-W2 = np.array([[0.5, -0.3]])
-b2 = np.array([[-0.1]])
+def forward(nn, H):
+    for layer in nn[:-1]:                    # 隠れ層：重み付き和 → ReLU
+        H = relu(weighted_sum(layer, H))
+    return sigmoid(weighted_sum(nn[-1], H))  # 出力層：重み付き和 → σ
 
-Z1, H, P = forward(X, W1, b1, W2, b2)
-print(f"Z1:\n{Z1}")
-print(f"H:\n{H}")
-print(f"P:\n{P.round(4)}")
+x = np.array([1.0, 0.5])                     # 入力 x1、x2
+P = forward(nn, x)
+print(P.round(4))
 ```
 
 ::: {.callout-note title="結果"}
-- [行列で計算した値](#peek-two-layer-forward-hand){.peek}と一致する
-- `Z1` と `H` も返すのは、[勾配の計算](#peek-matrix-backward){.peek}で使うため
+[行列で計算した $p$](#peek-two-layer-output-hand){.peek}と一致する
 :::
 
 
@@ -1030,28 +1051,31 @@ $p$ がラベルの $y = 1$ に近づき、Loss が下がった
 
 ```{python}
 #| echo: true
-def backward(X, y, Z1, H, P, W2):
-    delta2 = P - y                            # 出力層の delta
-    d_W2 = delta2 @ H.T
-    d_b2 = delta2
-
-    delta1 = (W2.T @ delta2) * (Z1 > 0)       # 隠れ層の delta（Z1 > 0 の位置だけ残す）
-    d_W1 = delta1 @ X.T
-    d_b1 = delta1
-    return d_W1, d_b1, d_W2, d_b2
+def backward(nn, P, y):
+    nn[-1]["delta"] = P - y                  # 出力層の delta
+    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す
+        nn[-i - 1]["delta"] = (nn[-i]["W"][:, :-1].T @ nn[-i]["delta"]) * (nn[-i - 1]["Z"] > 0)
 
 y = 1    # ラベル
-d_W1, d_b1, d_W2, d_b2 = backward(X, y, Z1, H, P, W2)
+backward(nn, P, y)
+d_W1 = nn[0]["delta"].reshape(-1, 1) @ nn[0]["H"].reshape(1, -1)   # 勾配は delta × 接続元の値
+d_W2 = nn[1]["delta"].reshape(-1, 1) @ nn[1]["H"].reshape(1, -1)
 print(f"d_W1:\n{d_W1.round(4)}")
-print(f"d_b1:\n{d_b1.round(4)}")
 print(f"d_W2:\n{d_W2.round(4)}")
-print(f"d_b2:\n{d_b2.round(4)}")
 ```
 
 ::: {.callout-note title="結果"}
-- [行列で計算した勾配](#peek-all-gradients){.peek}と一致する
-- `delta1 @ X.T` は縦1列と横1行の積。結果は `W1` と同じ「ノード数 × 入力数」になる
-- `(Z1 > 0)` は True / False の array で、掛け算では True が 1、False が 0 として扱われる
+[行列で計算した勾配](#peek-all-gradients){.peek}と一致する（最後の列が b の勾配）
+:::
+
+::: {.caption-note .left}
+- `H`、`Z`：`forward` のときに `weighted_sum` が各層に残した値
+   - `H`：接続元の値
+   - `Z`：ReLU の微分に使う
+- [`reshape`](numpy-recipes.qmd#peek-np-reshape-flat){.peek}：`delta` を縦1列、`H` を横1行に並べ直す（積が `W` と同じ形の表になる）
+- `range(1, len(nn))`：`delta` を手前へ渡す回数（隠れ層と同じ数）
+- `W[:, :-1]`：最後の列（b）を除いた重み（b は手前の層とつながっていない）
+- `(Z > 0)` は True / False の array で、掛け算では True が 1、False が 0 として扱われる
 :::
 
 
@@ -1059,19 +1083,16 @@ print(f"d_b2:\n{d_b2.round(4)}")
 
 ```{python}
 #| echo: true
-def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
-    W1 = W1 - lr * d_W1
-    b1 = b1 - lr * d_b1
-    W2 = W2 - lr * d_W2
-    b2 = b2 - lr * d_b2
-    return W1, b1, W2, b2
+def update(nn, lr):
+    for layer in nn:                         # 勾配は delta × 接続元の値
+        layer["W"] = layer["W"] - lr * layer["delta"].reshape(-1, 1) @ layer["H"].reshape(1, -1)
 
 lr = 0.1
-W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+update(nn, lr)
 
-Z1, H, P_after = forward(X, W1, b1, W2, b2)
-print(f"P before update: {P[0, 0]:.4f}")
-print(f"P after update:  {P_after[0, 0]:.4f}")
+P_after = forward(nn, x)
+print(f"P before update: {P[0]:.4f}")
+print(f"P after update:  {P_after[0]:.4f}")
 ```
 
 ::: {.callout-note title="結果"}
@@ -1083,40 +1104,40 @@ print(f"P after update:  {P_after[0, 0]:.4f}")
 ## 1データずつ学習するコード {#peek-numpy-nn-train}
 
 - [moons.csv](data/moons.csv) を `data` フォルダに置いて[読み込み](nn-logistic.qmd#peek-moons-data){.peek}、[1層NN](nn-logistic.qmd#peek-one-by-one){.peek}と同じく1件ずつ更新する
-- 隠れ層のノードは16個とし、重みの初期値は乱数で決める
+- 隠れ層のノードは4個とし、初期値は直線がデータの範囲に散らばるように決める
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-train
-def accuracy(X, y, W1, b1, W2, b2):
-    correct = 0
-    for i in range(len(X)):
-        x = X[i].reshape(-1, 1)
-        Z1, H, P = forward(x, W1, b1, W2, b2)
-        correct += int((P[0, 0] >= 0.5) == y[i])
-    return correct / len(X)
+def binary_cross_entropy(y, p):
+    """ラベル y と確率 p から Loss ℓ を計算する"""
+    eps = 1e-10
+    # log(0) は計算できないため、確率が厳密な 0 / 1 にならないようにする
+    p = np.clip(p, eps, 1 - eps)
+    return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 data = np.loadtxt("data/moons.csv", delimiter=",", skiprows=1)
 X = data[:, :2]
 y = data[:, 2]
 
-rng = np.random.default_rng(0)
-W1 = rng.normal(0, 1.0, (16, 2))      # 入力2個 → 隠れ層のノード16個
-b1 = np.zeros((16, 1))
-W2 = rng.normal(0, 1.0, (1, 16))      # 隠れ層のノード16個 → 出力1個
-b2 = np.zeros((1, 1))
+nn = [
+    {"W": np.array([[1.0, 0.1, 0.5],         # 隠れ層：ほぼ縦の線2本（x1 = -0.5、0.5）
+                    [1.0, 0.1, -0.5],
+                    [0.1, 1.0, 0.5],         # ほぼ横の線2本（x2 = -0.5、0.5）
+                    [0.1, 1.0, -0.5]])},
+    {"W": np.zeros((1, 5))},                 # 出力層：重みは 0（最初の出力は 0.5）
+]
 lr = 0.1
 
 for epoch in range(50):
+    loss = 0
     for i in range(len(X)):
-        x = X[i].reshape(-1, 1)        # i 番目のデータを縦に並べる
-        Z1, H, P = forward(x, W1, b1, W2, b2)
-        d_W1, d_b1, d_W2, d_b2 = backward(x, y[i], Z1, H, P, W2)
-        W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
-
-    if epoch + 1 in [1, 10, 50]:
-        print(f"epoch {epoch + 1} | accuracy: {accuracy(X, y, W1, b1, W2, b2):.1%}")
+        P = forward(nn, X[i])                # i 番目のデータ
+        loss += binary_cross_entropy(y[i], P[0])   # 表示用（更新には使わない）
+        backward(nn, P, y[i])
+        update(nn, lr)
+    print(f"epoch {epoch + 1} | Loss: {loss / len(X):.4f}")
 ```
 
 ```{python}
@@ -1126,8 +1147,6 @@ print(frozen["frz-train"], end="")
 ```
 
 ::: {.caption-note .left}
-- [`X[i].reshape(-1, 1)`](numpy-recipes.qmd#peek-np-reshape-flat){.peek}：i 番目のデータ $(x_1, x_2)$ を2行1列に並べ直す
-- [`rng.normal(0, 1.0, (16, 2))`](numpy-recipes.qmd#peek-np-rng){.peek}：平均 0、標準偏差 1 の乱数を16行2列に並べた行列
 - [1エポック](nn-logistic.qmd#peek-epoch){.peek}に200回更新する
 :::
 
@@ -1147,14 +1166,13 @@ xx, yy = np.meshgrid(np.linspace(-1.6, 2.6, 200), np.linspace(-1.1, 1.7, 200))
 region = np.zeros(xx.shape)
 for r in range(xx.shape[0]):
     for c in range(xx.shape[1]):
-        Z1, H, P = forward(np.array([[xx[r, c]], [yy[r, c]]]), W1, b1, W2, b2)
-        region[r, c] = P[0, 0] >= 0.5
+        P = forward(nn, np.array([xx[r, c], yy[r, c]]))
+        region[r, c] = P[0] >= 0.5
 
 plt.figure(figsize=(5.8, 3.9))
 plt.contourf(xx, yy, region, levels=1, alpha=0.25, colors=["#5dade2", "#f5b7b1"])
 plt.scatter(X[y == 0, 0], X[y == 0, 1], c="#2980b9", marker="s", s=22, label="y = 0")
 plt.scatter(X[y == 1, 0], X[y == 1, 1], c="#e74c3c", marker="o", s=22, label="y = 1")
-plt.title(f"accuracy {accuracy(X, y, W1, b1, W2, b2):.1%}")
 plt.legend()
 plt.tight_layout()
 plt.show()
@@ -1165,7 +1183,7 @@ plt.show()
 :::
 
 ::: {.takeaway}
-[直線では分けきれなかったデータ](nn-logistic.qmd#peek-line-boundary){.peek}を、隠れ層のあるNNは分けきる
+[直線しか作れない1層NN](nn-logistic.qmd#peek-line-boundary){.peek}と違い、隠れ層のあるNNは曲がった決定境界を作れる
 :::
 
 
@@ -1202,7 +1220,7 @@ plt.show()
    - 幅を増やすと、ノードの直線が増える
 
 ::: {.callout-note title="パラメータの数"}
-入力2個、隠れ層の幅16、出力1個のNNでは $\underbrace{16\times2}_{W^{[1]}} + \underbrace{16}_{\mathbb{b}^{[1]}} + \underbrace{1\times16}_{W^{[2]}} + \underbrace{1}_{b^{[2]}} = 65$ 個
+[学習したNN](#peek-numpy-nn-train){.peek}（入力2個、隠れ層の幅4、出力1個）では、各層の `W` にある要素を数えて $\underbrace{4\times3}_{\text{隠れ層}} + \underbrace{1\times5}_{\text{出力層}} = 17$ 個
 :::
 
 
@@ -1232,21 +1250,19 @@ plt.show()
 :::
 
 
-## **Tweak** 幅と初期値を変更 {#peek-width-seed-tweak .badge-practice}
+## **Tweak** 初期値を変更 {#peek-width-seed-tweak .badge-practice}
 
 - [1件ずつ更新して学習するコード](#peek-numpy-nn-train){.peek}を**書き換えて実行**（決定境界の図まで続けて実行）
 
 ::: {.tweak}
 | やりたいこと | コード |
 |--|--|
-| 隠れ層の[幅](#peek-width){.peek}を 4 にする | `W1`、`b1`、`W2` の `16` を `4` に |
-| 幅 4 のまま、乱数の種を変える | `np.random.default_rng(3)` |
+| 隠れ層の直線をすべて原点に通す | 隠れ層の `W` の最後の列（b）をすべて `0.0` に |
 :::
 
 ::: {.callout-tip title="チェックポイント"}
-- 幅 4：分けきれないデータが残る
-- 幅 4 のまま種を変えると、分けきれる
-   - 同じ幅でも、初期値によって着く先が変わる（[ローカルミニマム](optimization-local-minima-appendix.qmd)）
+- 直線をすべて原点に通すと決定境界の形はどう変わる？
+- 同じ幅でも、初期値によって着く先が変わる（[ローカルミニマム](optimization-local-minima-appendix.qmd)）
 :::
 
 
@@ -1300,7 +1316,7 @@ W^{[2]} &= (0.5\ \ \ {-0.3}), & b^{[2]} &= -0.1
 
 1. $\mathbb{z}^{[1]}$ と $\mathbb{h}$ を計算
 2. $z^{[2]}$ と $p$ を計算（$p$ は小数第4位まで）
-3. この入力とパラメータで [`forward`](#peek-multilayer-forward){.peek} を実行し、戻り値 `Z1`、`H`、`P` を表示し、それぞれ手計算の $\mathbb{z}^{[1]}$、$\mathbb{h}$、$p$ と照合
+3. このパラメータで、[2層NNの実装](#peek-multilayer-nn){.peek}と同じ形の2層NNを実装し（b は `W` の最後の列）、[`forward`](#peek-multilayer-forward){.peek} を実行して `nn[0]["Z"]`、`nn[1]["H"]`、`P` を表示し、それぞれ手計算の $\mathbb{z}^{[1]}$、$\mathbb{h}$、$p$ と照合
 
 
 ## 解答例：2層NNの Forward を計算する {#peek-forward-practice-result}
@@ -1318,18 +1334,15 @@ $$p = \sigma(-0.4) = 0.4013$$
 #| echo: true
 #| code-fold: true
 #| code-summary: "解答例を見る"
-W1 = np.array([[0.3, -0.2],
-               [-0.4, 0.6]])
-b1 = np.array([[0.1],
-               [0.0]])
-W2 = np.array([[0.5, -0.3]])
-b2 = np.array([[-0.1]])
-
-X_new = np.array([[-1.0],
-                  [1.0]])
-Z1, H, P = forward(X_new, W1, b1, W2, b2)
-print(f"Z1:\n{Z1}")
-print(f"H:\n{H}")
+nn = [
+    {"W": np.array([[0.3, -0.2, 0.1],
+                    [-0.4, 0.6, 0.0]])},
+    {"W": np.array([[0.5, -0.3, -0.1]])},
+]
+x_new = np.array([-1.0, 1.0])
+P = forward(nn, x_new)
+print(f"Z1:\n{nn[0]['Z']}")
+print(f"H:\n{nn[1]['H']}")
 print(f"P:\n{P.round(4)}")
 ```
 
@@ -1405,9 +1418,9 @@ W^{[2]} &= (0.5\ \ \ {-0.3}), & b^{[2]} &= -0.1
 
 1. Aの $\delta^{[2]}$、$\delta^{[1]}$ と、$W^{[2]}$、$b^{[2]}$、$W^{[1]}$、$\mathbb{b}^{[1]}$ の勾配を手計算（[Forward の練習問題で求めた値](#peek-forward-practice-result){.peek}を使ってよい）
 2. Aの入力で [`forward`](#peek-multilayer-forward){.peek} を実行し、その戻り値とAのラベルを使って [`backward`](#peek-matrix-backward){.peek} で勾配を計算
-   - `d_W1`、`d_b1`、`d_W2`、`d_b2` を表示し、手計算と照合
-3. Bの入力で `forward` を実行して `Z1` を表示し、各行の符号から、$\delta^{[1]}_1$ と $\delta^{[1]}_2$ がそれぞれ 0 かどうかを予想
-4. Bについて `backward` が返す `d_b1`（$\delta^{[1]}$）を表示し、各行の値を予想と照合
+   - 各層の勾配（`delta` × 接続元の値）を表示し、手計算と照合（最後の列が b の勾配）
+3. Bの入力で `forward` を実行して `nn[0]["Z"]` を表示し、各行の符号から、$\delta^{[1]}_1$ と $\delta^{[1]}_2$ がそれぞれ 0 かどうかを予想
+4. Bについて `backward` が求めた隠れ層の `delta`（`nn[0]["delta"]`）を表示し、各行の値を予想と照合
 
 
 ## 解答例：データA
@@ -1441,20 +1454,19 @@ $$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} 0 \\ -0.1204
 #| echo: true
 #| code-fold: true
 #| code-summary: "解答例を見る"
-W1 = np.array([[0.3, -0.2],
-               [-0.4, 0.6]])
-b1 = np.array([[0.1],
-               [0.0]])
-W2 = np.array([[0.5, -0.3]])
-b2 = np.array([[-0.1]])
-X_A = np.array([[-1.0], [1.0]])
+nn = [
+    {"W": np.array([[0.3, -0.2, 0.1],
+                    [-0.4, 0.6, 0.0]])},
+    {"W": np.array([[0.5, -0.3, -0.1]])},
+]
+x_A = np.array([-1.0, 1.0])
 y_A = 0    # ラベル
-Z1, H, P = forward(X_A, W1, b1, W2, b2)
-d_W1, d_b1, d_W2, d_b2 = backward(X_A, y_A, Z1, H, P, W2)
+P = forward(nn, x_A)
+backward(nn, P, y_A)
+d_W1 = nn[0]["delta"].reshape(-1, 1) @ nn[0]["H"].reshape(1, -1)
+d_W2 = nn[1]["delta"].reshape(-1, 1) @ nn[1]["H"].reshape(1, -1)
 print(f"d_W1:\n{d_W1.round(4)}")
-print(f"d_b1:\n{d_b1.round(4)}")
 print(f"d_W2:\n{d_W2.round(4)}")
-print(f"d_b2:\n{d_b2.round(4)}")
 ```
 
 
@@ -1469,13 +1481,13 @@ $$\mathbb{z}^{[1]} = \begin{pmatrix} 0.05 \\ 0.4 \end{pmatrix}$$
 #| echo: true
 #| code-fold: true
 #| code-summary: "解答例を見る"
-X_B = np.array([[0.5], [1.0]])
+x_B = np.array([0.5, 1.0])
 y_B = 0    # ラベル
-Z1, H, P = forward(X_B, W1, b1, W2, b2)
-print(f"Z1:\n{Z1.round(4)}")
+P = forward(nn, x_B)
+print(f"Z1:\n{nn[0]['Z'].round(4)}")
 
-d_W1, d_b1, d_W2, d_b2 = backward(X_B, y_B, Z1, H, P, W2)
-print(f"d_b1:\n{d_b1.round(4)}")
+backward(nn, P, y_B)
+print(f"delta of the hidden layer:\n{nn[0]['delta'].round(4)}")
 ```
 
 

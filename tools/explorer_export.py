@@ -15,17 +15,19 @@
 #                              update in data order, lr 0.1, 50 epochs
 #                              (10,000 updates), default_rng(0), weights N(0, 1)
 #   mnist : mnist-project.qmd  784-128-10, data/mnist.npz, softmax + cross
-#                              entropy, batch 128, lr 0.5, 5 epochs,
-#                              default_rng(0), weights N(0, 0.01); trained on
-#                              the first 50,000 training images, the last
-#                              10,000 are the validation data, the test data
-#                              is read once after training
+#                              entropy, batch 128 taken in data order, lr 0.5,
+#                              5 epochs, make_nn (default_rng(0), weights
+#                              N(0, 2 / inputs), b 0); trained on the first
+#                              50,000 training images, the last 10,000 are
+#                              the validation data, the test data is read once
+#                              after training
 #
-# The functions repeat the decks' student code line for line, in the decks'
-# column layout: X and the one-hot labels Y are data tables (one row per data
-# point), a weight matrix has one row per node (W1 is hidden x inputs), biases
-# are columns, and Z1, H, Z2, P hold one column per data point (W1 @ X.T + b1,
-# P - Y.T).
+# The moons network is the explorer's own sample of a wide hidden layer and keeps
+# the two-layer code it was written with. The MNIST functions repeat the decks'
+# student code line for line: the network is a list of layers, each a dict whose
+# "W" has one row per node and the bias b as its last column; X and the one-hot
+# labels Y are data tables (one row per data point) and a layer's H, Z and delta
+# hold one column per data point. model.json is that list with the W as lists.
 # The deck's data
 # and training cells are `eval: false` and its hidden cells read the npz, so
 # rendering neither needs data/mnist.npz nor trains. It also prints the measured
@@ -83,18 +85,7 @@ def binary_cross_entropy(y, p):
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 
-def backward(X, Y, Z1, H, P, W2):
-    delta2 = P - Y.T
-    d_W2 = delta2 @ H.T / len(X)
-    d_b2 = np.sum(delta2, axis=1, keepdims=True) / len(X)
-
-    delta1 = (W2.T @ delta2) * (Z1 > 0)
-    d_W1 = delta1 @ X / len(X)
-    d_b1 = np.sum(delta1, axis=1, keepdims=True) / len(X)
-    return d_W1, d_b1, d_W2, d_b2
-
-
-def update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
+def update_moons(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr):
     W1 = W1 - lr * d_W1
     b1 = b1 - lr * d_b1
     W2 = W2 - lr * d_W2
@@ -162,7 +153,7 @@ def export_moons():
             x = X[k].reshape(-1, 1)
             Z1, H, P = forward_moons(x, W1, b1, W2, b2)
             d_W1, d_b1, d_W2, d_b2 = backward_moons(x, y[k], Z1, H, P, W2)
-            W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+            W1, b1, W2, b2 = update_moons(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
             i += 1
             if i in snap_at:
                 snap(i)
@@ -208,24 +199,51 @@ def cross_entropy(Y, Z):
     return -np.sum(Y.T * log_P, axis=0)
 
 
-def forward(X, W1, b1, W2, b2):
-    Z1 = W1 @ X.T + b1
-    H = relu(Z1)
-    Z2 = W2 @ H + b2
-    P = softmax(Z2)
-    return Z1, H, Z2, P
+def weighted_sum(layer, H):
+    ones = np.ones((1, H.shape[1]))
+    layer["H"] = np.vstack([H, ones])
+    layer["Z"] = layer["W"] @ layer["H"]
+    return layer["Z"]
 
 
-def student_model(name, W1, b1, W2, b2):
-    """The dictionary the student code saves as model.json, rounded, plus the name the pages show for a sample."""
-    return {"name": name, "W1": W1.round(ND).tolist(), "b1": b1.round(ND).tolist(),
-            "W2": W2.round(ND).tolist(), "b2": b2.round(ND).tolist()}
+def forward(nn, H):
+    for layer in nn[:-1]:
+        H = relu(weighted_sum(layer, H))
+    return softmax(weighted_sum(nn[-1], H))
+
+
+def backward(nn, P, Y):
+    nn[-1]["delta"] = P - Y.T
+    for i in range(1, len(nn)):
+        nn[-i - 1]["delta"] = (nn[-i]["W"][:, :-1].T @ nn[-i]["delta"]) * (nn[-i - 1]["Z"] > 0)
+
+
+def update(nn, lr):
+    for layer in nn:
+        N = layer["H"].shape[1]
+        layer["W"] = layer["W"] - lr * layer["delta"] @ layer["H"].T / N
+
+
+def make_nn(sizes):
+    rng = np.random.default_rng(0)
+    nn = []
+    for k in range(len(sizes) - 1):
+        n_in = sizes[k]
+        n_out = sizes[k + 1]
+        W = np.zeros((n_out, n_in + 1))
+        W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in), (n_out, n_in))
+        nn.append({"W": W})
+    return nn
+
+
+def student_model(nn):
+    """What the student code saves as model.json (the list of layers, each W as lists), rounded."""
+    return [{"W": layer["W"].round(ND).tolist()} for layer in nn]
 
 
 def load_model(path=MODEL):
-    """model.json back as the four arrays."""
-    d = json.loads(path.read_text(encoding="utf-8"))
-    return tuple(np.array(d[k]) for k in ("W1", "b1", "W2", "b2"))
+    """model.json back as a network."""
+    return [{"W": np.array(layer["W"])} for layer in json.loads(path.read_text(encoding="utf-8"))]
 
 
 def export_mnist():
@@ -248,57 +266,37 @@ def export_mnist():
     X_train, Y_train, y_train = X_train[:50000], Y_train[:50000], y_train[:50000]
     split_lines = [f"{X_train.shape} {X_val.shape}"]
 
-    # 重みの初期値：weighted sums and Loss before training, for two scales
-    init_lines = []
-    for scale in [1.0, 0.01]:
-        rng = np.random.default_rng(0)
-        W1 = rng.normal(0, scale, (128, 784))
-        b1 = np.zeros((128, 1))
-        W2 = rng.normal(0, scale, (10, 128))
-        b2 = np.zeros((10, 1))
-
-        Xb, Yb = X_train[:128], Y_train[:128]
-        Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-        init_lines.append(f"std {scale} | max |Z2|: {np.max(np.abs(Z2)):.2f} "
-                          f"| loss: {np.mean(cross_entropy(Yb, Z2)):.2f}")
-
     # ミニバッチで学習する
-    rng = np.random.default_rng(0)
-    W1 = rng.normal(0, 0.01, (128, 784))
-    b1 = np.zeros((128, 1))
-    W2 = rng.normal(0, 0.01, (10, 128))
-    b2 = np.zeros((10, 1))
-    W1_init = W1.copy()
+    nn = make_nn([784, 128, 10])
+    W_init = nn[0]["W"][:, :-1].copy()
     lr = 0.5
     batch_size = 128
     epochs = 5
-    idx = np.arange(len(X_train))
 
     epoch_lines = []
     z2_max = 0.0
     for epoch in range(epochs):
-        rng.shuffle(idx)
         loss_sum = 0.0
         for start in range(0, len(X_train), batch_size):
-            batch = idx[start:start + batch_size]
-            Xb, Yb = X_train[batch], Y_train[batch]
-            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-            z2_max = max(z2_max, float(np.max(np.abs(Z2))))
-            loss_sum += np.sum(cross_entropy(Yb, Z2))
-            d_W1, d_b1, d_W2, d_b2 = backward(Xb, Yb, Z1, H, P, W2)
-            W1, b1, W2, b2 = update(W1, b1, W2, b2, d_W1, d_b1, d_W2, d_b2, lr)
+            Xb = X_train[start:start + batch_size]
+            Yb = Y_train[start:start + batch_size]
+            P = forward(nn, Xb.T)
+            z2_max = max(z2_max, float(np.max(np.abs(nn[-1]["Z"]))))
+            loss_sum += np.sum(cross_entropy(Yb, nn[-1]["Z"]))
+            backward(nn, P, Yb)
+            update(nn, lr)
 
-        Z1, H, Z2, P = forward(X_val, W1, b1, W2, b2)
+        P = forward(nn, X_val.T)
         acc = np.mean(np.argmax(P, axis=0) == y_val)
         epoch_lines.append(f"epoch {epoch + 1} | train loss: {loss_sum / len(X_train):.4f} | val accuracy: {acc:.2%}")
         print(f"[mnist] {epoch_lines[-1]}")
-    print(f"[mnist] largest |Z2| seen in training: {z2_max:.1f}")
+    print(f"[mnist] largest |Z| of the output layer seen in training: {z2_max:.1f}")
 
     # predictions over the whole test set (full precision)
-    Z1, H, Z2, P = forward(X_test, W1, b1, W2, b2)
+    P_train = forward(nn, X_train.T)
+    P = forward(nn, X_test.T)
     pred = np.argmax(P, axis=0)
     acc_full = float(np.mean(pred == y_test))
-    P_train = forward(X_train, W1, b1, W2, b2)[3]
     train_acc = float(np.mean(np.argmax(P_train, axis=0) == y_train))
     print(f"[mnist] accuracy: test {acc_full:.2%} ({int(np.sum(pred != y_test))} mistakes), train {train_acc:.2%}")
     test_lines = [f"test accuracy: {acc_full:.2%}"]
@@ -336,25 +334,25 @@ def export_mnist():
     np.savez_compressed(
         FROZEN,
         load_lines=np.array(load_lines), scale_lines=np.array(scale_lines),
-        onehot_lines=np.array(onehot_lines), split_lines=np.array(split_lines), init_lines=np.array(init_lines),
+        onehot_lines=np.array(onehot_lines), split_lines=np.array(split_lines),
         epoch_lines=np.array(epoch_lines), test_lines=np.array(test_lines), digit_lines=np.array(digit_lines),
         first16=x_train[:16], first16_label=y_train[:16],
         test16=x_test[:16], test16_pred=pred[:16], test16_true=y_test[:16],
         wrong8=x_test[wrong[:8]], wrong8_pred=pred[wrong[:8]], wrong8_true=y_test[wrong[:8]],
         conf=conf,
         top6=x_test[top6], top6_pred=pred[top6], top6_prob=P[pred[top6], top6], top6_true=y_test[top6],
-        # one row per hidden node: the first 8 rows of W1 before and after training
-        W_init8=W1_init[:8], W_trained8=W1[:8],
+        # one row per hidden node: the weights (without b) of the first 8 hidden nodes before and after training
+        W_init8=W_init[:8], W_trained8=nn[0]["W"][:8, :-1],
     )
     print(f"[mnist] wrote {FROZEN.relative_to(ROOT)} ({FROZEN.stat().st_size:,} bytes)")
 
-    model = student_model("見本", W1, b1, W2, b2)
+    model = student_model(nn)
     MODEL.write_text(json.dumps(model), encoding="utf-8", newline="\n")
     print(f"[mnist] wrote {MODEL.relative_to(ROOT)} ({MODEL.stat().st_size / 1024:.0f} KB)")
 
     # rounded weights (what the explorer ships): verify that rounding is free
-    W1_r, b1_r, W2_r, b2_r = W1.round(ND), b1.round(ND), W2.round(ND), b2.round(ND)
-    pred_r = np.argmax(forward(X_test, W1_r, b1_r, W2_r, b2_r)[3], axis=0)
+    nn_r = [{"W": layer["W"].round(ND)} for layer in nn]
+    pred_r = np.argmax(forward(nn_r, X_test.T), axis=0)
     acc_round = float(np.mean(pred_r == y_test))
     print(f"[mnist] test accuracy full={acc_full:.4f}  rounded({ND}dp)={acc_round:.4f}")
     if abs(acc_full - acc_round) > 0.001:

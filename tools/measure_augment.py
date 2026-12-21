@@ -24,7 +24,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-from explorer_export import MNIST, ROOT, backward, forward, load_model, one_hot, update
+from explorer_export import MNIST, ROOT, backward, forward, load_model, make_nn, one_hot, update
 
 data = np.load(MNIST)
 x_train, y_train = data["x_train"], data["y_train"]
@@ -73,28 +73,25 @@ def stroke_copies(x, rng):
     return center(out)
 
 
-def train(x, y, params=None, epochs=5, seed=0):
+def train(x, y, nn=None, epochs=5, seed=0):
+    """digit-app's train(): make_nn, then mini-batches of 128 from the numbers shuffled every epoch."""
+    nn = make_nn([784, 128, 10]) if nn is None else [{"W": layer["W"].copy()} for layer in nn]
     rng = np.random.default_rng(seed)
-    if params is None:
-        W1, b1 = rng.normal(0, 0.01, (128, 784)), np.zeros((128, 1))
-        W2, b2 = rng.normal(0, 0.01, (10, 128)), np.zeros((10, 1))
-    else:
-        W1, b1, W2, b2 = params
     X, Y = x.reshape(-1, 784) / 255, one_hot(y)
     idx = np.arange(len(X))
     for epoch in range(epochs):
         rng.shuffle(idx)
         for start in range(0, len(X), 128):
             batch = idx[start:start + 128]
-            Xb, Yb = X[batch], Y[batch]
-            Z1, H, Z2, P = forward(Xb, W1, b1, W2, b2)
-            W1, b1, W2, b2 = update(W1, b1, W2, b2, *backward(Xb, Yb, Z1, H, P, W2), 0.5)
-    return W1, b1, W2, b2
+            P = forward(nn, X[batch].T)
+            backward(nn, P, Y[batch])
+            update(nn, 0.5)
+    return nn
 
 
-def predict(x, params):
+def predict(x, nn):
     """Probabilities, one row per image (as the decks' predict)."""
-    return forward(x.reshape(-1, 784) / 255, *params)[3].T
+    return forward(nn, (x.reshape(-1, 784) / 255).T).T
 
 
 TESTS = {"as is": x_val}
@@ -106,13 +103,13 @@ TESTS["thin (half-way)"] = center(np.stack([(a.astype(int) + thin(a)) // 2 for a
 TESTS["thin"] = center(np.stack([thin(a) for a in x_val]))
 
 
-def report(name, params):
+def report(name, nn):
     print(f"[{name}]")
     for t, x in TESTS.items():
-        pred = np.argmax(predict(x, params), axis=1)
+        pred = np.argmax(predict(x, nn), axis=1)
         six_nine = np.mean(pred[y_val == 6] == 9), np.mean(pred[y_val == 9] == 6)
         print(f"    {t:16s} accuracy {np.mean(pred == y_val):.2%}   6 read as 9 {six_nine[0]:.2%}   9 read as 6 {six_nine[1]:.2%}")
-    p = predict(six[None], params)[0]
+    p = predict(six[None], nn)[0]
     print("    lying 6          " + "  ".join(f"{k}: {p[k]:.3f}" for k in np.argsort(-p)[:3]), flush=True)
 
 
@@ -146,7 +143,7 @@ def arm_both():
 def arm_finetune():
     for epochs in (1, 2):
         report(f"saved parameters, then {epochs} epoch(s) of original + turned within +-30",
-               train(*with_copies(turned_copies(30)), params=load_model(), epochs=epochs))
+               train(*with_copies(turned_copies(30)), nn=load_model(), epochs=epochs))
 
 
 if __name__ == "__main__":

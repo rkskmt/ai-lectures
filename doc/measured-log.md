@@ -7,18 +7,32 @@
 
 Data: `data/moons.csv`, written once by `tools/make_moons_data.py` (`make_moons(n_samples=200, noise=0.1, random_state=42)` rounded to 3 decimals; 100 points per class; x1 from -1.226 to 2.143, x2 from -0.632 to 1.233). The decks read this file, so the numbers below belong to the rounded data.
 
-Printed output of the decks' own cells, saved by `tools/freeze_cells.py <deck>.qmd --write`:
+The decks write a network as a list of layers, one dict per layer whose `W` has one row per node and the bias b as its last column; one data point is passed as a 1-D array and each layer appends the 1 that b multiplies. The training slides start from fixed values written in the code: hidden rows (1.0, 0.1, 0.5), (1.0, 0.1, -0.5), (0.1, 1.0, 0.5), (0.1, 1.0, -0.5), that is two nearly vertical lines at x1 ≈ -0.5 and 0.5 and two nearly horizontal lines at x2 ≈ -0.5 and 0.5; in nn-deep the second hidden layer passes the first one's outputs on (identity, b 0); output weights 0, so every run starts at p = 0.5.
 
-- **nn-logistic, one neuron, one data point per update** (w = 0, b = 0, lr 0.5, data in file order; accuracy over all data after the epoch): epoch 1 → 86.0%, 5 → 87.5%, 10 → **87.5%** (the boundary figure)
-- **nn-multilayer, 2-16-1, one data point per update** (`default_rng(0)`, `W1 = rng.normal(0, 1.0, (16, 2))` with one hidden node per row, data in file order, lr 0.1; accuracy over all data after the epoch): epoch 1 → 88.0%, 10 → 99.0%, 50 → **100.0%** (10,000 updates)
-- **nn-deep, 2-8-8-1, one data point per update** (`default_rng(0)`, weights N(0, 1) drawn in the order `W1`, `W2`, `W3`, zero biases, data in file order, lr 0.1; accuracy over all data after the epoch): epoch 1 → 91.0%, 10 → 99.5%, 50 → **100.0%**
-- **nn-deep, 2-8-8-1, mini-batches of 20** (slide `peek-deep-minibatch-train`: the same initial values, then the same `default_rng(0)` shuffles the data numbers at the start of every epoch; lr 0.1, 10 updates per epoch; accuracy over all data after the epoch): epoch 1 → 86.5%, 10 → 88.0%, 50 → **98.5%**
+Printed output of the decks' own cells, saved by `tools/freeze_cells.py <deck>.qmd --write` (the Loss is the mean of the per-point Loss accumulated during the epoch, display only):
+
+- **nn-logistic, one neuron, one data point per update** (w = 0 with b as its last element, lr 0.5, data in file order): epoch 1 → 0.3633, 10 → **0.3086** (flat from epoch 3; the boundary figure is a straight line)
+- **nn-multilayer, 2-4-1, one data point per update** (the fixed start, lr 0.1, data in file order): epoch 1 → 0.4269, 10 → 0.1997, 50 → **0.0454**
+- **nn-deep, 2-4-4-1, one data point per update** (the fixed start, lr 0.1): epoch 1 → 0.4490, 10 → 0.0312, 50 → **0.0003**
+- **nn-deep, 2-4-4-1, mini-batches of 20 taken in data order** (slide `peek-deep-minibatch-train`: the same start, lr 0.1, 10 updates per epoch): epoch 1 → 0.6589, 10 → 0.3123, 50 → **0.2328**
 
 Measured by `tools/measure_nn_moons.py` (same code as the decks):
 
-- **One neuron, one data point per update** (lr 0.5, one pass over the 200 points in file order; nn-logistic): the accuracy over all data, recorded before each update as in the deck, goes from 50.0% to 86.0% after the 200 updates and fell in 57 of the 199 steps between records. After 1, 5 and 10 epochs: 86.0%, 87.5%, 87.5%.
-- **Two-layer training of nn-multilayer** (the hidden figure cells and the student code are the same: one data point per update in file order, lr 0.1, 50 epochs, weights N(0, 1) with one hidden node per row; accuracy after 50 epochs):
-  - 16 hidden nodes without an activation function (seed 0, figure `frz-stacked-linear`): 86.0%, a straight boundary like one neuron's (86.0% after one pass, 86.5% with the full batch).
+- **One neuron** (nn-logistic, one pass over the 200 points in file order): the mean Loss over all data after each update goes from 0.6325 after the first update to 0.2962 after the 200th, with its highest value 0.7428 after update 3, and rises in 88 of the 199 steps (the callout: lower overall, up and down from update to update). After 10 epochs: mean Loss 0.2900, accuracy 87.5%.
+- **Two layers, the deck's start** (nn-multilayer): accuracy 97.5% after 50 epochs, and the boundary figure bends.
+  - Tweak slide, every hidden b set to 0 (all four lines through the origin): Loss 0.4444 / 0.3192 / 0.3158 after epochs 1 / 10 / 50, accuracy 88.0%. The checkpoint asks about the shape of the boundary and states no result.
+  - Four lines through the origin (nearly vertical, nearly horizontal, the two diagonals) with output weights 0 end at Loss 0.3196 and 89.0%, the level of one neuron; with output weights +1, -1, +1, -1 at 0.3194 and 89.0%. No hidden node of that start has z ≤ 0 on every point, before or after training (checked once with a throwaway script: each node is active on 55% to 84% of the points), so the stall is not a dead node. With one hidden layer the boundary bends only on the nodes' lines; the decks' start puts the lines across the data. That start is checked on `data/moons.csv` only.
+  - Random starts (every weight and every b N(0, 1) from `default_rng(seed)`, otherwise the deck's code), accuracy after 50 epochs, seeds 0 to 9:
+
+    | width | seed 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+    |---|---|---|---|---|---|---|---|---|---|---|
+    | 2 | 86.5% | 87.5% | 87.5% | 86.5% | 87.0% | 89.5% | 89.5% | 50.0% | 50.0% | 89.5% |
+    | 4 | 88.0% | 89.0% | 88.0% | 100.0% | 100.0% | 100.0% | 99.5% | 88.5% | 100.0% | 100.0% |
+    | 16 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+
+    With width 4 and seed 0, two of the four hidden nodes have z ≤ 0 on every point after training (one of them from the start); with seed 1 none does and the run still stalls near 89% (throwaway script). No slide states these rates.
+- **The hidden figure cells of nn-multilayer** keep their own two-layer code (weights N(0, 1), b 0, `default_rng(seed)`, one data point per update in file order, lr 0.1, 50 epochs):
+  - 16 hidden nodes without an activation function (seed 0, figure `frz-stacked-linear`): 86.0%, a straight boundary like one neuron's.
   - Width and seed:
 
     | width | seed 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
@@ -27,112 +41,89 @@ Measured by `tools/measure_nn_moons.py` (same code as the decks):
     | 4 | 87.5% | 88.5% | 99.0% | 100.0% | 99.5% | 100.0% | 99.5% | 89.5% | 89.5% | 91.0% |
     | 16 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
 
-    The figure `frz-width-boundaries` shows width 2 with seed 6, width 4 with seed 3 and width 16 with seed 0: the seeds were picked so that each panel shows the boundary bending where it crosses the node lines (width 2 with seed 0 ends at a single straight line). Width 4 separates all points only with some seeds, so no slide says that a given width is enough.
-  - Tweak slide: width 4 with `default_rng(0)` → 87.5%; with `default_rng(3)` → 100.0%.
-
-- **Three-layer training of nn-deep** (two hidden layers of the same width, ReLU in both; otherwise as nn-multilayer: one data point per update in file order, lr 0.1, 50 epochs, weights N(0, 1); accuracy after 50 epochs):
-  - `backward` of the three-layer network against a numerical derivative of every parameter (2-4-4-1, seed 0, first data point, step 1e-6): the largest difference is 1.24e-07.
-  - Width of both hidden layers and seed:
-
-    | width | seed 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-    |---|---|---|---|---|---|---|---|---|---|---|
-    | 4 | 100.0% | 100.0% | 100.0% | 100.0% | 90.5% | 90.5% | 100.0% | 99.5% | 89.5% | 100.0% |
-    | 8 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 99.5% | 100.0% | 100.0% |
-    | 16 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-
-    The deck trains width 8 with `default_rng(0)`, the seed nn-multilayer's code uses; the width was fixed before the run so that the figure `frz-node-lines` has eight lines per layer. The deck says only that the three-layer network is trained by the same procedure. It does not compare the accuracy of a deep and a wide network: on this data both reach 100%, and width 4 fails with some seeds in both.
+    The figure `frz-width-boundaries` shows width 2 with seed 6, width 4 with seed 3 and width 16 with seed 0: the seeds were picked so that each panel shows the boundary bending where it crosses the node lines (width 2 with seed 0 ends at a single straight line). No slide says that a given width is enough.
+- **Three layers** (nn-deep):
+  - `backward` against a numerical derivative of every entry of every `W` (2-4-4-1 with random weights N(0, 1) from `default_rng(0)`, the first data point, step 1e-6): the largest difference is 1.58e-07. The deck's start is not used for this check: its second layer passes the first one's outputs on, so a node whose input is 0 has z exactly 0, on the kink of ReLU, where a numerical derivative and `backward` (slope 0 there) need not agree.
+  - The deck's start reaches 100.0% after 50 epochs.
   - Figure `frz-node-lines` draws, for the network the student cells trained, where the weighted sum of each node is 0: straight lines in layer 1, polylines in layer 2. This holds for any weights (the weighted sum of a layer-2 node is a different linear expression in each region the layer-1 lines cut), so the slide title does not depend on the run.
   - Practice problem of nn-deep: the layer v → 2 ReLU(v) − 4 ReLU(v − 1) applied 1, 2, 3, 4 times to x in [−0.5, 2.5] gives 1, 2, 4, 8 peaks of height 2 (counted once on 300,001 points with a throwaway script; no training, no randomness). The 解答例 cell draws the first three at render, and its table states 1, 2, 4.
   - Slide `peek-deep-segments` of nn-deep (hand-picked weights, no training, no randomness): every hidden layer has three nodes, two of which fold the value u they receive (ReLU(u), ReLU(u − 1), passed on as 2 ReLU(u) − 4 ReLU(u − 1)) while one passes x2 on; the output's weighted sum is x2 − u/2 − 0.25. On x1 in [0, 2] the decision boundary has 2, 4, 8, 16, 32 straight segments with 1, 2, 3, 4, 5 hidden layers (3, 6, 9, 12, 15 nodes), always between x2 = 0.25 and 1.25 (counted once with a throwaway script from the slopes of the boundary on 16,385 points of x1, after checking that the weighted sum is x2 minus a function of x1). The slide draws 1 to 4 hidden layers at render.
-- **Data stacked in rows, last section of nn-deep** (the functions of slide `peek-batch-code`, repeated in `measure_three_layers_stacked`):
-  - The stacked `backward` on all 200 points against the mean of the 200 one-data-point gradients (2-8-8-1, seed 0, before training): the largest difference is 3.33e-16, so the stacked code computes the mean of the per-data gradients.
-  - Batch size and learning rate (2-8-8-1, `default_rng(0)` for the weights and then for the shuffle once per epoch; accuracy over all data after epochs 1 / 10 / 50 / 200):
+- **Data stacked in columns, last section of nn-deep** (the 1 that b multiplies appended as a row, gradient `delta @ H.T / N`):
+  - The stacked gradient on all 200 points against the mean of the 200 one-data-point gradients (the deck's start with output weights 1, so that every layer gets a nonzero delta): the largest difference is 3.33e-16, so the stacked code computes the mean of the per-data gradients.
+  - Mini-batches of 20 in data order from the deck's start, lr 0.1, 50 epochs: accuracy 89.0% (the Loss values are the deck's printout above). The slide keeps lr 0.1 and 50 epochs, the settings of the one-data-point slide, so that only the batch changes. It states no comparison of batch sizes or learning rates.
+- **Exercise 2 of nn-deep** (handed in): with the output weights of the deck's start (all 0) every hidden delta is 0, so the exercise sets them to 1; it was checked that the deltas are then nonzero and finite for ReLU and for σ. Its results are not logged, because the repository is public.
 
-    | batch size | lr 0.1 | lr 0.5 | lr 1.0 | lr 2.0 |
-    |---|---|---|---|---|
-    | 1 | 84.0 / 99.0 / 100.0 / 100.0% | 50.0 / 50.0 / 50.0 / 50.0% | 50.0 / 65.5 / 50.0 / 50.0% | 50.0 / 50.0 / 50.0 / 50.0% |
-    | 20 | 86.5 / 88.0 / 98.5 / 100.0% | 79.5 / 97.0 / 100.0 / 100.0% | 73.5 / 100.0 / 100.0 / 100.0% | 69.5 / 89.0 / 90.0 / 50.0% |
-    | 200 | 64.5 / 87.0 / 85.5 / 88.5% | 70.5 / 84.5 / 94.0 / 100.0% | 50.0 / 76.0 / 95.0 / 100.0% | 50.0 / 76.5 / 87.0 / 82.0% |
-
-    The slide keeps lr 0.1 and 50 epochs, the settings of the one-data-point slide, so that only the batch changes. It states no comparison of batch sizes or learning rates.
-
-`tools/explorer_export.py` trains the same 2-16-1 network on `data/moons.csv` for the explorer (snapshots after 0, 1, 10, 50, 100, 500, 1000, 2000 and 4000 updates: Loss 1.0893, 0.6158, 0.3384, 0.2190, 0.1733, 0.0315, 0.0136, 0.0058, 0.0023), so the explorer shows the numbers of the deck.
+`tools/explorer_export.py` trains the explorer's own sample of a wide hidden layer, 2-16-1 with its own two-layer code (weights N(0, 1) from `default_rng(0)`, b 0, one data point per update in data order, lr 0.1), not the network of the training slide (snapshots after 0, 1, 10, 50, 100, 500, 1000, 2000, 5000 and 10000 updates: Loss 2.4682, 1.7993, 0.7668, 0.4896, 0.3963, 0.1874, 0.1529, 0.0522, 0.0120, 0.0043; accuracy 48.5%, 45.5%, 40.5%, 72.5%, 85.0%, 92.5%, 94.0%, 99.0%, 100.0%, 100.0%).
 
 ### MNIST in NumPy (mnist-project)
 
-Recipe: 784-128-10, ReLU, softmax + cross entropy, weights N(0, 0.01), biases 0, lr 0.5, batch 128, 5 epochs, `np.random.default_rng(0)` for the weights and then for `rng.shuffle(idx)` once per epoch. Data: `data/mnist.npz` (not committed; its four arrays equal the original idx files). The network trains on the first 50,000 training images; the last 10,000 are the validation data, on which every comparison (initial values, app experiments, rejection threshold, rounding) is made. The test data is read once, after training.
+Recipe: 784-128-10 as the decks' list of layers (each `W` with b as its last column), ReLU, softmax + cross entropy, `make_nn([784, 128, 10])` (`default_rng(0)`, weights N(0, 2 / inputs), b 0), lr 0.5, mini-batches of 128 taken in data order, 5 epochs. Data: `data/mnist.npz` (not committed; its four arrays equal the original idx files). The network trains on the first 50,000 training images; the last 10,000 are the validation data, on which every comparison (app experiments, rejection threshold, rounding) is made. The test data is read once, after training.
 
-The weight scale is 0.01 rather than 0.1 because of the weight images: both scales reach the same accuracy, but with 0.1 the initial noise stays as large as what is learned and hides the patterns.
+The deck's display (`frozen/mnist-project.npz`) and the explorer's weights (`explorer/data_ai.js`) are written by one run of `tools/explorer_export.py`. Two runs on the same machine write identical files; on another machine the last digits may differ (see the header of the tool).
 
-The deck's display (`frozen/mnist-project.npz`) and the explorer's weights (`explorer/data_ai.js`) are written by one run of `tools/explorer_export.py`. Two runs on the same machine write identical files, also with 1, 4 and 14 threads; on another machine the last digits may differ (see the header of the tool).
-
-- The recipe row below gives the five training losses and validation accuracies. Test accuracy **97.16%** (284 mistakes in 10,000), train accuracy 98.07%. Rounding the weights to 4 decimals gives the same test accuracy.
-- Largest absolute output logit during training 25.2. Both softmax and log probabilities use logits shifted by the maximum of each column. Cross entropy uses the log probabilities directly.
-- Before training, first 128 training images, seed 0, standard deviation 1.0 gives max |Z2| 255.23 and mean loss 116.4219. Standard deviation 0.01 gives max |Z2| 0.03 and mean loss 2.3020 (ln 10 = 2.3026).
-- Most frequent confusions (true → predicted) are 9→4 (25), 7→2 (13), 5→3 (12), 7→9 (10), 7→1 (10), 5→6 (9). The reverse 4→9 has count 0. The heat map labels counts of 8 or more.
-- Test accuracy per digit in order 0–9 is 99.2%, 99.5%, 96.9%, 97.4%, 99.0%, **94.6%**, 97.3%, 96.0%, 96.1%, 95.1%. Digit 5 has the lowest accuracy and is most often read as 3.
-- Most confident mistakes (probability, true → predicted, test index) are 1.000 6→1 (2654), 0.998 9→4 (9587), 0.996 9→1 (3503), 0.994 5→6 (9729), 0.993 5→0 (3558), 0.991 6→4 (3520).
-- Of the first 8 hidden nodes, two keep the look of their initial noise after training (the 5th and the 7th in the figure); the other six show a pattern.
+- Training Loss per epoch 0.3282, 0.1441, 0.1036, 0.0808, 0.0652; validation accuracy 95.63%, 96.65%, 96.89%, 97.07%, 97.21%. Test accuracy **97.00%** (300 mistakes in 10,000), train accuracy 98.17%. Rounding the weights to 4 decimals gives the same test accuracy.
+- Largest absolute output weighted sum during training 26.1. Both softmax and log probabilities use weighted sums shifted by the maximum of each column. Cross entropy uses the log probabilities directly.
+- Before training (first 128 training images): `make_nn` gives largest |Z| 1.8 in the hidden layer and 1.6 in the output layer and mean Loss 2.3690 (ln 10 = 2.3026); one standard deviation of 1 for every weight gives 36.6 and 255.2 and mean Loss 116.4219 (`tools/measure_mnist.py` init). This is the reason for the comment in `make_nn` (smaller random numbers for layers with more inputs); no slide states the numbers.
+- Most frequent confusions (true → predicted) are 8→3 (21), 8→5 (13), 9→5 (11), 7→2 (11), 3→5 (11), 9→4 (10). The reverse 3→8 has count 3. The heat map labels counts of 8 or more.
+- Test accuracy per digit in order 0–9 is 98.4%, 98.7%, 96.3%, 97.7%, 97.1%, 97.4%, 98.6%, 96.8%, **93.5%**, 95.2%. Digit 8 has the lowest accuracy and is most often read as 3.
+- Most confident mistakes (probability, true → predicted, test index) are 0.998 6→1 (2654), 0.995 9→4 (9587), 0.992 3→7 (1681), 0.992 9→0 (2648), 0.989 8→5 (9280), 0.989 9→1 (3503).
+- Of the first 8 hidden nodes, the third keeps the look of its initial noise after training; the other seven show a pattern in the middle of the image. Pixels that are 0 in every training image never change their weights, so the initial noise stays at the edges.
 - The numerical-derivative check on the 3-4-3 network of the deck prints 0.0955 for both values.
-- `explorer/data_ai.js` is 782 KB (10 moons snapshots, all MNIST weights rounded to 4 decimals, 16 sample images).
+- `explorer/data_ai.js` is 800 KB (10 moons snapshots, all MNIST weights rounded to 4 decimals, 16 sample images).
 
-Measured by `tools/measure_mnist.py` (same code; seed 0 unless stated; 5 epochs; accuracy on the validation data, test accuracy after the last epoch for reference only):
+Measured by `tools/measure_mnist.py` (the same code; 5 epochs; accuracy on the validation data, test accuracy after the last epoch for reference only):
 
-| change | train Loss per epoch | validation accuracy per epoch (%) | test after training (%) |
+| start | train Loss per epoch | validation accuracy per epoch (%) | test after training (%) |
 |---|---|---|---|
-| recipe (scale=0.01, lr=0.5, seed=0, width=128, batch=128, epochs=5, /255) | 0.4344, 0.1619, 0.1145, 0.0877, 0.0730 | 94.85, 96.27, 96.73, 96.94, 97.13 | 97.16 |
-| init scale=0.1, seed=0 | 0.3378, 0.1473, 0.1066, 0.0819, 0.0670 | 95.35, 96.32, 96.98, 97.26, 97.20 | 97.18 |
-| init scale=0.1, seed=1 | 0.3284, 0.1460, 0.1037, 0.0821, 0.0662 | 94.61, 96.34, 96.70, 97.09, 97.22 | 97.19 |
-| init scale=0.1, seed=2 | 0.3309, 0.1455, 0.1051, 0.0844, 0.0684 | 95.01, 96.03, 96.37, 97.27, 96.34 | 96.16 |
-| init scale=0.01, seed=1 | 0.4338, 0.1646, 0.1136, 0.0890, 0.0724 | 94.28, 96.11, 96.99, 97.34, 97.28 | 97.20 |
-| init scale=0.01, seed=2 | 0.4247, 0.1624, 0.1141, 0.0900, 0.0724 | 94.46, 96.10, 96.48, 97.37, 96.31 | 96.45 |
+| recipe (`make_nn`, seed 0) | 0.3282, 0.1441, 0.1036, 0.0808, 0.0652 | 95.63, 96.65, 96.89, 97.07, 97.21 | 97.00 |
+| `make_nn`'s scale, seed 1 | 0.3227, 0.1401, 0.1003, 0.0782, 0.0632 | 95.38, 96.57, 96.85, 97.13, 97.19 | 97.26 |
+| `make_nn`'s scale, seed 2 | 0.3252, 0.1402, 0.1003, 0.0783, 0.0632 | 95.50, 96.48, 96.76, 97.21, 97.39 | 97.17 |
 
 - Slides state none of the rows that depend on another seed.
 - Take-home code (photo of a digit): checked with test image 3 (a 0) saved as a PNG, enlarged and placed off-centre on a white sheet; it prints 予測: 0. (The check used a network trained on all 60,000 images, not the recipe's network.)
 
 ### Using the trained network (digit-app, digit-arena)
 
-The network in `data/model.json` uses four decimal places (test 97.16%, validation 97.13%). The validation split is the last 10,000 training images. The training runs use the first 50,000 images and their augmented copies. The following results are from `tools/freeze_cells.py` and the inference cells.
+The network in `data/model.json` uses four decimal places (test 97.00%, validation 97.21%). The validation split is the last 10,000 training images. The training runs use the first 50,000 images and their augmented copies. digit-app's `train()` builds the network with `make_nn` and shuffles the image numbers every epoch (`default_rng(0)`), because the augmented training sets are concatenated kind by kind: trained in data order on such a set, the second sample model of `tools/normalized_samples.py` (original + turned + thickened) reads 33.43% of the test set, shuffled 96.22%. The following results are from `tools/freeze_cells.py` and the inference cells unless a tool is named.
 
-- **Validation digits written small** (`write_small`: the image resized to 28, 24, 20, 16 and 12 pixels, in the middle of a 28×28 frame; digit-app `frz-shrink`) give 97.13%, 89.60%, 58.01%, 30.14% and 18.45%.
-- **Normalized digits** (digit-app `frz-train-normalized`: `normalize_data` cuts out the range of the nonzero pixels and resizes it to 28×28; the deck's `train()`, seed 0, 5 epochs, on the 50,000 normalized training images). Validation accuracy on normalized images as is / written small (16 px) and shifted right by 4 pixels: the network trained before normalization 35.44% / 46.63%, the retrained network 97.55% / 94.38%. Without normalization the first network reads 97.13% / 11.08%.
-- **Proportions kept instead of stretched** (long side 28, centred; the same training): 97.37% / 92.26% after retraining, and 97.34% as is with ±30° copies, so the effects below do not come from the stretching.
+- **Validation digits written small** (`write_small`: the image resized to 28, 24, 20, 16 and 12 pixels, in the middle of a 28×28 frame; digit-app `frz-shrink`) give 97.21%, 92.84%, 69.73%, 35.03% and 19.72%.
+- **Normalized digits** (digit-app `frz-train-normalized`: `normalize_data` cuts out the range of the nonzero pixels and resizes it to 28×28; the deck's `train()`, 5 epochs, on the 50,000 normalized training images). Validation accuracy on normalized images as is / written small (16 px) and shifted right by 4 pixels: the network trained before normalization 32.94% / 45.26%, the retrained network 95.62% / 93.46%. Without normalization the first network reads 97.21% / 11.20% (throwaway script).
 - **How MNIST is aligned** (first 50,000 training images): the long side of the box around the nonzero pixels is 20 pixels in 99.98% of the images (19 in the rest); the centre of mass is within 1 pixel of (14, 14) in every image.
-- **Validation images shifted right** with zero padding by 0, 2, 4, 6 and 8 pixels give 97.13%, 80.70%, 31.48%, 9.95% and 7.83%.
-- **Validation images rotated**, then normalized, by 0°, 15°, 30° and 45° give 97.55%, 91.86%, 70.89% and 45.54% with the retrained network. Training with copies rotated within ±30° gives 97.00%, 94.94%, 90.20% and 75.92%.
-- **Rotation range** (validation accuracy as is, normalized): ±15° 96.98%, ±30° 97.00%, ±45° 97.35%, ±90° 96.83%, ±180° 95.99%. One run per range with seed 0 and angles from `default_rng(1)`; the differences between ±15°, ±30° and ±45° are too small to rank the ranges.
-- **The sideways 6** (`data/lying-six.png`) gives 6 with 47.3% after normalization with the retrained network (digit-app). With the network in `data/model.json` (digit-arena) it gives 2 with 82.3%, 4 with 8.5% and 7 with 7.3%. The rotation example in digit-arena shows the predictions after recentering the rotated images.
-- **Test images rotated by 180°**, then normalized, give 40.29% with the retrained network. The most frequent prediction per digit is 0→0 94.0%, 1→1 97.8%, 2→8 32.0%, 3→8 70.0%, 4→4 43.2%, 5→5 66.1%, 6→9 81.9%, 7→6 59.5%, 8→8 76.6%, 9→6 90.7%.
-- **Quantization to b-bit integers** (digit-arena cells; each of `W1`, `b1`, `W2`, `b2` gets its own step s = max|w| / n with n = 2^(b−1) − 1, q = round(w / s), predictions with s × q): 8, 4, 3 and 2 bits give 255, 15, 7 and 3 levels; the share of `W1` values that become 0 is 7.2%, 72.2%, 90.4% and 99.6%; validation accuracy is 97.13%, 97.04%, 95.68% and 26.44%. The 101,770 parameters take 814,160 bytes as float64; packed at b bits they would take 101,770 × b / 8 bytes (101,770, 50,885, 38,163 and 25,442 bytes, the size column of the cell). For `W1` with n = 127, s = 0.00322.
-- **One step per 32 weights** (digit-arena `frz-quant-blocks`; `W1` and `W2` cut into runs of 32 consecutive values of the flattened array, biases kept as floats in both arms): 8, 4, 3 and 2 bits give validation accuracy 97.13% / 97.14%, 97.03% / 97.12%, 95.71% / 96.79% and 25.14% / 89.62% (one step per array / one step per 32 weights).
-- **Pruning the smallest weights of `W1`** (digit-arena `frz-prune`; values below the `np.quantile` of |W1| set to 0, `W2` and biases unchanged; `W1` holds 100,352 of the 101,770 parameters): 50%, 80%, 90%, 95% and 99% zeros give validation accuracy 97.11%, 97.10%, 95.72%, 90.15% and 57.69%.
-- **Where the pruned weights are** (digit-arena `frz-prune-map`, first 50,000 training images): 67 pixels are 0 in every training image (corners and parts of the top and bottom rows) and their weights keep a mean |w| of 0.0080, the scale of the N(0, 0.01) start (0.0278 on the other pixels). Across pixels, the share of training images with ink and the mean |w| have a rank correlation of 0.95. Pixels with ink in at most 1% of the images (289, the 67 included) keep no weight at 90% zeros; pixels with ink in more than 20% (285) keep 28.8 of 128 on average.
-- **Removing hidden nodes** (digit-arena `frz-prune-nodes`; rows of `W1`, `b1` and columns of `W2` dropped): ranked by the sum of |W2| per node, removing 16, 32, 64 and 96 of 128 gives 97.13%, 97.01%, 95.14% and 80.63%; in the order `default_rng(0).permutation(128)`, 96.24%, 94.08%, 81.69% and 49.20%.
+- **Validation images shifted right** with zero padding by 0, 2, 4, 6 and 8 pixels give 97.21%, 78.79%, 32.18%, 10.14% and 4.61%.
+- **Validation images rotated**, then normalized, by 0°, 15°, 30° and 45° give 95.62%, 89.15%, 66.46% and 36.47% with the retrained network. Training with copies rotated within ±30° gives 97.27%, 95.93%, 91.40% and 76.88% (the unrotated images do not get worse).
+- **Rotation range** (validation accuracy as is, normalized): ±15° 97.59%, ±30° 97.27%, ±45° 97.62%, ±90° 96.57%, ±180° 96.03%. One run per range with angles from `default_rng(1)`; the differences between ±15°, ±30° and ±45° are too small to rank the ranges.
+- **The sideways 6** (`data/lying-six.png`) gives 0 with 56.4% after normalization with the retrained network (digit-app `frz-six`). With the network in `data/model.json` it gives 2 with 83.1%, 5 with 8.8% and 8 with 8.0% (throwaway script).
+- **Test images rotated by 180°**, then normalized, give 39.76% with the retrained network. The most frequent prediction per digit is 0→0 83.0%, 1→1 80.5%, 2→8 46.7%, 3→8 65.9%, 4→4 47.1%, 5→5 84.9%, 6→9 83.6%, 7→6 57.9%, 8→8 83.7%, 9→6 78.0%.
+- **Quantization to b-bit integers** (digit-arena `frz-quant-bits`; in each layer the weights, the `W` without its b column, get one step s = max|w| / n with n = 2^(b−1) − 1, q = round(w / s); b stays a float): 8, 4, 3 and 2 bits give 255, 15, 7 and 3 levels; the share of the hidden layer's weights that become 0 is 2.2%, 37.4%, 73.7% and 99.2%; validation accuracy is 97.24%, 97.00%, 95.44% and 50.34%. The 101,770 parameters take 814,160 bytes as float64; packed at b bits they would take 101,770 × b / 8 bytes (101,770, 50,885, 38,163 and 25,442 bytes, the size column of the cell). For the hidden layer's weights with n = 127, s = 0.00323.
+- **One step per 32 weights** (digit-arena `frz-quant-blocks`; each layer's weights cut into runs of 32 consecutive values of the flattened array, b kept as floats in both arms): 8, 4, 3 and 2 bits give validation accuracy 97.24% / 97.21%, 97.00% / 97.29%, 95.44% / 97.02% and 50.34% / 85.79% (one step per array / one step per 32 weights).
+- **Pruning the smallest weights of the hidden layer** (digit-arena `frz-prune`; weights, the `W` without its b column, below the `np.quantile` of their absolute values set to 0; the output layer and every b unchanged; these weights are 100,352 of the 101,770 parameters): 50%, 80%, 90%, 95% and 99% zeros give validation accuracy 97.11%, 96.44%, 95.27%, 91.83% and 56.95%.
+- **Where the pruned weights are** (digit-arena `frz-prune-map`, first 50,000 training images; throwaway script): 67 pixels are 0 in every training image (corners and parts of the top and bottom rows); their weights never get a gradient and keep the start of `make_nn` (mean |w| 0.0405 there, 0.0512 on the other pixels). Across pixels, the share of training images with ink and the mean |w| have a rank correlation of 0.88. At 90% zeros, pixels with ink in at most 1% of the images (289, the 67 included) keep 5.1 of 128 weights on average (at most 13); pixels with ink in more than 20% (285) keep 22.8.
+- **Removing hidden nodes** (digit-arena `frz-prune-nodes`; rows of the hidden layer's `W` and the matching columns of the output layer's `W` dropped, its b column kept): ranked by the sum of the output weights' |w| per node, removing 16, 32, 64 and 96 of 128 gives 97.22%, 96.86%, 93.11% and 75.30%; in the order `default_rng(0).permutation(128)`, 96.64%, 94.72%, 73.83% and 41.78%.
 - **Formats named on the slides** (specifications, not measurements): in GGUF, Q8_0 and Q4_0 store blocks of 32 weights with one 16-bit step each (8.5 and 4.5 bits per weight; Q8_0's step is the block's largest absolute value / 127, as in the deck's `quantize`); a `_1` type such as Q4_1 also stores a minimum per block; K types (Q2_K, Q4_K, ...) split super-blocks of 256 weights into sub-blocks of 16 or 32 whose steps are themselves quantized (Q4_K: 4.5 bits per weight); `_S`, `_M`, `_L` mixes keep more tensors at a higher type; MLX `quantize` defaults to groups of 64 at 4 bits (sources: llama.cpp wiki "Tensor Encoding Schemes" and `tools/quantize/README.md`, MLX `mlx.nn.quantize` reference).
 - **Model sizes on the quantization definition slide** (arithmetic, weights only, decimal GB): 7 billion parameters × 2 bytes (16 bits) = 14 GB; × 0.5 bytes (4 bits) = 3.5 GB.
-- **Rejection thresholds** (share answered / accuracy on answered images) give 0.5 → 99.3% / 97.57%, 0.7 → 96.9% / 98.58%, 0.9 → 92.1% / 99.38%, 0.99 → 77.1% / 99.88%.
-- **Non-digit inputs** give 8 with 71.1% for uniform noise, 8 with 67.1% for an all-black image, 5 with 27.3% for the inverted 7, 4 with 50.0% for A and 4 with 84.7% for K.
-- **7×7 erasure** on test images 3, 2, 1, 18, 4, 15, 11, 0, 61, 7 for digits 0–9 gives minimum true-class probabilities 0.0631, 0.0243, 0.0024, 0.0009, 0.3864, 0.0985, 0.6771, 0.8233, 0.0009, 0.0004. The predictions for 6 and 7 remain correct at all 784 positions.
-- `data/model.json` (836 KB) holds the parameters that the student code at the start of digit-app saves (the training code of mnist-project, then `save_model`), rounded to four decimals, plus the `name` the pages show for the sample. The explorer, the app and the judging page share one forward pass (`explorer/digit-model.js`).
+- **Rejection thresholds** (share answered / accuracy on answered images) give 0.5 → 99.2% / 97.68%, 0.7 → 96.7% / 98.57%, 0.9 → 92.2% / 99.45%, 0.99 → 77.7% / 99.90%.
+- **Non-digit inputs** (digit-arena `frz-not-digit`) give 8 with 56.9% for uniform noise, 8 with 95.7% for an all-black image, 6 with 88.7% for the inverted 7, 4 with 78.9% for A and 8 with 72.1% for K. At the threshold 70%, A and K are both answered.
+- **7×7 erasure** (digit-arena `frz-occlusion-all`; throwaway script) on test images 3, 2, 1, 18, 4, 15, 11, 0, 61, 7 for digits 0–9 gives minimum true-class probabilities 0.0630, 0.0591, 0.0006, 0.0010, 0.0428, 0.2020, 0.6766, 0.9610, 0.0011, 0.0005. The predictions for 6 and 7 remain correct at all 784 positions.
+- `data/model.json` (835 KB) holds what the student code at the start of digit-app saves (the training code of mnist-project, then `save_model`): the list of layers, each `{"W": ...}` with b as the last column, rounded to four decimals. The explorer, the app and the judging page read it with one function (`explorer/digit-model.js`), which splits each `W` into weights and b for one shared forward pass.
 
-Validation results from `tools/measure_augment.py` for unmodified images, rotations by +30° and −30°, and thickened strokes. The second sample model (`explorer/data_more.js`, written by `tools/normalized_samples.py`) is trained on normalized digits with rotated and thickened copies and scores 96.56% on the test set; the first (`NORMALIZED_MODEL`, normalized digits only) scores 97.51%.
+Validation results from `tools/measure_augment.py` (digit-app's `train()`) for unmodified images, rotations by +30° and −30°, and thickened strokes. The second sample model (`explorer/data_more.js`, written by `tools/normalized_samples.py`) is trained on normalized digits with rotated and thickened copies and scores 96.22% on the test set; the first (`NORMALIZED_MODEL`, normalized digits only) scores 95.23%.
 
 | training arm | as is: accuracy / 6→9 / 9→6 (%) | +30: accuracy / 6→9 / 9→6 (%) | -30: accuracy / 6→9 / 9→6 (%) | thick: accuracy / 6→9 / 9→6 (%) |
 |---|---:|---:|---:|---:|
-| baseline | 97.13 / 0.00 / 0.00 | 74.98 / 0.00 / 0.31 | 67.62 / 0.21 / 0.10 | 89.67 / 0.00 / 0.00 |
-| original + turned within +-15 | 97.45 / 0.00 / 0.00 | 84.41 / 0.00 / 0.10 | 79.86 / 0.21 / 0.00 | 93.09 / 0.00 / 0.10 |
-| original + turned within +-30 | 97.41 / 0.00 / 0.10 | 92.53 / 0.00 / 0.10 | 92.59 / 0.00 / 0.10 | 92.41 / 0.00 / 0.00 |
-| original + turned within +-45 | 96.95 / 0.00 / 0.10 | 93.38 / 0.00 / 0.10 | 94.36 / 0.00 / 0.00 | 90.40 / 0.00 / 0.00 |
-| original + turned within +-90 | 96.71 / 0.00 / 0.00 | 93.22 / 0.00 / 0.21 | 91.89 / 0.00 / 0.31 | 86.36 / 0.00 / 0.10 |
-| original + turned within +-180 | 95.06 / 0.10 / 6.35 | 85.91 / 3.00 / 26.43 | 86.20 / 4.45 / 25.91 | 78.07 / 0.21 / 53.17 |
-| original + thinner/thicker | 97.68 / 0.00 / 0.00 | 78.19 / 0.00 / 0.21 | 66.47 / 0.21 / 0.00 | 96.06 / 0.00 / 0.00 |
-| original + turned within +-30 + thinner/thicker | 97.97 / 0.00 / 0.10 | 92.60 / 0.00 / 0.31 | 92.61 / 0.00 / 0.00 | 96.11 / 0.00 / 0.10 |
-| saved parameters, then 1 epoch of original + turned within +-30 | 97.18 / 0.00 / 0.10 | 89.29 / 0.00 / 0.21 | 89.49 / 0.00 / 0.00 | 82.35 / 0.00 / 0.10 |
-| saved parameters, then 2 epochs of original + turned within +-30 | 96.98 / 0.00 / 0.00 | 91.38 / 0.00 / 0.21 | 88.64 / 0.00 / 0.00 | 84.13 / 0.00 / 0.00 |
+| baseline | 97.21 / 0.00 / 0.00 | 76.16 / 0.00 / 1.04 | 67.66 / 0.21 / 0.21 | 86.55 / 0.00 / 0.00 |
+| original + turned within +-15 | 97.81 / 0.00 / 0.00 | 86.08 / 0.00 / 0.21 | 81.43 / 0.31 / 0.00 | 91.49 / 0.00 / 0.10 |
+| original + turned within +-30 | 97.64 / 0.00 / 0.10 | 93.26 / 0.00 / 0.10 | 93.06 / 0.00 / 0.10 | 91.97 / 0.00 / 0.10 |
+| original + turned within +-45 | 97.54 / 0.00 / 0.10 | 95.37 / 0.00 / 0.10 | 95.47 / 0.00 / 0.00 | 89.53 / 0.00 / 0.10 |
+| original + turned within +-90 | 96.71 / 0.00 / 0.21 | 93.55 / 0.00 / 0.21 | 93.18 / 0.00 / 0.62 | 87.01 / 0.00 / 0.10 |
+| original + turned within +-180 | 95.44 / 3.21 / 1.66 | 87.10 / 12.62 / 11.03 | 87.80 / 9.72 / 5.10 | 81.68 / 7.96 / 9.05 |
+| original + thinner/thicker | 96.47 / 0.00 / 0.00 | 73.86 / 0.00 / 0.73 | 62.94 / 0.10 / 0.00 | 92.35 / 0.00 / 0.00 |
+| original + turned within +-30 + thinner/thicker | 98.04 / 0.00 / 0.00 | 92.85 / 0.00 / 0.10 | 93.32 / 0.10 / 0.00 | 96.41 / 0.10 / 0.10 |
+| saved parameters, then 1 epoch of original + turned within +-30 | 97.33 / 0.10 / 0.10 | 90.55 / 0.00 / 0.10 | 91.08 / 0.10 / 0.00 | 87.70 / 0.10 / 0.10 |
+| saved parameters, then 2 epochs of original + turned within +-30 | 97.15 / 0.00 / 0.10 | 92.15 / 0.00 / 0.21 | 90.40 / 0.31 / 0.00 | 85.94 / 0.10 / 0.10 |
 
 Not measured: the effect of adding a student's own digits (no real handwriting available). The slide states no effect.
 
-Measured by `tools/measure_inference.py` (the recipe network, on the validation data), not on slides: averaging the probabilities of 5 networks from different seeds 97.80% (single networks of seeds 0-19 96.26 to 97.47%), averaging the parameters of 5 networks instead 77.06%; 32 of 128 hidden nodes removed 94.08%; images averaged over 2x2 blocks 96.67%; black and white inverted 3.32%; of 1,000 images of uniform noise 972 read as 8, 4.1% of all with a probability above 0.9.
+Measured by `tools/measure_inference.py` (the recipe network, on the validation data), not on slides: averaging the probabilities of 5 networks from different seeds 97.56% (single networks of seeds 0-19 96.92 to 97.45%), averaging the parameters of 5 networks instead 78.79%; 32 of 128 hidden nodes removed in a fixed random order 94.72%; images averaged over 2x2 blocks 96.98%; black and white inverted 5.12%; of 1,000 images of uniform noise 734 read as 8, 10.2% of all with a probability above 0.9.
 
 ### エッセンススライドの検算数値
 
@@ -146,7 +137,7 @@ Measured by `tools/measure_inference.py` (the recipe network, on the validation 
 - Softmax example (mnist-project): Z = (2.0, 1.0, 0.1) → e^Z = (7.389, 2.718, 1.105), sum 11.2125, P = (0.659, 0.242, 0.099); cross entropy of the first class −log 0.659 = 0.417, and −log(1/3) = 1.099 for three equal probabilities
 - pytorch-intro (reference deck; output saved by `tools/freeze_cells.py pytorch-intro.qmd --write`, `torch.manual_seed(0)`, CPU, 4 threads; a second run on the same machine saved the same text): autograd on the 2-2-1 example gives the gradients of nn-multilayer (−0.2438, −0.1219, −0.1463, −0.4875); moons 2-16-1 with SGD lr 0.5 → Loss 0.0024, 100.0% after 4000 epochs; MNIST 784-128-10 with SGD lr 0.5, batch 128, trained on the first 50,000 training images → validation accuracy 95.05, 96.78, 97.34, 96.91, 97.57% per epoch; with a second hidden layer of 64 → 95.66, 96.36, 97.00, 96.21, 97.62%. No slide states these numbers in its text
 - Worked example of nn-logistic (one neuron, x = (1.0, 0.5), y = 1, w = (0.3, −0.2), b = 0.1, lr 0.5): z = 0.3, p = 0.574443, ℓ = 0.554355, delta = −0.425557, d_w = (−0.425557, −0.212779); after the update w = (0.512779, −0.093611), b = 0.312779, p = 0.685411, ℓ = 0.377736. Exercise (batch of A and x = (−1.0, 2.0), y = 0): p_B = 0.354344, d_w = (−0.389951, 0.247954), d_b = −0.035607, w = (0.494975, −0.323977), b = 0.117803
-- Worked example of nn-multilayer (2-2-1, one data point as a column X = (1.0, 0.5)ᵀ, y = 1, W1 = [[0.3, −0.2], [−0.4, 0.6]] with one hidden node per row, b1 = (0.1, 0)ᵀ, W2 = [[0.5, −0.3]], b2 = −0.1, lr 0.1): Z1 = (0.3, −0.1)ᵀ, H = (0.3, 0)ᵀ, Z2 = 0.05, P = 0.512497, ℓ = 0.668460; delta2 = −0.487503, d_W2 = (−0.146251, 0), delta1 = (−0.243751, 0)ᵀ, d_W1 = [[−0.243751, −0.121876], [0, 0]]; after one update with lr 0.1, W1 = [[0.3244, −0.1878], [−0.4, 0.6]], b1 = (0.1244, 0)ᵀ, W2 = [[0.5146, −0.3]], b2 = −0.0512, and P = 0.5328 (ℓ = 0.6296). The printed output of the deck's cells shows the same values
+- Worked example of nn-multilayer (2-2-1, one data point as a column X = (1.0, 0.5)ᵀ, y = 1, W1 = [[0.3, −0.2], [−0.4, 0.6]] with one hidden node per row, b1 = (0.1, 0)ᵀ, W2 = [[0.5, −0.3]], b2 = −0.1, lr 0.1): Z1 = (0.3, −0.1)ᵀ, H = (0.3, 0)ᵀ, Z2 = 0.05, P = 0.512497, ℓ = 0.668460; delta2 = −0.487503, d_W2 = (−0.146251, 0), delta1 = (−0.243751, 0)ᵀ, d_W1 = [[−0.243751, −0.121876], [0, 0]]; after one update with lr 0.1, W1 = [[0.3244, −0.1878], [−0.4, 0.6]], b1 = (0.1244, 0)ᵀ, W2 = [[0.5146, −0.3]], b2 = −0.0512, and P = 0.5328 (ℓ = 0.6296). The printed output of the deck's cells shows the same values (the code keeps b as the last column of each `W`, so each printed gradient has the gradient of b as its last column)
 - Exercises of nn-multilayer on the same network (columns written as tuples): X = (−1.0, 1.0), y = 0 → Z1 = (−0.4, 1.0), P = 0.4013, delta1 = (0, −0.1204); X = (0.5, 1.0), y = 0 → Z1 = (0.05, 0.4), Z2 = −0.195, P = 0.4514, delta1 = (0.2257, −0.1354)
 - GD 1D 図（optimization-gradient-descent）：f=x²−4x+3 では更新後の最小点 x=2 からのずれが $(x_{\mathrm{new}}-2)=(1-2\alpha)(x-2)$。α=0.1／0.35／0.75／1.1 の倍率は **0.8／0.3／−0.5／−1.2**（順に、遅い単調収束／速い単調収束／振動しながら収束／振幅が拡大して発散）。x₀=0・α=0.3 は7回更新後に |f′(x)|=0.0065536 < 0.01
 - GD 3D 図（optimization-gradient-descent）：f=w₁²+3w₂²、lr 0.25 → 縮小率は w₁ 方向 0.5、w₂ 方向 **−0.5**（符号反転＝ジグザグ）
@@ -204,7 +195,7 @@ Measured by `tools/measure_inference.py` (the recipe network, on the validation 
 ### 既存デッキから引き継ぎの検証済み数値
 
 - logistic-regression：−log(0.4)≈0.92、−log(0.99)≈0.01（本文掲載済み・監査済み）
-- logistic-regression 学習しながら正答率を表示するループ（魚80匹を標準化し Salmon・Sea bass を交互に並べた順、w = 0、b = 0、lr 0.5、1データずつ更新、更新後に全データの正答率）：最初の10データでは 85.0, 90.0, 85.0, 88.75, 85.0, 87.5, 87.5, 87.5, 88.75, 90.0%（下がるのは2回）。80データ全部では下がるのが11回、最大 96.25%、最後 95.0%（Tweak の「途中で下がる瞬間が何度もある」の根拠）
+- logistic-regression 学習しながら Loss を表示するループ（`tools/measure_logistic_regression.py` の loop。魚80匹を標準化し Salmon・Sea bass を交互に並べた順、w = 0、b = 0、lr 0.5、1データずつ更新、更新後に全データの Loss の平均）：最初の10データでは 0.5326, 0.5179, 0.4974, 0.4269, 0.4044, 0.3994, 0.3901, 0.3617, 0.3364, 0.3330（毎回下がる。結果の callout「この10回では…更新のたびに下がる」の根拠）。80データ全部では上がるのが79回中13回、最小 0.1772、最後 0.1811（Tweak の「途中で上がる瞬間が何度もある」の根拠）
 - logistic-regression 線形性の例・練習問題1：f(3)=15=5+10（5x）、f(0)=2（3x+2）、f(3)=9≠1+4（x²）、加法性成立（2x₁−x₂）— 検証済み
 - 次元の呪い（dimensionality-pca、rng(0)、100点）：最近傍距離の中央値 1次元 0.003／2次元 0.042／3次元 0.121／5次元 0.306／10次元 **0.703**／20次元 1.195
 - 次元の呪いの乱数データ凍結（dimensionality-pca、`tools/measure_knn_curse.py`、下の k-NN と次元の呪いの節）：学生に見せる2つのセル（最近傍距離、距離の変動係数）は seed なし・`eval: false` で、スライドの出力と図は非表示セルに値で書いた凍結結果から描く。最近傍距離は上の6値。図だけに使う点（中央50%の図の60点、疎の図の20点＋20点）も小数2桁の配列で凍結
