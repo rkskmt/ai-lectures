@@ -422,13 +422,15 @@ plt.show()
 
 ## 2層のニューラルネットワーク（隠れ層＋出力層） {#peek-two-layer-structure}
 
+右肩の $[1]$ は隠れ層、$[2]$ は出力層を表す。例えば $w^{[1]}_{12}$ は、第1層の1番目のノードで $x_2$ に掛ける重み。
+
 ::: {.fig width="85%"}
 ![](imgs/nn-relu.svg){fig-align="center" fig-alt="各層の入力に緑の矢印で示した重みとバイアスを掛ける"}
 :::
 
 - 層は、パラメータを持つ隠れ層と出力層を数えて2層
    - 入力層は値を置くだけで計算しないので、層の数に入れない
-- 出力層は[1層NN](nn-logistic.qmd#peek-neuron){.peek}と同じ計算で、入力が $x_1, x_2$ から $h_1, h_2$ に変わる
+- 出力層は[1層NN](nn-logistic.qmd#peek-neuron){.peek}と同じ計算で、入力が $x_1, x_2$ から $h^{[1]}_1, h^{[1]}_2$ に変わる
 
 
 ## 入力から隠れ層出力までのForward  {#peek-two-layer-forward-hand}
@@ -448,22 +450,22 @@ plt.show()
 
 隠れ層の各ノードは、入力に重みを掛けて足し、バイアスを加えてから ReLU を適用
 
-$$\mathbb{z}^{[1]} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]} \quad\longrightarrow\quad \mathbb{h} = \mathrm{ReLU}(\mathbb{z}^{[1]})$$
+$$\mathbb{z}^{[1]} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]} \quad\longrightarrow\quad \mathbb{h}^{[1]} = \mathrm{ReLU}(\mathbb{z}^{[1]})$$
 
-$$W^{[1]} = \begin{pmatrix} w_{11} & w_{12} \\ w_{21} & w_{22} \end{pmatrix}, \qquad
-\mathbb{b}^{[1]} = \begin{pmatrix} b_1 \\ b_2 \end{pmatrix}, \qquad
+$$W^{[1]} = \begin{pmatrix} w^{[1]}_{11} & w^{[1]}_{12} \\ w^{[1]}_{21} & w^{[1]}_{22} \end{pmatrix}, \qquad
+\mathbb{b}^{[1]} = \begin{pmatrix} b^{[1]}_1 \\ b^{[1]}_2 \end{pmatrix}, \qquad
 \mathbb{x} = \begin{pmatrix} x_1 \\ x_2 \end{pmatrix}$$
 
 ::: {.caption-note}
 - $\mathbb{z}^{[1]}$：隠れ層の各ノードの重み付き和を並べたベクトル
 - $W^{[1]}$ の各行：隠れ層にかけるパラメータ [$\mathbb{w}^{\mathsf T}$](notation.qmd#peek-read-logistic){.peek}
 - $\mathbb{x}$：入力データ
-- $\mathbb{h}$：隠れ層のノード（$h_1$、$h_2$）の出力を並べたベクトル
+- $\mathbb{h}^{[1]}$：隠れ層のノード（$h^{[1]}_1$、$h^{[1]}_2$）の出力を並べたベクトル
 :::
 
 - $\mathbb{z}^{[1]}$ の行ごとに、[ノード1個の重み付き和](nn-logistic.qmd#peek-forward){.peek}を計算している
-   - 上の行：$z_1 = w_{11}x_1 + w_{12}x_2 + b_1$
-   - 下の行：$z_2 = w_{21}x_1 + w_{22}x_2 + b_2$
+   - 上の行：$z^{[1]}_1 = w^{[1]}_{11}x_1 + w^{[1]}_{12}x_2 + b^{[1]}_1$
+   - 下の行：$z^{[1]}_2 = w^{[1]}_{21}x_1 + w^{[1]}_{22}x_2 + b^{[1]}_2$
 
 **【例】**
 
@@ -474,32 +476,32 @@ $$W^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, \qquad
 $$\mathbb{z}^{[1]} = \begin{pmatrix} 0.3\times1.0 + (-0.2)\times0.5 + 0.1 \\ (-0.4)\times1.0 + 0.6\times0.5 + 0 \end{pmatrix}
 = \begin{pmatrix} 0.3 \\ -0.1 \end{pmatrix}$$
 
-$$\mathbb{h} = \mathrm{ReLU}(\mathbb{z}^{[1]}) = \begin{pmatrix} 0.3 \\ 0 \end{pmatrix}$$
+$$\mathbb{h}^{[1]} = \mathrm{ReLU}(\mathbb{z}^{[1]}) = \begin{pmatrix} 0.3 \\ 0 \end{pmatrix}$$
 
 
 ## 隠れ層出力から出力までのForward {#peek-two-layer-output-hand}
 
-出力層：隠れ層の出力 $\mathbb{h}$ を入力とする[1層NN](nn-logistic.qmd#peek-neuron){.peek}
+出力層：隠れ層の出力 $\mathbb{h}^{[1]}$ を入力とする[1層NN](nn-logistic.qmd#peek-neuron){.peek}
 
-$$z^{[2]} = W^{[2]}\mathbb{h} + b^{[2]} \quad\longrightarrow\quad p = \sigma(z^{[2]})$$
+$$z^{[2]} = W^{[2]}\mathbb{h}^{[1]} + b^{[2]} \quad\longrightarrow\quad p = \sigma(z^{[2]})$$
 
 ::: {.caption-note}
 - $z^{[2]}$：出力層の重み付き和、$p$：出力（$y = 1$ である確率）
-- $W^{[2]} = (w_1\ \ \ w_2)$：出力層の重み（ノードが1個なので1行）
+- $W^{[2]} = (w^{[2]}_1\ \ \ w^{[2]}_2)$：出力層の重み（ノードが1個なので1行）
 :::
 
-例： $W^{[2]} = (0.5\ \ \ {-0.3})$、$b^{[2]} = -0.1$ とし、[隠れ層の出力](#peek-two-layer-forward-hand){.peek}の $\mathbb{h}$ を入力
+例： $W^{[2]} = (0.5\ \ \ {-0.3})$、$b^{[2]} = -0.1$ とし、[隠れ層の出力](#peek-two-layer-forward-hand){.peek}の $\mathbb{h}^{[1]}$ を入力
 
 $$z^{[2]} = (0.5\ \ \ {-0.3})\begin{pmatrix} 0.3 \\ 0 \end{pmatrix} - 0.1 = 0.05 \quad\longrightarrow\quad
-p = \sigma(0.05) = 0.5125$$
+p = \sigma(0.05) \approx 0.5125$$
 
 ::: {.fig width="85%"}
 ![](imgs/nn-values.svg){fig-align="center" fig-alt="入力とパラメータから各ノードの重み付き和と出力を求める"}
 :::
 
 ::: {.caption-note}
-- 隠れ層と出力層の丸の中：上段は重み付き和、下段は出力
-- $b_1, b_2$ は隠れ層のバイアス、$b^{[2]}$ は出力層のバイアス
+- 隠れ層と出力層の丸の中：上段は重み付き和、下段は出力（計算結果は小数第4位まで表示）
+- $b^{[1]}_1, b^{[1]}_2$ は隠れ層のバイアス、$b^{[2]}$ は出力層のバイアス
 :::
 
 
@@ -508,8 +510,8 @@ p = \sigma(0.05) = 0.5125$$
 ```{python}
 #| echo: true
 nn = [
-    {"W": np.array([[0.3, -0.2, 0.1],     # h₁ に入る矢印
-                    [-0.4, 0.6, 0.0]])},  # h₂ に入る矢印
+    {"W": np.array([[0.3, -0.2, 0.1],     # 第1層の上のノード
+                    [-0.4, 0.6, 0.0]])},  # 第1層の下のノード
     {"W": np.array([[0.5, -0.3, -0.1]])}, # p に入る矢印
 ]
 ```
@@ -519,8 +521,8 @@ nn = [
 :::
 
 ::: {.caption-note}
-- 青の接続で $h_1$ を求めるときの緑の数：隠れ層の `W` の1行目
-- オレンジの接続で $h_2$ を求めるときの緑の数：隠れ層の `W` の2行目
+- 青の接続で $h^{[1]}_1$ を求めるときの緑の数：隠れ層の `W` の1行目
+- オレンジの接続で $h^{[1]}_2$ を求めるときの緑の数：隠れ層の `W` の2行目
 :::
 
 緑の数は、[隠れ層](#peek-two-layer-forward-hand){.peek}と[出力層](#peek-two-layer-output-hand){.peek}で使った重みとバイアス
@@ -573,12 +575,12 @@ print(P.round(4))
 
 ::: {.caption-note}
 - 縦の赤い矢印：重みとバイアスに対する勾配
-- $h_1, h_2$ への赤い矢印：隠れ層の出力に対する勾配
+- $h^{[1]}_1, h^{[1]}_2$ への赤い矢印：隠れ層の出力に対する勾配
 :::
 
-- $p$、$z_1$、$z_2$：Forward で求めた値
+- $p$、$z^{[1]}_1$、$z^{[1]}_2$：Forward で求めた値
 - $y$：ラベル
-- $w_1$、$w_2$：$h_1$、$h_2$ と出力層をつなぐ重み
+- $w^{[2]}_1$、$w^{[2]}_2$：$h^{[1]}_1$、$h^{[1]}_2$ と出力層をつなぐ重み
 - $\delta^{[2]}$：先に求める出力層の `delta`
 
 ::: {.takeaway}
@@ -594,40 +596,41 @@ $$\delta^{[2]} = \frac{\partial \ell}{\partial z^{[2]}} = p - y$$
 
 - 例：ラベルを $y = 1$ とする（入力とパラメータは [Forward の例](#peek-two-layer-output-hand){.peek}と同じ）
 
-$$\delta^{[2]} = 0.5125 - 1 = -0.4875$$
+$$\delta^{[2]} \approx 0.5125 - 1 = -0.4875$$
 
 - 出力層のパラメータ（$W^{[2]}$、$b^{[2]}$）の勾配には $\delta^{[2]}$ を使う
    - パラメータの勾配 ＝ **接続の先のノード**の `delta` × 接続の元のノードの値
-- [図の $h_1$ に向かう赤い矢印](#peek-backward-plan){.peek}では $\delta^{[2]}$ に $w_1$ を掛け、[隠れ層の `delta`](#peek-relu-derivative){.peek} の計算に使う
+- [図の $h^{[1]}_1$ に向かう赤い矢印](#peek-backward-plan){.peek}では $\delta^{[2]}$ に $w^{[2]}_1$ を掛け、[隠れ層の `delta`](#peek-relu-derivative){.peek} の計算に使う
 
 
 ## 出力層における勾配 {#peek-output-gradient}
 
 パラメータの勾配は、[1層NN](nn-logistic.qmd#peek-backward){.peek}と同じく `delta` × 接続元の値
 
-$$\frac{\partial \ell}{\partial w_1} = \delta^{[2]}h_1, \qquad
-\frac{\partial \ell}{\partial w_2} = \delta^{[2]}h_2, \qquad
+$$\frac{\partial \ell}{\partial w^{[2]}_1} = \delta^{[2]}h^{[1]}_1, \qquad
+\frac{\partial \ell}{\partial w^{[2]}_2} = \delta^{[2]}h^{[1]}_2, \qquad
 \frac{\partial \ell}{\partial b^{[2]}} = \delta^{[2]}$$
 
-- $w_1$、$w_2$ の勾配を横に並べると $\dfrac{\partial \ell}{\partial W^{[2]}} = \delta^{[2]}\mathbb{h}^{\mathsf T}$
+- $w^{[2]}_1$、$w^{[2]}_2$ の勾配を横に並べると $\dfrac{\partial \ell}{\partial W^{[2]}} = \delta^{[2]}(\mathbb{h}^{[1]})^{\mathsf T}$
 
 ::: {.caption-note}
-$\mathbb{h}^{\mathsf T}$：$\mathbb{h}$ の[転置](notation.qmd#peek-transpose){.peek}（縦に並んだ値を横に並べる）
+$(\mathbb{h}^{[1]})^{\mathsf T}$：$\mathbb{h}^{[1]}$ の[転置](notation.qmd#peek-transpose){.peek}（縦に並んだ値を横に並べる）
 :::
 
 - 例の値を入れる
 
-$$\frac{\partial \ell}{\partial W^{[2]}} = -0.4875\times(0.3\ \ \ 0) = (-0.1463\ \ \ 0), \qquad
-\frac{\partial \ell}{\partial b^{[2]}} = -0.4875$$
+$$\frac{\partial \ell}{\partial W^{[2]}} \approx -0.4875\times(0.3\ \ \ 0) \approx (-0.1463\ \ \ 0)$$
+
+$$\frac{\partial \ell}{\partial b^{[2]}} \approx -0.4875$$
 
 ::: {.caption-note}
-$h_2 = 0$ なので、$h_2$ から出る接続のパラメータは勾配が 0
+$h^{[1]}_2 = 0$ なので、$h^{[1]}_2$ から出る接続のパラメータは勾配が 0
 :::
 
 
 ## 掛け算で分かれる2つの勾配 {#peek-product-gradients}
 
-[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h_2$ と $w_2$ を掛けた部分
+[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h^{[1]}_2$ と $w^{[2]}_2$ を掛けた部分
 
 ::: {.fig width="90%"}
 ![](imgs/nn-branch.svg){fig-align="center" fig-alt="重みの勾配は0、隠れ層の出力に対する勾配は0.1463。ReLUの微分を掛けると誤差は0"}
@@ -635,38 +638,38 @@ $h_2 = 0$ なので、$h_2$ から出る接続のパラメータは勾配が 0
 
 | 勾配を求める対象 | もう一方の入力 | 計算 |
 |---|---|---|
-| 重み $w_2$ | $h_2 = 0$ | $\dfrac{\partial\ell}{\partial w_2} = \delta^{[2]} h_2 = 0$ |
-| 隠れ層の出力 $h_2$ | $w_2 = -0.3$ | $\dfrac{\partial\ell}{\partial h_2} = \delta^{[2]} w_2 \approx 0.1463$ |
+| 重み $w^{[2]}_2$ | $h^{[1]}_2 = 0$ | $\dfrac{\partial\ell}{\partial w^{[2]}_2} = \delta^{[2]} h^{[1]}_2 = 0$ |
+| 隠れ層の出力 $h^{[1]}_2$ | $w^{[2]}_2 = -0.3$ | $\dfrac{\partial\ell}{\partial h^{[1]}_2} = \delta^{[2]} w^{[2]}_2 \approx 0.1463$ |
 
 ::: {.takeaway}
-$h_2$ に届く勾配は正でも、$z_2=-0.1$ では [ReLU の微分](#peek-relu-derivative){.peek} が 0 なので、$\delta^{[1]}_2 = 0$
+$h^{[1]}_2$ に届く勾配は正でも、$z^{[1]}_2=-0.1$ では [ReLU の微分](#peek-relu-derivative){.peek} が 0 なので、$\delta^{[1]}_2 = 0$
 :::
 
 
-## 隠れ層の `delta` は、$\delta^{[2]} \times w \times$ ReLU の微分 {#peek-relu-derivative}
+## 隠れ層の `delta` は、$\delta^{[2]} \times w^{[2]}_j \times$ ReLU の微分 {#peek-relu-derivative}
 
 - $\delta^{[1]}$ も、[出力層の `delta`](#peek-output-delta){.peek}と同じく、Loss を重み付き和で微分したもの
 - [連鎖律](logistic-regression.qmd#peek-chain-rule){.peek}で、出力層から順に微分の積に分ける
 
-$$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z_1}
-= \frac{\partial \ell}{\partial z^{[2]}}\,\frac{\partial z^{[2]}}{\partial h_1}\,\frac{\partial h_1}{\partial z_1}$$
+$$\delta^{[1]}_1 = \frac{\partial \ell}{\partial z^{[1]}_1}
+= \frac{\partial \ell}{\partial z^{[2]}}\,\frac{\partial z^{[2]}}{\partial h^{[1]}_1}\,\frac{\partial h^{[1]}_1}{\partial z^{[1]}_1}$$
 
 ::: {.caption-note}
-$z_1$：$h_1$ の重み付き和（$\mathbb{z}^{[1]}$ の上の要素）、$h_1 = \mathrm{ReLU}(z_1)$
+$z^{[1]}_1$：$h^{[1]}_1$ の重み付き和（$\mathbb{z}^{[1]}$ の上の要素）、$h^{[1]}_1 = \mathrm{ReLU}(z^{[1]}_1)$
 :::
 
 - 1つ目は、出力層の `delta`
 
 $$\frac{\partial \ell}{\partial z^{[2]}} = \delta^{[2]}$$
 
-- 2つ目は、$W^{[2]} = (w_1\ \ \ w_2)$ と書くと
+- 2つ目は、$W^{[2]} = (w^{[2]}_1\ \ \ w^{[2]}_2)$ と書くと
 
-$$z^{[2]} = w_1h_1 + w_2h_2 + b^{[2]}
-\qquad\Longrightarrow\qquad
-\frac{\partial z^{[2]}}{\partial h_1} = w_1$$
+$$z^{[2]} = w^{[2]}_1h^{[1]}_1 + w^{[2]}_2h^{[1]}_2 + b^{[2]}$$
 
-- 3つ目は、ReLU の微分：$z_1 > 0$ なら 1、$z_1 < 0$ なら 0
-   - $z_1 = 0$ は微分できないが実装では 0 とする
+$$\frac{\partial z^{[2]}}{\partial h^{[1]}_1} = w^{[2]}_1$$
+
+- 3つ目は、ReLU の微分：$z^{[1]}_1 > 0$ なら 1、$z^{[1]}_1 < 0$ なら 0
+   - $z^{[1]}_1 = 0$ は微分できないが実装では 0 とする
 
 ```{python}
 #| echo: false
@@ -678,7 +681,7 @@ plt.plot(zz, np.maximum(0, zz), color="#e74c3c", lw=2.5)
 plt.axhline(0, color="gray", lw=0.5); plt.axvline(0, color="gray", lw=0.5)
 plt.text(-2.2, 0.4, "slope 0", ha="center", fontsize=11)
 plt.text(1.9, 2.9, "slope 1", ha="right", fontsize=11)
-plt.xlabel("$z_1$"); plt.ylabel("$h_1 = \\mathrm{ReLU}(z_1)$")
+plt.xlabel("$z^{[1]}_1$"); plt.ylabel("$h^{[1]}_1 = \\mathrm{ReLU}(z^{[1]}_1)$")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -687,22 +690,23 @@ plt.show()
 
 ## 隠れ層の `delta` を計算 {#peek-hidden-delta-example}
 
-- 3つの微分を掛けると（$h_2$ も同じ）
+- 3つの微分を掛けると（$h^{[1]}_2$ も同じ）
 
-$$\delta^{[1]}_1 = \delta^{[2]} \times w_1 \times \mathrm{ReLU}'(z_1),
-\qquad
-\delta^{[1]}_2 = \delta^{[2]} \times w_2 \times \mathrm{ReLU}'(z_2)$$
+$$\begin{aligned}
+\delta^{[1]}_1 &= \delta^{[2]} \times w^{[2]}_1 \times \mathrm{ReLU}'(z^{[1]}_1) \\
+\delta^{[1]}_2 &= \delta^{[2]} \times w^{[2]}_2 \times \mathrm{ReLU}'(z^{[1]}_2)
+\end{aligned}$$
 
 - 例の値を入れる
-   - $w_1 = 0.5$、$w_2 = -0.3$ は、[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h_1$、$h_2$ に掛けたパラメータ
-   - $z_1 = 0.3 > 0$、$z_2 = -0.1 < 0$ なので、ReLU の微分は 1 と 0
+   - $w^{[2]}_1 = 0.5$、$w^{[2]}_2 = -0.3$ は、[出力層の Forward](#peek-two-layer-output-hand){.peek} で $h^{[1]}_1$、$h^{[1]}_2$ に掛けたパラメータ
+   - $z^{[1]}_1 = 0.3 > 0$、$z^{[1]}_2 = -0.1 < 0$ なので、ReLU の微分は 1 と 0
 
-$$\delta^{[1]}_1 = -0.4875 \times 0.5 \times 1 = -0.2438$$
+$$\delta^{[1]}_1 \approx -0.4875 \times 0.5 \times 1 \approx -0.2438$$
 
-$$\delta^{[1]}_2 = -0.4875 \times (-0.3) \times 0 = 0$$
+$$\delta^{[1]}_2 = \delta^{[2]} \times (-0.3) \times 0 = 0$$
 
 ::: {.caption-note}
-- 縦に並べると：$\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [\mathbb{z}^{[1]} > 0] = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$
+- 縦に並べると：$\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [\mathbb{z}^{[1]} > 0] \approx \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$
 - $\odot$：同じ位置の要素どうしの掛け算
 - $[\mathbb{z}^{[1]} > 0]$：$\mathbb{z}^{[1]}$ の要素が正の位置は 1、それ以外は 0
 - ギリシャ文字は、縦に並んだ値でも細字の小文字で書く
@@ -715,16 +719,19 @@ $$\delta^{[1]}_2 = -0.4875 \times (-0.3) \times 0 = 0$$
 
 - パラメータの勾配 ＝ 接続の先のノードの `delta` × 接続の元のノードの値
 
-$$\frac{\partial \ell}{\partial w_{jk}} = \delta^{[1]}_j x_k, \qquad
-\frac{\partial \ell}{\partial b_j} = \delta^{[1]}_j$$
+$$\frac{\partial \ell}{\partial w^{[1]}_{jk}} = \delta^{[1]}_j x_k, \qquad
+\frac{\partial \ell}{\partial b^{[1]}_j} = \delta^{[1]}_j$$
 
-- $w_{jk}$ の勾配を $W^{[1]}$ と同じ位置に並べると $\dfrac{\partial \ell}{\partial W^{[1]}} = \delta^{[1]}\mathbb{x}^{\mathsf T}$、$\dfrac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \delta^{[1]}$
-- 例の値を入れる
+$W^{[1]}$ の各要素と同じ位置に勾配を並べる。バイアスの勾配はノードごとの誤差に等しい。
 
-$$\small\frac{\partial \ell}{\partial W^{[1]}}
-= \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}(1.0\ \ \ 0.5)
-= \begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix}, \qquad
-\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}$$
+$$\begin{aligned}
+\frac{\partial \ell}{\partial W^{[1]}}
+&= \delta^{[1]}\mathbb{x}^{\mathsf T} \\
+&\approx \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}(1.0\ \ \ 0.5)
+= \begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix} \\[0.5em]
+\frac{\partial \ell}{\partial \mathbb{b}^{[1]}}
+&= \delta^{[1]} \approx \begin{pmatrix} -0.2438 \\ 0 \end{pmatrix}
+\end{aligned}$$
 
 ::: {.fig width="85%"}
 ![](imgs/nn-gradients.svg){fig-align="center" fig-alt="縦の矢印に各パラメータの勾配、横の矢印に隠れ層の出力への勾配を表示"}
@@ -732,7 +739,7 @@ $$\small\frac{\partial \ell}{\partial W^{[1]}}
 
 ::: {.caption-note}
 - 縦の赤い矢印：[Forward の図](#peek-two-layer-output-hand){.peek}で同じ位置にあるパラメータの勾配
-- 隠れ層に届く $\partial\ell/\partial h_j$ に ReLU の微分を掛けた値が、丸の中の $\delta^{[1]}_j$
+- 隠れ層に届く $\partial\ell/\partial h^{[1]}_j$ に ReLU の微分を掛けた値が、丸の中の $\delta^{[1]}_j$
 :::
 
 ::: {.takeaway}
@@ -742,37 +749,14 @@ $$\small\frac{\partial \ell}{\partial W^{[1]}}
 
 ## バックプロパゲーション（[Backpropagation]{.en}） {#peek-backprop}
 
-```{.d2 sketch="true" width="100%"}
-grid-rows: 2
-grid-gap: 40
-A: "1層NNの Backward" {
-  style.font-size: 24
-  style.fill: "#ffffff"
-  style.stroke: "#bbbbbb"
-  direction: left
-  L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
-  D: "出力層\nδ" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-  S: "" { width: 810; style.opacity: 0 }
-  L -> D: "δ = p − y" { style.stroke: "#bb3026"; style.font-color: "#bb3026"; style.font-size: 26; style.stroke-width: 3 }
-  D -- S: "" { style.opacity: 0 }
-}
-B: "2層NNの Backward" {
-  style.font-size: 24
-  style.fill: "#ffffff"
-  style.stroke: "#bbbbbb"
-  direction: left
-  L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
-  D2: |md 出力層<br/>δ<sup>[2]</sup>| { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-  D1: |md 隠れ層<br/>δ<sup>[1]</sup>| { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  L -> D2: |md δ<sup>[2]</sup> = p − y| { style.stroke: "#bb3026"; style.font-color: "#bb3026"; style.font-size: 26; style.stroke-width: 3 }
-  D2 -> D1: |md δ<sup>[1]</sup> = (W<sup>[2]</sup>)ᵀ δ<sup>[2]</sup> ⊙ [\mathbb{z}<sup>[1]</sup> > 0]| { style.stroke: "#bb3026"; style.font-color: "#bb3026"; style.font-size: 26; style.stroke-width: 5 }
-}
-```
+::: {.fig width="84%"}
+![](imgs/nn-backprop.svg){fig-align="center" fig-alt="出力層の誤差から隠れ層の出力への勾配を求めて、ReLUの微分を掛ける"}
+:::
 
 | Backward の計算 | [1層NN](nn-logistic.qmd#peek-backward){.peek} | 2層NN |
 |---|---|---|
 | 出力層の `delta` | $\delta = p - y$ | $\delta^{[2]} = p - y$ |
-| パラメータの勾配 | `delta` × 接続の元のノードの値 | 同じ規則（$\delta^{[2]}\mathbb{h}^{\mathsf T}$、$\delta^{[1]}\mathbb{x}^{\mathsf T}$） |
+| パラメータの勾配 | `delta` × 接続の元のノードの値 | 同じ規則 |
 | 手前の層の `delta` | なし（手前は入力層） | $\delta^{[1]} = ((W^{[2]})^{\mathsf T}\delta^{[2]}) \odot [\mathbb{z}^{[1]} > 0]$ |
 
 ::: {.callout-important title="重要ポイント"}
@@ -798,13 +782,18 @@ $$W^{[1]} \leftarrow W^{[1]} - \alpha\frac{\partial \ell}{\partial W^{[1]}}, \qq
 
 - 例：学習率を $\alpha = 0.1$ とする
 
-$$\small\begin{aligned}
+$$\begin{aligned}
 W^{[1]} &\leftarrow \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}
- - 0.1\begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix}
- = \begin{pmatrix} 0.3244 & -0.1878 \\ -0.4 & 0.6 \end{pmatrix}\\
-\mathbb{b}^{[1]} &\leftarrow \begin{pmatrix} 0.1 \\ 0 \end{pmatrix} - 0.1\begin{pmatrix} -0.2438 \\ 0 \end{pmatrix} = \begin{pmatrix} 0.1244 \\ 0 \end{pmatrix}\\
-W^{[2]} &\leftarrow (0.5\ \ \ {-0.3}) - 0.1\,(-0.1463\ \ \ 0) = (0.5146\ \ \ {-0.3})\\
-b^{[2]} &\leftarrow -0.1 - 0.1 \times (-0.4875) = -0.0512
+ - 0.1\begin{pmatrix} -0.2438 & -0.1219 \\ 0 & 0 \end{pmatrix}\\
+ &\approx \begin{pmatrix} 0.3244 & -0.1878 \\ -0.4 & 0.6 \end{pmatrix}
+\end{aligned}$$
+
+$$\mathbb{b}^{[1]} \leftarrow \begin{pmatrix} 0.1 \\ 0 \end{pmatrix} - 0.1\begin{pmatrix} -0.2438 \\ 0 \end{pmatrix} \approx \begin{pmatrix} 0.1244 \\ 0 \end{pmatrix}$$
+
+$$\begin{aligned}
+W^{[2]} &\leftarrow (0.5\ \ \ {-0.3}) - 0.1\,(-0.1463\ \ \ 0)\\
+ &\approx (0.5146\ \ \ {-0.3})\\
+b^{[2]} &\leftarrow -0.1 - 0.1 \times (-0.4875) \approx -0.0512
 \end{aligned}$$
 
 - 更新後のパラメータで、同じデータをもう一度 Forward する
@@ -1071,7 +1060,7 @@ DNN（[Deep Neural Network]{.en}）：隠れ層を2つ以上重ねたNN
 - 1層NNを並べ、答えを別のノードでまとめると、曲がった決定境界も表せる（隠れ層）
    - σ を適用しない隠れ層は、ノードをいくつ並べても直線のまま
 - 隠れ層の活性化関数 ReLU：$z = 0$ の直線で平面を分け、片側を 0 にする
-- 2層NNの Forward：$\mathbb{z}^{[1]} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}$ → $\mathbb{h} = \mathrm{ReLU}(\mathbb{z}^{[1]})$ → $z^{[2]} = W^{[2]}\mathbb{h} + b^{[2]}$ → $p = \sigma(z^{[2]})$
+- 2層NNの Forward：$\mathbb{z}^{[1]} = W^{[1]}\mathbb{x} + \mathbb{b}^{[1]}$ → $\mathbb{h}^{[1]} = \mathrm{ReLU}(\mathbb{z}^{[1]})$ → $z^{[2]} = W^{[2]}\mathbb{h}^{[1]} + b^{[2]}$ → $p = \sigma(z^{[2]})$
    - 右肩の $[1]$、$[2]$ は層の番号
    - 行列の行はノード
 - バックプロパゲーション：出力側から順に連鎖律を使い、すべてのパラメータの勾配を求める方法
@@ -1091,9 +1080,9 @@ W^{[1]} &= \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}, & \mathbb{b}^
 W^{[2]} &= (0.5\ \ \ {-0.3}), & b^{[2]} &= -0.1
 \end{aligned}$$
 
-1. $\mathbb{z}^{[1]}$ と $\mathbb{h}$ を計算
+1. $\mathbb{z}^{[1]}$ と $\mathbb{h}^{[1]}$ を計算
 2. $z^{[2]}$ と $p$ を計算（$p$ は小数第4位まで）
-3. このパラメータで、[2層NNの実装](#peek-multilayer-nn){.peek}と同じ形の2層NNを実装し（b は `W` の最後の列）、[`forward`](#peek-multilayer-forward){.peek} を実行して `nn[0]["Z"]`、`nn[1]["H"]`、`P` を表示し、それぞれ手計算の $\mathbb{z}^{[1]}$、$\mathbb{h}$、$p$ と照合
+3. このパラメータで、[2層NNの実装](#peek-multilayer-nn){.peek}と同じ形の2層NNを実装し（b は `W` の最後の列）、[`forward`](#peek-multilayer-forward){.peek} を実行して `nn[0]["Z"]`、`nn[1]["H"]`、`P` を表示し、それぞれ手計算の $\mathbb{z}^{[1]}$、$\mathbb{h}^{[1]}$、$p$ と照合
 
 
 ## 解答例：2層NNの Forward を計算する {#peek-forward-practice-result}
@@ -1101,11 +1090,11 @@ W^{[2]} &= (0.5\ \ \ {-0.3}), & b^{[2]} &= -0.1
 $$\small \mathbb{z}^{[1]} = \begin{pmatrix} 0.3 & -0.2 \\ -0.4 & 0.6 \end{pmatrix}\begin{pmatrix} -1.0 \\ 1.0 \end{pmatrix} + \begin{pmatrix} 0.1 \\ 0 \end{pmatrix}
 = \begin{pmatrix} -0.4 \\ 1.0 \end{pmatrix}$$
 
-$$\mathbb{h} = \mathrm{ReLU}(\mathbb{z}^{[1]}) = \begin{pmatrix} 0 \\ 1.0 \end{pmatrix}$$
+$$\mathbb{h}^{[1]} = \mathrm{ReLU}(\mathbb{z}^{[1]}) = \begin{pmatrix} 0 \\ 1.0 \end{pmatrix}$$
 
 $$z^{[2]} = (0.5\ \ \ {-0.3})\begin{pmatrix} 0 \\ 1.0 \end{pmatrix} - 0.1 = -0.4$$
 
-$$p = \sigma(-0.4) = 0.4013$$
+$$p = \sigma(-0.4) \approx 0.4013$$
 
 ```{python}
 #| echo: true
@@ -1124,22 +1113,22 @@ print(f"P:\n{P.round(4)}")
 ```
 
 ::: {.callout-note title="結果"}
-1番目のノードでは重み付き和が負なので、ReLU の出力 $h_1$ は 0
+1番目のノードでは重み付き和が負なので、ReLU の出力 $h^{[1]}_1$ は 0
 :::
 
 
-## 練習問題：2層NNの $z$ をグラフに描く
+## 練習問題：2層NNの $z^{[2]}$ をグラフに描く
 
-入力が $x$ だけのNNを考える。隠れ層のノードの出力を $h_1 = \mathrm{ReLU}(x)$、$h_2 = \mathrm{ReLU}(x - 1)$、出力層の重み付き和を $z = h_1 - 2h_2$ とする。このNNの $z$ を紙に計算し、グラフに描け。
+入力が $x$ だけのNNを考える。隠れ層のノードの出力を $h^{[1]}_1 = \mathrm{ReLU}(x)$、$h^{[1]}_2 = \mathrm{ReLU}(x - 1)$、出力層の重み付き和を $z^{[2]} = h^{[1]}_1 - 2h^{[1]}_2$ とする。このNNの $z^{[2]}$ を紙に計算し、グラフに描け。
 
-1. $x = -1,\ 0,\ 1,\ 2,\ 3$ での $h_1$、$h_2$、$z$ を計算
-2. $-2 \leq x \leq 3$ の範囲で $z$ のグラフを描き、手順1の5点に印を付ける
+1. $x = -1,\ 0,\ 1,\ 2,\ 3$ での $h^{[1]}_1$、$h^{[1]}_2$、$z^{[2]}$ を計算
+2. $-2 \leq x \leq 3$ の範囲で $z^{[2]}$ のグラフを描き、手順1の5点に印を付ける
 3. グラフの傾きが変わる $x$ の値と、その変化を生むノードを特定
 
 
-## 解答例：2層NNの $z$ をグラフに描く
+## 解答例：2層NNの $z^{[2]}$ をグラフに描く
 
-| $x$ | $h_1 = \mathrm{ReLU}(x)$ | $h_2 = \mathrm{ReLU}(x-1)$ | $z = h_1 - 2h_2$ |
+| $x$ | $h^{[1]}_1 = \mathrm{ReLU}(x)$ | $h^{[1]}_2 = \mathrm{ReLU}(x-1)$ | $z^{[2]} = h^{[1]}_1 - 2h^{[1]}_2$ |
 |:-:|:-:|:-:|:-:|
 | $-1$ | $0$ | $0$ | $0$ |
 | $0$ | $0$ | $0$ | $0$ |
@@ -1162,13 +1151,13 @@ plt.plot([-1, 0, 1, 2, 3], [0, 0, 1, 0, -1], "ko")    # 計算した5点
 plt.axvline(x=0, color="gray", linestyle=":")
 plt.axvline(x=1, color="gray", linestyle=":")
 plt.xlabel("x")
-plt.ylabel("z")
+plt.ylabel("$z^{[2]}$")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
 
-グラフの傾きは $x=0$ と $x=1$ で変わる。$x=0$ からは $h_1$ が、$x=1$ からは $h_2$ が増え始める。
+グラフの傾きは $x=0$ と $x=1$ で変わる。$x=0$ からは $h^{[1]}_1$ が、$x=1$ からは $h^{[1]}_2$ が増え始める。
 
 
 ## 練習問題：2層NNの勾配を計算する {#peek-backprop-exercise}
@@ -1203,28 +1192,28 @@ W^{[2]} &= (0.5\ \ \ {-0.3}), & b^{[2]} &= -0.1
 ## 解答例：データA
 
 $$\begin{alignedat}{3}
-\mathbb{z}^{[1]} &= \begin{pmatrix} -0.4 \\ 1.0 \end{pmatrix} &\quad\longrightarrow\quad&& \mathbb{h} &= \begin{pmatrix} 0 \\ 1.0 \end{pmatrix}\\
-z^{[2]} &= -0.4 &\quad\longrightarrow\quad&& p &= \sigma(-0.4) = 0.4013
+\mathbb{z}^{[1]} &= \begin{pmatrix} -0.4 \\ 1.0 \end{pmatrix} &\quad\longrightarrow\quad&& \mathbb{h}^{[1]} &= \begin{pmatrix} 0 \\ 1.0 \end{pmatrix}\\
+z^{[2]} &= -0.4 &\quad\longrightarrow\quad&& p &= \sigma(-0.4) \approx 0.4013
 \end{alignedat}$$
 
-$$\delta^{[2]} = p - y = 0.4013$$
+$$\delta^{[2]} = p - y \approx 0.4013$$
 
-$$\frac{\partial \ell}{\partial W^{[2]}} = 0.4013\times(0\ \ \ 1.0)
+$$\frac{\partial \ell}{\partial W^{[2]}} \approx 0.4013\times(0\ \ \ 1.0)
 = (0\ \ \ 0.4013)$$
 
-$$\frac{\partial \ell}{\partial b^{[2]}} = 0.4013$$
+$$\frac{\partial \ell}{\partial b^{[2]}} \approx 0.4013$$
 
-$$\delta^{[1]} = \left(\begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix} \times 0.4013\right) \odot \begin{pmatrix} 0 \\ 1 \end{pmatrix}
-= \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
+$$\delta^{[1]} \approx \left(\begin{pmatrix} 0.5 \\ -0.3 \end{pmatrix} \times 0.4013\right) \odot \begin{pmatrix} 0 \\ 1 \end{pmatrix}
+\approx \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
 
 $$\frac{\partial \ell}{\partial W^{[1]}}
-= \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}(-1.0\ \ \ 1.0)
+\approx \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}(-1.0\ \ \ 1.0)
 = \begin{pmatrix} 0 & 0 \\ 0.1204 & -0.1204 \end{pmatrix}$$
 
-$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} = \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
+$$\frac{\partial \ell}{\partial \mathbb{b}^{[1]}} \approx \begin{pmatrix} 0 \\ -0.1204 \end{pmatrix}$$
 
-- $z_1 < 0$ なので、$h_1$ に入る接続の勾配はすべて 0
-- $h_2$ に掛かる重みは $-0.3$ なので、$\delta^{[1]}_2$ は $\delta^{[2]}$ と符号が逆
+- $z^{[1]}_1 < 0$ なので、$h^{[1]}_1$ に入る接続の勾配はすべて 0
+- $h^{[1]}_2$ に掛かる重みは $-0.3$ なので、$\delta^{[1]}_2$ は $\delta^{[2]}$ と符号が逆
 
 
 ```{python}
@@ -1277,8 +1266,8 @@ W^{[1]}&=\begin{pmatrix}2&-1\\-1&1\end{pmatrix}, & \mathbb{b}^{[1]}&=\begin{pmat
 W^{[2]}&=(1\ \ {-2}), & b^{[2]}&=2
 \end{aligned}$$
 
-1. 隠れ層の重み付き和 $\mathbb{z}^{[1]}=\begin{pmatrix}z_1\\z_2\end{pmatrix}=W^{[1]}\mathbb{x}+\mathbb{b}^{[1]}$ と出力 $\mathbb{h}=\begin{pmatrix}h_1\\h_2\end{pmatrix}=\mathrm{ReLU}(\mathbb{z}^{[1]})$ を計算
-2. 出力層の重み付き和 $z^{[2]}=W^{[2]}\mathbb{h}+b^{[2]}$ を計算
+1. 隠れ層の重み付き和 $\mathbb{z}^{[1]}=\begin{pmatrix}z^{[1]}_1\\z^{[1]}_2\end{pmatrix}=W^{[1]}\mathbb{x}+\mathbb{b}^{[1]}$ と出力 $\mathbb{h}^{[1]}=\begin{pmatrix}h^{[1]}_1\\h^{[1]}_2\end{pmatrix}=\mathrm{ReLU}(\mathbb{z}^{[1]})$ を計算
+2. 出力層の重み付き和 $z^{[2]}=W^{[2]}\mathbb{h}^{[1]}+b^{[2]}$ を計算
 3. ラベルが1である確率 $p=\sigma(z^{[2]})$ を下の値から読み、予測ラベルを決定
    - $p\geq 0.5$ なら $1$、$p<0.5$ なら $0$
 
@@ -1289,7 +1278,7 @@ $\sigma(-2)\approx 0.12$、$\sigma(-1)\approx 0.27$、$\sigma(0)=0.50$、$\sigma
 **解答欄**
 
 ::: {.table-style widths="9%,9%,10%,10%,10%,10%,12%,12%,18%" col-rules="all" row-rules="1px" head-align="center" rule-color="#aaa"}
-| $x_1$ | $x_2$ | $z_1$ | $z_2$ | $h_1$ | $h_2$ | $z^{[2]}$ | $p$ | 予測ラベル |
+| $x_1$ | $x_2$ | $z^{[1]}_1$ | $z^{[1]}_2$ | $h^{[1]}_1$ | $h^{[1]}_2$ | $z^{[2]}$ | $p$ | 予測ラベル |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | $1$ | $1$ | | | | | | | |
 | $0$ | $1$ | | | | | | | |
@@ -1302,7 +1291,7 @@ $\sigma(-2)\approx 0.12$、$\sigma(-1)\approx 0.27$、$\sigma(0)=0.50$、$\sigma
 
 **紙に書く途中式と結果**
 
-1. **更新前の予測**　隠れ層の $\mathbb{z}^{[1]}$ と $\mathbb{h}$、出力層の $z^{[2]}$ と $p$ を順に求めよ（$\sigma(0)=0.5$）。
+1. **更新前の予測**　隠れ層の $\mathbb{z}^{[1]}$ と $\mathbb{h}^{[1]}$、出力層の $z^{[2]}$ と $p$ を順に求めよ（$\sigma(0)=0.5$）。
 2. **勾配**　出力層の $\delta^{[2]}$ と隠れ層の $\delta^{[1]}$ を求め、それぞれの層の重みとバイアスに対する Loss の勾配を計算せよ。
 3. **更新後の重みとバイアス**　各パラメータの更新前の値から「学習率 × そのパラメータの勾配」を引き、更新後の $W^{[1]}$、$\mathbb{b}^{[1]}$、$W^{[2]}$、$b^{[2]}$ を示せ。
 4. **予測の変化**　更新後の値を使い、同じ入力で隠れ層から $z^{[2]}$ まで計算し直せ。更新前後の $z^{[2]}$ を比べ、$p$ が上がったかを[シグモイド関数のグラフ](logistic-regression.qmd#peek-to-probability){.peek}を根拠に説明せよ。

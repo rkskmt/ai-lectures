@@ -160,7 +160,7 @@ ax.annotate("", xy=(5, 4.5), xytext=(2.4, 4.5),
 hidden_rows = [(1, 8), (2, 6.6), (3, 5.2), (127, 2.4), (128, 1)]
 for j, y in hidden_rows:
     ax.add_patch(plt.Circle((6, y), 0.63, fc="#fdebd0", ec="#a45812", zorder=3))
-    ax.text(6, y, f"$h_{{{j}}}$", ha="center", va="center", fontsize=12, zorder=4)
+    ax.text(6, y, f"$h^{{[1]}}_{{{j}}}$", ha="center", va="center", fontsize=11, zorder=4)
 ax.text(6, 3.8, r"$\vdots$", ha="center", va="center", fontsize=19)
 
 for k, score in enumerate(demo_z):
@@ -173,8 +173,8 @@ for k, score in enumerate(demo_z):
     ax.add_patch(plt.Circle((13, y), 0.44, fc=color if focus else "#e4f2ff", ec=color, zorder=3))
     ax.text(13, y, str(k), ha="center", va="center", fontsize=12,
             color="white" if focus else color, weight="bold", zorder=4)
-    ax.text(14, y, f"$z_{k} =$", va="center", fontsize=12, color=color)
-    ax.text(16.4, y, f"{score:.2f}", ha="right", va="center", fontsize=12, color=color)
+    ax.text(14, y, f"$z^{{[2]}}_{k} =$", va="center", fontsize=12, color=color)
+    ax.text(17.0, y, f"{score:.2f}", ha="right", va="center", fontsize=12, color=color)
     ax.barh(y, 2.7 * score / np.max(np.abs(demo_z)), left=19.7, height=0.55, color=color)
 ax.vlines(19.7, -0.4, 9.4, color="#53687c", lw=1)
 plt.tight_layout(pad=0.1)
@@ -182,13 +182,19 @@ plt.show()
 ```
 
 
-「5」のノードの重み付き和は $z_5=w_{5,1}h_1+\cdots+w_{5,128}h_{128}+b_5$。
+「5」のノードの重み付き和は、隠れ層の出力に第2層の重みを掛けて足し、バイアスを加えた値。
 
-どのノードも同じ $h_1,\ldots,h_{128}$ を受け取る。重みやバイアスには負の値もあるので、重み付き和も負になりうる。
+$$z^{[2]}_5=w^{[2]}_{5,1}h^{[1]}_1+\cdots+w^{[2]}_{5,128}h^{[1]}_{128}+b^{[2]}_5$$
+
+出力層のどのノードも同じ $h^{[1]}_1,\ldots,h^{[1]}_{128}$ を受け取る。重みやバイアスには負の値もあるので、重み付き和も負になりうる。
 
 
 
 ## 出力がバラバラだと使いにくい
+
+::: {.caption-note}
+ここからは出力層の重み付き和 $z^{[2]}_k$ を、softmax の入力として $z_k$ と書く
+:::
 
 0〜9 に当たるノードの出力が次の値だとする。
 
@@ -399,7 +405,7 @@ for x, title in [(6, "Hidden (ReLU)"), (13, "Output (softmax)"), (21.5, "Loss")]
 loss_rows = [(1, 8), (2, 6.6), (3, 5.2), (127, 2.4), (128, 1)]
 for j, row_y in loss_rows:
     ax.add_patch(plt.Circle((6, row_y), 0.63, fc="#fdebd0", ec="#a45812", zorder=3))
-    ax.text(6, row_y, f"$h_{{{j}}}$", ha="center", va="center", fontsize=12, zorder=4)
+    ax.text(6, row_y, f"$h^{{[1]}}_{{{j}}}$", ha="center", va="center", fontsize=11, zorder=4)
 ax.text(6, 3.8, r"$\vdots$", ha="center", va="center", fontsize=19)
 
 for k, prob in enumerate(demo_p):

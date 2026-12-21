@@ -35,42 +35,12 @@ frozen = json.load(open("frozen/nn-deep.json", encoding="utf-8"))
 
 ## 今回：隠れ層の出力を、次の隠れ層に入力する {#peek-three-layer-structure}
 
-```{.d2 sketch="true" width="100%"}
-direction: right
-I: "入力層" {
-  style.font-size: 28
-  X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-  X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-}
-A: "隠れ層（第1層）\n重み付き和 → ReLU" {
-  style.font-size: 26
-  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-}
-B: "隠れ層（第2層）\n重み付き和 → ReLU" {
-  style.font-size: 26
-  style.stroke: "#d35400"
-  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.stroke: "#d35400"; style.font-size: 26 }
-  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.stroke: "#d35400"; style.font-size: 26 }
-}
-O: "出力層（第3層）\n重み付き和 → σ" {
-  style.font-size: 26
-  P: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-}
-I.X1 -> A.H1
-I.X1 -> A.H2
-I.X2 -> A.H1
-I.X2 -> A.H2
-A.H1 -> B.H1: "" { style.stroke: "#d35400"; style.stroke-width: 3 }
-A.H1 -> B.H2: "" { style.stroke: "#d35400"; style.stroke-width: 3 }
-A.H2 -> B.H1: "" { style.stroke: "#d35400"; style.stroke-width: 3 }
-A.H2 -> B.H2: "" { style.stroke: "#d35400"; style.stroke-width: 3 }
-B.H1 -> O.P
-B.H2 -> O.P
-```
+::: {.fig width="89%"}
+![](imgs/nn-three-layers.svg){fig-align="center" fig-alt="オレンジの接続は第2層に入り、第1層と第2層の出力は右肩の層番号で区別"}
+:::
 
 ::: {.caption-note}
-オレンジ：[2層NN](nn-multilayer.qmd#peek-two-layer-structure){.peek}に加えた隠れ層
+オレンジの接続が入る第2層：[2層NN](nn-multilayer.qmd#peek-two-layer-structure){.peek}に加えた隠れ層（重みとバイアスは省略）
 :::
 
 - 第2層に入力するのは、第1層が出力した $\mathbb{h}^{[1]}$
@@ -229,17 +199,17 @@ $$\begin{aligned}
 \end{aligned}$$
 
 ::: {.caption-note}
-- $z^{[k]}_j$：第 $k$ 層 $h_j$ に入る重み付き和
-- $w^{[2]}_{j1}$：第1層 $h_1$ から第2層 $h_j$ への重み（$W^{[2]}$ の $j$ 行1列）
-- $w^{[3]}_j$：第2層 $h_j$ から出力層への重み
+- $z^{[k]}_j$：第 $k$ 層 $h^{[k]}_j$ に入る重み付き和
+- $w^{[2]}_{j1}$：第1層 $h^{[1]}_1$ から第2層 $h^{[2]}_j$ への重み（$W^{[2]}$ の $j$ 行1列）
+- $w^{[3]}_j$：第2層 $h^{[2]}_j$ から出力層への重み
 :::
 
-- 図には第1層の $h_1$ から出力までの道筋だけを表示（ほかの入力とバイアスは省略）
+- 図には第1層の $h^{[1]}_1$ から出力までの道筋だけを表示（ほかの入力とバイアスは省略）
 - 各項は、道筋1本で通る段ごとの微分を、出力側から掛けたもの
    - 出力層：$p-y$
    - 接続：重み $w$
    - 隠れ層：ReLU の微分
-- 第1層 $h_1$ から道筋が分かれるので、$\delta^{[1]}_1$ は道筋ごとの積の和
+- 第1層 $h^{[1]}_1$ から道筋が分かれるので、$\delta^{[1]}_1$ は道筋ごとの積の和
    - [行列の積 $(W^{[2]})^{\mathsf T}\delta^{[2]}$](#peek-deep-backward){.peek}が、この足し算
 
 ::: {.takeaway}
@@ -370,12 +340,12 @@ _z = _h1 + _h2 - 1
 fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.0))
 _image = axes[0].contourf(_g1, _g2, _h1, levels=20, cmap="Oranges")
 axes[0].contour(_g1, _g2, _g1, levels=[0], colors="black", linewidths=2)
-axes[0].set_title("node of layer 1: $h_1 = \\mathrm{ReLU}(x_1)$", fontsize=11)
+axes[0].set_title("node of layer 1: $h^{[1]}_1 = \\mathrm{ReLU}(x_1)$", fontsize=11)
 fig.colorbar(_image, ax=axes[0], label="output of the node")
 _image = axes[1].contourf(_g1, _g2, np.maximum(0, _z), levels=20, cmap="Oranges")
 axes[1].axvline(0, color="gray", lw=1, ls="--"); axes[1].axhline(0, color="gray", lw=1, ls="--")
 axes[1].contour(_g1, _g2, _z, levels=[0], colors="black", linewidths=2)
-axes[1].set_title("node of layer 2: $\\mathrm{ReLU}(h_1 + h_2 - 1)$", fontsize=11)
+axes[1].set_title("node of layer 2: $\\mathrm{ReLU}(h^{[1]}_1 + h^{[1]}_2 - 1)$", fontsize=11)
 fig.colorbar(_image, ax=axes[1], label="output of the node")
 for ax in axes:
     ax.set_xlabel("$x_1$"); ax.set_ylabel("$x_2$")
@@ -385,7 +355,7 @@ plt.show()
 
 ::: {.caption-note}
 - 黒い線：ノードの境目（$z = 0$）
-- 破線：第1層のノード $h_1 = \mathrm{ReLU}(x_1)$、$h_2 = \mathrm{ReLU}(x_2)$ が平面を分ける直線
+- 破線：第1層のノード $h^{[1]}_1 = \mathrm{ReLU}(x_1)$、$h^{[1]}_2 = \mathrm{ReLU}(x_2)$ が平面を分ける直線
 :::
 
 ::: {.takeaway}
@@ -539,17 +509,11 @@ plt.show()
 
 ## NNにおける深さ（[Depth]{.en}） {#peek-depth}
 
-```{.d2 sketch="true" width="96%"}
-direction: right
-X: "入力" { style.fill: "#e1f5ff"; style.font-size: 24 }
-B1: "隠れ層\n重み付き和 → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
-B2: "隠れ層\n重み付き和 → ReLU" { style.fill: "#fdebd0"; style.font-size: 24 }
-BD: "…" { style.fill: "#ffffff"; style.stroke-dash: 4; style.font-size: 24 }
-O: "出力層\n重み付き和 → σ" { style.fill: "#fff4e1"; style.font-size: 24 }
-P: "P" { shape: text; style.font-size: 30 }
-X -> B1 -> B2 -> BD -> O -> P
-```
+::: {.fig width="93%"}
+![](imgs/nn-depth.svg){fig-align="center" fig-alt="隠れ層を増やしても各層は重み付き和に活性化関数を適用する"}
+:::
 
+- 各層で重み付き和を求め、隠れ層では ReLU、出力層では $\sigma$ を適用
 - **深さ**：層の数
    - [幅](nn-multilayer.qmd#peek-width){.peek}を増やすとノードの直線が増える
    - 深さを増やすと出力層が組み合わせる線が曲がる
@@ -839,10 +803,10 @@ for layer in nn:
 
 ## 練習問題：隠れ層を重ねて山を増やす
 
-入力が $x$ だけのNNを考える。隠れ層のノードが $h_1 = \mathrm{ReLU}(x)$、$h_2 = \mathrm{ReLU}(x - 1)$ を出力し、次の層へ $2h_1 - 4h_2$ を渡すとする。次の隠れ層は、この値を $x$ の代わりに受け取り、同じ計算をする。隠れ層を1つ、2つ、3つ重ねたときに最後の隠れ層が渡す値を、それぞれグラフに描け。
+入力が $x$ だけのNNを考える。第1層のノードが $h^{[1]}_1 = \mathrm{ReLU}(x)$、$h^{[1]}_2 = \mathrm{ReLU}(x - 1)$ を出力し、次の層へ $2h^{[1]}_1 - 4h^{[1]}_2$ を渡すとする。次の隠れ層は、この値を $x$ の代わりに受け取り、同じ計算をする。隠れ層を1つ、2つ、3つ重ねたときに最後の隠れ層が渡す値を、それぞれグラフに描け。
 
 0. matplotlib をインストール（`pip install matplotlib`）
-1. $x$ から $2h_1 - 4h_2$ を計算する関数 `layer` を定義
+1. $x$ から $2h^{[1]}_1 - 4h^{[1]}_2$ を計算する関数 `layer` を定義
 2. $-0.5 \leq x \leq 2.5$ の範囲で、`layer` を1回、2回、3回適用した値を計算
 3. グラフを縦に並べて表示
 4. グラフから山の数を読み取り、重ねた隠れ層の数と並べて表に記入
