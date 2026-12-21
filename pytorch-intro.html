@@ -261,7 +261,7 @@
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
   <script src="attention-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="869b9db7b4ed04f4744ed9aecc41cf7600eaac7f">
+  <meta name="qmd-web-source" content="da3fb38b91cbf1e1c6634d9678e13de27e1b7f09">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -280,32 +280,23 @@ rkskmt
 </div>
 
 </section>
-<section id="隠れ層を増やすとbackward-を書き直すことになる" class="slide level2">
-<h2>隠れ層を増やすと、<code>backward</code> を書き直すことになる</h2>
+<section id="活性化関数や-loss-を変えるとbackward-を書き直すことになる" class="slide level2">
+<h2>活性化関数や Loss を変えると、<code>backward</code> を書き直すことになる</h2>
 <div class="slide-body">
 <ul>
-<li><a href="./mnist-project.html#peek-mnist-train" class="peek">手書きの数字を読むNN</a>の隠れ層を2つに増やすと、<a href="./mnist-project.html#peek-mnist-backward" class="peek"><code>backward</code></a> は次のようになる</li>
+<li><a href="./mnist-project.html#peek-mnist-train" class="peek">手書きの数字を読むNN</a>の <a href="./mnist-project.html#peek-mnist-backward" class="peek"><code>backward</code></a> では、2か所の式を手で導いて書いた</li>
 </ul>
-<div id="5636315d" class="cell" data-execution_count="1">
+<div id="933ae983" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a aria-label="2"></a></span>
-<span id="cb1-3"><a aria-label="3"></a><span class="kw">def</span> backward(X, Y, Z1, H1, Z2, H2, P, W2, W3):</span>
-<span id="cb1-4"><a aria-label="4"></a>    delta3 <span class="op">=</span> P <span class="op">-</span> Y                             <span class="co"># 出力層の delta</span></span>
-<span id="cb1-5"><a aria-label="5"></a>    d_W3 <span class="op">=</span> delta3 <span class="op">@</span> H2.T <span class="op">/</span> <span class="bu">len</span>(X)</span>
-<span id="cb1-6"><a aria-label="6"></a>    d_b3 <span class="op">=</span> np.<span class="bu">sum</span>(delta3, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> <span class="bu">len</span>(X)</span>
-<span id="cb1-7"><a aria-label="7"></a></span>
-<span id="cb1-8"><a aria-label="8"></a>    delta2 <span class="op">=</span> (W3.T <span class="op">@</span> delta3) <span class="op">*</span> (Z2 <span class="op">&gt;</span> <span class="dv">0</span>)        <span class="co"># 2つ目の隠れ層の delta</span></span>
-<span id="cb1-9"><a aria-label="9"></a>    d_W2 <span class="op">=</span> delta2 <span class="op">@</span> H1.T <span class="op">/</span> <span class="bu">len</span>(X)</span>
-<span id="cb1-10"><a aria-label="10"></a>    d_b2 <span class="op">=</span> np.<span class="bu">sum</span>(delta2, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> <span class="bu">len</span>(X)</span>
-<span id="cb1-11"><a aria-label="11"></a></span>
-<span id="cb1-12"><a aria-label="12"></a>    delta1 <span class="op">=</span> (W2.T <span class="op">@</span> delta2) <span class="op">*</span> (Z1 <span class="op">&gt;</span> <span class="dv">0</span>)        <span class="co"># 1つ目の隠れ層の delta</span></span>
-<span id="cb1-13"><a aria-label="13"></a>    d_W1 <span class="op">=</span> delta1 <span class="op">@</span> X <span class="op">/</span> <span class="bu">len</span>(X)                 <span class="co"># 第1層の入力 X.T を転置すると X に戻る</span></span>
-<span id="cb1-14"><a aria-label="14"></a>    d_b1 <span class="op">=</span> np.<span class="bu">sum</span>(delta1, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>) <span class="op">/</span> <span class="bu">len</span>(X)</span>
-<span id="cb1-15"><a aria-label="15"></a>    <span class="cf">return</span> d_W1, d_b1, d_W2, d_b2, d_W3, d_b3</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-3"><a aria-label="3"></a><span class="kw">def</span> backward(nn, P, Y):</span>
+<span id="cb1-4"><a aria-label="4"></a>    nn[<span class="op">-</span><span class="dv">1</span>][<span class="st">"delta"</span>] <span class="op">=</span> P <span class="op">-</span> Y.T                <span class="co"># softmax と交差エントロピーから導いた式</span></span>
+<span id="cb1-5"><a aria-label="5"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="bu">len</span>(nn)):</span>
+<span id="cb1-6"><a aria-label="6"></a>        nn[<span class="op">-</span>i <span class="op">-</span> <span class="dv">1</span>][<span class="st">"delta"</span>] <span class="op">=</span> (nn[<span class="op">-</span>i][<span class="st">"W"</span>][:, :<span class="op">-</span><span class="dv">1</span>].T <span class="op">@</span> nn[<span class="op">-</span>i][<span class="st">"delta"</span>]) <span class="op">*</span> (nn[<span class="op">-</span>i <span class="op">-</span> <span class="dv">1</span>][<span class="st">"Z"</span>] <span class="op">&gt;</span> <span class="dv">0</span>)   <span class="co"># (Z &gt; 0) は ReLU の微分</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
-<li><code>forward</code> と <code>update</code> も、層の数に合わせて書き直す</li>
-<li>活性化関数や損失関数を変えると、微分の式を導くところからやり直す</li>
+<li>隠れ層を増やすだけなら、層を並べたリストに層を足すだけで、関数は書き換えない</li>
+<li>活性化関数や Loss を変えると、この2か所の式を導くところからやり直す</li>
 </ul>
 <div class="takeaway">
 <p><a href="./nn-multilayer.html#peek-backprop" class="peek">連鎖律を出力側から順に使う</a>作業は決まった手順なので、プログラムに任せられる</p>
@@ -331,7 +322,7 @@ rkskmt
 <ul>
 <li><span class="math inline">\(y = x^2\)</span> を <span class="math inline">\(x = 3\)</span> で微分すると <span class="math inline">\(2x = 6\)</span></li>
 </ul>
-<div id="88aba746" class="cell" data-execution_count="3">
+<div id="211d110f" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="im">import</span> torch</span>
 <span id="cb2-2"><a aria-label="2"></a></span>
 <span id="cb2-3"><a aria-label="3"></a>x <span class="op">=</span> torch.tensor(<span class="fl">3.0</span>, requires_grad<span class="op">=</span><span class="va">True</span>)    <span class="co"># 勾配を求めたい値に付ける印</span></span>
@@ -360,7 +351,7 @@ tensor([2., 4., 6.])</code></pre>
 <ul>
 <li><a href="./nn-multilayer.html#peek-two-layer-forward-hand" class="peek">勾配を計算した例</a>と同じNN、同じデータで、Forward だけを書く</li>
 </ul>
-<div id="322e30c0" class="cell" data-execution_count="4">
+<div id="f537be5c" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a aria-label="1"></a>X <span class="op">=</span> torch.tensor([[<span class="fl">1.0</span>, <span class="fl">0.5</span>]])                  <span class="co"># 1行＝1データ</span></span>
 <span id="cb4-2"><a aria-label="2"></a>Y <span class="op">=</span> torch.tensor([[<span class="fl">1.0</span>]])</span>
 <span id="cb4-3"><a aria-label="3"></a>W1 <span class="op">=</span> torch.tensor([[<span class="fl">0.3</span>, <span class="op">-</span><span class="fl">0.2</span>],</span>
@@ -400,7 +391,7 @@ tensor([[-0.4875]])</code></pre>
 <p><strong>結果</strong></p>
 </div>
 <div class="callout-content">
-<p><a href="./nn-multilayer.html#peek-all-gradients" class="peek">行列で計算した勾配</a>、<a href="./nn-multilayer.html#peek-matrix-backward" class="peek"><code>backward</code> の出力</a>と一致する</p>
+<p><a href="./nn-multilayer.html#peek-all-gradients" class="peek">行列で計算した勾配</a>、<a href="./nn-multilayer.html#peek-matrix-backward" class="peek"><code>backward</code> の出力</a>と一致する（自分のコードでは、各層の勾配の最後の列が <code>b1.grad</code>、<code>b2.grad</code> に当たる）</p>
 </div>
 </div>
 </div>
@@ -424,7 +415,7 @@ tensor([[-0.4875]])</code></pre>
 <section id="peek-nn-parts" class="slide level2">
 <h2><code>nn.Linear</code> や <code>nn.ReLU</code> は、自分で書いたコードに対応する</h2>
 <div class="slide-body">
-<div id="8dc48f16" class="cell" data-execution_count="5">
+<div id="b47641dd" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a aria-label="1"></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
 <span id="cb6-2"><a aria-label="2"></a></span>
 <span id="cb6-3"><a aria-label="3"></a>torch.manual_seed(<span class="dv">0</span>)           <span class="co"># 乱数の種</span></span>
@@ -432,7 +423,7 @@ tensor([[-0.4875]])</code></pre>
 <span id="cb6-5"><a aria-label="5"></a>x <span class="op">=</span> torch.tensor([[<span class="fl">1.0</span>, <span class="fl">2.0</span>]])</span>
 <span id="cb6-6"><a aria-label="6"></a></span>
 <span id="cb6-7"><a aria-label="7"></a><span class="bu">print</span>(linear(x))                                             <span class="co"># 1行＝1データ</span></span>
-<span id="cb6-8"><a aria-label="8"></a><span class="bu">print</span>(linear.weight <span class="op">@</span> x.T <span class="op">+</span> linear.bias.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>))      <span class="co"># W1 @ X.T + b1 と同じ重み付き和（1列＝1データ）</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-8"><a aria-label="8"></a><span class="bu">print</span>(linear.weight <span class="op">@</span> x.T <span class="op">+</span> linear.bias.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>))      <span class="co"># 自分のコードの weighted_sum と同じ重み付き和（1列＝1データ）</span></span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>tensor([[ 0.7393, -1.0621,  0.0441]], grad_fn=&lt;AddmmBackward0&gt;)
 tensor([[ 0.7393],
@@ -454,7 +445,7 @@ tensor([[ 0.7393],
 <tbody>
 <tr class="odd">
 <td><code>nn.Linear(2, 16)</code></td>
-<td><code>W1</code>、<code>b1</code> と <code>W1 @ X.T + b1</code></td>
+<td>1層分の <code>W</code>（重みと b）と <code>weighted_sum</code></td>
 </tr>
 <tr class="even">
 <td><code>nn.ReLU()</code></td>
@@ -462,7 +453,7 @@ tensor([[ 0.7393],
 </tr>
 <tr class="odd">
 <td><code>nn.Sequential(…)</code></td>
-<td><code>forward</code>（<code>nn.Linear</code> や <code>nn.ReLU</code> を順に適用する）</td>
+<td>層を並べたリストと <code>forward</code>（層を順に計算する）</td>
 </tr>
 <tr class="even">
 <td><code>nn.BCEWithLogitsLoss()</code></td>
@@ -470,7 +461,7 @@ tensor([[ 0.7393],
 </tr>
 <tr class="odd">
 <td><code>nn.CrossEntropyLoss()</code></td>
-<td><code>np.mean(cross_entropy(Y, Z2))</code></td>
+<td><code>np.mean(cross_entropy(Y, Z))</code>（<code>Z</code> は出力層の重み付き和）</td>
 </tr>
 <tr class="even">
 <td><code>L.backward()</code></td>
@@ -484,8 +475,8 @@ tensor([[ 0.7393],
 </table>
 <div class="caption-note left">
 <ul>
-<li><code>linear.weight</code>：自分のコードの <code>W1</code> と同じ（ノードの数, 入力の数）の形</li>
-<li><code>linear(x)</code>：重み付き和を1行に1データで返す（自分のコードの <code>Z1</code> の行と列を入れ替えた形）</li>
+<li><code>linear.weight</code>：自分のコードの <code>W</code> から最後の列（b）を除いた部分と同じ（ノードの数, 入力の数）の形（b は <code>linear.bias</code> に分かれる）</li>
+<li><code>linear(x)</code>：重み付き和を1行に1データで返す（自分のコードの <code>Z</code> の行と列を入れ替えた形）</li>
 </ul>
 </div>
 </div>
@@ -521,7 +512,7 @@ tensor([[ 0.7393],
 <span id="cb8-22"><a aria-label="22"></a>        acc <span class="op">=</span> torch.mean(((Z2 <span class="op">&gt;=</span> <span class="dv">0</span>) <span class="op">==</span> (Y <span class="op">==</span> <span class="dv">1</span>)).<span class="bu">float</span>())</span>
 <span id="cb8-23"><a aria-label="23"></a>        <span class="bu">print</span>(<span class="ss">f"epoch </span><span class="sc">{</span>epoch <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss"> | loss: </span><span class="sc">{</span>L<span class="sc">:.4f}</span><span class="ss"> | accuracy: </span><span class="sc">{</span>acc<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="7b8fecac" class="cell" data-execution_count="7">
+<div id="9f319a3f" class="cell" data-execution_count="7">
 <div class="cell-output cell-output-stdout">
 <pre><code>epoch 1 | loss: 0.6807 | accuracy: 50.0%
 epoch 10 | loss: 0.4715 | accuracy: 81.5%
@@ -577,13 +568,13 @@ epoch 4000 | loss: 0.0024 | accuracy: 100.0%</code></pre>
 <span id="cb10-28"><a aria-label="28"></a>)</span>
 <span id="cb10-29"><a aria-label="29"></a>train(model)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="9fc36c5e" class="cell" data-execution_count="9">
+<div id="8b522f4b" class="cell" data-execution_count="9">
 <div class="cell-output cell-output-stdout">
-<pre><code>epoch 1 | val accuracy: 95.04%
-epoch 2 | val accuracy: 96.80%
-epoch 3 | val accuracy: 97.23%
-epoch 4 | val accuracy: 96.90%
-epoch 5 | val accuracy: 97.52%</code></pre>
+<pre><code>epoch 1 | val accuracy: 95.05%
+epoch 2 | val accuracy: 96.78%
+epoch 3 | val accuracy: 97.34%
+epoch 4 | val accuracy: 96.91%
+epoch 5 | val accuracy: 97.57%</code></pre>
 </div>
 </div>
 <div class="caption-note left">
@@ -608,13 +599,13 @@ epoch 5 | val accuracy: 97.52%</code></pre>
 <span id="cb12-8"><a aria-label="8"></a>)</span>
 <span id="cb12-9"><a aria-label="9"></a>train(deeper)</span></code></pre></div><button title="コピー" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="e611bd32" class="cell" data-execution_count="11">
+<div id="0dda8227" class="cell" data-execution_count="11">
 <div class="cell-output cell-output-stdout">
-<pre><code>epoch 1 | val accuracy: 95.67%
-epoch 2 | val accuracy: 95.90%
-epoch 3 | val accuracy: 97.16%
-epoch 4 | val accuracy: 95.90%
-epoch 5 | val accuracy: 97.41%</code></pre>
+<pre><code>epoch 1 | val accuracy: 95.66%
+epoch 2 | val accuracy: 96.36%
+epoch 3 | val accuracy: 97.00%
+epoch 4 | val accuracy: 96.21%
+epoch 5 | val accuracy: 97.62%</code></pre>
 </div>
 </div>
 <div class="takeaway">
@@ -650,7 +641,7 @@ epoch 5 | val accuracy: 97.41%</code></pre>
 <section id="解答例autograd-で自分の計算を確かめる" class="slide level2">
 <h2>解答例：autograd で自分の計算を確かめる</h2>
 <div class="slide-body">
-<div id="f765e11f" class="cell" data-execution_count="12">
+<div id="7c695077" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>解答例を見る</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a aria-label="1"></a><span class="kw">def</span> gradients(X, Y):</span>
