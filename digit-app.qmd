@@ -7,7 +7,7 @@ subtitle: "データのノーマライズと書き出し/読み込み"
 
 [入力 784 → 隠れ層 128 → 出力 10 のNN](mnist-project.qmd#peek-mnist-architecture){.peek}を学習するコードを、1つのファイルにまとめる。
 
-- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) をダウンロードし、`data` フォルダに置く
+- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) をダウンロードし、作業フォルダ（Python を実行するフォルダ）に置く
 
 ```{python}
 #| echo: true
@@ -15,7 +15,7 @@ subtitle: "データのノーマライズと書き出し/読み込み"
 import numpy as np
 
 # データを読み込み、特徴量行列と one-hot のラベルにする
-data = np.load("data/mnist.npz")
+data = np.load("mnist.npz")
 x_train, y_train = data["x_train"], data["y_train"]    # 訓練データ
 x_test, y_test = data["x_test"], data["y_test"]        # テストデータ
 
@@ -132,7 +132,7 @@ def save_model(path, nn):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(model, f)
 
-save_model("data/model.json", nn)
+save_model("model.json", nn)
 ```
 
 ::: {.caption-note .left}
@@ -202,15 +202,29 @@ T.L -> M -> I.F
 
 ## 推論のコード {#peek-inference-code}
 
-新しい Python ファイルで、JS版と同じ `data/model.json` を読み込む（学習していない場合は、見本の [model.json](data/model.json) を `data` フォルダに置く）。
+新しい Python ファイルで、JS版と同じ `model.json` を読み込む（学習していない場合は、見本の [model.json](data/model.json) を作業フォルダに置く）。
 
 ```{python}
 #| echo: true
+#| eval: false
+import json
+import numpy as np
+
+with open("model.json", encoding="utf-8") as f:
+    nn = json.load(f)
+```
+
+```{python}
+#| echo: false
 import json
 import numpy as np
 
 with open("data/model.json", encoding="utf-8") as f:
     nn = json.load(f)
+```
+
+```{python}
+#| echo: true
 for layer in nn:
     layer["W"] = np.array(layer["W"])        # リストを array に戻す
 
@@ -245,13 +259,25 @@ for layer in nn:
 
 ## MNIST のテストデータでの正答率
 
-- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置き、テストデータを読み込む
+- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を作業フォルダに置き、テストデータを読み込む
+
+```{python}
+#| echo: true
+#| eval: false
+data = np.load("mnist.npz")
+```
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-read-test
+data = np.load("data/mnist.npz")
+```
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-test
-data = np.load("data/mnist.npz")
 x_test, y_test = data["x_test"], data["y_test"]
 
 P = predict(x_test, nn)
@@ -644,7 +670,7 @@ def save_model(path, nn):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(model, f)
 
-save_model("data/model_normalized.json", nn)
+save_model("model_normalized.json", nn)
 ```
 
 `model_normalized.json` をJS版にドロップし、[読み間違えられた書き方](#peek-app){.peek}でもう一度書け。「標準化する」を入れると、予測はどう変わるか？
@@ -678,14 +704,24 @@ plt.show()
 ```
 
 ::: {.caption-note}
-JS版で書いた 6（[lying-six.png](data/lying-six.png)）
+JS版で書いた 6 の画像 [lying-six.png](data/lying-six.png) を作業フォルダに保存
 :::
 
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-six
+x_six = np.array(Image.open("lying-six.png")).reshape(1, 28, 28)
+```
+
+```{python}
+#| echo: false
 x_six = np.array(Image.open("data/lying-six.png")).reshape(1, 28, 28)
+```
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-six
 six = normalize_data(x_six)
 P = predict(six, nn)
 print("pred:", np.argmax(P[0]), " prob:", np.max(P[0]).round(3))

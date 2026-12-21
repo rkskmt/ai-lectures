@@ -51,7 +51,7 @@ frozen = json.load(open("frozen/digit-arena.json", encoding="utf-8"))
 
 1. `my_model.json` をJS版にドロップ
 2. 読み間違えるまで、書き方を変えて入力
-3. 「学習用に保存」で書いた数字を選び、画像と `my_model.json` を `data` フォルダに配置
+3. 「学習用に保存」で書いた数字を選び、画像と `my_model.json` を作業フォルダに配置
 
 
 ## 調べるためのコード {#peek-arena-code}
@@ -123,13 +123,13 @@ def normalize_data(x):
 #| eval: false
 filename = "6_123456789.png"
 truth = int(filename[0])
-img = Image.open("data/" + filename).convert("L")
+img = Image.open(filename).convert("L")
 drawn = 255 - np.array(img)    # 白い背景を 0 に戻す
 mine = normalize_data(drawn.reshape(1, 28, 28))[0]    # 学習のときと同じ標準化
 plt.imshow(mine, cmap="gray_r")
 plt.show()
 
-my_nn = load_model("data/my_model.json")
+my_nn = load_model("my_model.json")
 before = predict(mine, my_nn)[0]
 answer = np.argmax(before)
 print(f"pred: {answer} ({before[answer]:.0%})")
@@ -150,18 +150,36 @@ print(f"written: {truth} ({before[truth]:.0%})")
 
 ## 見本のNNと MNIST を用意する
 
-[model.json](data/model.json) と [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置く。
+[model.json](data/model.json) と [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を作業フォルダに置く。
 
 ```{python}
 #| echo: true
+#| eval: false
+nn = load_model("model.json")
+```
+
+```{python}
+#| echo: false
 nn = load_model("data/model.json")
 ```
 
 ```{python}
 #| echo: true
 #| eval: false
-#| label: frz-load
+data = np.load("mnist.npz")
+```
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-read-load
 data = np.load("data/mnist.npz")
+```
+
+```{python}
+#| echo: true
+#| eval: false
+#| label: frz-load
 x_test, y_test = data["x_test"], data["y_test"]
 x_val, y_val = data["x_train"][50000:], data["y_train"][50000:]    # 検証データ
 ```
