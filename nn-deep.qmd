@@ -67,9 +67,6 @@ A.H2 -> B.H1: "" { style.stroke: "#d35400"; style.stroke-width: 3 }
 A.H2 -> B.H2: "" { style.stroke: "#d35400"; style.stroke-width: 3 }
 B.H1 -> O.P
 B.H2 -> O.P
-I -> A: |md W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup>| { style.font-size: 28; style.stroke: "#888888"; style.stroke-dash: 4 }
-A -> B: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28; style.stroke: "#888888"; style.stroke-dash: 4 }
-B -> O: |md W<sup>[3]</sup>, b<sup>[3]</sup>| { style.font-size: 28; style.stroke: "#888888"; style.stroke-dash: 4 }
 ```
 
 ::: {.caption-note}
@@ -118,41 +115,12 @@ nn = [
 ]
 ```
 
-```{.d2 sketch="true" width="92%"}
-direction: right
-I: "入力層" {
-  style.font-size: 28
-  X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-  X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-  One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
-}
-A: "第1層\n重み付き和 → ReLU" {
-  style.font-size: 26
-  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H3: "h₃" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H4: "h₄" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
-}
-B: "第2層\n重み付き和 → ReLU" {
-  style.font-size: 26
-  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H3: "h₃" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H4: "h₄" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
-}
-O: "出力層\n重み付き和 → σ" {
-  style.font-size: 26
-  P: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-}
-I -> A: "W：4行3列" { style.font-size: 24; style.stroke-width: 3 }
-A -> B: "W：4行5列" { style.font-size: 24; style.stroke-width: 3 }
-B -> O: "W：1行5列" { style.font-size: 24; style.stroke-width: 3 }
-```
+::: {.fig width="94%"}
+![](imgs/nn-packed.svg){fig-align="center" fig-alt="バイアスを最終列に含めた各層の行列とその形"}
+:::
 
 ::: {.caption-note}
-破線の「1」：b に掛ける1
+各層で入力の末尾に $1$ を加え、バイアスを最後の列に含む `W` を掛ける
 :::
 
 ::: {.caption-note .left}
@@ -162,6 +130,10 @@ B -> O: "W：1行5列" { style.font-size: 24; style.stroke-width: 3 }
 
 
 ## Forward：どの層も、重み付き和 → 活性化関数 {#peek-deep-forward}
+
+::: {.fig width="96%"}
+![](imgs/nn-deep.svg){fig-align="center" fig-alt="各層で重み行列を掛け、バイアスを足してから活性化関数を適用"}
+:::
 
 $$\begin{alignedat}{3}
 \mathbb{z}^{[1]} &= W^{[1]}\mathbb{x} + \mathbb{b}^{[1]} &\quad\longrightarrow\quad&& \mathbb{h}^{[1]} &= \mathrm{ReLU}(\mathbb{z}^{[1]})\\
@@ -196,18 +168,13 @@ def forward(nn, H):
 
 ## Backward：層が増えても、同じ計算の繰り返し {#peek-deep-backward}
 
-```{.d2 sketch="true" width="100%"}
-direction: right
-X: "X" { style.fill: "#e1f5ff"; style.font-size: 26 }
-A1: |md 第1層<br/>W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup> → ReLU| { shape: rectangle; style.fill: "#fdebd0"; style.font-size: 24 }
-A2: |md 第2層<br/>W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup> → ReLU| { shape: rectangle; style.fill: "#fdebd0"; style.font-size: 24 }
-A3: |md 第3層<br/>W<sup>[3]</sup>, b<sup>[3]</sup> → σ| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 24 }
-L: "Loss" { style.fill: "#f5eef8"; style.font-size: 24 }
-X -> A1 -> A2 -> A3 -> L
-L -> A3: |md δ<sup>[3]</sup>| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 28; style.stroke-width: 3 }
-A3 -> A2: |md δ<sup>[2]</sup>| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 28; style.stroke-width: 3 }
-A2 -> A1: |md δ<sup>[1]</sup>| { style.stroke: "#1e8449"; style.font-color: "#1e8449"; style.font-size: 28; style.stroke-width: 3 }
-```
+::: {.fig width="96%"}
+![](imgs/nn-deep-backward.svg){fig-align="center" fig-alt="出力層から順に誤差を求め、縦の赤い矢印に沿って各層のパラメータの勾配を計算"}
+:::
+
+::: {.caption-note}
+横の赤い矢印は手前の層に渡す勾配、縦の赤い矢印は緑で示したパラメータの勾配
+:::
 
 | Backward の計算 | [2層NN](nn-multilayer.qmd#peek-backprop){.peek} | 3層NN |
 |---|---|---|
@@ -232,28 +199,9 @@ $$\delta^{[k]} = ((W^{[k+1]})^{\mathsf T}\delta^{[k+1]}) \odot f'(\mathbb{z}^{[k
 
 ## 連鎖律（[Chain Rule]{.en}） {#peek-chain-rule}
 
-```{.d2 sketch="true" width="80%"}
-direction: right
-A: "第1層" {
-  style.font-size: 26
-  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-}
-B: "第2層" {
-  style.font-size: 26
-  H1: "h₁" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-  H2: "h₂" { shape: circle; style.fill: "#fdebd0"; style.font-size: 26 }
-}
-O: "出力層" {
-  style.font-size: 26
-  P: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-}
-L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
-A.H1 -> B.H1: |md w<sub>11</sub><sup>[2]</sup>| { style.stroke: "#0d32b2"; style.font-color: "#0d32b2"; style.font-size: 26; style.stroke-width: 3 }
-A.H1 -> B.H2: |md w<sub>21</sub><sup>[2]</sup>| { style.stroke: "#d35400"; style.font-color: "#d35400"; style.font-size: 26; style.stroke-width: 3 }
-B.H1 -> O.P: |md w<sub>1</sub><sup>[3]</sup>| { style.stroke: "#0d32b2"; style.font-color: "#0d32b2"; style.font-size: 26; style.stroke-width: 3 }
-B.H2 -> O.P: |md w<sub>2</sub><sup>[3]</sup>| { style.stroke: "#d35400"; style.font-color: "#d35400"; style.font-size: 26; style.stroke-width: 3 }
-O.P -> L
-```
+::: {.fig width="91%"}
+![](imgs/nn-paths.svg){fig-align="center" fig-alt="第1層の出力から分かれた2本の道筋にそれぞれ異なる重みを掛ける"}
+:::
 
 $$\begin{aligned}
 \delta^{[1]}_1 = \frac{\partial \ell}{\partial z^{[1]}_1}

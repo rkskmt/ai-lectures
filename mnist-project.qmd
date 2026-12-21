@@ -342,16 +342,9 @@ print(softmax(z_big))                   # [0, -1000] から計算する
 
 ## 出力層の sigmoid を softmax に替える {#peek-mnist-forward}
 
-```{.d2 sketch="true" width="88%"}
-direction: right
-X: "入力層\n784個" { style.fill: "#e1f5ff"; style.font-size: 28 }
-H: "隠れ層\n128個\nReLU" { style.fill: "#fdebd0"; style.font-size: 28 }
-O: "出力層\n10個の重み付き和" { style.fill: "#fff4e1"; style.font-size: 28 }
-P: "10個の確率" { style.fill: "#d5f5e3"; style.font-size: 28 }
-X -> H: |md W<sup>[1]</sup>, \mathbb{b}<sup>[1]</sup>| { style.font-size: 28 }
-H -> O: |md W<sup>[2]</sup>, \mathbb{b}<sup>[2]</sup>| { style.font-size: 28 }
-O -> P: "softmax"
-```
+::: {.fig width="88%"}
+![](imgs/nn-mnist.svg){fig-align="center" fig-alt="784個の入力から128個の隠れ層の出力を求め、出力層で10個の確率に変換"}
+:::
 
 [出力層の各ノード](#peek-mnist-structure){.peek}に重みが128個ずつと b が1個あるので、10個のノードの分を行ごとに並べた出力層の `W` の形は $(10,\ 129)$。
 
@@ -603,6 +596,7 @@ $$\frac{\partial\ell}{\partial z_k}
 
 ```{python}
 #| echo: false
+#| fig-alt: "画像を784個の値に並べ、各層の重み行列を掛けて10クラスの確率を求める"
 #| fig-align: center
 #| classes: fig-medium
 # Layers drawn as boxes whose height grows with the square root of the number of nodes;
@@ -655,8 +649,12 @@ def _draw_architecture():
         ax.text(left + 0.78, -4.05, name, ha="center", va="top", fontsize=12, linespacing=1.4)
     fan(ax, edges[0][1], edges[1][0])
     fan(ax, edges[1][1], edges[2][0])
-    ax.text(5.15, 0.35, "$W^{[1]}$\n128 × 784", ha="center", va="center", fontsize=12, linespacing=1.5)
-    ax.text(10.55, 0.35, "$W^{[2]}$\n10 × 128", ha="center", va="center", fontsize=12, linespacing=1.5)
+    for x, label in [(5.15, "$W^{[1]}$\n128 × 784"), (10.55, "$W^{[2]}$\n10 × 128")]:
+        ax.text(x, 4.25, label, ha="center", va="center", fontsize=12, color="#087453")
+        ax.annotate("", xy=(x, 0.72), xytext=(x, 3.62),
+                    arrowprops={"arrowstyle": "-|>", "color": "#087453", "lw": 1.8})
+        ax.text(x, 0.35, "×", ha="center", va="center", fontsize=12, color="#123ba2",
+                bbox={"boxstyle": "circle,pad=0.1", "fc": "white", "ec": "#123ba2"})
 
     ax.annotate("", xy=(15.2, 0.35), xytext=(14.0, 0.35),
                 arrowprops={"arrowstyle": "-|>", "color": "#53687c", "lw": 1.8})

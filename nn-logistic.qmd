@@ -23,7 +23,7 @@ X -> Z -> S -> L
 :::
 
 
-## 処理を丸と矢印で描くとすると
+## 入力とパラメータを掛けてから足す
 
 ```{python}
 #| echo: false
@@ -41,57 +41,35 @@ import json
 frozen = json.load(open("frozen/nn-logistic.json", encoding="utf-8"))
 ```
 
-```{.d2 sketch="true" width="56%"}
-direction: right
-X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 28 }
-X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 28 }
-One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 28 }
-N: "z = w₁x₁ + w₂x₂ + b\np = σ(z)" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-P: "p" { shape: text; style.font-size: 32 }
-X1 -> N: "w₁" { style.font-size: 28 }
-X2 -> N: "w₂" { style.font-size: 28 }
-One -> N: "b" { style.font-size: 28 }
-N -> P
-```
+::: {.fig width="72%"}
+![](imgs/nn-components.svg){fig-align="center" fig-alt="入力とパラメータを掛けて足し、シグモイドで確率に変換"}
+:::
 
-- 左の丸：入力データ。例えば、x1は重さ、x2は輝度
-- 1 の丸：常に 1 を出す
-- 矢印：値の受け渡し
-   - 矢印の係数 ：パラメータ $w_1, w_2, b$ （通る値に掛ける数）
-- 大きな丸：入力と $b$ を足して $z$ を作り、$\sigma$ で $p$ に変換
+- 青の矢印：入力 $x_1, x_2$ や計算結果を渡す
+- 緑の矢印：パラメータ $w_1, w_2, b$ を掛け算の位置に渡す
+- $\otimes$ で掛け算、$\Sigma$ で足し算
+
+$$z = x_1 w_1 + x_2 w_2 + 1 \times b, \qquad p = \sigma(z)$$
+
+::: {.caption-note}
+破線の丸：常に $1$ を出すので、$1 \times b$ は $b$ のまま
+:::
 
 
 ## ニューロン（[Neuron]{.en}） {#peek-neuron}
 
-```{.d2 sketch="true" width="76%"}
-direction: right
-X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
-N: "ニューロン" {
-  style.fill: "#fffaf0"
-  style.stroke: "#e74c3c"
-  style.stroke-width: 4
-  style.font-size: 28
-  Z: "重み付き和\nz" { style.fill: "#fff4e1"; style.font-size: 26 }
-  S: "活性化関数\nσ" { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 26 }
-  Z -> S
-}
-P: "p" { shape: text; style.font-size: 30 }
-X1 -> N.Z: "w₁" { style.font-size: 26 }
-X2 -> N.Z: "w₂" { style.font-size: 26 }
-One -> N.Z: "b" { style.font-size: 26 }
-N.S -> P
-```
+::: {.fig width="70%"}
+![](imgs/nn-neuron.svg){fig-align="center" fig-alt="ニューロンの中で重み付き和を求め、活性化関数を適用"}
+:::
 
 - **ニューロン**：届いた値の重み付き和に活性化関数を適用し、値を1個出す計算の単位
 
 | 図の部分 | NNでの用語 |
 |---|-----------|
-| 矢印 | **接続**（[connection]{.en}） |
-| 係数 $w_1, w_2$ | **重み**（[weight]{.en}）：接続ごとに持つ |
+| 青の矢印 | **接続**（[connection]{.en}） |
+| 緑の $w_1, w_2$ | **重み**（[weight]{.en}）：接続ごとに持つ |
 | $b$ | **バイアス**（[bias]{.en}）：ニューロンごとに持つ |
-| $z$ | **重み付き和**（[weighted sum]{.en}） |
+| $\Sigma$ で求めた $z$ | **重み付き和**（[weighted sum]{.en}） |
 | $\sigma$ | **活性化関数**（[activation function]{.en}）：重み付き和に適用する関数 |
 | $p$ | **確率**（[probability]{.en}）：ニューロンの出力 |
 
@@ -129,25 +107,12 @@ N.S -> P
 :::: {.columns}
 
 ::: {.column width="46%"}
-```{.d2 sketch="true" width="100%"}
-direction: right
-I: "入力層" {
-  style.font-size: 28
-  X1: "x₁" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-  X2: "x₂" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-}
-One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
-O: "出力層" {
-  style.font-size: 28
-  N: "p" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-}
-I.X1 -> O.N: "w₁" { style.font-size: 26 }
-I.X2 -> O.N: "w₂" { style.font-size: 26 }
-One -> O.N: "b" { style.font-size: 26 }
-```
+::: {.fig width="98%"}
+![](imgs/nn-single.svg){fig-align="center" fig-alt="入力層から出力層のニューロンへ入る重みとバイアス"}
+:::
 
 ::: {.caption-note}
-ロジスティック回帰
+ロジスティック回帰（出力層の丸に $\Sigma$ と $\sigma$ をまとめた図）
 :::
 :::
 
@@ -178,14 +143,14 @@ One2 -> N
 ```
 
 ::: {.caption-note}
-ニューロンを増やしてつないだ例
+ニューロンを増やしてつないだ例（掛け算とパラメータは省略）
 :::
 :::
 
 ::::
 
 - **ニューラルネットワーク**：ニューロンを接続でつないだ計算モデル
-- **ノード（[node]{.en}）**：NNの図の丸（入力層の丸、1 の丸、ニューロン）
+- **ノード（[node]{.en}）**：入力の値、定数 $1$、ニューロンを表す丸
 - **層（[layer]{.en}）**：同じ段に並ぶノードのまとまり
    - 入力層（[input layer]{.en}）：入力の値を置く
    - 出力層（[output layer]{.en}）：最終的な出力を計算するノードが並ぶ
@@ -208,24 +173,16 @@ Lossを計算する関数、勾配を計算する関数
 
 ## Forward：入力から Loss まで順に計算 {#peek-forward}
 
+::: {.fig width="87%"}
+![](imgs/nn-forward.svg){fig-align="center" fig-alt="緑の矢印からパラメータを掛け、青の矢印に沿って確率と Loss を計算"}
+:::
+
 - 入力 $\mathbb{x} = \begin{pmatrix} 1.0 \\ 0.5 \end{pmatrix}$、ラベル $y = 1$
 - 重み $\mathbb{w} = \begin{pmatrix} 0.3 \\ -0.2 \end{pmatrix}$、バイアス $b = 0.1$
 
-```{.d2 sketch="true" width="88%"}
-direction: right
-X1: "x₁ = 1.0" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-X2: "x₂ = 0.5" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
-N: "z = 0.3\np = 0.5744" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-L: "Loss\nℓ = 0.5544" { style.fill: "#f5eef8"; style.font-size: 26 }
-X1 -> N: "0.3" { style.font-size: 26 }
-X2 -> N: "−0.2" { style.font-size: 26 }
-One -> N: "0.1" { style.font-size: 26 }
-N -> L: "p" { style.font-size: 26 }
-```
-
-- 接続：通る値にパラメータを掛けて、先のノードへ渡す
-- 出力層のノード：届いた値を足して $z$ を作り、活性化関数で $p$ に変換
+::: {.caption-note}
+$x_2$ の枝では $0.5 \times (-0.2)$ を計算し、積を $\Sigma$ に渡す
+:::
 
 $$\begin{aligned}
 z &= 1.0\times0.3 + 0.5\times(-0.2) + 0.1 = 0.3\\
@@ -238,22 +195,19 @@ p &= \sigma(0.3) = 0.5744\\
 :::
 
 
-## Backward：誤差 `delta` を求め各接続に対するパラメータの勾配を計算 {#peek-backward}
+## Backward：誤差 `delta` からパラメータの勾配を計算 {#peek-backward}
 
-```{.d2 sketch="true" width="88%"}
-direction: left
-L: "Loss ℓ" { style.fill: "#f5eef8"; style.font-size: 26 }
-N: "delta\n= −0.4256" { shape: circle; style.fill: "#fff4e1"; style.font-size: 26 }
-X1: "x₁ = 1.0" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-X2: "x₂ = 0.5" { shape: circle; style.fill: "#e1f5ff"; style.font-size: 26 }
-One: "1" { shape: circle; style.fill: "#ffffff"; style.stroke-dash: 3; style.font-size: 26 }
-L -> N: "p − y" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-N -- X1: "d_w₁ = −0.4256" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-N -- X2: "d_w₂ = −0.2128" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-N -- One: "d_b = −0.4256" { style.stroke: "#c0392b"; style.font-color: "#c0392b"; style.font-size: 26; style.stroke-width: 3 }
-```
+::: {.fig width="87%"}
+![](imgs/nn-backward.svg){fig-align="center" fig-alt="各掛け算に同じ誤差が届き、入力値を掛けて各パラメータの勾配を計算"}
+:::
+
+::: {.caption-note}
+[Forward](#peek-forward){.peek} で緑の矢印から入ったパラメータの勾配を、逆向きの赤の矢印で表示
+:::
 
 - `delta`：誤差（Loss $\ell$ を $z$ で微分した値、[$p - y$ になる理由](logistic-regression.qmd#peek-logistic-p-minus-y){.peek}）
+- $\Sigma$ の各入力に同じ $\delta$ が届く
+- $\otimes$ では、例えば $w_2$ の勾配は $\delta$ にもう一方の入力 $x_2$ を掛けた値
 
 $$\begin{aligned}
 \delta &= p - y = 0.5744 - 1 = -0.4256\\
@@ -570,7 +524,7 @@ plt.show()
 
 - ロジスティック回帰は、ニューロン1個のニューラルネットワーク
    - ニューロン：重み付き和 → 活性化関数
-- Forward：入力の値が接続を通り、パラメータを掛けられて出力へ進み、Loss まで計算する
+- Forward：入力とパラメータを掛け、重み付き和、出力、Loss を順に求める
 - Backward：出力側の `delta` から、接続ごとにパラメータの勾配を求める
    - パラメータの勾配 ＝ 接続の先の `delta` × 接続の元のノードの値
 - 学習：`forward` → `backward` → `update` の繰り返し
