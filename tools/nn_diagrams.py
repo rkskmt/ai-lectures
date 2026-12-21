@@ -21,10 +21,13 @@ DOUBLE = ROOT / "_extensions/rkskmt/cleanslidekit/double-struck.woff2"
 
 def font_style(characters):
     """Standalone image documents cannot use the enclosing slide's fonts."""
-    double = characters & set("𝕓𝕙")
+    # Vector symbols are double-struck letters (U+1D538..U+1D56B), drawn with the theme's font.
+    double = {c for c in characters if 0x1D538 <= ord(c) <= 0x1D56B}
     regular = characters - double
     font = TTFont(SANS, recalcTimestamp=False)
     missing = regular - set(map(chr, font.getBestCmap()))
+    if double:
+        missing |= double - set(map(chr, TTFont(DOUBLE).getBestCmap()))
     if missing:
         raise ValueError(f"Missing diagram glyphs: {missing}")
     options = subset.Options()
@@ -355,18 +358,27 @@ def structure(deep):
 
 
 def summary():
-    g = Diagram(930, 268)
+    """As in the two-layer views, an arrow carries the gradient of the value it
+    leads back to, and the hidden δ multiplies it by the ReLU derivative."""
+    g = Diagram(1050, 290)
     for y, depth, delta in ((69, "1 layer", "δ"), (199, "2 layers", "δ[2]")):
         g.text(80, y, depth)
-        g.box(844, y, "Loss ℓ")
-        g.node(594, y, delta, OUTPUT, 45)
-        g.path(f"M780 {y}H642", RED)
-        g.text(710, y-25, "p − y", 21, RED)
-        g.text(594, y+57, "Output", 18)
-    g.node(250, 199, "δ[1]", HIDDEN, 45)
-    g.text(250, 256, "Hidden", 18)
-    g.path("M547 199H298", RED)
-    g.text(423, 171, "(W[2])ᵀ δ[2]", 22, RED)
+        g.box(930, y, "Loss ℓ")
+        g.node(680, y, delta, OUTPUT, 45)
+        g.path(f"M866 {y}H728", RED)
+        g.text(797, y-25, "∂ℓ/∂p", 21, RED)
+        g.text(680, y+57, "Output", 18)
+    g.node(210, 199, "δ[1]", HIDDEN, 45)
+    g.text(210, 256, "Hidden", 18)
+    g.path("M633 199H332", RED)
+    g.text(482, 171, "∂ℓ/∂𝕙[1] = (W[2])ᵀ δ[2]", 21, RED)
+    # The ReLU derivative comes from Forward's z, so it enters in Forward's colour.
+    # A dot in the junction circle makes ⊙, as the × and + junctions are circled operators.
+    g.parts.append(f'<circle cx="318" cy="199" r="11" fill="white" stroke="{BLUE}" stroke-width="2"/>')
+    g.parts.append(f'<circle cx="318" cy="199" r="2.6" fill="{BLUE}"/>')
+    g.path("M318 239V212")
+    g.text(318, 257, "[𝕫[1] > 0]", 21)
+    g.path("M305 199H258", RED)
     g.save("backprop")
 
 
