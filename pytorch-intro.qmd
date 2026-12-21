@@ -94,7 +94,7 @@ print(b2.grad)
 ```
 
 ::: {.callout-note title="結果"}
-[行列で計算した勾配](nn-multilayer.qmd#peek-all-gradients){.peek}、[`backward` の出力](nn-multilayer.qmd#peek-matrix-backward){.peek}と一致する（自分のコードでは、各層の勾配の最後の列が `b1.grad`、`b2.grad` に当たる）
+[行列で計算した勾配](nn-multilayer.qmd#peek-all-gradients){.peek}、[`delta` から求めた `d_W1`、`d_W2`](nn-multilayer.qmd#peek-matrix-backward){.peek}と一致する（`d_W1`、`d_W2` の最後の列が `b1.grad`、`b2.grad` に当たる）
 :::
 
 
@@ -280,7 +280,7 @@ print(frozen["frz-deeper"], end="")
 ## まとめ
 
 - autograd：Forward の計算を記録し、`backward()` で連鎖律を自動で適用する
-   - 求まる勾配は、自分で書いた `backward` と同じ
+   - 求まる勾配は、自分のコードで `delta` から求めた勾配と同じ
 - `torch.nn` の層や Loss と `torch.optim.SGD` は、NumPy で書いた `forward`、Loss、`update` に対応する
 - 学習ループは Forward、`zero_grad()`、`backward()`、`step()` の繰り返し
 - 層を増やしても、書き換えるのはモデルの定義だけ
@@ -327,6 +327,6 @@ gradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))
 ```
 
 ::: {.callout-note title="結果"}
-- [NumPy の `backward` で求めた勾配](nn-multilayer.qmd#peek-backprop-exercise){.peek}と一致する
+- [NumPy で求めた勾配や `delta`](nn-multilayer.qmd#peek-backprop-exercise){.peek}と一致する
 - データAでは、ReLU で 0 になったノード（$h_1$）の行の勾配が 0 になる
 :::
