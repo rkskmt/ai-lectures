@@ -81,7 +81,7 @@
     "href": "robust-regression.html#tweak-学習率を小さくして揺れを抑える",
     "title": "外れ値に強い回帰",
     "section": "Tweak 学習率を小さくして揺れを抑える",
-    "text": "Tweak 学習率を小さくして揺れを抑える\n\n\nさっきのコードの fit_mae(lr=0.1, n_updates=300) を書き換えて実行\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n学習率を 1/10 にせよ\nlr=0.1 → lr=0.01\n\n\nさらに 1/10 にせよ\nlr=0.01 → lr=0.001\n\n\n更新回数を 10 倍にせよ\nn_updates=300 → n_updates=3000（lr=0.001 のまま）\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nlr=0.01：最後の 50 回の予測の揺れが、lr=0.1 よりずっと小さくなる\n\n揺れの幅は、学習率とともに小さくなる\n\nlr=0.001：300 回では、まだ谷底へ近づいている途中\n\n更新の幅が小さいぶん、谷底に着くまでの更新回数が増える\n\nn_updates=3000：谷底に着き、動かなくなる\n外れ値に強くなる代わりに、学習率と更新回数を自分で調整することになる"
+    "text": "Tweak 学習率を小さくして揺れを抑える\n\n\nさっきのコードの fit_mae(lr=0.1, n_updates=300) を書き換えて実行\n\n\n\n\n\n\n\n\n\nやりたいこと\nコード\n\n\n\n\n学習率を 1/10 にせよ\nlr=0.1 → lr=0.01\n\n\nさらに 1/10 にせよ\nlr=0.01 → lr=0.001\n\n\n更新回数を 10 倍にせよ\nn_updates=300 → n_updates=3000（lr=0.001 のまま）\n\n\n\n\n\n\n\n\n\n\n\nチェックポイント\n\n\n\nlr=0.01：最後の 50 回の予測の揺れが、lr=0.1 よりずっと小さくなる\n\n揺れの幅は、学習率とともに小さくなる\n\nlr=0.001：300 回では、まだ谷底へ近づいている途中\n\n更新の幅が小さいぶん、谷底に着くまでの更新回数が増える\n\nn_updates=3000：谷底に着き、揺れはごくわずかになる\n外れ値に強くなる代わりに、学習率と更新回数を自分で調整することになる"
   },
   {
     "objectID": "robust-regression.html#mae-の直線をmse-の直線と比べる",
@@ -200,7 +200,7 @@
     "href": "pytorch-intro.html#backward-は記録した計算を逆向きにたどる",
     "title": "PyTorch入門",
     "section": "backward() は、記録した計算を逆向きにたどる",
-    "text": "backward() は、記録した計算を逆向きにたどる\n\n\n\nForward の間、PyTorch はどの値からどの計算で次の値を作ったかを記録する\nbackward() は記録を出力側からたどり、計算ごとの微分を連鎖律で掛けていく\n\n行っている計算は、自分で書いた backward と同じ\n\nForward の書き方を変えれば記録も変わるので、層を増やしても backward を書き直さなくてよい"
+    "text": "backward() は、記録した計算を逆向きにたどる\n\n\n\nForward の間、PyTorch はどの値からどの計算で次の値を作ったかを記録する\nbackward() は記録を出力側からたどり、計算ごとの微分を連鎖律で掛けていく\n\n行っている計算は、自分で書いた backward と同じ\n\nForward の書き方を変えれば記録も変わるので、活性化関数や Loss を変えても backward を書き直さなくてよい"
   },
   {
     "objectID": "pytorch-intro.html#peek-nn-parts",
@@ -214,21 +214,21 @@
     "href": "pytorch-intro.html#peek-train-loop",
     "title": "PyTorch入門",
     "section": "学習ループ：Forward、backward()、step()",
-    "text": "学習ループ：Forward、backward()、step()\n\n\nmoons.csv を data フォルダに置き、NumPy で学習したNNと同じ構成で学習する\n\n\ndata = np.loadtxt(\"data/moons.csv\", delimiter=\",\", skiprows=1)\nX = torch.tensor(data[:, :2], dtype=torch.float32)\nY = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(2, 16),     # 隠れ層の重み付き和\n    nn.ReLU(),\n    nn.Linear(16, 1),     # 出力層の重み付き和\n)\nloss_fn = nn.BCEWithLogitsLoss()    # sigmoid と Loss をまとめて計算\noptimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法\n\nfor epoch in range(4000):\n    Z2 = model(X)              # Forward\n    L = loss_fn(Z2, Y)\n    optimizer.zero_grad()      # 残っている勾配を 0 に戻す\n    L.backward()               # 勾配を計算する\n    optimizer.step()           # パラメータを更新する\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        acc = torch.mean(((Z2 &gt;= 0) == (Y == 1)).float())\n        print(f\"epoch {epoch + 1} | loss: {L:.4f} | accuracy: {acc:.1%}\")\n\n\n\nepoch 1 | loss: 0.6807 | accuracy: 50.0%\nepoch 10 | loss: 0.4715 | accuracy: 81.5%\nepoch 100 | loss: 0.2652 | accuracy: 85.5%\nepoch 1000 | loss: 0.0146 | accuracy: 100.0%\nepoch 4000 | loss: 0.0024 | accuracy: 100.0%\n\n\n\n\nモデルの出力は \\(\\sigma\\) に通す前の Z2（Z2 &gt;= 0 は \\(P \\geq 0.5\\) と同じ判定）\ntorch.optim.SGD：勾配降下法でパラメータを更新する（step() で1回更新）\nbackward() は勾配を .grad に足していくので、毎回 zero_grad() で 0 に戻す\n重みの初期値が NumPy のコードと違うので、Loss の値は一致しない"
+    "text": "学習ループ：Forward、backward()、step()\n\n\nmoons.csv を作業フォルダに置き、NumPy で学習したNNと同じ構成で学習する\n\n\ndata = np.loadtxt(\"moons.csv\", delimiter=\",\", skiprows=1)\n\n\nX = torch.tensor(data[:, :2], dtype=torch.float32)\nY = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(2, 16),     # 隠れ層の重み付き和\n    nn.ReLU(),\n    nn.Linear(16, 1),     # 出力層の重み付き和\n)\nloss_fn = nn.BCEWithLogitsLoss()    # sigmoid と Loss をまとめて計算\noptimizer = torch.optim.SGD(model.parameters(), lr=0.5)    # 勾配降下法\n\nfor epoch in range(4000):\n    Z2 = model(X)              # Forward\n    L = loss_fn(Z2, Y)\n    optimizer.zero_grad()      # 残っている勾配を 0 に戻す\n    L.backward()               # 勾配を計算する\n    optimizer.step()           # パラメータを更新する\n\n    if epoch + 1 in [1, 10, 100, 1000, 4000]:\n        acc = torch.mean(((Z2 &gt;= 0) == (Y == 1)).float())\n        print(f\"epoch {epoch + 1} | loss: {L:.4f} | accuracy: {acc:.1%}\")\n\n\n\nepoch 1 | loss: 0.6807 | accuracy: 50.0%\nepoch 10 | loss: 0.4715 | accuracy: 81.5%\nepoch 100 | loss: 0.2652 | accuracy: 85.5%\nepoch 1000 | loss: 0.0146 | accuracy: 100.0%\nepoch 4000 | loss: 0.0024 | accuracy: 100.0%\n\n\n\n\nモデルの出力は \\(\\sigma\\) に通す前の Z2（Z2 &gt;= 0 は \\(P \\geq 0.5\\) と同じ判定）\ntorch.optim.SGD：勾配降下法でパラメータを更新する（step() で1回更新）\nbackward() は勾配を .grad に足していくので、毎回 zero_grad() で 0 に戻す\n重みの初期値が NumPy のコードと違うので、Loss の値は一致しない"
   },
   {
     "objectID": "pytorch-intro.html#peek-torch-mnist",
     "href": "pytorch-intro.html#peek-torch-mnist",
     "title": "PyTorch入門",
     "section": "手書きの数字を読むNNを PyTorch で書く",
-    "text": "手書きの数字を読むNNを PyTorch で書く\n\n\nmnist.npz を data フォルダに置き、NumPy のコードと同じ構成、同じバッチサイズ、同じ検証データで学習する\n\n\ndata = np.load(\"data/mnist.npz\")\nX_all = torch.tensor(data[\"x_train\"].reshape(-1, 784) / 255, dtype=torch.float32)\ny_all = torch.tensor(data[\"y_train\"], dtype=torch.long)\nX_train, y_train = X_all[:50000], y_all[:50000]    # 学習に使う5万枚\nX_val, y_val = X_all[50000:], y_all[50000:]        # 検証データ\n\ndef train(model, epochs=5, lr=0.5, batch_size=128):\n    loss_fn = nn.CrossEntropyLoss()        # softmax と Loss をまとめて計算する\n    optimizer = torch.optim.SGD(model.parameters(), lr=lr)\n    for epoch in range(epochs):\n        idx = torch.randperm(len(X_train))               # 番号を並べ替える\n        for start in range(0, len(X_train), batch_size):\n            batch = idx[start:start + batch_size]\n            L = loss_fn(model(X_train[batch]), y_train[batch])\n            optimizer.zero_grad()\n            L.backward()\n            optimizer.step()\n\n        pred = torch.argmax(model(X_val), dim=1)\n        acc = torch.mean((pred == y_val).float())\n        print(f\"epoch {epoch + 1} | val accuracy: {acc:.2%}\")\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 10),\n)\ntrain(model)\n\n\n\nepoch 1 | val accuracy: 95.05%\nepoch 2 | val accuracy: 96.78%\nepoch 3 | val accuracy: 97.34%\nepoch 4 | val accuracy: 96.91%\nepoch 5 | val accuracy: 97.57%\n\n\n\n\nnn.CrossEntropyLoss には、正解を one-hot にせず、数字のまま渡す\ntorch.randperm(n)：0 から n−1 までの番号を、ランダムな順に並べた tensor"
+    "text": "手書きの数字を読むNNを PyTorch で書く\n\n\nmnist.npz を作業フォルダに置き、NumPy のコードと同じ構成、同じバッチサイズ、同じ検証データで学習する\n\n\ndata = np.load(\"mnist.npz\")\n\n\nX_all = torch.tensor(data[\"x_train\"].reshape(-1, 784) / 255, dtype=torch.float32)\ny_all = torch.tensor(data[\"y_train\"], dtype=torch.long)\nX_train, y_train = X_all[:50000], y_all[:50000]    # 学習に使う5万枚\nX_val, y_val = X_all[50000:], y_all[50000:]        # 検証データ\n\ndef train(model, epochs=5, lr=0.5, batch_size=128):\n    loss_fn = nn.CrossEntropyLoss()        # softmax と Loss をまとめて計算する\n    optimizer = torch.optim.SGD(model.parameters(), lr=lr)\n    for epoch in range(epochs):\n        idx = torch.randperm(len(X_train))               # 番号を並べ替える\n        for start in range(0, len(X_train), batch_size):\n            batch = idx[start:start + batch_size]\n            L = loss_fn(model(X_train[batch]), y_train[batch])\n            optimizer.zero_grad()\n            L.backward()\n            optimizer.step()\n\n        pred = torch.argmax(model(X_val), dim=1)\n        acc = torch.mean((pred == y_val).float())\n        print(f\"epoch {epoch + 1} | val accuracy: {acc:.2%}\")\n\ntorch.manual_seed(0)\nmodel = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 10),\n)\ntrain(model)\n\n\n\nepoch 1 | val accuracy: 95.02%\nepoch 2 | val accuracy: 96.78%\nepoch 3 | val accuracy: 97.24%\nepoch 4 | val accuracy: 96.90%\nepoch 5 | val accuracy: 97.52%\n\n\n\n\nnn.CrossEntropyLoss には、正解を one-hot にせず、数字のまま渡す\ntorch.randperm(n)：0 から n−1 までの番号を、ランダムな順に並べた tensor"
   },
   {
     "objectID": "pytorch-intro.html#peek-torch-deeper",
     "href": "pytorch-intro.html#peek-torch-deeper",
     "title": "PyTorch入門",
     "section": "隠れ層を増やす：モデルの定義を書き足すだけ",
-    "text": "隠れ層を増やす：モデルの定義を書き足すだけ\n\n\ntorch.manual_seed(0)\ndeeper = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 64),     # 追加した隠れ層\n    nn.ReLU(),\n    nn.Linear(64, 10),\n)\ntrain(deeper)\n\n\n\nepoch 1 | val accuracy: 95.66%\nepoch 2 | val accuracy: 96.36%\nepoch 3 | val accuracy: 97.00%\nepoch 4 | val accuracy: 96.21%\nepoch 5 | val accuracy: 97.62%\n\n\n\ntrain は1行も書き換えていない"
+    "text": "隠れ層を増やす：モデルの定義を書き足すだけ\n\n\ntorch.manual_seed(0)\ndeeper = nn.Sequential(\n    nn.Linear(784, 128),\n    nn.ReLU(),\n    nn.Linear(128, 64),     # 追加した隠れ層\n    nn.ReLU(),\n    nn.Linear(64, 10),\n)\ntrain(deeper)\n\n\n\nepoch 1 | val accuracy: 95.65%\nepoch 2 | val accuracy: 95.82%\nepoch 3 | val accuracy: 97.02%\nepoch 4 | val accuracy: 96.96%\nepoch 5 | val accuracy: 97.56%\n\n\n\ntrain は1行も書き換えていない"
   },
   {
     "objectID": "pytorch-intro.html#まとめ",
@@ -249,7 +249,7 @@
     "href": "pytorch-intro.html#解答例autograd-で自分の計算を確かめる",
     "title": "PyTorch入門",
     "section": "解答例：autograd で自分の計算を確かめる",
-    "text": "解答例：autograd で自分の計算を確かめる\n\n\n\n解答例を見る\ndef gradients(X, Y):\n    W1 = torch.tensor([[0.3, -0.2],\n                       [-0.4, 0.6]], requires_grad=True)\n    b1 = torch.tensor([[0.1],\n                       [0.0]], requires_grad=True)\n    W2 = torch.tensor([[0.5, -0.3]], requires_grad=True)\n    b2 = torch.tensor([[-0.1]], requires_grad=True)\n\n    Z1 = W1 @ X.T + b1\n    H = torch.relu(Z1)\n    Z2 = W2 @ H + b2\n    P = torch.sigmoid(Z2)\n    L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n    L.backward()\n    print(W1.grad)\n    print(b1.grad)\n    print(W2.grad)\n    print(b2.grad)\n\nprint(\"data A\")\ngradients(torch.tensor([[-1.0, 1.0]]), torch.tensor([[0.0]]))\nprint(\"data B\")\ngradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))\n\n\ndata A\ntensor([[ 0.0000,  0.0000],\n        [ 0.1204, -0.1204]])\ntensor([[ 0.0000],\n        [-0.1204]])\ntensor([[0.0000, 0.4013]])\ntensor([[0.4013]])\ndata B\ntensor([[ 0.1129,  0.2257],\n        [-0.0677, -0.1354]])\ntensor([[ 0.2257],\n        [-0.1354]])\ntensor([[0.0226, 0.1806]])\ntensor([[0.4514]])\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nNumPy で求めた勾配や deltaと一致する\nデータAでは、ReLU で 0 になったノード（\\(h_1\\)）の行の勾配が 0 になる"
+    "text": "解答例：autograd で自分の計算を確かめる\n\n\n\n解答例を見る\ndef gradients(X, Y):\n    W1 = torch.tensor([[0.3, -0.2],\n                       [-0.4, 0.6]], requires_grad=True)\n    b1 = torch.tensor([[0.1],\n                       [0.0]], requires_grad=True)\n    W2 = torch.tensor([[0.5, -0.3]], requires_grad=True)\n    b2 = torch.tensor([[-0.1]], requires_grad=True)\n\n    Z1 = W1 @ X.T + b1\n    H = torch.relu(Z1)\n    Z2 = W2 @ H + b2\n    P = torch.sigmoid(Z2)\n    L = torch.mean(-(Y * torch.log(P) + (1 - Y) * torch.log(1 - P)))\n    L.backward()\n    print(W1.grad)\n    print(b1.grad)\n    print(W2.grad)\n    print(b2.grad)\n\nprint(\"data A\")\ngradients(torch.tensor([[-1.0, 1.0]]), torch.tensor([[0.0]]))\nprint(\"data B\")\ngradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))\n\n\ndata A\ntensor([[ 0.0000,  0.0000],\n        [ 0.1204, -0.1204]])\ntensor([[ 0.0000],\n        [-0.1204]])\ntensor([[0.0000, 0.4013]])\ntensor([[0.4013]])\ndata B\ntensor([[ 0.1129,  0.2257],\n        [-0.0677, -0.1354]])\ntensor([[ 0.2257],\n        [-0.1354]])\ntensor([[0.0226, 0.1806]])\ntensor([[0.4514]])\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nNumPy で求めた勾配や deltaと一致する\nデータAでは、ReLU で 0 になったノード（\\(h^{[1]}_1\\)）の行の勾配が 0 になる"
   },
   {
     "objectID": "optimization-gradient-descent.html#今までのパラメータ探索",
@@ -721,13 +721,6 @@
     "text": "Newton法を実装する\n\n\ndef newton(f, f_prime, f_double_prime, x0, tolerance=1e-6, max_iter=100):\n    \"\"\"Newton法：止まった場所・そこでの f(x)・通り道を返す\"\"\"\n    x = x0\n    history = [x]\n    for i in range(max_iter):\n        gradient = f_prime(x)\n        if abs(gradient) &lt; tolerance:          # 傾きがほぼ 0 なら収束\n            break\n        x = x - gradient / f_double_prime(x)   # 当てはめた放物線の頂点へ跳ぶ\n        history.append(x)\n    return x, f(x), history\n\nfor x0 in [0.5, 5.5]:\n    x_n, _, hist_n = newton(f_poly, f_poly_prime, f_poly_double_prime, x0)\n    _, _, hist_g = gradient_descent(f_poly, f_poly_prime, x0, lr=0.1)\n    print(f\"x0 = {x0}: Newton {len(hist_n) - 1} updates, GD {len(hist_g) - 1} updates -&gt; x = {x_n:.4f}\")\n\nx0 = 0.5: Newton 5 updates, GD 30 updates -&gt; x = -0.0000\nx0 = 5.5: Newton 4 updates, GD 6 updates -&gt; x = 5.7656\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nどちらの谷でも、勾配降下法より少ない更新で同じ谷底に着く\n学習率を選ばずに済んでいる"
   },
   {
-    "objectID": "newton-method-appendix.html#谷底の近くではずれの桁数が倍々で増える",
-    "href": "newton-method-appendix.html#谷底の近くではずれの桁数が倍々で増える",
-    "title": "Newton法",
-    "section": "谷底の近くでは、ずれの桁数が倍々で増える",
-    "text": "谷底の近くでは、ずれの桁数が倍々で増える\n\n\n\\(x_0 = 7\\) から始め、各回の \\(x\\) と最後に着いた谷底とのずれを表示する\n\n\nx_n, _, hist_n = newton(f_poly, f_poly_prime, f_poly_double_prime, 7.0)\nfor i, x in enumerate(hist_n):\n    print(f\"update {i}: x = {x:.6f}, |x - bottom| = {abs(x - x_n):.1e}\")\n\nupdate 0: x = 7.000000, |x - bottom| = 1.2e+00\nupdate 1: x = 6.125000, |x - bottom| = 3.6e-01\nupdate 2: x = 5.809857, |x - bottom| = 4.4e-02\nupdate 3: x = 5.766369, |x - bottom| = 8.0e-04\nupdate 4: x = 5.765565, |x - bottom| = 2.7e-07\nupdate 5: x = 5.765564, |x - bottom| = 0.0e+00\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n谷底に近づくと、ずれの0の桁数が1回ごとにほぼ2倍になる\n2次収束（quadratic convergence）：1回の更新で、ずれがおよそ前のずれの2乗に比例する大きさまで減る収束のしかた\n\n勾配降下法のずれは、1回ごとにほぼ一定の割合でしか減らない"
-  },
-  {
     "objectID": "newton-method-appendix.html#section",
     "href": "newton-method-appendix.html#section",
     "title": "Newton法",
@@ -823,7 +816,7 @@
     "href": "newton-method-appendix.html#まとめ",
     "title": "Newton法",
     "section": "まとめ",
-    "text": "まとめ\n\n\n2次微分 \\(f''\\)：傾きの変わり方（グラフの曲がり具合）\nNewton法：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法\n\n\\[x_{\\text{new}} = x - \\frac{f'(x)}{f''(x)}\\]\n\n学習率の代わりに \\(1/f''\\) が一歩の長さを決めるので、学習率を選ばなくてよい\n\n谷底の近くでは、ずれの桁数が倍々で増える（2次収束）\n\n上に凸の場所では、山頂で止まったり、反対側へ大きく飛んだりする\n\n検査1（下りか）と検査2（実際に下がるか）で防げる\nライブラリには、この種の検査が組み込まれている\n\nパラメータが \\(n\\) 個なら2次微分は \\(n \\times n\\) 個あるので、NN の学習には使わない"
+    "text": "まとめ\n\n\n2次微分 \\(f''\\)：傾きの変わり方（グラフの曲がり具合）\nNewton法：いまの場所に当てはめた放物線の頂点へ跳ぶことを、繰り返す方法\n\n\\[x_{\\text{new}} = x - \\frac{f'(x)}{f''(x)}\\]\n\n学習率の代わりに \\(1/f''\\) が一歩の長さを決めるので、学習率を選ばなくてよい\n\n谷底の近くでは、\\(x\\) の正しい桁数が1回ごとにほぼ2倍になる（2次収束）\n\n上に凸の場所では、山頂で止まったり、反対側へ大きく飛んだりする\n\n検査1（下りか）と検査2（実際に下がるか）で防げる\nライブラリには、この種の検査が組み込まれている\n\nパラメータが \\(n\\) 個なら2次微分は \\(n \\times n\\) 個あるので、NN の学習には使わない"
   },
   {
     "objectID": "newton-method-appendix.html#練習問題勾配降下法と同じ関数を-newton法で解く",
@@ -1649,7 +1642,7 @@
     "href": "digit-arena.html#peek-prune",
     "title": "実際に書いた文字を推論",
     "section": "小さい重みを 0 にする",
-    "text": "小さい重みを 0 にする\n\n3ビットで隠れ層の重みの大半が 0 になっても、正答率の下がり方は小さかった。そこで、重みの大半を占める隠れ層の重みを、絶対値の小さい順に 0 にする。\n\n\n\n\n\n\n\n質問\n\n\n隠れ層の重みの何割まで 0 にしても、正答率を保てるか？\n\n\n\n\n\nfor ratio in [0.5, 0.8, 0.9, 0.95, 0.99]:\n    threshold = np.quantile(np.abs(W), ratio)        # 絶対値が小さい方から ratio の位置の値\n    Wp = nn[0][\"W\"].copy()\n    Wp[:, :-1] = np.where(np.abs(W) &lt; threshold, 0, W)    # 閾値より小さい重みを 0 にする（b はそのまま）\n    P = predict(x_val, [{\"W\": Wp}, nn[1]])\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"zeros in W: {ratio:.0%} | val accuracy: {acc:.2%}\")\n\n\n\nzeros in W: 50% | val accuracy: 97.11%\nzeros in W: 80% | val accuracy: 96.44%\nzeros in W: 90% | val accuracy: 95.27%\nzeros in W: 95% | val accuracy: 91.83%\nzeros in W: 99% | val accuracy: 56.95%\n\n\n\n\nnp.quantile(a, r)：a の値を小さい順に並べ、割合 r の位置にある値\nnp.where(条件, 0, W)：条件が成り立つ場所は 0、成り立たない場所は W の値\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n8割を 0 にしても、正答率はほとんど変わらない\n9割を超えると正答率が下がり始める"
+    "text": "小さい重みを 0 にする\n\n3ビットで隠れ層の重みの大半が 0 になっても、正答率の下がり方は小さかった。そこで、重みの大半を占める隠れ層の重みを、絶対値の小さい順に 0 にする。\n\n\n\n\n\n\n\n質問\n\n\n隠れ層の重みの何割まで 0 にしても、正答率を保てるか？\n\n\n\n\n\nfor ratio in [0.5, 0.8, 0.9, 0.95, 0.99]:\n    threshold = np.quantile(np.abs(W), ratio)        # 絶対値が小さい方から ratio の位置の値\n    Wp = nn[0][\"W\"].copy()\n    Wp[:, :-1] = np.where(np.abs(W) &lt; threshold, 0, W)    # 閾値より小さい重みを 0 にする（b はそのまま）\n    P = predict(x_val, [{\"W\": Wp}, nn[1]])\n    acc = np.mean(np.argmax(P, axis=1) == y_val)\n    print(f\"zeros in W: {ratio:.0%} | val accuracy: {acc:.2%}\")\n\n\n\nzeros in W: 50% | val accuracy: 97.11%\nzeros in W: 80% | val accuracy: 96.44%\nzeros in W: 90% | val accuracy: 95.27%\nzeros in W: 95% | val accuracy: 91.83%\nzeros in W: 99% | val accuracy: 56.95%\n\n\n\n\nnp.quantile(a, r)：a の値を小さい順に並べ、割合 r の位置にある値\nnp.where(条件, 0, W)：条件が成り立つ場所は 0、成り立たない場所は W の値\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n8割を 0 にしても、正答率はほとんど変わらない\n9割を超えると、正答率が大きく下がる"
   },
   {
     "objectID": "digit-arena.html#にしてよい重みがある場所",
@@ -3126,14 +3119,14 @@
     "href": "digit-app.html#peek-train-normalized",
     "title": "フロントエンドでインタラクティブな推定",
     "section": "標準化したデータで学習し直す",
-    "text": "標準化したデータで学習し直す\n\n今のNNは、標準化する前の字で学習した。訓練データも normalize_data に通して、はじめから学習する。\n\ndef backward(nn, P, Y):\n    nn[-1][\"delta\"] = P - Y.T                # 出力層の delta（Y.T は1列が1データ）\n    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す\n        nn[-i - 1][\"delta\"] = (nn[-i][\"W\"][:, :-1].T @ nn[-i][\"delta\"]) * (nn[-i - 1][\"Z\"] &gt; 0)\n\ndef update(nn, lr):\n    for layer in nn:\n        N = layer[\"H\"].shape[1]              # まとめたデータの数（H の列数）\n        layer[\"W\"] = layer[\"W\"] - lr * layer[\"delta\"] @ layer[\"H\"].T / N\n\ndef make_nn(sizes):                      # sizes：各層のノード数（入力から出力まで）\n    rng = np.random.default_rng(0)\n    nn = []\n    for k in range(len(sizes) - 1):\n        n_in = sizes[k]\n        n_out = sizes[k + 1]\n        W = np.zeros((n_out, n_in + 1))                               # 最後の列は b（0 のまま）\n        W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in), (n_out, n_in))   # 入力が多い層ほど小さい乱数にする\n        nn.append({\"W\": W})\n    return nn\n\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、NN を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((len(y), 10))\n    for i in range(len(y)):\n        Y[i, y[i]] = 1\n    nn = make_nn([784, 128, 10])\n    lr = 0.5\n    rng = np.random.default_rng(0)\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)                     # 種類ごとにつなげたデータでも、どのミニバッチにもいろいろな画像が入るよう、番号を混ぜる\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb = X[batch]\n            Yb = Y[batch]\n            P = forward(nn, Xb.T)\n            backward(nn, P, Yb)\n            update(nn, lr)\n        print(f\"epoch {epoch + 1} done\")\n    return nn\n\n\n# 学習に使う5万枚\nx_train, y_train = data[\"x_train\"][:50000], data[\"y_train\"][:50000]\nnn_new = train(normalize_data(x_train), y_train)\n\nx_dirty = shift_right(write_small(x_val, 16), 4)    # 小さく、右に寄せて書いたとしたら\nfor name, x in [(\"as is\", x_val), (\"small and right\", x_dirty)]:\n    for label, net in [(\"old NN\", nn), (\"new NN\", nn_new)]:\n        pred = np.argmax(predict(normalize_data(x), net), axis=1)\n        print(f\"{name:15} | {label} | val accuracy: {np.mean(pred == y_val):.2%}\")\n\nnn = nn_new    # ここから先は、学習し直したNNを使う\n\n\n\nas is           | old NN | val accuracy: 32.94%\nas is           | new NN | val accuracy: 95.62%\nsmall and right | old NN | val accuracy: 45.26%\nsmall and right | new NN | val accuracy: 93.46%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n入力だけを標準化しても、標準化する前の字で学習したNN（old NN）は読めない\n訓練データも標準化して学習したNN（new NN）は、小さく右に寄せて書いた字も読める\n\n\n\n\n\n\n前処理（preprocessing）：標準化のように、NNに入力する前にデータを整えること\n学習でも推論でも、同じ前処理をする"
+    "text": "標準化したデータで学習し直す\n\n今のNNは、標準化する前の字で学習した。訓練データも normalize_data に通して、はじめから学習する。\n\ndef backward(nn, P, Y):\n    nn[-1][\"delta\"] = P - Y.T                # 出力層の delta（Y.T は1列が1データ）\n    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す\n        nn[-i - 1][\"delta\"] = (nn[-i][\"W\"][:, :-1].T @ nn[-i][\"delta\"]) * (nn[-i - 1][\"Z\"] &gt; 0)\n\ndef update(nn, lr):\n    for layer in nn:\n        N = layer[\"H\"].shape[1]              # まとめたデータの数（H の列数）\n        layer[\"W\"] = layer[\"W\"] - lr * layer[\"delta\"] @ layer[\"H\"].T / N\n\ndef make_nn(sizes):                      # sizes：各層のノード数（入力から出力まで）\n    rng = np.random.default_rng(0)\n    nn = []\n    for k in range(len(sizes) - 1):\n        n_in = sizes[k]\n        n_out = sizes[k + 1]\n        W = np.zeros((n_out, n_in + 1))                               # 最後の列は b（0 のまま）\n        W[:, :-1] = rng.normal(0, np.sqrt(2 / n_in), (n_out, n_in))   # 入力が多い層ほど小さい乱数にする\n        nn.append({\"W\": W})\n    return nn\n\ndef train(x, y):\n    \"\"\"画像 x と正解 y から、NN を学習する\"\"\"\n    X = x.reshape(-1, 784) / 255\n    Y = np.zeros((len(y), 10))\n    for i in range(len(y)):\n        Y[i, y[i]] = 1\n    nn = make_nn([784, 128, 10])\n    lr = 0.5\n    rng = np.random.default_rng(0)\n    idx = np.arange(len(X))\n    for epoch in range(5):\n        rng.shuffle(idx)                     # 種類ごとにつなげたデータでも、どのミニバッチにもいろいろな画像が入るよう、番号を混ぜる\n        for start in range(0, len(X), 128):\n            batch = idx[start:start + 128]\n            Xb = X[batch]\n            Yb = Y[batch]\n            P = forward(nn, Xb.T)\n            backward(nn, P, Yb)\n            update(nn, lr)\n        print(f\"epoch {epoch + 1} done\")\n    return nn\n\n\n# 学習に使う5万枚\nx_train, y_train = data[\"x_train\"][:50000], data[\"y_train\"][:50000]\nnn_new = train(normalize_data(x_train), y_train)\n\nx_dirty = shift_right(write_small(x_val, 16), 4)    # 小さく、右に寄せて書いたとしたら\nfor name, x in [(\"as is\", x_val), (\"small and right\", x_dirty)]:\n    for label, net in [(\"old NN\", nn), (\"new NN\", nn_new)]:\n        pred = np.argmax(predict(normalize_data(x), net), axis=1)\n        print(f\"{name:15} | {label} | val accuracy: {np.mean(pred == y_val):.2%}\")\n\nnn = nn_new    # ここから先は、学習し直したNNを使う\n\n\n\nas is           | old NN | val accuracy: 32.94%\nas is           | new NN | val accuracy: 95.62%\nsmall and right | old NN | val accuracy: 45.26%\nsmall and right | new NN | val accuracy: 93.46%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n読ませる字だけを標準化しても、標準化する前の字で学習したNN（old NN）は読めない\n訓練データも標準化して学習したNN（new NN）は、小さく右に寄せて書いた字も読める\n\n\n\n\n\n\n前処理（preprocessing）：標準化のように、NNに入力する前にデータを整えること\n学習でも推論でも、同じ前処理をする"
   },
   {
     "objectID": "digit-app.html#peek-app-align",
     "href": "digit-app.html#peek-app-align",
     "title": "フロントエンドでインタラクティブな推定",
     "section": "学習し直したNNをJS版で試す",
-    "text": "学習し直したNNをJS版で試す\n\n\ndef save_model(path, nn):\n    \"\"\"各層の W を、JSON ファイルに保存する\"\"\"\n    model = []\n    for layer in nn:\n        model.append({\"W\": layer[\"W\"].tolist()})\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(model, f)\n\nsave_model(\"model_normalized.json\", nn)\n\nmodel_normalized.json をJS版にドロップし、読み間違えられた書き方でもう一度書け。「標準化する」を入れると、予測はどう変わるか？\n\n\nJS版を別タブで開く"
+    "text": "学習し直したNNをJS版で試す\n\n\ndef save_model(path, nn):\n    \"\"\"各層の W を、JSON ファイルに保存する\"\"\"\n    model = []\n    for layer in nn:\n        model.append({\"W\": layer[\"W\"].tolist()})\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(model, f)\n\nsave_model(\"model_normalized.json\", nn)\n\nmodel_normalized.json をJS版にドロップし、NNが読み間違えた書き方でもう一度書け。「標準化する」を入れると、予測はどう変わるか？\n\n\nJS版を別タブで開く"
   },
   {
     "objectID": "digit-app.html#section-1",
@@ -3182,7 +3175,7 @@
     "href": "digit-app.html#peek-augment-limit",
     "title": "フロントエンドでインタラクティブな推定",
     "section": "どこまで回転させて学習するか",
-    "text": "どこまで回転させて学習するか\n\n\n回転角の範囲を広げながら、学習し直して比べる\n\n\nfor limit in [15, 30, 45, 90, 180]:\n    x_more = np.concatenate([normalize_data(x_train),\n                             rotate_random(x_train, limit)])\n    nn_new = train(x_more, y_more)\n\n    pred = np.argmax(predict(normalize_data(x_val), nn_new), axis=1)\n    print(f\"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%}\")\n\n\n\n+/-15 deg | val accuracy: 97.59%\n+/-30 deg | val accuracy: 97.27%\n+/-45 deg | val accuracy: 97.62%\n+/-90 deg | val accuracy: 96.57%\n+/-180 deg | val accuracy: 96.03%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n±180 度まで広げると、回転させていない画像の正答率が下がる\n\n6 を逆さにした 9 の形にも、正解として 6 が付く\n\n\n\n\n\n\n\n足す画像は、実際に書かれそうな字に近い範囲で変える"
+    "text": "どこまで回転させて学習するか\n\n\n回転角の範囲を広げながら、学習し直して比べる\n\n\nfor limit in [15, 30, 45, 90, 180]:\n    x_more = np.concatenate([normalize_data(x_train),\n                             rotate_random(x_train, limit)])\n    nn_new = train(x_more, y_more)\n\n    pred = np.argmax(predict(normalize_data(x_val), nn_new), axis=1)\n    print(f\"+/-{limit} deg | val accuracy: {np.mean(pred == y_val):.2%}\")\n\n\n\n+/-15 deg | val accuracy: 97.59%\n+/-30 deg | val accuracy: 97.27%\n+/-45 deg | val accuracy: 97.62%\n+/-90 deg | val accuracy: 96.57%\n+/-180 deg | val accuracy: 96.03%\n\n\n\n\n\n\n\n\n\n結果\n\n\n\n広げすぎると、回転させていない画像の正答率が下がる\n\n±180 度では、6 を逆さにした 9 の形にも、正解として 6 が付く\n\n\n\n\n\n\n\n足す画像は、実際に書かれそうな字に近い範囲で変える"
   },
   {
     "objectID": "digit-app.html#peek-augment-kinds",
@@ -3238,7 +3231,7 @@
     "href": "digit-app.html#練習問題180度回転させた画像を読ませる",
     "title": "フロントエンドでインタラクティブな推定",
     "section": "練習問題：180度回転させた画像を読ませる",
-    "text": "練習問題：180度回転させた画像を読ませる\n\nテスト画像を180度回転させ、どの数字がどの数字と読まれるかを調べよ。\n\nx_rotated = x_test[:, ::-1, ::-1] で、全部の画像を180度回転させた array を用意\n180度回転させた画像の正答率を計算\n正解が 0〜9 の画像それぞれについて、最も多く予測された数字とその割合を計算（10行で表示）\n回転させても同じ数字に読める数字と、別の数字に読める数字を、2 の結果から特定"
+    "text": "練習問題：180度回転させた画像を読ませる\n\nテスト画像を180度回転させて標準化したデータで学習し直したNNに読ませ、どの数字がどの数字と読まれるかを調べよ。\n\nx_rotated = x_test[:, ::-1, ::-1] で、全部の画像を180度回転させた array を用意\n180度回転させた画像を normalize_data で標準化し、正答率を計算\n正解が 0〜9 の画像それぞれについて、最も多く予測された数字とその割合を計算（10行で表示）\n回転させても同じ数字に読める数字と、別の数字に読める数字を、2 の結果から特定"
   },
   {
     "objectID": "digit-app.html#解答例180度回転させた画像を読ませる",
@@ -3420,7 +3413,7 @@
     "href": "dimensionality-pca.html#練習問題4点の実質の次元を求める",
     "title": "次元削減と PCA",
     "section": "練習問題：4点の実質の次元を求める",
-    "text": "練習問題：4点の実質の次元を求める\n\n4点 \\((2, 1)\\)、\\((4, 2)\\)、\\((6, 3)\\)、\\((8, 4)\\) の実質の次元を、手計算で求めよ。\n\n\\(x\\) 方向の分散と \\(y\\) 方向の分散（\\(n - 1\\) で割る定義）\n第1主成分の方向の予想（プロットしてよい）\n1次元に圧縮したときに失われる情報の量と、実質的な次元"
+    "text": "練習問題：4点の実質の次元を求める\n\n4点 \\((2, 1)\\)、\\((4, 2)\\)、\\((6, 3)\\)、\\((8, 4)\\) の実質の次元を、手計算で求めよ。\n\n\\(x\\) 方向の分散と \\(y\\) 方向の分散（\\(n - 1\\) で割る定義）\n第1主成分の方向の予想（プロットしてよい）\n1次元に圧縮したときに失われる分散の割合と、実質的な次元"
   },
   {
     "objectID": "dimensionality-pca.html#練習問題4点の-pca-を-numpy-で確かめる",
@@ -3434,7 +3427,7 @@
     "href": "dimensionality-pca.html#練習問題の解答例4点の実質の次元",
     "title": "次元削減と PCA",
     "section": "練習問題の解答例：4点の実質の次元",
-    "text": "練習問題の解答例：4点の実質の次元\n\n\\(x\\) 方向：平均 \\(5\\)、分散 \\(= \\dfrac{(-3)^2 + (-1)^2 + 1^2 + 3^2}{4 - 1} = \\dfrac{20}{3} \\approx 6.67\\)\n\\(y\\) 方向：平均 \\(2.5\\)、分散 \\(= \\dfrac{2.25 + 0.25 + 0.25 + 2.25}{4 - 1} = \\dfrac{5}{3} \\approx 1.67\\)\n第1主成分：4点はすべて直線 \\(y = x/2\\) の上にある\n\n分散最大の方向は、この直線の方向 \\((2, 1)/\\sqrt{5}\\)\n\n実質的な次元：1\n\n直線に沿った1つの座標だけで4点を完全に表せる\n1次元に圧縮しても情報は何も失われない"
+    "text": "練習問題の解答例：4点の実質の次元\n\n\\(x\\) 方向：平均 \\(5\\)、分散 \\(= \\dfrac{(-3)^2 + (-1)^2 + 1^2 + 3^2}{4 - 1} = \\dfrac{20}{3} \\approx 6.67\\)\n\\(y\\) 方向：平均 \\(2.5\\)、分散 \\(= \\dfrac{2.25 + 0.25 + 0.25 + 2.25}{4 - 1} = \\dfrac{5}{3} \\approx 1.67\\)\n第1主成分：4点はすべて直線 \\(y = x/2\\) の上にある\n\n分散最大の方向は、この直線の方向 \\((2, 1)/\\sqrt{5}\\)\n\n実質的な次元：1\n\n直線に沿った1つの座標だけで4点を完全に表せる\n失われる分散の割合は 0 で、1次元に圧縮しても情報は何も失われない"
   },
   {
     "objectID": "dimensionality-pca.html#練習問題の解答例numpy-で確かめる",
@@ -3805,7 +3798,7 @@
     "href": "mnist-project.html#peek-softmax-derivative-other",
     "title": "多クラス分類",
     "section": "softmax の微分：\\(k\\neq c\\) では \\(-p_c\\,p_k\\)",
-    "text": "softmax の微分：\\(k\\neq c\\) では \\(-p_c\\,p_k\\)\n\n\\(k\\neq c\\) では、\\(z_k\\) は \\(p_c\\) の分母にだけある。\\(p_c=e^{z_c}\\left(\\sum_j e^{z_j}\\right)^{-1}\\) を合成関数として微分する。\n\n\\(e^{z_c}\\)：\\(z_k\\) を含まないので定数\n外側：\\((\\;)^{-1}\\)\n内側：\\(\\sum_j e^{z_j}\\)（\\(z_k\\) を含むのは \\(e^{z_k}\\) だけ）\n\n\\[\\frac{\\partial p_c}{\\partial z_k}\n=e^{z_c}\\underbrace{\\left(-\\Bigl(\\sum_j e^{z_j}\\Bigr)^{-2}\\right)}_{\\text{外側の微分}}\\underbrace{e^{z_k}}_{\\text{内側の微分}}\n=-\\frac{e^{z_c}}{\\sum_j e^{z_j}}\\cdot\\frac{e^{z_k}}{\\sum_j e^{z_j}}\n=-p_c\\,p_k\\]\n\n2クラスにはなかった項で、これも確率だけで書ける"
+    "text": "softmax の微分：\\(k\\neq c\\) では \\(-p_c\\,p_k\\)\n\n\\(k\\neq c\\) では、\\(z_k\\) は \\(p_c\\) の分母にだけある。\\(p_c=e^{z_c}\\left(\\sum_j e^{z_j}\\right)^{-1}\\) を合成関数として微分する。\n\n\\(e^{z_c}\\)：\\(z_k\\) を含まないので定数\n外側：\\((\\;)^{-1}\\)\n内側：\\(\\sum_j e^{z_j}\\)（\\(z_k\\) を含むのは \\(e^{z_k}\\) だけ）\n\n\\[\\frac{\\partial p_c}{\\partial z_k}\n=e^{z_c}\\underbrace{\\left(-\\Bigl(\\sum_j e^{z_j}\\Bigr)^{-2}\\right)}_{\\text{外側の微分}}\\underbrace{e^{z_k}}_{\\text{内側の微分}}\n=-\\frac{e^{z_c}}{\\sum_j e^{z_j}}\\cdot\\frac{e^{z_k}}{\\sum_j e^{z_j}}\n=-p_c\\,p_k\\]\n\nロジスティック関数の微分にはなかった項で、これも確率だけで書ける"
   },
   {
     "objectID": "mnist-project.html#peek-softmax-delta",
@@ -3840,7 +3833,7 @@
     "href": "mnist-project.html#peek-mnist-backward",
     "title": "多クラス分類",
     "section": "多クラスの backward と update",
-    "text": "多クラスの backward と update\n\n\n\n\n\n\n\n\n\nForward と同じ画像1枚分の計算で、上の矢印が重みの勾配、下の矢印がバイアスの勾配\n\n\n出力層の誤差は P と Y.T の各列で求める\n隠れ層へ勾配を渡すときは、出力層の W からバイアスの列を除く\n更新するときは、画像ごとの勾配を平均し、バイアスの列も更新する\n\n\ndef backward(nn, P, Y):\n    nn[-1][\"delta\"] = P - Y.T                # 出力層の delta（Y.T は1列が1データ）\n    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す\n        nn[-i - 1][\"delta\"] = (nn[-i][\"W\"][:, :-1].T @ nn[-i][\"delta\"]) * (nn[-i - 1][\"Z\"] &gt; 0)\n\ndef update(nn, lr):\n    for layer in nn:\n        N = layer[\"H\"].shape[1]              # まとめたデータの数（H の列数）\n        layer[\"W\"] = layer[\"W\"] - lr * layer[\"delta\"] @ layer[\"H\"].T / N\n\n\nbackwardとバッチ版の updateから、変わるのは出力層の delta の1行だけ（y が one-hot の Y になる）"
+    "text": "多クラスの backward と update\n\n\n\n\n\n\n\n\n\nForward と同じ画像1枚分の計算で、上の矢印が重みの勾配、下の矢印がバイアスの勾配\n\n\n出力層の誤差は P と Y.T の各列で求める\n隠れ層の出力に対する勾配を求めるときは、出力層の W からバイアスの列を除く\n更新するときは、画像ごとの勾配を平均し、バイアスの列も更新する\n\n\ndef backward(nn, P, Y):\n    nn[-1][\"delta\"] = P - Y.T                # 出力層の delta（Y.T は1列が1データ）\n    for i in range(1, len(nn)):              # nn[-i] から、1つ手前の nn[-i - 1] へ delta を渡す\n        nn[-i - 1][\"delta\"] = (nn[-i][\"W\"][:, :-1].T @ nn[-i][\"delta\"]) * (nn[-i - 1][\"Z\"] &gt; 0)\n\ndef update(nn, lr):\n    for layer in nn:\n        N = layer[\"H\"].shape[1]              # まとめたデータの数（H の列数）\n        layer[\"W\"] = layer[\"W\"] - lr * layer[\"delta\"] @ layer[\"H\"].T / N\n\n\nbackwardとバッチ版の updateから、変わるのは出力層の delta の1行だけ（y が one-hot の Y になる）"
   },
   {
     "objectID": "mnist-project.html#peek-argmax",
@@ -3952,7 +3945,7 @@
     "href": "mnist-project.html#練習問題数字ごとの正答率を調べる",
     "title": "多クラス分類",
     "section": "練習問題：数字ごとの正答率を調べる",
-    "text": "練習問題：数字ごとの正答率を調べる\n\n学習したNNが読みにくい数字を、テストデータで調べよ。\n\n数字 0〜9 それぞれについて、テストデータの正答率を計算（10個を表示）\n正答率が最も低い数字を特定\n2 で特定した数字が、どの数字と最も多く間違えられるかを混同行列から特定"
+    "text": "練習問題：数字ごとの正答率を調べる\n\n学習したNNが読み間違えやすい数字を、テストデータで調べよ。\n\n数字 0〜9 それぞれについて、テストデータの正答率を計算（10個を表示）\n正答率が最も低い数字を特定\n2 で特定した数字が、どの数字と最も多く間違えられるかを混同行列から特定"
   },
   {
     "objectID": "mnist-project.html#解答例数字ごとの正答率を調べる",
@@ -4904,7 +4897,7 @@
     "href": "optimization-local-minima-appendix.html#練習問題新しい地形で複数の初期値から試す",
     "title": "ローカルミニマムの罠",
     "section": "練習問題：新しい地形で複数の初期値から試す",
-    "text": "練習問題：新しい地形で複数の初期値から試す\n\n関数 \\(g(x) = x^4 - 8x^2 + 3x\\) のグローバルミニマムを、複数のスタート地点からの勾配降下法で求めよ。導関数は手計算、残りは Python で解け。\n\nmatplotlib をインストール（pip install matplotlib）\n\\(-3.5 \\leq x \\leq 3.5\\) の範囲でグラフを描き、谷の数を確認\n導関数 \\(g'(x)\\) を手計算で導出\n初期値 \\(x_0 = -3, 0, 3\\) の3つから勾配降下法を実行（学習率 \\(\\alpha = 0.01\\)、到着地点と \\(g(x)\\) を表示）\n\\(g(x)\\) の値でグローバルミニマムがどちらの谷かを判定\n\nヒント：この資料の関数とは、深い谷の位置が違うかもしれない。"
+    "text": "練習問題：新しい地形で複数の初期値から試す\n\n関数 \\(g(x) = x^4 - 8x^2 + 3x\\) のグローバルミニマムを、複数のスタート地点からの勾配降下法で求めよ。導関数は手計算、残りは Python で解け。\n\nmatplotlib をインストール（pip install matplotlib）\n\\(-3.5 \\leq x \\leq 3.5\\) の範囲でグラフを描き、谷の数を確認\n導関数 \\(g'(x)\\) を手計算で導出\n初期値 \\(x_0 = -3, 0, 3\\) の3つから勾配降下法を実行（学習率 \\(\\alpha = 0.01\\)、到着地点と \\(g(x)\\) を表示）\n\\(g(x)\\) の値でグローバルミニマムがどの谷かを判定\n\nヒント：この資料の関数とは、深い谷の位置が違うかもしれない。"
   },
   {
     "objectID": "optimization-local-minima-appendix.html#練習問題の解答例",
@@ -4947,5 +4940,12 @@
     "title": "レポート",
     "section": "提出物",
     "text": "提出物\n\n\n以下を１つのPDFにして提出（スライド形式でもよい）\n\nそのデータの説明と選定理由\nデータ（X と y の配列）と、出どころの URL、または測っている様子の写真\nコード\n出力\n考察\n\n提出ファイル名\n\n学生番号-名前-人工知能課題（分類問題）.pdf"
+  },
+  {
+    "objectID": "newton-method-appendix.html#谷底の近くではx-の正しい桁数が1回ごとにほぼ2倍になる",
+    "href": "newton-method-appendix.html#谷底の近くではx-の正しい桁数が1回ごとにほぼ2倍になる",
+    "title": "Newton法",
+    "section": "谷底の近くでは、\\(x\\) の正しい桁数が1回ごとにほぼ2倍になる",
+    "text": "谷底の近くでは、\\(x\\) の正しい桁数が1回ごとにほぼ2倍になる\n\n\n\\(x_0 = 7\\) から始め、各回の \\(x\\) と最後に着いた谷底とのずれを表示する\n\n\nx_n, _, hist_n = newton(f_poly, f_poly_prime, f_poly_double_prime, 7.0)\nfor i, x in enumerate(hist_n):\n    print(f\"update {i}: x = {x:.6f}, |x - bottom| = {abs(x - x_n):.1e}\")\n\nupdate 0: x = 7.000000, |x - bottom| = 1.2e+00\nupdate 1: x = 6.125000, |x - bottom| = 3.6e-01\nupdate 2: x = 5.809857, |x - bottom| = 4.4e-02\nupdate 3: x = 5.766369, |x - bottom| = 8.0e-04\nupdate 4: x = 5.765565, |x - bottom| = 2.7e-07\nupdate 5: x = 5.765564, |x - bottom| = 0.0e+00\n\n\n\n\n\n\n\n\n\n結果\n\n\n\nずれの小数点以下に続く 0 の個数が、1回ごとにほぼ2倍になる\n2次収束（quadratic convergence）：1回の更新で、ずれがおよそ前のずれの2乗に比例する大きさまで減る収束のしかた\n\n勾配降下法のずれは、1回ごとにほぼ一定の割合でしか減らない"
   }
 ]
