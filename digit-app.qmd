@@ -646,7 +646,7 @@ print("".join(l for l in frozen["frz-train-normalized"].splitlines(keepends=True
 ```
 
 ::: {.callout-note title="結果"}
-- 入力だけを標準化しても、標準化する前の字で学習したNN（old NN）は読めない
+- 読ませる字だけを標準化しても、標準化する前の字で学習したNN（old NN）は読めない
 - 訓練データも標準化して学習したNN（new NN）は、小さく右に寄せて書いた字も読める
 :::
 
@@ -673,7 +673,7 @@ def save_model(path, nn):
 save_model("model_normalized.json", nn)
 ```
 
-`model_normalized.json` をJS版にドロップし、[読み間違えられた書き方](#peek-app){.peek}でもう一度書け。「標準化する」を入れると、予測はどう変わるか？
+`model_normalized.json` をJS版にドロップし、[NNが読み間違えた書き方](#peek-app){.peek}でもう一度書け。「標準化する」を入れると、予測はどう変わるか？
 
 <iframe src="explorer/digit-app.html#align=choose" width="100%" height="540" loading="lazy" style="border: 1px solid #ccc; border-radius: 6px; background: white;"></iframe>
 
@@ -871,8 +871,8 @@ print("".join(l for l in frozen["frz-limit"].splitlines(keepends=True) if not (l
 ```
 
 ::: {.callout-note title="結果"}
-- ±180 度まで広げると、回転させていない画像の正答率が下がる
-   - 6 を逆さにした 9 の形にも、正解として 6 が付く
+- ±90 度以上に広げると、±45 度までのときより、回転させていない画像の正答率が下がる
+   - ±180 度では、6 を逆さにした 9 の形にも、正解として 6 が付く
 :::
 
 ::: {.takeaway}
@@ -1082,10 +1082,10 @@ save_model("my_model.json", nn_new)
 
 ## 練習問題：180度回転させた画像を読ませる
 
-テスト画像を180度回転させ、どの数字がどの数字と読まれるかを調べよ。
+テスト画像を180度回転させて[標準化したデータで学習し直したNN](#peek-train-normalized){.peek}に読ませ、どの数字がどの数字と読まれるかを調べよ。
 
 0. `x_rotated = x_test[:, ::-1, ::-1]` で、全部の画像を180度回転させた array を用意
-1. 180度回転させた画像の正答率を計算
+1. 180度回転させた画像を `normalize_data` で標準化し、正答率を計算
 2. 正解が 0〜9 の画像それぞれについて、最も多く予測された数字とその割合を計算（10行で表示）
 3. 回転させても同じ数字に読める数字と、別の数字に読める数字を、2 の結果から特定
 
