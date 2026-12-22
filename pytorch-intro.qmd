@@ -104,8 +104,8 @@ print(b2.grad)
 direction: right
 X: "X" { style.fill: "#e1f5ff"; style.font-size: 28 }
 Z1: |md Z<sup>[1]</sup> =<br/>W<sup>[1]</sup>X<sup>T</sup> + \mathbb{b}<sup>[1]</sup>| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 28 }
-H: |md H =<br/>ReLU(Z<sup>[1]</sup>)| { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
-Z2: |md Z<sup>[2]</sup> =<br/>W<sup>[2]</sup>H + \mathbb{b}<sup>[2]</sup>| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 28 }
+H: |md H<sup>[1]</sup> =<br/>ReLU(Z<sup>[1]</sup>)| { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
+Z2: |md Z<sup>[2]</sup> =<br/>W<sup>[2]</sup>H<sup>[1]</sup> + \mathbb{b}<sup>[2]</sup>| { shape: rectangle; style.fill: "#fff4e1"; style.font-size: 28 }
 P: |md P =<br/>σ(Z<sup>[2]</sup>)| { shape: hexagon; style.fill: "#fdebd0"; style.font-size: 28 }
 L: "Loss" { style.fill: "#f5eef8"; style.font-size: 28 }
 X -> Z1 -> H -> Z2 -> P -> L
@@ -153,13 +153,23 @@ print(linear.weight @ x.T + linear.bias.reshape(-1, 1))      # 自分のコー�
 
 ## 学習ループ：Forward、`backward()`、`step()` {#peek-train-loop}
 
-- [moons.csv](data/moons.csv) を `data` フォルダに置き、[NumPy で学習したNN](nn-multilayer.qmd#peek-numpy-nn-train){.peek}と同じ構成で学習する
+- [moons.csv](data/moons.csv) を作業フォルダに置き、[NumPy で学習したNN](nn-multilayer.qmd#peek-numpy-nn-train){.peek}と同じ構成で学習する
+
+```{python}
+#| echo: true
+#| eval: false
+data = np.loadtxt("moons.csv", delimiter=",", skiprows=1)
+```
+
+```{python}
+#| echo: false
+data = np.loadtxt("data/moons.csv", delimiter=",", skiprows=1)
+```
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-train
-data = np.loadtxt("data/moons.csv", delimiter=",", skiprows=1)
 X = torch.tensor(data[:, :2], dtype=torch.float32)
 Y = torch.tensor(data[:, 2].reshape(-1, 1), dtype=torch.float32)
 
@@ -200,13 +210,25 @@ print(frozen["frz-train"], end="")
 
 ## 手書きの数字を読むNNを PyTorch で書く {#peek-torch-mnist}
 
-- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を `data` フォルダに置き、[NumPy のコード](mnist-project.qmd#peek-mnist-train){.peek}と同じ構成、同じバッチサイズ、同じ[検証データ](mnist-project.qmd#peek-mnist-val){.peek}で学習する
+- [mnist.npz](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz) を作業フォルダに置き、[NumPy のコード](mnist-project.qmd#peek-mnist-train){.peek}と同じ構成、同じバッチサイズ、同じ[検証データ](mnist-project.qmd#peek-mnist-val){.peek}で学習する
+
+```{python}
+#| echo: true
+#| eval: false
+data = np.load("mnist.npz")
+```
+
+```{python}
+#| echo: false
+#| eval: false
+#| label: frz-read-mnist
+data = np.load("data/mnist.npz")
+```
 
 ```{python}
 #| echo: true
 #| eval: false
 #| label: frz-mnist
-data = np.load("data/mnist.npz")
 X_all = torch.tensor(data["x_train"].reshape(-1, 784) / 255, dtype=torch.float32)
 y_all = torch.tensor(data["y_train"], dtype=torch.long)
 X_train, y_train = X_all[:50000], y_all[:50000]    # 学習に使う5万枚
@@ -328,5 +350,5 @@ gradients(torch.tensor([[0.5, 1.0]]), torch.tensor([[0.0]]))
 
 ::: {.callout-note title="結果"}
 - [NumPy で求めた勾配や `delta`](nn-multilayer.qmd#peek-backprop-exercise){.peek}と一致する
-- データAでは、ReLU で 0 になったノード（$h_1$）の行の勾配が 0 になる
+- データAでは、ReLU で 0 になったノード（$h^{[1]}_1$）の行の勾配が 0 になる
 :::
