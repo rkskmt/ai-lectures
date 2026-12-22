@@ -4,7 +4,7 @@ See also: [doc/measured-log.md](../doc/measured-log.md) (the numbers measured wi
 
 ## NN diagrams
 
-Run `python tools/nn_diagrams.py` in the lecture environment to regenerate `imgs/nn-*.svg`. Commit the SVGs with their source. Each SVG embeds a subset of Matplotlib's DejaVu Sans and uses the theme's double-struck font for vector symbols. Keep the Forward and Backward geometry identical. After introducing layer indices, write a label such as `w₁₂[1]` for the weight from input 2 to node 1 in layer 1.
+Run `python tools/nn_diagrams.py` in the lecture environment to regenerate `imgs/nn-*.svg`. Commit the SVGs with their source. Each SVG embeds a subset of Matplotlib's DejaVu Sans and uses the theme's double-struck font for vector symbols. In the script, a label such as `w₁₂[1]` gives the weight from input 2 to node 1 in layer 1 (the square brackets are raised). What the figures must show: [doc/figures.md](../doc/figures.md#neural-network-figures).
 
 ## `fig_cap.py`: the limit on displayed figures
 

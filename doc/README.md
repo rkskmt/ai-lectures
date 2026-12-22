@@ -19,8 +19,8 @@ Find the row for what you are doing and read that file. Know-how that ordinary e
 | reading a data file in a cell, or plotting data | [data-files.md](data-files.md) |
 | using random numbers in a cell | [randomness.md](randomness.md) |
 | editing a cell that downloads data or trains a model, or a deck that has frozen cells (`frz-…`) | [tools/README.md](../tools/README.md) |
-| adding or resizing a figure, or using matplotlib | [figures.md](figures.md) |
+| adding or resizing a figure, drawing a neural network, or using matplotlib | [figures.md](figures.md) |
 | writing slide markup: headings, callouts, theme classes, highlights | [slide-markup.md](slide-markup.md) |
-| writing math | [math.md](math.md) |
+| writing math: which symbol, typeface and index a quantity gets, rows and columns of a matrix, LaTeX and fonts | [math.md](math.md) |
 | adding a deck, or editing `index.qmd` | [index-and-site.md](index-and-site.md) |
 | embedding the NN explorer, TensorFlow Playground or a Plotly figure | [interactive.md](interactive.md) |

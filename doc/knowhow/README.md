@@ -27,3 +27,4 @@ Ordinary deck editing does not need these files. Find the row for your situation
 | changing JavaScript or `_metadata.yaml` | [style-changes.md](style-changes.md) |
 | changing `tools/` (figure limit, frozen output, measurements) | [tools/README.md](../../tools/README.md) |
 | changing `explorer/` | [explorer.md](explorer.md) |
+| changing the form of the network code (`nn`, `weighted_sum`, `forward`, `backward`, `update`) | [network-code.md](network-code.md) |

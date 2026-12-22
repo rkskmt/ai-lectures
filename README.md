@@ -212,5 +212,5 @@ Mermaid は使わない（図は D2 で描く）。
 - [doc/engaging-lecture-design.md](doc/engaging-lecture-design.md) — 講義設計の装置（コールドオープン等）
 - [doc/slide-tone-rules.md](doc/slide-tone-rules.md) — スライドの語り口、タイトル、言葉の選び方
 - [doc/slide-clarity-rules.md](doc/slide-clarity-rules.md) — 記号・数値・数式・コードの曖昧さを残さない編集ルール
-- [doc/slide-tone-rules.md](doc/slide-tone-rules.md) — スライドの語り口ルール（機能ラベルのタイトル、ゲーム語彙禁止、正確さ優先）
+- [doc/math.md](doc/math.md) — 記号の書き分け（書体、添字、行と列の向き）と LaTeX
 - [doc/knowhow/css.md](doc/knowhow/css.md)・[doc/knowhow/stale-cache.md](doc/knowhow/stale-cache.md) — CSS変更時の注意点（編集すべき custom.css の場所、キャッシュ）

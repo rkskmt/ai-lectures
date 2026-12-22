@@ -1,7 +1,7 @@
 # Language: Japanese, English, and English beside Japanese
 
 - Content is written in **Japanese**
-- Code comments and commit messages are in **English**
+- Comments and docstrings in the code students see are in **Japanese**. Comments in hidden cells (`echo: false`) and in `tools/`, and commit messages, are in **English**
 - **English/Japanese mix in slides — intentional, not a defect:**
   - Explanatory prose, annotations, and callouts: **Japanese**.
   - **Code is English except comments and docstrings**: everything a cell prints or draws (`print` output, figure titles, axis labels, legends, tick labels, annotations) and every other string literal.
